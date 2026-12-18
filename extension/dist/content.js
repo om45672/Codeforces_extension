@@ -438,8 +438,10 @@ public class Main {
 const DEFAULT_SETTINGS = {
   autoOpen: true,
   hideSidebar: true,
-  panelWidthPct: 48,
+  panelWidthPct: 60,
   bottomHeightPx: 270,
+  testsPosition: 'side',
+  sidePaneWidthPx: 268,
   theme: 'dark',
   fontSize: 13.5,
   tabSize: 4,
@@ -1862,14 +1864,16 @@ class CodeEditor {
       return;
     }
 
-    if (mod && e.key === 'Enter' && e.shiftKey) {
+    if (mod && (e.key === "'" || e.code === 'Quote') && !e.altKey) {
       e.preventDefault();
-      this.onSubmit?.();
+      e.stopPropagation();
+      this.onRun?.();
       return;
     }
-    if (mod && e.key === 'Enter') {
+    if (mod && e.key === 'Enter' && !e.altKey) {
       e.preventDefault();
-      this.onRun?.();
+      e.stopPropagation();
+      this.onSubmit?.();
       return;
     }
     if (mod && (e.key === 's' || e.key === 'S')) {
@@ -3689,7 +3693,8 @@ button, input, select, textarea {
 .cfse-pre {
   width: 100%;
   min-height: 62px;
-  max-height: 190px;
+  max-height: 280px;
+  field-sizing: content;
   padding: 7px 9px;
   background: var(--bg-input);
   border: 1px solid var(--border);
@@ -4086,6 +4091,229 @@ button, input, select, textarea {
 .cfse-toast.show {
   opacity: 1;
   transform: translateY(0);
+}
+
+/* ==================== Workspace & Sideways CPH Layout ==================== */
+.cfse-workspace {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.cfse-root.layout-side .cfse-workspace {
+  flex-direction: row;
+}
+.cfse-root.layout-side .cfse-bottom {
+  order: 1;
+  width: var(--cfse-side-w, 268px);
+  min-width: 190px;
+  max-width: 56%;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  border-right: none;
+}
+.cfse-root.layout-side .cfse-bottom.minimized {
+  width: 34px !important;
+  min-width: 34px !important;
+  height: auto !important;
+  min-height: 0 !important;
+}
+.cfse-root.layout-side .cfse-bottom.minimized .cfse-test-tabs,
+.cfse-root.layout-side .cfse-bottom.minimized .cfse-test-body,
+.cfse-root.layout-side .cfse-bottom.minimized .cfse-cph-footer,
+.cfse-root.layout-side .cfse-bottom.minimized .cfse-status-left,
+.cfse-root.layout-side .cfse-bottom.minimized #cfse-cf-status {
+  display: none !important;
+}
+.cfse-root.layout-side .cfse-bottom.minimized .cfse-status-bar {
+  padding: 0;
+  justify-content: center;
+}
+.cfse-root.layout-side .cfse-resize-y {
+  order: 2;
+  width: 5px;
+  min-width: 5px;
+  height: auto;
+  min-height: 0;
+  cursor: col-resize;
+}
+.cfse-root.layout-side .cfse-editor-wrap {
+  order: 3;
+  min-width: 200px;
+}
+.cfse-root.layout-side .cfse-status-bar {
+  height: auto;
+  min-height: 36px;
+  padding: 6px 8px;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.cfse-root.layout-side .cfse-test-tabs {
+  display: none;
+}
+.cfse-root.layout-side .cfse-test-body {
+  padding: 8px;
+  gap: 8px;
+}
+
+/* CPH Judge Accordion Cards */
+.cfse-cph-card {
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--bg-surface);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.cfse-cph-card.open {
+  border-color: var(--border-strong);
+}
+.cfse-cph-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+  cursor: pointer;
+  background: var(--bg-surface);
+  user-select: none;
+}
+.cfse-cph-card-head:hover {
+  background: var(--bg-hover);
+}
+.cfse-cph-card-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+}
+.cfse-cph-chev {
+  font-size: 10px;
+  color: var(--text-muted);
+  width: 10px;
+  text-align: center;
+  flex-shrink: 0;
+}
+.cfse-cph-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.cfse-cph-run-icon {
+  width: 24px;
+  height: 22px;
+  border-radius: 4px;
+  border: 1px solid rgba(16, 185, 129, 0.55);
+  background: rgba(16, 185, 129, 0.16);
+  color: var(--green);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+.cfse-cph-run-icon:hover {
+  background: var(--green);
+  color: #ffffff;
+}
+.cfse-cph-run-icon svg {
+  width: 11px;
+  height: 11px;
+}
+.cfse-cph-del-icon {
+  width: 24px;
+  height: 22px;
+  border-radius: 4px;
+  border: 1px solid rgba(244, 63, 94, 0.45);
+  background: rgba(244, 63, 94, 0.14);
+  color: var(--red);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+.cfse-cph-del-icon:hover {
+  background: var(--red);
+  color: #ffffff;
+}
+.cfse-cph-del-icon svg {
+  width: 11px;
+  height: 11px;
+}
+.cfse-cph-card-body {
+  padding: 7px 8px 9px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-chrome);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.cfse-cph-card-body .cfse-textarea,
+.cfse-cph-card-body .cfse-pre {
+  min-height: 44px;
+  max-height: 460px;
+  font-size: 11.5px;
+  line-height: 1.48;
+  padding: 6px 8px;
+  field-sizing: content;
+  flex: 0 0 auto;
+}
+.cfse-cph-card-body .cfse-textarea {
+  height: auto;
+  overflow-y: auto;
+  overflow-x: auto;
+}
+.cfse-cph-card-body .diff-wrap {
+  max-height: 460px;
+}
+
+.cfse-cph-footer {
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-surface);
+  flex-shrink: 0;
+}
+.cfse-root.layout-side .cfse-cph-footer {
+  display: flex;
+}
+.cfse-cph-footer-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.cfse-cph-new-btn {
+  width: 100%;
+  height: 29px;
+  background: #4e8a33;
+  border-color: #4e8a33;
+  color: #ffffff;
+  font-weight: 600;
+}
+.cfse-cph-new-btn:hover:not(:disabled) {
+  background: #41752a;
+  border-color: #41752a;
+}
+.cfse-cph-runall-btn {
+  flex: 1;
+  height: 29px;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
+}
+.cfse-cph-runall-btn:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
 }
 
 /* ==================== Zero-Dependency Code Editor ==================== */
@@ -4561,6 +4789,8 @@ const ICONS = {
   code: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 4.5-3.5 3.5 3.5 3.5M10.5 4.5 14 8l-3.5 3.5"/></svg>`,
   download: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v8M5 7.5l3 3 3-3M2.5 13h11"/></svg>`,
   upload: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 10.5v-8M5 5.5l3-3 3 3M2.5 13h11"/></svg>`,
+  layoutSide: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.8" y="2.2" width="12.4" height="11.6" rx="1.8"/><path d="M6.2 2.2v11.6"/></svg>`,
+  layoutBottom: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.8" y="2.2" width="12.4" height="11.6" rx="1.8"/><path d="M1.8 9.8h12.4"/></svg>`,
 };
 return { ICONS };
 })();
@@ -4609,6 +4839,7 @@ class SideEditorPanel {
     this.tests = tests; // [{ id, name, input, expected, isSample }]
     this.testResults = new Map(); // testId -> result object
     this.activeTab = tests[0]?.id || 'log';
+    this.openCards = new Set(tests[0] ? [tests[0].id] : ['log']);
     this.diffModes = new Map(); // testId -> boolean (true = show diff)
     this.compilerLog = { text: '', diagnostics: [], status: '', elapsedMs: 0, compiler: '' };
     this.localStatus = { cls: 'idle', text: 'Ready', metric: '' };
@@ -4695,7 +4926,7 @@ class SideEditorPanel {
         <span>CF Editor</span>
       </button>
 
-      <aside class="cfse-root" id="cfse-root" aria-label="Codeforces Side Editor">
+      <aside class="cfse-root ${this.isSideLayout() ? 'layout-side' : ''}" id="cfse-root" aria-label="Codeforces Side Editor">
         <div class="cfse-resize-x" id="cfse-resize-x" title="Drag to resize editor width"></div>
 
         <header class="cfse-header">
@@ -4706,14 +4937,15 @@ class SideEditorPanel {
             <button class="cfse-host-dot" id="cfse-host-dot" title="Checking local Mac runner…"></button>
           </div>
           <div class="cfse-header-right">
-            <button class="cfse-btn cfse-btn-run" id="cfse-run-btn" title="Run local tests (Cmd+Enter)">
+            <button class="cfse-btn cfse-btn-run" id="cfse-run-btn" title="Run local tests (Cmd+')">
               ${ICONS.play}
               <span>Run</span>
-              <span class="cfse-kbd">⌘↵</span>
+              <span class="cfse-kbd">⌘'</span>
             </button>
-            <button class="cfse-btn cfse-btn-submit" id="cfse-submit-btn" title="Auto-submit to Codeforces (Cmd+Shift+Enter)">
+            <button class="cfse-btn cfse-btn-submit" id="cfse-submit-btn" title="Auto-submit to Codeforces (Cmd+Enter)">
               ${ICONS.send}
               <span>Submit</span>
+              <span class="cfse-kbd">⌘↵</span>
             </button>
           </div>
         </header>
@@ -4734,6 +4966,9 @@ class SideEditorPanel {
             <span class="cfse-save-indicator" id="cfse-save-indicator"></span>
           </div>
           <div class="cfse-toolbar-right">
+            <button class="cfse-btn cfse-btn-ghost cfse-btn-icon" id="cfse-layout-btn" title="${this.isSideLayout() ? 'Move test results to bottom' : 'Move test results to side (CPH layout)'}">
+              ${this.isSideLayout() ? ICONS.layoutBottom : ICONS.layoutSide}
+            </button>
             <button class="cfse-btn cfse-btn-ghost cfse-btn-icon" id="cfse-reset-code-btn" title="Clear code & restore default template (⌘Z to undo)">
               ${ICONS.reset}
             </button>
@@ -4760,23 +4995,38 @@ class SideEditorPanel {
           </div>
         </div>
 
-        <div class="cfse-editor-wrap" id="cfse-editor-mount"></div>
+        <div class="cfse-workspace" id="cfse-workspace">
+          <div class="cfse-editor-wrap" id="cfse-editor-mount"></div>
 
-        <div class="cfse-resize-y" id="cfse-resize-y" title="Drag to resize test pane height"></div>
+          <div class="cfse-resize-y" id="cfse-resize-y" title="Drag to resize test results pane"></div>
 
-        <section class="cfse-bottom" id="cfse-bottom">
-          <div class="cfse-status-bar">
-            <div class="cfse-status-left" id="cfse-local-status"></div>
-            <div class="cfse-status-right">
-              <div id="cfse-cf-status" style="display:flex;align-items:center;gap:6px;min-width:0;"></div>
-              <button class="cfse-btn cfse-btn-ghost cfse-btn-sm cfse-btn-icon" id="cfse-bottom-toggle" title="Minimize/expand test pane">
-                ▾
-              </button>
+          <section class="cfse-bottom" id="cfse-bottom">
+            <div class="cfse-status-bar">
+              <div class="cfse-status-left" id="cfse-local-status"></div>
+              <div class="cfse-status-right">
+                <div id="cfse-cf-status" style="display:flex;align-items:center;gap:6px;min-width:0;"></div>
+                <button class="cfse-btn cfse-btn-ghost cfse-btn-sm cfse-btn-icon" id="cfse-bottom-toggle" title="Minimize/expand test pane">
+                  ${this.isSideLayout() ? '«' : '▾'}
+                </button>
+              </div>
             </div>
-          </div>
-          <div class="cfse-test-tabs" id="cfse-test-tabs"></div>
-          <div class="cfse-test-body" id="cfse-test-body"></div>
-        </section>
+            <div class="cfse-test-tabs" id="cfse-test-tabs"></div>
+            <div class="cfse-test-body" id="cfse-test-body"></div>
+            <div class="cfse-cph-footer" id="cfse-cph-footer">
+              <button class="cfse-btn cfse-cph-new-btn" id="cfse-cph-new-test">
+                ${ICONS.plus}<span>New Testcase</span>
+              </button>
+              <div class="cfse-cph-footer-row">
+                <button class="cfse-btn cfse-cph-runall-btn" id="cfse-cph-run-all" title="Run all tests (Cmd+')">
+                  ${ICONS.play}<span>Run All</span>
+                </button>
+                <button class="cfse-btn cfse-btn-icon" id="cfse-cph-reset-tests" title="Reset to problem samples" style="height:29px;width:30px;">
+                  ${ICONS.reset}
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
 
         <!-- Templates / Snippets / Headers Hub Modal -->
         <div class="cfse-modal-backdrop" id="cfse-tpl-modal">
@@ -4827,13 +5077,18 @@ class SideEditorPanel {
       templatesBtn: q('cfse-templates-btn'),
       saveTplBtn: q('cfse-save-tpl-btn'),
       resetCodeBtn: q('cfse-reset-code-btn'),
+      layoutBtn: q('cfse-layout-btn'),
       saveIndicator: q('cfse-save-indicator'),
       themeBtn: q('cfse-theme-btn'),
       settingsBtn: q('cfse-settings-btn'),
       collapseBtn: q('cfse-collapse-btn'),
+      workspace: q('cfse-workspace'),
       editorMount: q('cfse-editor-mount'),
       bottom: q('cfse-bottom'),
       bottomToggle: q('cfse-bottom-toggle'),
+      cphNewTest: q('cfse-cph-new-test'),
+      cphRunAll: q('cfse-cph-run-all'),
+      cphResetTests: q('cfse-cph-reset-tests'),
       localStatus: q('cfse-local-status'),
       cfStatus: q('cfse-cf-status'),
       testTabs: q('cfse-test-tabs'),
@@ -4979,14 +5234,46 @@ class SideEditorPanel {
     this.showToast('Draft saved');
   }
 
+  isSideLayout() {
+    return (this.settings.testsPosition || 'side') === 'side';
+  }
+
+  applyLayoutMode() {
+    const side = this.isSideLayout();
+    this.el.root.classList.toggle('layout-side', side);
+    if (this.el.layoutBtn) {
+      this.el.layoutBtn.innerHTML = side ? ICONS.layoutBottom : ICONS.layoutSide;
+      this.el.layoutBtn.title = side
+        ? 'Move test results to bottom'
+        : 'Move test results to side (CPH layout)';
+    }
+    this.updateBottomToggleGlyph();
+    this.renderTestTabs();
+    this.renderActiveTestBody();
+  }
+
+  updateBottomToggleGlyph() {
+    if (!this.el.bottomToggle) return;
+    if (this.isSideLayout()) {
+      this.el.bottomToggle.textContent = this.bottomMinimized ? '»' : '«';
+    } else {
+      this.el.bottomToggle.textContent = this.bottomMinimized ? '▴' : '▾';
+    }
+  }
+
   applyDimensions() {
-    const pct = Math.max(28, Math.min(76, Number(this.settings.panelWidthPct) || 48));
+    const side = this.isSideLayout();
+    const maxPct = side ? 82 : 76;
+    const pct = Math.max(28, Math.min(maxPct, Number(this.settings.panelWidthPct) || (side ? 60 : 48)));
     const widthVal = `${pct}vw`;
     this.hostEl.style.setProperty('--cfse-width', widthVal);
     document.documentElement.style.setProperty('--cfse-panel-width', widthVal);
 
     const bh = Math.max(120, Math.min(Math.round(window.innerHeight * 0.72), Number(this.settings.bottomHeightPx) || 270));
     this.hostEl.style.setProperty('--cfse-bottom-h', `${bh}px`);
+
+    const sw = Math.max(200, Math.min(480, Number(this.settings.sidePaneWidthPx) || 268));
+    this.hostEl.style.setProperty('--cfse-side-w', `${sw}px`);
 
     const fs = Math.max(10.5, Math.min(20, Number(this.settings.fontSize) || 13.5));
     this.hostEl.style.setProperty('--cfse-font-size', `${fs}px`);
@@ -5152,7 +5439,28 @@ class SideEditorPanel {
     this.el.templatesBtn.addEventListener('click', () => this.openHubModal('templates'));
     this.el.saveTplBtn.addEventListener('click', () => this.quickSaveCurrentAsTemplate());
     this.el.resetCodeBtn.addEventListener('click', () => this.resetToDefaultTemplate());
+    this.el.layoutBtn.addEventListener('click', async () => {
+      const nextPos = this.isSideLayout() ? 'bottom' : 'side';
+      const patch = { testsPosition: nextPos };
+      // Automatically widen slightly when switching to 3-column CPH view if currently narrow
+      if (nextPos === 'side' && (Number(this.settings.panelWidthPct) || 48) < 56) {
+        patch.panelWidthPct = 62;
+      }
+      this.bottomMinimized = false;
+      this.el.bottom.classList.remove('minimized');
+      this.settings = await saveSettings(patch);
+      this.applyDimensions();
+      this.applyLayoutMode();
+      this.showToast(nextPos === 'side' ? 'Side results layout (CPH style)' : 'Bottom results layout');
+    });
     this.el.settingsBtn.addEventListener('click', () => this.openSettingsModal());
+
+    this.el.cphNewTest.addEventListener('click', () => this.addCustomTest());
+    this.el.cphRunAll.addEventListener('click', () => {
+      if (this.isRunning) this.cancelRun();
+      else this.runTests();
+    });
+    this.el.cphResetTests.addEventListener('click', () => this.resetTestsToSamples());
 
     this.el.hubTabs.querySelectorAll('[data-hub-tab]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -5164,7 +5472,7 @@ class SideEditorPanel {
     this.el.bottomToggle.addEventListener('click', () => {
       this.bottomMinimized = !this.bottomMinimized;
       this.el.bottom.classList.toggle('minimized', this.bottomMinimized);
-      this.el.bottomToggle.textContent = this.bottomMinimized ? '▴' : '▾';
+      this.updateBottomToggleGlyph();
     });
 
     // Modal close handlers
@@ -5181,11 +5489,28 @@ class SideEditorPanel {
       });
     });
 
-    // Escape closes modals
+    // Global shortcuts anywhere inside the side editor panel
     this.shadow.addEventListener('keydown', (e) => {
+      if (e.defaultPrevented) return;
+      const mod = e.metaKey || e.ctrlKey;
       if (e.key === 'Escape') {
         this.el.tplModal.classList.remove('open');
         this.el.settingsModal.classList.remove('open');
+        return;
+      }
+      if (mod && (e.key === "'" || e.code === 'Quote') && !e.altKey) {
+        e.preventDefault();
+        if (this.isRunning) this.cancelRun();
+        else this.runTests();
+        return;
+      }
+      if (mod && e.key === 'Enter' && !e.altKey) {
+        // Don't accidentally trigger Submit while typing inside modal dialogs
+        const inModal = this.el.tplModal.classList.contains('open') || this.el.settingsModal.classList.contains('open');
+        if (!inModal) {
+          e.preventDefault();
+          this.submitSolution();
+        }
       }
     });
 
@@ -5221,7 +5546,8 @@ class SideEditorPanel {
       if (!dragging) return;
       const vw = window.innerWidth || 1280;
       const rawPct = ((vw - e.clientX) / vw) * 100;
-      const pct = Math.max(28, Math.min(76, Math.round(rawPct * 10) / 10));
+      const maxPct = this.isSideLayout() ? 82 : 76;
+      const pct = Math.max(28, Math.min(maxPct, Math.round(rawPct * 10) / 10));
       this.settings.panelWidthPct = pct;
       this.hostEl.style.setProperty('--cfse-width', `${pct}vw`);
       document.documentElement.style.setProperty('--cfse-panel-width', `${pct}vw`);
@@ -5238,37 +5564,53 @@ class SideEditorPanel {
 
   bindHeightResize() {
     let dragging = false;
+    let dragSide = false;
+    let startX = 0;
     let startY = 0;
+    let startW = 268;
     let startH = 270;
 
     this.el.resizeY.addEventListener('mousedown', (e) => {
       if (e.button !== 0) return;
       e.preventDefault();
       dragging = true;
+      dragSide = this.isSideLayout();
+      startX = e.clientX;
       startY = e.clientY;
-      startH = this.el.bottom.getBoundingClientRect().height;
+      const rect = this.el.bottom.getBoundingClientRect();
+      startW = rect.width;
+      startH = rect.height;
       this.bottomMinimized = false;
       this.el.bottom.classList.remove('minimized');
-      this.el.bottomToggle.textContent = '▾';
+      this.updateBottomToggleGlyph();
       this.el.resizeY.classList.add('dragging');
-      document.documentElement.classList.add('cfse-resizing-row');
+      document.documentElement.classList.add(dragSide ? 'cfse-resizing' : 'cfse-resizing-row');
     });
 
     window.addEventListener('mousemove', (e) => {
       if (!dragging) return;
-      const delta = startY - e.clientY;
-      const maxH = Math.round(window.innerHeight * 0.72);
-      const nextH = Math.max(120, Math.min(maxH, Math.round(startH + delta)));
-      this.settings.bottomHeightPx = nextH;
-      this.hostEl.style.setProperty('--cfse-bottom-h', `${nextH}px`);
+      if (dragSide) {
+        const delta = e.clientX - startX;
+        const maxW = Math.min(520, Math.round(this.el.root.getBoundingClientRect().width * 0.56));
+        const nextW = Math.max(195, Math.min(Math.max(220, maxW), Math.round(startW + delta)));
+        this.settings.sidePaneWidthPx = nextW;
+        this.hostEl.style.setProperty('--cfse-side-w', `${nextW}px`);
+      } else {
+        const delta = startY - e.clientY;
+        const maxH = Math.round(window.innerHeight * 0.72);
+        const nextH = Math.max(120, Math.min(maxH, Math.round(startH + delta)));
+        this.settings.bottomHeightPx = nextH;
+        this.hostEl.style.setProperty('--cfse-bottom-h', `${nextH}px`);
+      }
     });
 
     window.addEventListener('mouseup', () => {
       if (!dragging) return;
       dragging = false;
       this.el.resizeY.classList.remove('dragging');
-      document.documentElement.classList.remove('cfse-resizing-row');
-      saveSettings({ bottomHeightPx: this.settings.bottomHeightPx });
+      document.documentElement.classList.remove('cfse-resizing', 'cfse-resizing-row');
+      if (dragSide) saveSettings({ sidePaneWidthPx: this.settings.sidePaneWidthPx });
+      else saveSettings({ bottomHeightPx: this.settings.bottomHeightPx });
     });
   }
 
@@ -5278,10 +5620,16 @@ class SideEditorPanel {
       this.el.runBtn.className = 'cfse-btn cfse-btn-stop';
       this.el.runBtn.innerHTML = `${ICONS.stop}<span>Stop</span>`;
       this.el.runBtn.title = 'Cancel running tests';
+      if (this.el.cphRunAll) {
+        this.el.cphRunAll.innerHTML = `${ICONS.stop}<span>Stop</span>`;
+      }
     } else {
       this.el.runBtn.className = 'cfse-btn cfse-btn-run';
-      this.el.runBtn.innerHTML = `${ICONS.play}<span>Run</span><span class="cfse-kbd">⌘↵</span>`;
-      this.el.runBtn.title = 'Run local tests (Cmd+Enter)';
+      this.el.runBtn.innerHTML = `${ICONS.play}<span>Run</span><span class="cfse-kbd">⌘'</span>`;
+      this.el.runBtn.title = "Run local tests (Cmd+')";
+      if (this.el.cphRunAll) {
+        this.el.cphRunAll.innerHTML = `${ICONS.play}<span>Run All</span>`;
+      }
     }
   }
 
@@ -5290,7 +5638,7 @@ class SideEditorPanel {
     if (this.bottomMinimized) {
       this.bottomMinimized = false;
       this.el.bottom.classList.remove('minimized');
-      this.el.bottomToggle.textContent = '▾';
+      this.updateBottomToggleGlyph();
     }
 
     const targetTests = singleTestId
@@ -5371,6 +5719,7 @@ class SideEditorPanel {
         compiler: '',
       };
       this.activeTab = 'log';
+      this.openCards.add('log');
       this.renderStatusBar();
       this.renderTestTabs();
       this.renderActiveTestBody();
@@ -5400,6 +5749,7 @@ class SideEditorPanel {
       this.localStatus = { cls: 'ce', text: 'Runner disconnected', metric: '' };
       this.compilerLog = { text: ev.error || 'Native host disconnected.', diagnostics: [], status: 'host_error' };
       this.activeTab = 'log';
+      this.openCards.add('log');
       this.renderStatusBar();
       this.renderTestTabs();
       this.renderActiveTestBody();
@@ -5434,6 +5784,7 @@ class SideEditorPanel {
         if (r.verdict === 'RUNNING') this.testResults.delete(id);
       }
       this.activeTab = 'log';
+      this.openCards.add('log');
       this.renderStatusBar();
       this.renderTestTabs();
       this.renderActiveTestBody();
@@ -5467,7 +5818,7 @@ class SideEditorPanel {
       this.localStatus = { cls: 'running', text: `Running test ${ev.index + 1}…`, metric: '' };
       this.renderStatusBar();
       this.renderTestTabs();
-      if (this.activeTab === ev.testId) this.renderActiveTestBody();
+      if (this.isSideLayout() || this.activeTab === ev.testId) this.renderActiveTestBody();
       return;
     }
 
@@ -5478,7 +5829,7 @@ class SideEditorPanel {
         this.diffModes.set(ev.testId, true);
       }
       this.renderTestTabs();
-      if (this.activeTab === ev.testId) this.renderActiveTestBody();
+      if (this.isSideLayout() || this.activeTab === ev.testId) this.renderActiveTestBody();
       return;
     }
 
@@ -5497,7 +5848,10 @@ class SideEditorPanel {
           const r = this.testResults.get(t.id);
           return r && r.verdict !== 'AC' && r.verdict !== 'RAN';
         });
-        if (firstFail) this.activeTab = firstFail.id;
+        if (firstFail) {
+          this.activeTab = firstFail.id;
+          this.openCards.add(firstFail.id);
+        }
         this.localStatus = {
           cls: verdictClass(v),
           text: `${v} · ${ev.passedCount}/${ev.totalCount} passed`,
@@ -5524,6 +5878,7 @@ class SideEditorPanel {
       this.localStatus = { cls: 're', text: 'Runner error', metric: '' };
       this.compilerLog = { text: ev.error || 'Unknown error', diagnostics: [], status: 'error' };
       this.activeTab = 'log';
+      this.openCards.add('log');
       this.renderStatusBar();
       this.renderTestTabs();
       this.renderActiveTestBody();
@@ -5672,6 +6027,37 @@ class SideEditorPanel {
     }
   }
 
+  async addCustomTest() {
+    const customCount = this.tests.filter((t) => !t.isSample).length + 1;
+    const newTest = {
+      id: `custom-${Date.now()}`,
+      name: `Custom ${customCount}`,
+      input: '',
+      expected: '',
+      isSample: false,
+    };
+    this.tests.push(newTest);
+    await saveCustomTests(this.problem.key, this.tests);
+    this.activeTab = newTest.id;
+    this.openCards.add(newTest.id);
+    this.renderTestTabs();
+    this.renderActiveTestBody();
+    const targetInput = this.el.testBody.querySelector(`[data-input-for="${CSS.escape(newTest.id)}"], #cfse-input-edit`);
+    targetInput?.focus();
+  }
+
+  async resetTestsToSamples() {
+    this.tests = this.problem.samples.map((s) => ({ ...s }));
+    this.testResults.clear();
+    this.diffModes.clear();
+    await saveCustomTests(this.problem.key, this.tests);
+    this.activeTab = this.tests[0]?.id || 'log';
+    this.openCards = new Set(this.tests[0] ? [this.tests[0].id] : ['log']);
+    this.renderTestTabs();
+    this.renderActiveTestBody();
+    this.showToast('Reset to problem samples');
+  }
+
   renderTestTabs() {
     const parts = [];
     for (const t of this.tests) {
@@ -5715,36 +6101,259 @@ class SideEditorPanel {
       });
     });
 
-    this.el.testTabs.querySelector('#cfse-add-test')?.addEventListener('click', async () => {
-      const customCount = this.tests.filter((t) => !t.isSample).length + 1;
-      const newTest = {
-        id: `custom-${Date.now()}`,
-        name: `Custom ${customCount}`,
-        input: '',
-        expected: '',
-        isSample: false,
-      };
-      this.tests.push(newTest);
-      await saveCustomTests(this.problem.key, this.tests);
-      this.activeTab = newTest.id;
-      this.renderTestTabs();
-      this.renderActiveTestBody();
-      this.el.testBody.querySelector('#cfse-input-edit')?.focus();
+    this.el.testTabs.querySelector('#cfse-add-test')?.addEventListener('click', () => this.addCustomTest());
+    this.el.testTabs.querySelector('#cfse-reset-tests')?.addEventListener('click', () => this.resetTestsToSamples());
+  }
+
+  renderCphSideCards() {
+    const cards = [];
+
+    for (let i = 0; i < this.tests.length; i++) {
+      const t = this.tests[i];
+      const res = this.testResults.get(t.id);
+      const hasResult = Boolean(res && res.verdict !== 'RUNNING');
+      const dotCls = res ? verdictClass(res.verdict) : '';
+      const isOpen = this.openCards.has(t.id);
+      const isWA = hasResult && res.verdict === 'WA';
+      const showDiff = isWA ? (this.diffModes.get(t.id) ?? true) : (this.diffModes.get(t.id) ?? false);
+      const label = t.isSample ? `TC ${i + 1}` : t.name;
+
+      let pillHtml = '';
+      if (res?.verdict === 'RUNNING') {
+        pillHtml = `<span class="cfse-pill running" style="padding:1px 6px;font-size:10px;"><span class="cfse-spinner"></span></span>`;
+      } else if (hasResult) {
+        const ms = Number.isFinite(res.elapsedMs) ? ` ${res.elapsedMs}ms` : '';
+        pillHtml = `<span class="cfse-pill ${verdictClass(res.verdict)}" style="padding:1px 6px;font-size:10px;">${escapeHtml(res.verdict)}${escapeHtml(ms)}</span>`;
+      }
+
+      let bodyHtml = '';
+      if (isOpen) {
+        let outHtml = '';
+        if (hasResult) {
+          const toggleBtn = t.expected
+            ? `<button class="cfse-btn cfse-btn-ghost cfse-btn-sm" data-cph-diff="${escapeHtml(t.id)}">${showDiff ? 'Raw' : 'Diff'}</button>`
+            : '';
+          const actualBlock = showDiff && t.expected
+            ? renderDiffHtml(t.expected, res.actual || '')
+            : `<pre class="cfse-pre ${res.verdict === 'RE' || res.verdict === 'TLE' || res.verdict === 'MLE' ? 'err' : ''}">${escapeHtml(res.actual || '(empty)')}</pre>`;
+          outHtml += `
+            <div class="cfse-field">
+              <div class="cfse-field-head">
+                <span class="cfse-label">${showDiff && t.expected ? 'Diff' : 'Output'}</span>
+                <div class="cfse-row">
+                  ${toggleBtn}
+                  <button class="cfse-btn cfse-btn-ghost cfse-btn-sm" data-cph-copy-act="${escapeHtml(t.id)}">Copy</button>
+                </div>
+              </div>
+              ${actualBlock}
+            </div>
+          `;
+          if (res.stderr && res.stderr.trim()) {
+            outHtml += `
+              <div class="cfse-field">
+                <div class="cfse-field-head">
+                  <span class="cfse-label">Debug / Stderr</span>
+                  <button class="cfse-btn cfse-btn-ghost cfse-btn-sm" data-cph-copy-err="${escapeHtml(t.id)}">Copy</button>
+                </div>
+                <pre class="cfse-pre stderr">${escapeHtml(res.stderr)}</pre>
+              </div>
+            `;
+          }
+        }
+
+        bodyHtml = `
+          <div class="cfse-cph-card-body">
+            <div class="cfse-field">
+              <div class="cfse-field-head">
+                <span class="cfse-label">Input:</span>
+                <button class="cfse-btn cfse-btn-ghost cfse-btn-sm" data-cph-copy-in="${escapeHtml(t.id)}">Copy</button>
+              </div>
+              <textarea class="cfse-textarea" data-input-for="${escapeHtml(t.id)}" spellcheck="false" placeholder="stdin…">${escapeHtml(t.input)}</textarea>
+            </div>
+            <div class="cfse-field">
+              <div class="cfse-field-head">
+                <span class="cfse-label">Expected Output:</span>
+                <button class="cfse-btn cfse-btn-ghost cfse-btn-sm" data-cph-copy-exp="${escapeHtml(t.id)}">Copy</button>
+              </div>
+              <textarea class="cfse-textarea" data-exp-for="${escapeHtml(t.id)}" spellcheck="false" placeholder="optional stdout…">${escapeHtml(t.expected)}</textarea>
+            </div>
+            ${outHtml}
+          </div>
+        `;
+      }
+
+      cards.push(`
+        <div class="cfse-cph-card ${isOpen ? 'open' : ''}">
+          <div class="cfse-cph-card-head" data-cph-toggle="${escapeHtml(t.id)}">
+            <div class="cfse-cph-card-title">
+              <span class="cfse-cph-chev">${isOpen ? '▾' : '▸'}</span>
+              <span class="cfse-tab-dot ${dotCls}"></span>
+              <span>${escapeHtml(label)}</span>
+              ${pillHtml}
+            </div>
+            <div class="cfse-cph-card-actions">
+              <button class="cfse-cph-run-icon" data-cph-run="${escapeHtml(t.id)}" title="Run ${escapeHtml(label)}">${ICONS.play}</button>
+              <button class="cfse-cph-del-icon" data-cph-del="${escapeHtml(t.id)}" title="Delete ${escapeHtml(label)}">${ICONS.trash}</button>
+            </div>
+          </div>
+          ${bodyHtml}
+        </div>
+      `);
+    }
+
+    // Compiler / Log card (always accessible, auto-opened on CE/warnings)
+    const log = this.compilerLog;
+    const hasLog = Boolean(log.text || (log.diagnostics && log.diagnostics.length > 0));
+    const logOpen = this.openCards.has('log') && (hasLog || this.tests.length === 0);
+    const logDot = log.status === 'error' || log.status === 'host_error'
+      ? 'ce'
+      : log.status === 'warning'
+        ? 'tle'
+        : log.status === 'ok'
+          ? 'ac'
+          : '';
+    if (hasLog || this.tests.length === 0) {
+      const diagItems = (log.diagnostics || []).map((d) => {
+        const sev = d.severity === 'warning' ? 'warning' : d.severity === 'info' ? 'info' : 'error';
+        return (
+          `<button class="cfse-diag-item ${sev}" data-line="${d.line}">` +
+          `<span class="cfse-diag-loc">:${d.line}:${d.col || 1}</span>` +
+          `<span>${escapeHtml(d.message)}</span>` +
+          `</button>`
+        );
+      }).join('');
+      cards.push(`
+        <div class="cfse-cph-card ${logOpen ? 'open' : ''}">
+          <div class="cfse-cph-card-head" data-cph-toggle="log">
+            <div class="cfse-cph-card-title">
+              <span class="cfse-cph-chev">${logOpen ? '▾' : '▸'}</span>
+              <span class="cfse-tab-dot ${logDot}"></span>
+              <span>${log.status === 'error' ? 'Compile Error' : log.status === 'warning' ? 'Warnings' : 'Compiler Log'}</span>
+            </div>
+          </div>
+          ${logOpen ? `
+            <div class="cfse-cph-card-body">
+              ${diagItems ? `<div class="cfse-diag-list">${diagItems}</div>` : ''}
+              <pre class="cfse-pre ${log.status === 'error' ? 'err' : ''}">${escapeHtml(log.text || 'No output.')}</pre>
+            </div>
+          ` : ''}
+        </div>
+      `);
+    }
+
+    this.el.testBody.innerHTML = cards.length > 0
+      ? cards.join('')
+      : `<div class="cfse-empty">No test cases yet. Click <strong>+ New Testcase</strong> below.</div>`;
+
+    // Wire CPH card events
+    const autoSize = (ta, maxH = 460) => {
+      if (!ta) return;
+      ta.style.height = 'auto';
+      const nextH = Math.min(maxH, Math.max(44, ta.scrollHeight + 2));
+      ta.style.height = `${nextH}px`;
+    };
+
+    this.el.testBody.querySelectorAll('[data-cph-toggle]').forEach((head) => {
+      head.addEventListener('click', (e) => {
+        if (e.target.closest('[data-cph-run], [data-cph-del]')) return;
+        const id = head.getAttribute('data-cph-toggle');
+        if (this.openCards.has(id)) this.openCards.delete(id);
+        else this.openCards.add(id);
+        this.renderCphSideCards();
+      });
     });
 
-    this.el.testTabs.querySelector('#cfse-reset-tests')?.addEventListener('click', async () => {
-      this.tests = this.problem.samples.map((s) => ({ ...s }));
-      this.testResults.clear();
-      this.diffModes.clear();
-      await saveCustomTests(this.problem.key, this.tests);
-      this.activeTab = this.tests[0]?.id || 'log';
-      this.renderTestTabs();
-      this.renderActiveTestBody();
-      this.showToast('Reset to problem samples');
+    this.el.testBody.querySelectorAll('[data-cph-run]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = btn.getAttribute('data-cph-run');
+        this.openCards.add(id);
+        this.runTests(id);
+      });
+    });
+
+    this.el.testBody.querySelectorAll('[data-cph-del]').forEach((btn) => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const id = btn.getAttribute('data-cph-del');
+        this.tests = this.tests.filter((t) => t.id !== id);
+        this.testResults.delete(id);
+        this.openCards.delete(id);
+        await saveCustomTests(this.problem.key, this.tests);
+        this.renderTestTabs();
+        this.renderCphSideCards();
+      });
+    });
+
+    this.el.testBody.querySelectorAll('[data-input-for]').forEach((ta) => {
+      const id = ta.getAttribute('data-input-for');
+      const test = this.tests.find((t) => t.id === id);
+      if (!test) return;
+      autoSize(ta);
+      ta.addEventListener('input', () => {
+        test.input = ta.value;
+        autoSize(ta);
+        saveCustomTests(this.problem.key, this.tests);
+      });
+    });
+
+    this.el.testBody.querySelectorAll('[data-exp-for]').forEach((ta) => {
+      const id = ta.getAttribute('data-exp-for');
+      const test = this.tests.find((t) => t.id === id);
+      if (!test) return;
+      autoSize(ta);
+      ta.addEventListener('input', () => {
+        test.expected = ta.value;
+        autoSize(ta);
+        saveCustomTests(this.problem.key, this.tests);
+      });
+    });
+
+    this.el.testBody.querySelectorAll('[data-cph-copy-in]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const t = this.tests.find((x) => x.id === btn.getAttribute('data-cph-copy-in'));
+        if (t) this.copyText(t.input, 'Input copied');
+      });
+    });
+    this.el.testBody.querySelectorAll('[data-cph-copy-exp]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const t = this.tests.find((x) => x.id === btn.getAttribute('data-cph-copy-exp'));
+        if (t) this.copyText(t.expected, 'Expected output copied');
+      });
+    });
+    this.el.testBody.querySelectorAll('[data-cph-copy-act]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const r = this.testResults.get(btn.getAttribute('data-cph-copy-act'));
+        this.copyText(r?.actual || '', 'Output copied');
+      });
+    });
+    this.el.testBody.querySelectorAll('[data-cph-copy-err]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const r = this.testResults.get(btn.getAttribute('data-cph-copy-err'));
+        this.copyText(r?.stderr || '', 'Stderr copied');
+      });
+    });
+    this.el.testBody.querySelectorAll('[data-cph-diff]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-cph-diff');
+        const r = this.testResults.get(id);
+        const cur = r?.verdict === 'WA' ? (this.diffModes.get(id) ?? true) : (this.diffModes.get(id) ?? false);
+        this.diffModes.set(id, !cur);
+        this.renderCphSideCards();
+      });
+    });
+    this.el.testBody.querySelectorAll('[data-line]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.editor.goToLine(Number(btn.getAttribute('data-line')));
+      });
     });
   }
 
   renderActiveTestBody() {
+    if (this.isSideLayout()) {
+      this.renderCphSideCards();
+      return;
+    }
     if (this.activeTab === 'log') {
       this.renderLogBody();
       return;
@@ -5846,9 +6455,19 @@ class SideEditorPanel {
     const inputEl = this.el.testBody.querySelector('#cfse-input-edit');
     const expEl = this.el.testBody.querySelector('#cfse-expected-edit');
 
+    const autoSizeBottom = (ta) => {
+      if (!ta) return;
+      ta.style.height = 'auto';
+      ta.style.height = `${Math.min(280, Math.max(62, ta.scrollHeight + 2))}px`;
+    };
+    autoSizeBottom(inputEl);
+    autoSizeBottom(expEl);
+
     const persistEdit = () => {
       test.input = inputEl.value;
       test.expected = expEl.value;
+      autoSizeBottom(inputEl);
+      autoSizeBottom(expEl);
       saveCustomTests(this.problem.key, this.tests);
     };
     inputEl?.addEventListener('input', persistEdit);
@@ -6591,6 +7210,15 @@ class SideEditorPanel {
             <div class="cfse-setting-ctrl"><input type="checkbox" class="cfse-toggle" id="st-hideSidebar" ${s.hideSidebar ? 'checked' : ''} /></div>
           </div>
           <div class="cfse-setting-row">
+            <div class="cfse-setting-label">Test results layout<span class="cfse-setting-sub">Sideways matches CPH Judge (Question | Results | Code)</span></div>
+            <div class="cfse-setting-ctrl">
+              <select class="cfse-select" id="st-testsPosition">
+                <option value="side" ${this.isSideLayout() ? 'selected' : ''}>Side (CPH style)</option>
+                <option value="bottom" ${!this.isSideLayout() ? 'selected' : ''}>Bottom</option>
+              </select>
+            </div>
+          </div>
+          <div class="cfse-setting-row">
             <div class="cfse-setting-label">Tab size</div>
             <div class="cfse-setting-ctrl">
               <select class="cfse-select" id="st-tabSize">
@@ -6708,7 +7336,7 @@ class SideEditorPanel {
             </div>
           </div>
           <div class="cfse-hint">
-            Shortcuts: <code>⌘↵</code> Run · <code>⌘⇧↵</code> Submit · <code>⌘S</code> Save · <code>⌘/</code> Comment · <code>⌘F</code> Find · <code>⌘⇧E</code> Toggle Panel · <code>⌘+/-</code> Zoom
+            Shortcuts: <code>⌘'</code> Run · <code>⌘↵</code> Submit · <code>⌘S</code> Save · <code>⌘/</code> Comment · <code>⌘F</code> Find · <code>⌘⇧E</code> Toggle Panel · <code>⌘+/-</code> Zoom
           </div>
         </div>
       </div>
@@ -6723,6 +7351,18 @@ class SideEditorPanel {
     bind('#st-hideSidebar', async (el) => {
       this.settings = await saveSettings({ hideSidebar: el.checked });
       this.applyOpenState();
+    });
+    bind('#st-testsPosition', async (el) => {
+      const nextPos = el.value === 'bottom' ? 'bottom' : 'side';
+      const patch = { testsPosition: nextPos };
+      if (nextPos === 'side' && (Number(this.settings.panelWidthPct) || 48) < 56) {
+        patch.panelWidthPct = 62;
+      }
+      this.bottomMinimized = false;
+      this.el.bottom.classList.remove('minimized');
+      this.settings = await saveSettings(patch);
+      this.applyDimensions();
+      this.applyLayoutMode();
     });
     bind('#st-tabSize', async (el) => {
       const sz = Number(el.value);

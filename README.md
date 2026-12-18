@@ -23,7 +23,7 @@ A custom, zero-dependency Chrome extension built specifically for this Mac that 
   - Uses your installed compilers directly (`g++-16` with `-std=c++23` by default, switchable to `clang++` or `g++`, plus `gcc-16` and `python3`).
   - Runs as a user `LaunchAgent` on `127.0.0.1:27125` (authenticated with a random 256-bit token + strict `Origin`/`Host` checks) instead of a Chrome child process — so macOS Gatekeeper never blocks your compiled `solution` binary.
 - **Auto-Submit + Live Verdict**:
-  - Click **Submit** (`Cmd+Shift+Enter`) to submit through Codeforces' own logged-in form in a background tab (automatically selects the matching compiler such as `GNU G++23`, closes the helper tab after submit, and polls the live verdict right inside the editor with a clickable submission link).
+  - Click **Submit** (`Cmd+Enter`) to submit through Codeforces' own logged-in form in a background tab (automatically selects the matching compiler such as `GNU G++23`, closes the helper tab after submit, and polls the live verdict right inside the editor with a clickable submission link).
   - If Codeforces requires login or verification, it pre-fills your code and focuses the submit tab so you can finish it directly.
 
 ## One-Time Setup on This Mac
@@ -46,8 +46,8 @@ A custom, zero-dependency Chrome extension built specifically for this Mac that 
 
 | Shortcut | Action |
 | --- | --- |
-| `Cmd+Enter` | Run local test cases |
-| `Cmd+Shift+Enter` | Auto-submit to Codeforces |
+| `Cmd+'` | Run local test cases |
+| `Cmd+Enter` | Auto-submit to Codeforces |
 | `Cmd+S` | Save draft (and copy to disk if enabled) |
 | `Cmd+/` | Toggle line comment |
 | `Cmd+F` | Find & Replace |

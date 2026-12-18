@@ -755,7 +755,8 @@ button, input, select, textarea {
 .cfse-pre {
   width: 100%;
   min-height: 62px;
-  max-height: 190px;
+  max-height: 280px;
+  field-sizing: content;
   padding: 7px 9px;
   background: var(--bg-input);
   border: 1px solid var(--border);
@@ -1152,6 +1153,229 @@ button, input, select, textarea {
 .cfse-toast.show {
   opacity: 1;
   transform: translateY(0);
+}
+
+/* ==================== Workspace & Sideways CPH Layout ==================== */
+.cfse-workspace {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.cfse-root.layout-side .cfse-workspace {
+  flex-direction: row;
+}
+.cfse-root.layout-side .cfse-bottom {
+  order: 1;
+  width: var(--cfse-side-w, 268px);
+  min-width: 190px;
+  max-width: 56%;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  border-right: none;
+}
+.cfse-root.layout-side .cfse-bottom.minimized {
+  width: 34px !important;
+  min-width: 34px !important;
+  height: auto !important;
+  min-height: 0 !important;
+}
+.cfse-root.layout-side .cfse-bottom.minimized .cfse-test-tabs,
+.cfse-root.layout-side .cfse-bottom.minimized .cfse-test-body,
+.cfse-root.layout-side .cfse-bottom.minimized .cfse-cph-footer,
+.cfse-root.layout-side .cfse-bottom.minimized .cfse-status-left,
+.cfse-root.layout-side .cfse-bottom.minimized #cfse-cf-status {
+  display: none !important;
+}
+.cfse-root.layout-side .cfse-bottom.minimized .cfse-status-bar {
+  padding: 0;
+  justify-content: center;
+}
+.cfse-root.layout-side .cfse-resize-y {
+  order: 2;
+  width: 5px;
+  min-width: 5px;
+  height: auto;
+  min-height: 0;
+  cursor: col-resize;
+}
+.cfse-root.layout-side .cfse-editor-wrap {
+  order: 3;
+  min-width: 200px;
+}
+.cfse-root.layout-side .cfse-status-bar {
+  height: auto;
+  min-height: 36px;
+  padding: 6px 8px;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.cfse-root.layout-side .cfse-test-tabs {
+  display: none;
+}
+.cfse-root.layout-side .cfse-test-body {
+  padding: 8px;
+  gap: 8px;
+}
+
+/* CPH Judge Accordion Cards */
+.cfse-cph-card {
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--bg-surface);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.cfse-cph-card.open {
+  border-color: var(--border-strong);
+}
+.cfse-cph-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+  cursor: pointer;
+  background: var(--bg-surface);
+  user-select: none;
+}
+.cfse-cph-card-head:hover {
+  background: var(--bg-hover);
+}
+.cfse-cph-card-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+}
+.cfse-cph-chev {
+  font-size: 10px;
+  color: var(--text-muted);
+  width: 10px;
+  text-align: center;
+  flex-shrink: 0;
+}
+.cfse-cph-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.cfse-cph-run-icon {
+  width: 24px;
+  height: 22px;
+  border-radius: 4px;
+  border: 1px solid rgba(16, 185, 129, 0.55);
+  background: rgba(16, 185, 129, 0.16);
+  color: var(--green);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+.cfse-cph-run-icon:hover {
+  background: var(--green);
+  color: #ffffff;
+}
+.cfse-cph-run-icon svg {
+  width: 11px;
+  height: 11px;
+}
+.cfse-cph-del-icon {
+  width: 24px;
+  height: 22px;
+  border-radius: 4px;
+  border: 1px solid rgba(244, 63, 94, 0.45);
+  background: rgba(244, 63, 94, 0.14);
+  color: var(--red);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+.cfse-cph-del-icon:hover {
+  background: var(--red);
+  color: #ffffff;
+}
+.cfse-cph-del-icon svg {
+  width: 11px;
+  height: 11px;
+}
+.cfse-cph-card-body {
+  padding: 7px 8px 9px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-chrome);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.cfse-cph-card-body .cfse-textarea,
+.cfse-cph-card-body .cfse-pre {
+  min-height: 44px;
+  max-height: 460px;
+  font-size: 11.5px;
+  line-height: 1.48;
+  padding: 6px 8px;
+  field-sizing: content;
+  flex: 0 0 auto;
+}
+.cfse-cph-card-body .cfse-textarea {
+  height: auto;
+  overflow-y: auto;
+  overflow-x: auto;
+}
+.cfse-cph-card-body .diff-wrap {
+  max-height: 460px;
+}
+
+.cfse-cph-footer {
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-surface);
+  flex-shrink: 0;
+}
+.cfse-root.layout-side .cfse-cph-footer {
+  display: flex;
+}
+.cfse-cph-footer-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.cfse-cph-new-btn {
+  width: 100%;
+  height: 29px;
+  background: #4e8a33;
+  border-color: #4e8a33;
+  color: #ffffff;
+  font-weight: 600;
+}
+.cfse-cph-new-btn:hover:not(:disabled) {
+  background: #41752a;
+  border-color: #41752a;
+}
+.cfse-cph-runall-btn {
+  flex: 1;
+  height: 29px;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
+}
+.cfse-cph-runall-btn:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
 }
 
 /* ==================== Zero-Dependency Code Editor ==================== */
