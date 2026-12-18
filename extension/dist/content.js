@@ -448,6 +448,7 @@ const DEFAULT_SETTINGS = {
   wordWrap: false,
   autoSuggest: true,
   clangdEnabled: false,
+  liveDiagnostics: true,
   language: 'cpp',
   cppCompiler: '',
   cppStd: 'c++23',
@@ -1041,7 +1042,92 @@ function findMatchingBracket(code, caretPos, language) {
   }
   return null;
 }
-return { highlightCode, findMatchingBracket };
+
+const DIAG_RANK = { info: 1, unused: 2, warning: 3, error: 4 };
+
+/**
+ * Generates a geometry-matched transparent-text HTML layer containing only
+ * wavy red (error), dotted white/muted (unused), and wavy amber (warning)
+ * underlines at exact diagnostic character ranges.
+ */
+function buildSquiggleHtml(code, diagnostics) {
+  const list = Array.isArray(diagnostics) ? diagnostics : [];
+  if (list.length === 0) return '';
+
+  const src = String(code ?? '');
+  const lines = src.split('\n');
+  const lineOffsets = new Array(lines.length);
+  let acc = 0;
+  for (let i = 0; i < lines.length; i++) {
+    lineOffsets[i] = acc;
+    acc += lines[i].length + 1;
+  }
+
+  // Track highest severity per character index across the document
+  const marks = new Map(); // lineIdx -> array of { start, end, sev }
+  for (const d of list) {
+    const startLine = Math.max(0, Math.min(lines.length - 1, (Number(d.line) || 1) - 1));
+    const endLine = Math.max(startLine, Math.min(lines.length - 1, (Number(d.endLine) || Number(d.line) || 1) - 1));
+    const sev = d.severity === 'error' || d.severity === 'unused' || d.severity === 'warning' ? d.severity : 'info';
+
+    for (let li = startLine; li <= endLine; li++) {
+      const lineText = lines[li];
+      if (!lineText) continue;
+      let sc = li === startLine ? Math.max(0, (Number(d.col) || 1) - 1) : 0;
+      let ec = li === endLine
+        ? (d.endCol ? Math.max(sc + 1, Number(d.endCol) - 1) : lineText.length)
+        : lineText.length;
+      if (ec <= sc) ec = Math.min(lineText.length, sc + 1);
+      // If compiler gave only line start without span, underline non-whitespace token on that line
+      if (!d.endCol && sev === 'error' && sc < lineText.length) {
+        const rest = lineText.slice(sc);
+        const tok = rest.match(/^[A-Za-z_][A-Za-z0-9_]*|^\S+/);
+        ec = tok ? sc + tok[0].length : lineText.length;
+      }
+      sc = Math.max(0, Math.min(lineText.length, sc));
+      ec = Math.max(sc, Math.min(lineText.length, ec));
+      if (sc === ec) continue;
+      if (!marks.has(li)) marks.set(li, []);
+      marks.get(li).push({ start: sc, end: ec, sev });
+    }
+  }
+
+  const outLines = [];
+  for (let li = 0; li < lines.length; li++) {
+    const lineText = lines[li];
+    const spans = marks.get(li);
+    if (!spans || spans.length === 0) {
+      outLines.push(esc(lineText));
+      continue;
+    }
+
+    // Resolve overlaps per character using highest severity
+    const sevArr = new Array(lineText.length).fill(null);
+    for (const sp of spans) {
+      for (let c = sp.start; c < sp.end; c++) {
+        const prev = sevArr[c];
+        if (!prev || DIAG_RANK[sp.sev] > DIAG_RANK[prev]) {
+          sevArr[c] = sp.sev;
+        }
+      }
+    }
+
+    let html = '';
+    let i = 0;
+    while (i < lineText.length) {
+      const s = sevArr[i];
+      let j = i + 1;
+      while (j < lineText.length && sevArr[j] === s) j++;
+      const chunk = esc(lineText.slice(i, j));
+      html += s ? `<span class="sq-${s}">${chunk}</span>` : chunk;
+      i = j;
+    }
+    outLines.push(html);
+  }
+
+  return outLines.join('\n') + '\n';
+}
+return { highlightCode, findMatchingBracket, buildSquiggleHtml };
 })();
 
 // --- extension/src/editor/autocomplete.js ---
@@ -1633,7 +1719,7 @@ return { parseJsonc, parseVscodeSnippets, expandSnippetBody, getActiveSnippetIte
 
 // --- extension/src/editor/codeEditor.js ---
 const __mod_6 = (() => {
-const { highlightCode, findMatchingBracket } = __mod_3;
+const { highlightCode, findMatchingBracket, buildSquiggleHtml } = __mod_3;
 const { getCompletionContext, getLocalSuggestions, mergeSuggestions } = __mod_4;
 const { expandSnippetBody } = __mod_5;
 const CLOSE_PAIRS = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'" };
@@ -1714,6 +1800,7 @@ class CodeEditor {
             <div class="cfed-active-line" id="cfed-active-line"></div>
             <div class="cfed-diag-layer" id="cfed-diag-layer"></div>
             <pre class="cfed-highlight" id="cfed-highlight" aria-hidden="true"><code id="cfed-code"></code></pre>
+            <pre class="cfed-squiggles" id="cfed-squiggles" aria-hidden="true"><code id="cfed-sq-code"></code></pre>
             <textarea
               class="cfed-textarea"
               id="cfed-textarea"
@@ -1724,6 +1811,7 @@ class CodeEditor {
               aria-label="Code editor"
             ></textarea>
             <div class="cfed-ac-popup" id="cfed-ac-popup" hidden role="listbox"></div>
+            <div class="cfed-diag-tooltip" id="cfed-diag-tooltip" hidden></div>
             <div class="cfed-mirror" id="cfed-mirror" aria-hidden="true"></div>
           </div>
         </div>
@@ -1748,6 +1836,9 @@ class CodeEditor {
       diagLayer: q('#cfed-diag-layer'),
       highlight: q('#cfed-highlight'),
       code: q('#cfed-code'),
+      squiggles: q('#cfed-squiggles'),
+      sqCode: q('#cfed-sq-code'),
+      diagTooltip: q('#cfed-diag-tooltip'),
       textarea: q('#cfed-textarea'),
       acPopup: q('#cfed-ac-popup'),
       mirror: q('#cfed-mirror'),
@@ -1759,6 +1850,7 @@ class CodeEditor {
     this.el.shell.style.setProperty('--cfed-tab-size', String(this.tabSize));
     this.el.textarea.style.tabSize = String(this.tabSize);
     this.el.highlight.style.tabSize = String(this.tabSize);
+    this.el.squiggles.style.tabSize = String(this.tabSize);
     this.scheduleRender();
   }
 
@@ -1776,9 +1868,13 @@ class CodeEditor {
     ta.addEventListener('scroll', () => {
       this.syncScroll();
       if (this.acOpen) this.closeAutocomplete();
+      this.hideDiagTooltip();
     });
+    ta.addEventListener('mousemove', (e) => this.handleHoverDiagnostic(e));
+    ta.addEventListener('mouseleave', () => this.hideDiagTooltip());
     ta.addEventListener('blur', () => {
       setTimeout(() => this.closeAutocomplete(), 120);
+      this.hideDiagTooltip();
     });
     ta.addEventListener('click', () => {
       this.scheduleRender();
@@ -2294,6 +2390,7 @@ class CodeEditor {
 
     // Append trailing newline so <pre> height matches <textarea> when ending on an empty line
     this.el.code.innerHTML = highlightCode(code, this.language, matchPair) + '\n';
+    this.el.sqCode.innerHTML = buildSquiggleHtml(code, this.diagnostics);
 
     const lineCount = code.split('\n').length;
     const activeLineNum = code.slice(0, caret).split('\n').length;
@@ -2303,10 +2400,12 @@ class CodeEditor {
     this.el.activeLine.style.height = `${lh}px`;
     this.el.activeLine.style.transform = `translateY(${12 + (activeLineNum - 1) * lh - ta.scrollTop}px)`;
 
-    // Render error/warning background bands
+    // Render subtle error/warning background bands (not for unused variables so it stays calm like VS Code)
     const diagBands = [];
     for (const [lineNum, items] of this.diagByLine.entries()) {
       const hasErr = items.some((d) => d.severity === 'error');
+      const hasWarn = items.some((d) => d.severity === 'warning');
+      if (!hasErr && !hasWarn) continue;
       const cls = hasErr ? 'cfed-diag-band error' : 'cfed-diag-band warning';
       const y = 12 + (lineNum - 1) * lh - ta.scrollTop;
       diagBands.push(`<div class="${cls}" style="height:${lh}px;transform:translateY(${y}px);"></div>`);
@@ -2318,11 +2417,12 @@ class CodeEditor {
     for (let ln = 1; ln <= lineCount; ln++) {
       const items = this.diagByLine.get(ln);
       const hasErr = items?.some((d) => d.severity === 'error');
-      const hasWarn = !hasErr && items?.length > 0;
+      const hasWarn = !hasErr && items?.some((d) => d.severity === 'warning');
+      const hasUnused = !hasErr && !hasWarn && items?.some((d) => d.severity === 'unused');
       const cls = [
         'cfed-ln',
         ln === activeLineNum ? 'active' : '',
-        hasErr ? 'err' : hasWarn ? 'warn' : '',
+        hasErr ? 'err' : hasWarn ? 'warn' : hasUnused ? 'unused' : '',
       ].filter(Boolean).join(' ');
       const title = items ? items.map((d) => d.message).join('\n').replace(/"/g, '&quot;') : '';
       gutterParts.push(`<div class="${cls}" style="height:${lh}px;line-height:${lh}px;"${title ? ` title="${title}"` : ''}>${ln}</div>`);
@@ -2335,6 +2435,8 @@ class CodeEditor {
     const ta = this.el.textarea;
     this.el.highlight.scrollTop = ta.scrollTop;
     this.el.highlight.scrollLeft = ta.scrollLeft;
+    this.el.squiggles.scrollTop = ta.scrollTop;
+    this.el.squiggles.scrollLeft = ta.scrollLeft;
     this.el.gutter.scrollTop = ta.scrollTop;
 
     const lh = this.getLineHeight();
@@ -2343,12 +2445,85 @@ class CodeEditor {
 
     const bands = this.el.diagLayer.children;
     let idx = 0;
-    for (const lineNum of this.diagByLine.keys()) {
+    for (const [, items] of this.diagByLine.entries()) {
+      const hasErr = items.some((d) => d.severity === 'error');
+      const hasWarn = items.some((d) => d.severity === 'warning');
+      if (!hasErr && !hasWarn) continue;
       if (bands[idx]) {
+        const lineNum = items[0].line;
         bands[idx].style.transform = `translateY(${12 + (lineNum - 1) * lh - ta.scrollTop}px)`;
       }
       idx++;
     }
+  }
+
+  getCharWidth() {
+    if (!this._measureCtx) {
+      this._measureCtx = document.createElement('canvas').getContext('2d');
+    }
+    const cs = getComputedStyle(this.el.textarea);
+    const key = `${cs.fontSize}|${cs.fontFamily}`;
+    if (this._charWKey !== key) {
+      this._measureCtx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      this._charW = this._measureCtx.measureText('M').width || 8;
+      this._charWKey = key;
+    }
+    return this._charW;
+  }
+
+  handleHoverDiagnostic(e) {
+    if (this.diagnostics.length === 0 || this.acOpen) {
+      this.hideDiagTooltip();
+      return;
+    }
+    const ta = this.el.textarea;
+    const rect = ta.getBoundingClientRect();
+    const x = e.clientX - rect.left + ta.scrollLeft - 14;
+    const y = e.clientY - rect.top + ta.scrollTop - 12;
+    if (y < 0 || x < 0) {
+      this.hideDiagTooltip();
+      return;
+    }
+    const lh = this.getLineHeight();
+    const lineNum = Math.floor(y / lh) + 1;
+    const items = this.diagByLine.get(lineNum);
+    if (!items || items.length === 0) {
+      this.hideDiagTooltip();
+      return;
+    }
+
+    const col = Math.floor(x / this.getCharWidth()) + 1;
+    const exactHits = items.filter((d) => {
+      const sc = Number(d.col) || 1;
+      const ec = Number(d.endCol) || sc + 1;
+      return col >= sc - 1 && col <= ec + 1;
+    });
+    const shown = exactHits.length > 0 ? exactHits : items;
+
+    const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const tip = this.el.diagTooltip;
+    tip.innerHTML = shown.slice(0, 4).map((d) => {
+      const sev = d.severity === 'error' ? 'error' : d.severity === 'unused' ? 'unused' : d.severity === 'warning' ? 'warning' : 'info';
+      const label = sev === 'error' ? 'Error' : sev === 'unused' ? 'Unused' : sev === 'warning' ? 'Warning' : 'Info';
+      const codeHtml = d.code ? ` <span class="cfed-tip-code">[${esc(d.code)}]</span>` : '';
+      return `<div class="cfed-tip-row ${sev}"><span class="cfed-tip-tag">${label}</span><span>${esc(d.message)}${codeHtml}</span></div>`;
+    }).join('');
+    tip.hidden = false;
+
+    const vpW = this.el.viewport.clientWidth || 400;
+    const vpH = this.el.viewport.clientHeight || 300;
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+    const tipW = Math.min(360, tip.offsetWidth || 260);
+    const tipH = tip.offsetHeight || 40;
+    const left = Math.max(8, Math.min(px + 10, vpW - tipW - 8));
+    const top = py - tipH - 10 > 4 ? py - tipH - 10 : Math.min(vpH - tipH - 6, py + 18);
+    tip.style.left = `${left}px`;
+    tip.style.top = `${top}px`;
+  }
+
+  hideDiagTooltip() {
+    if (this.el?.diagTooltip) this.el.diagTooltip.hidden = true;
   }
 
   // -------------------- Public API --------------------
@@ -4482,6 +4657,18 @@ button, input, select, textarea {
   border-radius: 50%;
   background: var(--amber);
 }
+.cfed-ln.unused::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  border: 1px dotted var(--text-muted);
+  background: transparent;
+}
 
 .cfed-viewport {
   flex: 1 1 auto;
@@ -4515,15 +4702,15 @@ button, input, select, textarea {
   top: 0;
 }
 .cfed-diag-band.error {
-  background: rgba(244, 63, 94, 0.13);
-  border-bottom: 1.5px solid rgba(244, 63, 94, 0.55);
+  background: rgba(244, 63, 94, 0.08);
 }
 .cfed-diag-band.warning {
-  background: rgba(245, 158, 11, 0.1);
+  background: rgba(245, 158, 11, 0.06);
 }
 
-/* Pixel-identical text geometry between highlight <pre> and input <textarea> */
+/* Pixel-identical text geometry between highlight <pre>, squiggles <pre>, and input <textarea> */
 .cfed-highlight,
+.cfed-squiggles,
 .cfed-textarea {
   position: absolute;
   inset: 0;
@@ -4549,25 +4736,98 @@ button, input, select, textarea {
 }
 
 .cfed-wrap .cfed-highlight,
+.cfed-wrap .cfed-squiggles,
 .cfed-wrap .cfed-textarea {
   white-space: pre-wrap;
   overflow-wrap: break-word;
 }
 
-.cfed-highlight {
+.cfed-highlight,
+.cfed-squiggles {
   pointer-events: none;
   color: var(--text);
   background: transparent;
   z-index: 2;
   scrollbar-width: none;
 }
-.cfed-highlight::-webkit-scrollbar {
+.cfed-highlight::-webkit-scrollbar,
+.cfed-squiggles::-webkit-scrollbar {
   display: none;
 }
-.cfed-highlight code {
+.cfed-highlight code,
+.cfed-squiggles code {
   font: inherit;
   color: inherit;
   display: block;
+}
+
+.cfed-squiggles {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+.sq-error {
+  text-decoration: underline wavy #f43f5e;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1.5px;
+}
+.sq-warning {
+  text-decoration: underline wavy #f59e0b;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1.4px;
+}
+.sq-unused {
+  text-decoration: underline dotted rgba(226, 232, 240, 0.78);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1.4px;
+}
+:host([data-theme="light"]) .sq-unused {
+  text-decoration-color: rgba(71, 85, 105, 0.78);
+}
+.sq-info {
+  text-decoration: underline dotted #38bdf8;
+  text-underline-offset: 3px;
+}
+
+.cfed-diag-tooltip {
+  position: absolute;
+  z-index: 50;
+  max-width: 360px;
+  padding: 6px 9px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text);
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.cfed-diag-tooltip[hidden] {
+  display: none;
+}
+.cfed-tip-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.cfed-tip-tag {
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 0 4px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+.cfed-tip-row.error .cfed-tip-tag { background: var(--red-soft); color: var(--red); }
+.cfed-tip-row.warning .cfed-tip-tag { background: var(--amber-soft); color: var(--amber); }
+.cfed-tip-row.unused .cfed-tip-tag { background: var(--bg-hover); color: var(--text-dim); }
+.cfed-tip-row.info .cfed-tip-tag { background: var(--accent-soft); color: var(--accent); }
+.cfed-tip-code {
+  color: var(--text-muted);
 }
 
 .cfed-textarea {
@@ -4866,6 +5126,8 @@ class SideEditorPanel {
     this.isOpen = Boolean(settings.autoOpen);
     this.bottomMinimized = false;
     this.draftSaveTimer = null;
+    this.lintTimer = null;
+    this.lintSeq = 0;
     this.toastTimer = null;
     this.currentRunId = null;
 
@@ -5151,6 +5413,7 @@ class SideEditorPanel {
       await saveDraft(this.problem.key, lang, '');
       this.showToast('Cleared editor (⌘Z to undo)');
     }
+    this.scheduleLint(150);
     this.editor.focus();
   }
 
@@ -5209,6 +5472,38 @@ class SideEditorPanel {
         if (this.el.saveIndicator.textContent === 'Saved') this.el.saveIndicator.textContent = '';
       }, 1200);
     }, 320);
+    this.scheduleLint(350);
+  }
+
+  scheduleLint(delayMs = 350) {
+    if (this.lintTimer) clearTimeout(this.lintTimer);
+    if (!this.hostReady || this.settings.liveDiagnostics === false) return;
+    const lang = this.settings.language;
+    if (lang !== 'cpp' && lang !== 'c') {
+      this.editor?.clearDiagnostics();
+      return;
+    }
+    this.lintTimer = setTimeout(() => {
+      void this.runLiveLint();
+    }, delayMs);
+  }
+
+  async runLiveLint() {
+    if (!this.hostReady || this.settings.liveDiagnostics === false || !this.editor) return;
+    const lang = this.settings.language;
+    if (lang !== 'cpp' && lang !== 'c') return;
+    const code = this.editor.getValue();
+    const seq = ++this.lintSeq;
+    const res = await this.sendBg({
+      type: 'cfse:lint',
+      code,
+      language: lang,
+      cppStd: this.settings.cppStd || 'c++23',
+    });
+    if (seq !== this.lintSeq) return;
+    if (res?.ok && Array.isArray(res.diagnostics)) {
+      this.editor.setDiagnostics(res.diagnostics);
+    }
   }
 
   async handleManualSave() {
@@ -5344,6 +5639,7 @@ class SideEditorPanel {
         this.syncTemplatesFromDiskIfNewer();
       }
       this.syncSnippetsFromDiskIfNewer();
+      this.scheduleLint(200);
     } else {
       this.hostReady = false;
       this.hostError = res?.error || 'Local runner not connected.';
@@ -5426,6 +5722,7 @@ class SideEditorPanel {
       this.editor.clearDiagnostics();
       this.syncEditorSnippets();
       await this.loadCodeForLanguage(nextLang);
+      this.scheduleLint(200);
     });
 
     this.el.themeBtn.addEventListener('click', async () => {
@@ -7232,6 +7529,10 @@ class SideEditorPanel {
             <div class="cfse-setting-ctrl"><input type="checkbox" class="cfse-toggle" id="st-wordWrap" ${s.wordWrap ? 'checked' : ''} /></div>
           </div>
           <div class="cfse-setting-row">
+            <div class="cfse-setting-label">Live error &amp; unused checker<span class="cfse-setting-sub">Red squiggles for errors, dotted lines for unused vars</span></div>
+            <div class="cfse-setting-ctrl"><input type="checkbox" class="cfse-toggle" id="st-liveDiag" ${s.liveDiagnostics !== false ? 'checked' : ''} /></div>
+          </div>
+          <div class="cfse-setting-row">
             <div class="cfse-setting-label">Auto-suggestions<span class="cfse-setting-sub">Clean snippets, macros, local words &amp; STL (<code>⌃Space</code>)</span></div>
             <div class="cfse-setting-ctrl"><input type="checkbox" class="cfse-toggle" id="st-autoSuggest" ${s.autoSuggest !== false ? 'checked' : ''} /></div>
           </div>
@@ -7376,6 +7677,11 @@ class SideEditorPanel {
     bind('#st-autoSuggest', async (el) => {
       this.settings = await saveSettings({ autoSuggest: el.checked });
       this.editor.setAutoSuggest(el.checked);
+    });
+    bind('#st-liveDiag', async (el) => {
+      this.settings = await saveSettings({ liveDiagnostics: el.checked });
+      if (el.checked) this.scheduleLint(80);
+      else this.editor.clearDiagnostics();
     });
     bind('#st-clangd', async (el) => {
       this.settings = await saveSettings({ clangdEnabled: el.checked });

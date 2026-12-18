@@ -84,6 +84,8 @@ export class SideEditorPanel {
     this.isOpen = Boolean(settings.autoOpen);
     this.bottomMinimized = false;
     this.draftSaveTimer = null;
+    this.lintTimer = null;
+    this.lintSeq = 0;
     this.toastTimer = null;
     this.currentRunId = null;
 
@@ -369,6 +371,7 @@ export class SideEditorPanel {
       await saveDraft(this.problem.key, lang, '');
       this.showToast('Cleared editor (⌘Z to undo)');
     }
+    this.scheduleLint(150);
     this.editor.focus();
   }
 
@@ -427,6 +430,38 @@ export class SideEditorPanel {
         if (this.el.saveIndicator.textContent === 'Saved') this.el.saveIndicator.textContent = '';
       }, 1200);
     }, 320);
+    this.scheduleLint(350);
+  }
+
+  scheduleLint(delayMs = 350) {
+    if (this.lintTimer) clearTimeout(this.lintTimer);
+    if (!this.hostReady || this.settings.liveDiagnostics === false) return;
+    const lang = this.settings.language;
+    if (lang !== 'cpp' && lang !== 'c') {
+      this.editor?.clearDiagnostics();
+      return;
+    }
+    this.lintTimer = setTimeout(() => {
+      void this.runLiveLint();
+    }, delayMs);
+  }
+
+  async runLiveLint() {
+    if (!this.hostReady || this.settings.liveDiagnostics === false || !this.editor) return;
+    const lang = this.settings.language;
+    if (lang !== 'cpp' && lang !== 'c') return;
+    const code = this.editor.getValue();
+    const seq = ++this.lintSeq;
+    const res = await this.sendBg({
+      type: 'cfse:lint',
+      code,
+      language: lang,
+      cppStd: this.settings.cppStd || 'c++23',
+    });
+    if (seq !== this.lintSeq) return;
+    if (res?.ok && Array.isArray(res.diagnostics)) {
+      this.editor.setDiagnostics(res.diagnostics);
+    }
   }
 
   async handleManualSave() {
@@ -562,6 +597,7 @@ export class SideEditorPanel {
         this.syncTemplatesFromDiskIfNewer();
       }
       this.syncSnippetsFromDiskIfNewer();
+      this.scheduleLint(200);
     } else {
       this.hostReady = false;
       this.hostError = res?.error || 'Local runner not connected.';
@@ -644,6 +680,7 @@ export class SideEditorPanel {
       this.editor.clearDiagnostics();
       this.syncEditorSnippets();
       await this.loadCodeForLanguage(nextLang);
+      this.scheduleLint(200);
     });
 
     this.el.themeBtn.addEventListener('click', async () => {
@@ -2450,6 +2487,10 @@ export class SideEditorPanel {
             <div class="cfse-setting-ctrl"><input type="checkbox" class="cfse-toggle" id="st-wordWrap" ${s.wordWrap ? 'checked' : ''} /></div>
           </div>
           <div class="cfse-setting-row">
+            <div class="cfse-setting-label">Live error &amp; unused checker<span class="cfse-setting-sub">Red squiggles for errors, dotted lines for unused vars</span></div>
+            <div class="cfse-setting-ctrl"><input type="checkbox" class="cfse-toggle" id="st-liveDiag" ${s.liveDiagnostics !== false ? 'checked' : ''} /></div>
+          </div>
+          <div class="cfse-setting-row">
             <div class="cfse-setting-label">Auto-suggestions<span class="cfse-setting-sub">Clean snippets, macros, local words &amp; STL (<code>⌃Space</code>)</span></div>
             <div class="cfse-setting-ctrl"><input type="checkbox" class="cfse-toggle" id="st-autoSuggest" ${s.autoSuggest !== false ? 'checked' : ''} /></div>
           </div>
@@ -2594,6 +2635,11 @@ export class SideEditorPanel {
     bind('#st-autoSuggest', async (el) => {
       this.settings = await saveSettings({ autoSuggest: el.checked });
       this.editor.setAutoSuggest(el.checked);
+    });
+    bind('#st-liveDiag', async (el) => {
+      this.settings = await saveSettings({ liveDiagnostics: el.checked });
+      if (el.checked) this.scheduleLint(80);
+      else this.editor.clearDiagnostics();
     });
     bind('#st-clangd', async (el) => {
       this.settings = await saveSettings({ clangdEnabled: el.checked });

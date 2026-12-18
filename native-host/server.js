@@ -229,6 +229,17 @@ export function createRunnerServer({
         return;
       }
 
+      if (req.method === 'POST' && url.pathname === '/lint') {
+        const body = await readJsonBody(req);
+        const result = await clangdService.lint({
+          code: body.code,
+          language: body.language || 'cpp',
+          cppStd: body.cppStd || 'c++23',
+        });
+        sendJson(res, 200, result, origin || undefined);
+        return;
+      }
+
       if (req.method === 'POST' && url.pathname === '/run') {
         const body = await readJsonBody(req);
         cancelActiveRun();
