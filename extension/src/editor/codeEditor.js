@@ -230,14 +230,16 @@ export class CodeEditor {
       return;
     }
 
-    if (mod && e.key === 'Enter' && e.shiftKey) {
+    if (mod && (e.key === "'" || e.code === 'Quote') && !e.altKey) {
       e.preventDefault();
-      this.onSubmit?.();
+      e.stopPropagation();
+      this.onRun?.();
       return;
     }
-    if (mod && e.key === 'Enter') {
+    if (mod && e.key === 'Enter' && !e.altKey) {
       e.preventDefault();
-      this.onRun?.();
+      e.stopPropagation();
+      this.onSubmit?.();
       return;
     }
     if (mod && (e.key === 's' || e.key === 'S')) {

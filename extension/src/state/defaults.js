@@ -198,8 +198,10 @@ public class Main {
 export const DEFAULT_SETTINGS = {
   autoOpen: true,
   hideSidebar: true,
-  panelWidthPct: 48,
+  panelWidthPct: 60,
   bottomHeightPx: 270,
+  testsPosition: 'side',
+  sidePaneWidthPx: 268,
   theme: 'dark',
   fontSize: 13.5,
   tabSize: 4,
