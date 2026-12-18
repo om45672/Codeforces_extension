@@ -1,0 +1,993 @@
+import { highlightCode, findMatchingBracket } from './highlighter.js';
+import { getCompletionContext, getLocalSuggestions, mergeSuggestions } from './autocomplete.js';
+
+const CLOSE_PAIRS = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'" };
+const CLOSING_CHARS = new Set([')', ']', '}', '"', "'"]);
+
+export class CodeEditor {
+  constructor({
+    parent,
+    initialCode = '',
+    language = 'cpp',
+    theme = 'dark',
+    tabSize = 4,
+    wordWrap = false,
+    autoSuggest = true,
+    onChange,
+    onRun,
+    onSubmit,
+    onSave,
+    onZoom,
+    onCompleteRequest,
+  }) {
+    this.parent = parent;
+    this.language = language;
+    this.theme = theme;
+    this.tabSize = Number(tabSize) === 2 ? 2 : 4;
+    this.wordWrap = Boolean(wordWrap);
+    this.autoSuggest = autoSuggest !== false;
+    this.onChange = onChange;
+    this.onRun = onRun;
+    this.onSubmit = onSubmit;
+    this.onSave = onSave;
+    this.onZoom = onZoom;
+    this.onCompleteRequest = onCompleteRequest;
+
+    this.acOpen = false;
+    this.acItems = [];
+    this.acIndex = 0;
+    this.acCtx = null;
+    this.acTimer = null;
+    this.acSeq = 0;
+
+    this.diagnostics = []; // [{ line, col, severity, message }]
+    this.diagByLine = new Map();
+    this.history = [];
+    this.historyIdx = -1;
+    this.lastSnapshotAt = 0;
+    this.suppressHistory = false;
+    this.findOpen = false;
+    this.findMatches = [];
+    this.findIndex = 0;
+    this.lastMatchPair = null;
+    this.renderQueued = false;
+
+    this.buildDom();
+    this.applyOptions();
+    this.setValue(initialCode, { cursorOffset: 0, recordHistory: false });
+    this.pushHistorySnapshot(true);
+    this.bindEvents();
+  }
+
+  buildDom() {
+    this.parent.innerHTML = `
+      <div class="cfed-shell">
+        <div class="cfed-findbar" hidden>
+          <input class="cfed-find-input" id="cfed-find-q" type="text" placeholder="Find…" spellcheck="false" />
+          <span class="cfed-find-count" id="cfed-find-count">0/0</span>
+          <button class="cfed-find-btn" id="cfed-find-prev" title="Previous (Shift+Enter)">↑</button>
+          <button class="cfed-find-btn" id="cfed-find-next" title="Next (Enter)">↓</button>
+          <input class="cfed-find-input cfed-replace-input" id="cfed-find-r" type="text" placeholder="Replace…" spellcheck="false" />
+          <button class="cfed-find-btn" id="cfed-replace-one" title="Replace current">Rep</button>
+          <button class="cfed-find-btn" id="cfed-replace-all" title="Replace all">All</button>
+          <button class="cfed-find-btn" id="cfed-find-close" title="Close (Esc)">×</button>
+        </div>
+        <div class="cfed-main">
+          <div class="cfed-gutter" id="cfed-gutter" aria-hidden="true"></div>
+          <div class="cfed-viewport" id="cfed-viewport">
+            <div class="cfed-active-line" id="cfed-active-line"></div>
+            <div class="cfed-diag-layer" id="cfed-diag-layer"></div>
+            <pre class="cfed-highlight" id="cfed-highlight" aria-hidden="true"><code id="cfed-code"></code></pre>
+            <textarea
+              class="cfed-textarea"
+              id="cfed-textarea"
+              spellcheck="false"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="off"
+              aria-label="Code editor"
+            ></textarea>
+            <div class="cfed-ac-popup" id="cfed-ac-popup" hidden role="listbox"></div>
+            <div class="cfed-mirror" id="cfed-mirror" aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const q = (id) => this.parent.querySelector(id);
+    this.el = {
+      shell: q('.cfed-shell'),
+      findBar: q('.cfed-findbar'),
+      findInput: q('#cfed-find-q'),
+      findCount: q('#cfed-find-count'),
+      findPrev: q('#cfed-find-prev'),
+      findNext: q('#cfed-find-next'),
+      replaceInput: q('#cfed-find-r'),
+      replaceOne: q('#cfed-replace-one'),
+      replaceAll: q('#cfed-replace-all'),
+      findClose: q('#cfed-find-close'),
+      gutter: q('#cfed-gutter'),
+      viewport: q('#cfed-viewport'),
+      activeLine: q('#cfed-active-line'),
+      diagLayer: q('#cfed-diag-layer'),
+      highlight: q('#cfed-highlight'),
+      code: q('#cfed-code'),
+      textarea: q('#cfed-textarea'),
+      acPopup: q('#cfed-ac-popup'),
+      mirror: q('#cfed-mirror'),
+    };
+  }
+
+  applyOptions() {
+    this.el.shell.classList.toggle('cfed-wrap', this.wordWrap);
+    this.el.shell.style.setProperty('--cfed-tab-size', String(this.tabSize));
+    this.el.textarea.style.tabSize = String(this.tabSize);
+    this.el.highlight.style.tabSize = String(this.tabSize);
+    this.scheduleRender();
+  }
+
+  bindEvents() {
+    const ta = this.el.textarea;
+
+    ta.addEventListener('input', (e) => {
+      this.pushHistorySnapshot(false);
+      this.scheduleRender();
+      this.onChange?.(ta.value);
+      if (this.findOpen) this.updateFindMatches(false);
+      this.maybeTriggerAutocomplete(false, e?.data || '');
+    });
+
+    ta.addEventListener('scroll', () => {
+      this.syncScroll();
+      if (this.acOpen) this.closeAutocomplete();
+    });
+    ta.addEventListener('blur', () => {
+      setTimeout(() => this.closeAutocomplete(), 120);
+    });
+    ta.addEventListener('click', () => {
+      this.scheduleRender();
+      if (this.acOpen) this.closeAutocomplete();
+    });
+    ta.addEventListener('keyup', (e) => {
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown'].includes(e.key)) {
+        this.scheduleRender();
+      }
+    });
+    ta.addEventListener('select', () => this.scheduleRender());
+    ta.addEventListener('keydown', (e) => this.handleKeyDown(e));
+
+    // Find bar events
+    this.el.findInput.addEventListener('input', () => this.updateFindMatches(true));
+    this.el.findInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        this.jumpFindMatch(e.shiftKey ? -1 : 1);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        this.closeFind();
+      }
+    });
+    this.el.replaceInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        this.replaceCurrent();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        this.closeFind();
+      }
+    });
+    this.el.findPrev.addEventListener('click', () => this.jumpFindMatch(-1));
+    this.el.findNext.addEventListener('click', () => this.jumpFindMatch(1));
+    this.el.replaceOne.addEventListener('click', () => this.replaceCurrent());
+    this.el.replaceAll.addEventListener('click', () => this.replaceAll());
+    this.el.findClose.addEventListener('click', () => this.closeFind());
+
+    this.resizeObs = new ResizeObserver(() => this.syncScroll());
+    this.resizeObs.observe(ta);
+  }
+
+  handleKeyDown(e) {
+    const mod = e.metaKey || e.ctrlKey;
+    const ta = this.el.textarea;
+
+    // Autocomplete popup navigation takes priority when open
+    if (this.acOpen) {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        e.stopPropagation();
+        this.acIndex = (this.acIndex + 1) % this.acItems.length;
+        this.renderAutocompletePopup();
+        return;
+      }
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        e.stopPropagation();
+        this.acIndex = (this.acIndex - 1 + this.acItems.length) % this.acItems.length;
+        this.renderAutocompletePopup();
+        return;
+      }
+      if ((e.key === 'Enter' || e.key === 'Tab') && !mod && !e.altKey) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.acceptAutocomplete(this.acIndex);
+        return;
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        this.closeAutocomplete();
+        return;
+      }
+    }
+
+    // Manual trigger for autocomplete: Ctrl+Space or Alt+Escape
+    if ((e.ctrlKey && e.key === ' ') || (e.altKey && e.key === 'Escape')) {
+      e.preventDefault();
+      e.stopPropagation();
+      this.maybeTriggerAutocomplete(true, '');
+      return;
+    }
+
+    if (mod && e.key === 'Enter' && e.shiftKey) {
+      e.preventDefault();
+      this.onSubmit?.();
+      return;
+    }
+    if (mod && e.key === 'Enter') {
+      e.preventDefault();
+      this.onRun?.();
+      return;
+    }
+    if (mod && (e.key === 's' || e.key === 'S')) {
+      e.preventDefault();
+      this.onSave?.();
+      return;
+    }
+    if (mod && e.key === '/') {
+      e.preventDefault();
+      this.toggleComment();
+      return;
+    }
+    if (mod && (e.key === 'f' || e.key === 'F')) {
+      e.preventDefault();
+      this.openFind();
+      return;
+    }
+    if (mod && (e.key === '=' || e.key === '+')) {
+      e.preventDefault();
+      this.onZoom?.(1);
+      return;
+    }
+    if (mod && e.key === '-') {
+      e.preventDefault();
+      this.onZoom?.(-1);
+      return;
+    }
+    if (mod && (e.key === 'z' || e.key === 'Z') && !e.altKey) {
+      e.preventDefault();
+      if (e.shiftKey) this.redo();
+      else this.undo();
+      return;
+    }
+    if (mod && (e.key === 'y' || e.key === 'Y') && !e.altKey) {
+      e.preventDefault();
+      this.redo();
+      return;
+    }
+
+    if (e.key === 'Tab' && !mod && !e.altKey) {
+      e.preventDefault();
+      this.handleTab(e.shiftKey);
+      return;
+    }
+
+    if (e.key === 'Enter' && !mod && !e.altKey && !e.shiftKey) {
+      e.preventDefault();
+      this.handleEnter();
+      return;
+    }
+
+    if (e.key === 'Backspace' && !mod && !e.altKey) {
+      const start = ta.selectionStart;
+      const end = ta.selectionEnd;
+      if (start === end && start > 0) {
+        const prev = ta.value[start - 1];
+        const next = ta.value[start];
+        if (CLOSE_PAIRS[prev] && CLOSE_PAIRS[prev] === next) {
+          e.preventDefault();
+          this.applyEdit(start - 1, start + 1, '', start - 1, start - 1);
+          return;
+        }
+      }
+    }
+
+    // Auto-close brackets and quotes (and skip-over existing closing char)
+    if (!mod && !e.altKey && (CLOSE_PAIRS[e.key] || CLOSING_CHARS.has(e.key))) {
+      const start = ta.selectionStart;
+      const end = ta.selectionEnd;
+      const val = ta.value;
+
+      if (start === end && CLOSING_CHARS.has(e.key) && val[start] === e.key) {
+        e.preventDefault();
+        ta.setSelectionRange(start + 1, start + 1);
+        this.scheduleRender();
+        return;
+      }
+
+      if (CLOSE_PAIRS[e.key]) {
+        const closeCh = CLOSE_PAIRS[e.key];
+        // Wrap selection cleanly
+        if (start !== end) {
+          e.preventDefault();
+          const selected = val.slice(start, end);
+          this.applyEdit(start, end, e.key + selected + closeCh, start + 1, end + 1);
+          return;
+        }
+        // For quotes, avoid pairing immediately after an identifier character (e.g. don't)
+        if ((e.key === "'" || e.key === '"') && start > 0 && /[A-Za-z0-9_]/.test(val[start - 1])) {
+          return;
+        }
+        e.preventDefault();
+        this.applyEdit(start, end, e.key + closeCh, start + 1, start + 1);
+        return;
+      }
+    }
+
+    // Smart outdent when typing `}` on a whitespace-only line in C/C++/Java
+    if (e.key === '}' && !mod && !e.altKey && this.language !== 'python') {
+      const start = ta.selectionStart;
+      const end = ta.selectionEnd;
+      if (start === end) {
+        const val = ta.value;
+        const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+        const before = val.slice(lineStart, start);
+        const unit = ' '.repeat(this.tabSize);
+        if (/^[ ]+$/.test(before) && before.length >= this.tabSize && val[start] !== '}') {
+          e.preventDefault();
+          this.applyEdit(start - unit.length, start, '}', start - unit.length + 1, start - unit.length + 1);
+        }
+      }
+    }
+  }
+
+  indentUnitStr() {
+    return ' '.repeat(this.tabSize);
+  }
+
+  handleTab(dedent) {
+    const ta = this.el.textarea;
+    const val = ta.value;
+    const start = ta.selectionStart;
+    const end = ta.selectionEnd;
+    const unit = this.indentUnitStr();
+
+    if (!dedent && start === end) {
+      this.applyEdit(start, end, unit, start + unit.length, start + unit.length);
+      return;
+    }
+
+    const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+    let lineEnd = val.indexOf('\n', end);
+    if (lineEnd === -1) lineEnd = val.length;
+    if (end > lineStart && val[end - 1] === '\n') {
+      lineEnd = end - 1;
+    }
+
+    const block = val.slice(lineStart, lineEnd);
+    const lines = block.split('\n');
+    let firstDelta = 0;
+    let totalDelta = 0;
+
+    const updated = lines.map((line, idx) => {
+      if (!dedent) {
+        if (idx === 0) firstDelta = unit.length;
+        totalDelta += unit.length;
+        return unit + line;
+      }
+      const match = line.match(/^( +|\t)/);
+      if (!match) return line;
+      const removeLen = match[1] === '\t' ? 1 : Math.min(this.tabSize, match[1].length);
+      if (idx === 0) firstDelta = -removeLen;
+      totalDelta -= removeLen;
+      return line.slice(removeLen);
+    }).join('\n');
+
+    const nextStart = Math.max(lineStart, start + firstDelta);
+    const nextEnd = Math.max(nextStart, end + totalDelta);
+    this.applyEdit(lineStart, lineEnd, updated, nextStart, nextEnd);
+  }
+
+  handleEnter() {
+    const ta = this.el.textarea;
+    const val = ta.value;
+    const start = ta.selectionStart;
+    const end = ta.selectionEnd;
+    const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+    const before = val.slice(lineStart, start);
+    const indent = (before.match(/^[ \t]*/) || [''])[0];
+    const prevNonSpace = before.trimEnd().slice(-1);
+    const nextChar = val[end] || '';
+    const unit = this.indentUnitStr();
+
+    const opensBlock = this.language === 'python'
+      ? prevNonSpace === ':'
+      : prevNonSpace === '{';
+
+    if (this.language !== 'python' && prevNonSpace === '{' && nextChar === '}') {
+      const insert = `\n${indent}${unit}\n${indent}`;
+      const caret = start + 1 + indent.length + unit.length;
+      this.applyEdit(start, end, insert, caret, caret);
+      return;
+    }
+
+    const extra = opensBlock ? unit : '';
+    const insert = `\n${indent}${extra}`;
+    const caret = start + insert.length;
+    this.applyEdit(start, end, insert, caret, caret);
+  }
+
+  toggleComment() {
+    const ta = this.el.textarea;
+    const val = ta.value;
+    const start = ta.selectionStart;
+    const end = ta.selectionEnd;
+    const prefix = this.language === 'python' ? '#' : '//';
+    const reRemove = new RegExp(`^([ \\t]*)${prefix.replace('/', '\\/')} ?`);
+
+    const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+    let lineEnd = val.indexOf('\n', end);
+    if (lineEnd === -1) lineEnd = val.length;
+    if (end > lineStart && val[end - 1] === '\n') lineEnd = end - 1;
+
+    const lines = val.slice(lineStart, lineEnd).split('\n');
+    const nonEmpty = lines.filter((l) => l.trim().length > 0);
+    const allCommented = nonEmpty.length > 0 && nonEmpty.every((l) => reRemove.test(l));
+
+    let firstDelta = 0;
+    let totalDelta = 0;
+    const updated = lines.map((line, idx) => {
+      if (allCommented) {
+        const m = line.match(reRemove);
+        if (!m) return line;
+        const delta = -(line.length - (m[1].length + line.slice(m[0].length).length));
+        if (idx === 0) firstDelta = delta;
+        totalDelta += delta;
+        return m[1] + line.slice(m[0].length);
+      }
+      if (!line.trim()) return line;
+      const m = line.match(/^([ \t]*)/);
+      const lead = m ? m[1] : '';
+      const delta = prefix.length + 1;
+      if (idx === 0) firstDelta = delta;
+      totalDelta += delta;
+      return `${lead}${prefix} ${line.slice(lead.length)}`;
+    }).join('\n');
+
+    const nextStart = Math.max(lineStart, start + firstDelta);
+    const nextEnd = Math.max(nextStart, end + totalDelta);
+    this.applyEdit(lineStart, lineEnd, updated, nextStart, nextEnd);
+  }
+
+  applyEdit(from, to, insert, selStart, selEnd) {
+    this.pushHistorySnapshot(true);
+    const ta = this.el.textarea;
+    ta.value = ta.value.slice(0, from) + insert + ta.value.slice(to);
+    ta.setSelectionRange(selStart, selEnd);
+    this.pushHistorySnapshot(true);
+    this.scheduleRender();
+    this.onChange?.(ta.value);
+    if (this.findOpen) this.updateFindMatches(false);
+  }
+
+  pushHistorySnapshot(force) {
+    if (this.suppressHistory) return;
+    const now = Date.now();
+    const ta = this.el.textarea;
+    const snap = { value: ta.value, start: ta.selectionStart, end: ta.selectionEnd };
+    const current = this.history[this.historyIdx];
+    if (current && current.value === snap.value) {
+      current.start = snap.start;
+      current.end = snap.end;
+      return;
+    }
+    if (!force && current && now - this.lastSnapshotAt < 380) {
+      this.history[this.historyIdx] = snap;
+      return;
+    }
+    this.history = this.history.slice(0, this.historyIdx + 1);
+    this.history.push(snap);
+    if (this.history.length > 150) {
+      this.history.shift();
+    }
+    this.historyIdx = this.history.length - 1;
+    this.lastSnapshotAt = now;
+  }
+
+  undo() {
+    if (this.historyIdx <= 0) return;
+    this.historyIdx--;
+    const snap = this.history[this.historyIdx];
+    this.suppressHistory = true;
+    this.el.textarea.value = snap.value;
+    this.el.textarea.setSelectionRange(snap.start, snap.end);
+    this.suppressHistory = false;
+    this.scheduleRender();
+    this.onChange?.(snap.value);
+  }
+
+  redo() {
+    if (this.historyIdx >= this.history.length - 1) return;
+    this.historyIdx++;
+    const snap = this.history[this.historyIdx];
+    this.suppressHistory = true;
+    this.el.textarea.value = snap.value;
+    this.el.textarea.setSelectionRange(snap.start, snap.end);
+    this.suppressHistory = false;
+    this.scheduleRender();
+    this.onChange?.(snap.value);
+  }
+
+  // -------------------- Find & Replace --------------------
+
+  openFind() {
+    this.findOpen = true;
+    this.el.findBar.hidden = false;
+    const ta = this.el.textarea;
+    if (ta.selectionStart !== ta.selectionEnd) {
+      const sel = ta.value.slice(ta.selectionStart, ta.selectionEnd);
+      if (!sel.includes('\n')) this.el.findInput.value = sel;
+    }
+    this.el.findInput.focus();
+    this.el.findInput.select();
+    this.updateFindMatches(true);
+  }
+
+  closeFind() {
+    this.findOpen = false;
+    this.el.findBar.hidden = true;
+    this.el.textarea.focus();
+  }
+
+  updateFindMatches(jumpToFirst) {
+    const q = this.el.findInput.value;
+    const val = this.el.textarea.value;
+    this.findMatches = [];
+    if (!q) {
+      this.el.findCount.textContent = '0/0';
+      return;
+    }
+    const lowerVal = val.toLowerCase();
+    const lowerQ = q.toLowerCase();
+    let idx = 0;
+    while (idx <= lowerVal.length - lowerQ.length) {
+      const found = lowerVal.indexOf(lowerQ, idx);
+      if (found === -1) break;
+      this.findMatches.push(found);
+      idx = found + Math.max(1, lowerQ.length);
+      if (this.findMatches.length >= 2000) break;
+    }
+    if (this.findMatches.length === 0) {
+      this.el.findCount.textContent = '0/0';
+      return;
+    }
+    if (jumpToFirst) {
+      this.findIndex = 0;
+      this.selectFindMatch();
+    } else {
+      this.findIndex = Math.min(this.findIndex, this.findMatches.length - 1);
+      this.el.findCount.textContent = `${this.findIndex + 1}/${this.findMatches.length}`;
+    }
+  }
+
+  jumpFindMatch(delta) {
+    if (this.findMatches.length === 0) return;
+    this.findIndex = (this.findIndex + delta + this.findMatches.length) % this.findMatches.length;
+    this.selectFindMatch();
+  }
+
+  selectFindMatch() {
+    const qLen = this.el.findInput.value.length;
+    const pos = this.findMatches[this.findIndex];
+    if (pos === undefined) return;
+    this.el.findCount.textContent = `${this.findIndex + 1}/${this.findMatches.length}`;
+    const ta = this.el.textarea;
+    ta.setSelectionRange(pos, pos + qLen);
+    this.scrollPositionIntoView(pos);
+    this.scheduleRender();
+  }
+
+  replaceCurrent() {
+    const q = this.el.findInput.value;
+    if (!q || this.findMatches.length === 0) return;
+    const pos = this.findMatches[this.findIndex];
+    const rep = this.el.replaceInput.value;
+    this.applyEdit(pos, pos + q.length, rep, pos, pos + rep.length);
+    this.updateFindMatches(false);
+    if (this.findMatches.length > 0) this.selectFindMatch();
+  }
+
+  replaceAll() {
+    const q = this.el.findInput.value;
+    if (!q || this.findMatches.length === 0) return;
+    const rep = this.el.replaceInput.value;
+    const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+    const nextVal = this.el.textarea.value.replace(re, rep);
+    this.pushHistorySnapshot(true);
+    this.el.textarea.value = nextVal;
+    this.pushHistorySnapshot(true);
+    this.scheduleRender();
+    this.onChange?.(nextVal);
+    this.updateFindMatches(false);
+  }
+
+  scrollPositionIntoView(charPos) {
+    const ta = this.el.textarea;
+    const lineIdx = ta.value.slice(0, charPos).split('\n').length - 1;
+    const lh = this.getLineHeight();
+    const targetTop = lineIdx * lh - ta.clientHeight / 3;
+    ta.scrollTop = Math.max(0, targetTop);
+    this.syncScroll();
+  }
+
+  // -------------------- Rendering --------------------
+
+  getLineHeight() {
+    const computed = getComputedStyle(this.el.textarea);
+    const lh = parseFloat(computed.lineHeight);
+    return Number.isFinite(lh) && lh > 0 ? lh : 21;
+  }
+
+  scheduleRender() {
+    if (this.renderQueued) return;
+    this.renderQueued = true;
+    requestAnimationFrame(() => {
+      this.renderQueued = false;
+      this.render();
+    });
+  }
+
+  render() {
+    const ta = this.el.textarea;
+    const code = ta.value;
+    const caret = ta.selectionStart;
+
+    const matchPair = findMatchingBracket(code, caret, this.language);
+    this.lastMatchPair = matchPair;
+
+    // Append trailing newline so <pre> height matches <textarea> when ending on an empty line
+    this.el.code.innerHTML = highlightCode(code, this.language, matchPair) + '\n';
+
+    const lineCount = code.split('\n').length;
+    const activeLineNum = code.slice(0, caret).split('\n').length;
+    const lh = this.getLineHeight();
+
+    // Update active line band
+    this.el.activeLine.style.height = `${lh}px`;
+    this.el.activeLine.style.transform = `translateY(${12 + (activeLineNum - 1) * lh - ta.scrollTop}px)`;
+
+    // Render error/warning background bands
+    const diagBands = [];
+    for (const [lineNum, items] of this.diagByLine.entries()) {
+      const hasErr = items.some((d) => d.severity === 'error');
+      const cls = hasErr ? 'cfed-diag-band error' : 'cfed-diag-band warning';
+      const y = 12 + (lineNum - 1) * lh - ta.scrollTop;
+      diagBands.push(`<div class="${cls}" style="height:${lh}px;transform:translateY(${y}px);"></div>`);
+    }
+    this.el.diagLayer.innerHTML = diagBands.join('');
+
+    // Render line numbers gutter
+    const gutterParts = [];
+    for (let ln = 1; ln <= lineCount; ln++) {
+      const items = this.diagByLine.get(ln);
+      const hasErr = items?.some((d) => d.severity === 'error');
+      const hasWarn = !hasErr && items?.length > 0;
+      const cls = [
+        'cfed-ln',
+        ln === activeLineNum ? 'active' : '',
+        hasErr ? 'err' : hasWarn ? 'warn' : '',
+      ].filter(Boolean).join(' ');
+      const title = items ? items.map((d) => d.message).join('\n').replace(/"/g, '&quot;') : '';
+      gutterParts.push(`<div class="${cls}" style="height:${lh}px;line-height:${lh}px;"${title ? ` title="${title}"` : ''}>${ln}</div>`);
+    }
+    this.el.gutter.innerHTML = gutterParts.join('');
+    this.syncScroll();
+  }
+
+  syncScroll() {
+    const ta = this.el.textarea;
+    this.el.highlight.scrollTop = ta.scrollTop;
+    this.el.highlight.scrollLeft = ta.scrollLeft;
+    this.el.gutter.scrollTop = ta.scrollTop;
+
+    const lh = this.getLineHeight();
+    const activeLineNum = ta.value.slice(0, ta.selectionStart).split('\n').length;
+    this.el.activeLine.style.transform = `translateY(${12 + (activeLineNum - 1) * lh - ta.scrollTop}px)`;
+
+    const bands = this.el.diagLayer.children;
+    let idx = 0;
+    for (const lineNum of this.diagByLine.keys()) {
+      if (bands[idx]) {
+        bands[idx].style.transform = `translateY(${12 + (lineNum - 1) * lh - ta.scrollTop}px)`;
+      }
+      idx++;
+    }
+  }
+
+  // -------------------- Public API --------------------
+
+  getValue() {
+    return this.el.textarea.value;
+  }
+
+  setValue(code, { cursorOffset = null, recordHistory = false } = {}) {
+    const next = String(code ?? '');
+    if (recordHistory) this.pushHistorySnapshot(true);
+    this.el.textarea.value = next;
+    const pos = cursorOffset !== null
+      ? Math.max(0, Math.min(next.length, cursorOffset))
+      : 0;
+    this.el.textarea.setSelectionRange(pos, pos);
+    if (recordHistory) {
+      this.pushHistorySnapshot(true);
+    } else {
+      this.history = [{ value: next, start: pos, end: pos }];
+      this.historyIdx = 0;
+    }
+    this.clearDiagnostics();
+    this.scheduleRender();
+  }
+
+  insertAtCursor(snippet) {
+    const ta = this.el.textarea;
+    const start = ta.selectionStart;
+    const end = ta.selectionEnd;
+    const text = String(snippet ?? '');
+    this.applyEdit(start, end, text, start + text.length, start + text.length);
+    ta.focus();
+  }
+
+  setLanguage(language) {
+    this.language = language;
+    this.scheduleRender();
+  }
+
+  setTheme(theme) {
+    this.theme = theme;
+    this.scheduleRender();
+  }
+
+  setTabSize(tabSize) {
+    this.tabSize = Number(tabSize) === 2 ? 2 : 4;
+    this.applyOptions();
+  }
+
+  setWordWrap(enabled) {
+    this.wordWrap = Boolean(enabled);
+    this.applyOptions();
+  }
+
+  setAutoSuggest(enabled) {
+    this.autoSuggest = enabled !== false;
+    if (!this.autoSuggest) this.closeAutocomplete();
+  }
+
+  // -------------------- Autocomplete Popup --------------------
+
+  maybeTriggerAutocomplete(force, typedData) {
+    if (!force && !this.autoSuggest) {
+      this.closeAutocomplete();
+      return;
+    }
+    const ta = this.el.textarea;
+    if (ta.selectionStart !== ta.selectionEnd) {
+      this.closeAutocomplete();
+      return;
+    }
+
+    const code = ta.value;
+    const caret = ta.selectionStart;
+    const ctx = getCompletionContext(code, caret);
+
+    const typedWordChar = /^[A-Za-z0-9_]$/.test(typedData);
+    const typedTrigger = typedData === '.' || typedData === '>' || typedData === ':';
+
+    if (!force) {
+      if (ctx.isMember && (typedTrigger || ctx.prefix.length >= 1)) {
+        // show member suggestions right after `.`, `->`, `::`
+      } else if (typedWordChar && ctx.prefix.length >= 2) {
+        // show identifier/snippet suggestions after 2+ chars
+      } else {
+        this.closeAutocomplete();
+        return;
+      }
+    }
+
+    // 1. Instant local suggestions (0ms)
+    const { items: localItems } = getLocalSuggestions(code, caret, this.language);
+    this.acCtx = ctx;
+    this.acItems = localItems;
+    this.acIndex = 0;
+
+    if (localItems.length > 0) {
+      this.acOpen = true;
+      this.renderAutocompletePopup();
+    } else if (!force) {
+      this.closeAutocomplete();
+    }
+
+    // 2. Debounced clangd LSP upgrade (C++ / C)
+    if (this.acTimer) clearTimeout(this.acTimer);
+    if (this.onCompleteRequest && (this.language === 'cpp' || this.language === 'c')) {
+      const seq = ++this.acSeq;
+      const beforeLines = code.slice(0, caret).split('\n');
+      const line = beforeLines.length - 1;
+      const character = beforeLines[beforeLines.length - 1].length;
+      const delay = ctx.isMember ? 50 : 120;
+
+      this.acTimer = setTimeout(async () => {
+        const res = await this.onCompleteRequest({ code, line, character, language: this.language });
+        if (seq !== this.acSeq) return;
+        if (!res?.ok || !Array.isArray(res.items) || res.items.length === 0) return;
+
+        // Re-check caret context hasn't jumped wildly
+        const nowCtx = getCompletionContext(this.el.textarea.value, this.el.textarea.selectionStart);
+        const merged = mergeSuggestions(res.items, localItems, nowCtx.prefix);
+        if (merged.length === 0) return;
+        this.acCtx = nowCtx;
+        this.acItems = merged;
+        this.acIndex = 0;
+        this.acOpen = true;
+        this.renderAutocompletePopup();
+      }, delay);
+    }
+  }
+
+  getCaretCoords() {
+    const ta = this.el.textarea;
+    const mirror = this.el.mirror;
+    const caret = ta.selectionStart;
+    const cs = getComputedStyle(ta);
+
+    mirror.style.width = `${ta.clientWidth}px`;
+    mirror.style.fontFamily = cs.fontFamily;
+    mirror.style.fontSize = cs.fontSize;
+    mirror.style.lineHeight = cs.lineHeight;
+    mirror.style.padding = cs.padding;
+    mirror.style.tabSize = cs.tabSize;
+    mirror.style.whiteSpace = this.wordWrap ? 'pre-wrap' : 'pre';
+    mirror.style.overflowWrap = this.wordWrap ? 'break-word' : 'normal';
+
+    const before = ta.value.slice(0, caret);
+    mirror.textContent = before;
+    const marker = document.createElement('span');
+    marker.textContent = '|';
+    mirror.appendChild(marker);
+
+    const left = marker.offsetLeft - ta.scrollLeft;
+    const top = marker.offsetTop - ta.scrollTop;
+    const lh = this.getLineHeight();
+    return { left, top, lh };
+  }
+
+  renderAutocompletePopup() {
+    const popup = this.el.acPopup;
+    if (!this.acOpen || this.acItems.length === 0) {
+      popup.hidden = true;
+      return;
+    }
+
+    const esc = (s) => String(s ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+
+    const rows = this.acItems.map((item, idx) => {
+      const active = idx === this.acIndex ? ' active' : '';
+      const badgeCls = item.kind || 'sym';
+      const badgeTxt = item.kind === 'fn' ? 'f' : item.kind === 'ty' ? 'T' : item.kind === 'snip' ? 'S' : item.kind === 'kw' ? 'K' : item.kind === 'var' ? 'v' : item.kind === 'word' ? 'w' : '•';
+      const srcTag = item.source === 'clangd' ? ' class="cfed-ac-src"' : '';
+      return (
+        `<button type="button" class="cfed-ac-item${active}" data-ac-idx="${idx}" role="option" aria-selected="${idx === this.acIndex}">` +
+        `<span class="cfed-ac-badge ${badgeCls}">${badgeTxt}</span>` +
+        `<span class="cfed-ac-label"${srcTag}>${esc(item.label)}</span>` +
+        `<span class="cfed-ac-detail">${esc(item.detail || (item.source === 'clangd' ? 'clangd' : ''))}</span>` +
+        `</button>`
+      );
+    }).join('');
+
+    popup.innerHTML = rows;
+    popup.hidden = false;
+
+    popup.querySelectorAll('[data-ac-idx]').forEach((btn) => {
+      btn.addEventListener('mousedown', (e) => {
+        e.preventDefault(); // keep focus in textarea
+        const idx = Number(btn.getAttribute('data-ac-idx'));
+        this.acceptAutocomplete(idx);
+      });
+    });
+
+    // Position right under the caret (flip upward if near bottom)
+    const { left, top, lh } = this.getCaretCoords();
+    const vpW = this.el.viewport.clientWidth || 400;
+    const vpH = this.el.viewport.clientHeight || 300;
+    const popW = Math.min(320, vpW - 16);
+    const popH = Math.min(popup.scrollHeight || 180, 220);
+
+    const clampedLeft = Math.max(8, Math.min(left, vpW - popW - 8));
+    const belowTop = top + lh + 2;
+    const placedTop = (belowTop + popH > vpH - 8 && top - popH - 2 > 4)
+      ? top - popH - 2
+      : Math.max(4, Math.min(belowTop, vpH - popH - 6));
+
+    popup.style.left = `${clampedLeft}px`;
+    popup.style.top = `${placedTop}px`;
+    popup.style.maxWidth = `${popW}px`;
+
+    const activeEl = popup.querySelector('.cfed-ac-item.active');
+    if (activeEl) activeEl.scrollIntoView({ block: 'nearest' });
+  }
+
+  acceptAutocomplete(index) {
+    const item = this.acItems[index];
+    if (!item) {
+      this.closeAutocomplete();
+      return;
+    }
+    const ta = this.el.textarea;
+    const ctx = getCompletionContext(ta.value, ta.selectionStart);
+    const insertText = item.insertText ?? item.label;
+    const caretPos = ctx.start + insertText.length - (item.cursorBack || 0);
+    this.closeAutocomplete();
+    this.applyEdit(ctx.start, ctx.end, insertText, caretPos, caretPos);
+    ta.focus();
+  }
+
+  closeAutocomplete() {
+    this.acSeq++;
+    if (this.acTimer) {
+      clearTimeout(this.acTimer);
+      this.acTimer = null;
+    }
+    this.acOpen = false;
+    this.acItems = [];
+    this.acIndex = 0;
+    if (this.el?.acPopup) this.el.acPopup.hidden = true;
+  }
+
+  setDiagnostics(items) {
+    this.diagnostics = Array.isArray(items) ? items : [];
+    this.diagByLine = new Map();
+    for (const d of this.diagnostics) {
+      const ln = Math.max(1, Number(d.line) || 1);
+      if (!this.diagByLine.has(ln)) this.diagByLine.set(ln, []);
+      this.diagByLine.get(ln).push(d);
+    }
+    this.scheduleRender();
+  }
+
+  clearDiagnostics() {
+    this.diagnostics = [];
+    this.diagByLine = new Map();
+    this.scheduleRender();
+  }
+
+  goToLine(lineNum) {
+    const ta = this.el.textarea;
+    const lines = ta.value.split('\n');
+    const target = Math.max(1, Math.min(lines.length, Number(lineNum) || 1));
+    let pos = 0;
+    for (let i = 0; i < target - 1; i++) pos += lines[i].length + 1;
+    ta.focus();
+    ta.setSelectionRange(pos, pos);
+    this.scrollPositionIntoView(pos);
+    this.scheduleRender();
+  }
+
+  focus() {
+    this.el.textarea.focus();
+  }
+
+  destroy() {
+    this.resizeObs?.disconnect();
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "cf-side-editor",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Zero-dependency Chrome extension adding a side-by-side Codeforces editor with templates, local Mac test runner (g++-16/clang++/python3), and auto-submit.",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "assets": "node generate-assets.mjs",
+    "test": "node tests/test-runner.mjs"
+  }
+}
