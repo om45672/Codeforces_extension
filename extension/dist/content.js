@@ -2820,17 +2820,49 @@ class CodeEditor {
       const ec = Number(d.endCol) || sc + 1;
       return col >= sc - 1 && col <= ec + 1;
     });
-    const shown = exactHits.length > 0 ? exactHits : items;
+    const lineLevelFallback = items.filter((d) => d.severity !== 'unused');
+    const shown = exactHits.length > 0 ? exactHits : lineLevelFallback;
+    if (shown.length === 0) {
+      this.hideDiagTooltip();
+      return;
+    }
+
+    const tipKey = `${lineNum}:${shown.map((d) => `${d.severity}:${d.col}:${d.endCol}:${d.code}`).join('|')}`;
+    if (this._dismissedTipKey === tipKey) {
+      return;
+    }
 
     const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const tip = this.el.diagTooltip;
-    tip.innerHTML = shown.slice(0, 4).map((d) => {
-      const sev = d.severity === 'error' ? 'error' : d.severity === 'unused' ? 'unused' : d.severity === 'warning' ? 'warning' : 'info';
-      const label = sev === 'error' ? 'Error' : sev === 'unused' ? 'Unused' : sev === 'warning' ? 'Warning' : 'Info';
-      const codeHtml = d.code ? ` <span class="cfed-tip-code">[${esc(d.code)}]</span>` : '';
-      return `<div class="cfed-tip-row ${sev}"><span class="cfed-tip-tag">${label}</span><span>${esc(d.message)}${codeHtml}</span></div>`;
-    }).join('');
-    tip.hidden = false;
+    const isSameTip = this._activeTipKey === tipKey && !tip.hidden;
+    this._activeTipKey = tipKey;
+
+    if (!isSameTip) {
+      tip.innerHTML = shown.slice(0, 4).map((d) => {
+        const sev = d.severity === 'error' ? 'error' : d.severity === 'unused' ? 'unused' : d.severity === 'warning' ? 'warning' : 'info';
+        const label = sev === 'error' ? 'Error' : sev === 'unused' ? 'Unused' : sev === 'warning' ? 'Warning' : 'Info';
+        const codeHtml = d.code ? ` <span class="cfed-tip-code">[${esc(d.code)}]</span>` : '';
+        return `<div class="cfed-tip-row ${sev}"><span class="cfed-tip-tag">${label}</span><span>${esc(d.message)}${codeHtml}</span></div>`;
+      }).join('');
+      tip.hidden = false;
+
+      if (this._diagHideTimer) {
+        clearTimeout(this._diagHideTimer);
+        this._diagHideTimer = null;
+      }
+
+      const onlyUnused = shown.every((d) => d.severity === 'unused');
+      if (onlyUnused) {
+        this._diagHideTimer = setTimeout(() => {
+          this._diagHideTimer = null;
+          if (this._activeTipKey === tipKey) {
+            this._dismissedTipKey = tipKey;
+            this._activeTipKey = null;
+            if (this.el?.diagTooltip) this.el.diagTooltip.hidden = true;
+          }
+        }, 2000);
+      }
+    }
 
     const vpW = this.el.viewport.clientWidth || 400;
     const vpH = this.el.viewport.clientHeight || 300;
@@ -2845,6 +2877,12 @@ class CodeEditor {
   }
 
   hideDiagTooltip() {
+    if (this._diagHideTimer) {
+      clearTimeout(this._diagHideTimer);
+      this._diagHideTimer = null;
+    }
+    this._activeTipKey = null;
+    this._dismissedTipKey = null;
     if (this.el?.diagTooltip) this.el.diagTooltip.hidden = true;
   }
 
