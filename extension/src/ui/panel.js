@@ -759,7 +759,7 @@ export class SideEditorPanel {
         else this.runTests();
         return;
       }
-      if (mod && e.key === 'Enter' && !e.altKey) {
+      if (mod && e.key === 'Enter' && !e.altKey && !e.shiftKey) {
         // Don't accidentally trigger Submit while typing inside modal dialogs
         const inModal = this.el.tplModal.classList.contains('open') || this.el.settingsModal.classList.contains('open');
         if (!inModal) {
@@ -2595,7 +2595,7 @@ export class SideEditorPanel {
             </div>
           </div>
           <div class="cfse-hint">
-            Shortcuts: <code>⌘'</code> Run · <code>⌘↵</code> Submit · <code>⌘S</code> Save · <code>⌘/</code> Comment · <code>⌘F</code> Find · <code>⌘⇧E</code> Toggle Panel · <code>⌘+/-</code> Zoom
+            Shortcuts: <code>⌘'</code> Run · <code>⌘↵</code> Submit · <code>⌥⇧↑/↓</code> Duplicate · <code>⌥↑/↓</code> Move · <code>⌘⇧K</code> Delete line · <code>⌘⇧↵</code>/<code>⌘⌥↵</code> Line above/below · <code>⌘L</code> Select line · <code>⌘D</code> Select word/next · <code>⌘[/]</code> Outdent/Indent · <code>⌘⇧\</code> Match bracket · <code>⌥⇧A</code> Block comment · <code>⌃G</code> Go to line · <code>⌘/</code> Comment · <code>⌘F</code> Find · <code>⌘S</code> Save · <code>⌘⇧E</code> Toggle panel
           </div>
         </div>
       </div>

@@ -1446,6 +1446,28 @@ button, input, select, textarea {
 .cfed-findbar[hidden] {
   display: none;
 }
+.cfed-gotobar {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  z-index: 32;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.cfed-gotobar[hidden] {
+  display: none;
+}
+.cfed-goto-label {
+  font-size: 11px;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
 .cfed-find-input {
   width: 120px;
   height: 24px;
