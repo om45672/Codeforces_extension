@@ -1,4 +1,4 @@
-import { highlightCode, findMatchingBracket } from './highlighter.js';
+import { highlightCode, findMatchingBracket, buildSquiggleHtml } from './highlighter.js';
 import { getCompletionContext, getLocalSuggestions, mergeSuggestions } from './autocomplete.js';
 import { expandSnippetBody } from './snippets.js';
 
@@ -80,6 +80,7 @@ export class CodeEditor {
             <div class="cfed-active-line" id="cfed-active-line"></div>
             <div class="cfed-diag-layer" id="cfed-diag-layer"></div>
             <pre class="cfed-highlight" id="cfed-highlight" aria-hidden="true"><code id="cfed-code"></code></pre>
+            <pre class="cfed-squiggles" id="cfed-squiggles" aria-hidden="true"><code id="cfed-sq-code"></code></pre>
             <textarea
               class="cfed-textarea"
               id="cfed-textarea"
@@ -90,6 +91,7 @@ export class CodeEditor {
               aria-label="Code editor"
             ></textarea>
             <div class="cfed-ac-popup" id="cfed-ac-popup" hidden role="listbox"></div>
+            <div class="cfed-diag-tooltip" id="cfed-diag-tooltip" hidden></div>
             <div class="cfed-mirror" id="cfed-mirror" aria-hidden="true"></div>
           </div>
         </div>
@@ -114,6 +116,9 @@ export class CodeEditor {
       diagLayer: q('#cfed-diag-layer'),
       highlight: q('#cfed-highlight'),
       code: q('#cfed-code'),
+      squiggles: q('#cfed-squiggles'),
+      sqCode: q('#cfed-sq-code'),
+      diagTooltip: q('#cfed-diag-tooltip'),
       textarea: q('#cfed-textarea'),
       acPopup: q('#cfed-ac-popup'),
       mirror: q('#cfed-mirror'),
@@ -125,6 +130,7 @@ export class CodeEditor {
     this.el.shell.style.setProperty('--cfed-tab-size', String(this.tabSize));
     this.el.textarea.style.tabSize = String(this.tabSize);
     this.el.highlight.style.tabSize = String(this.tabSize);
+    this.el.squiggles.style.tabSize = String(this.tabSize);
     this.scheduleRender();
   }
 
@@ -142,9 +148,13 @@ export class CodeEditor {
     ta.addEventListener('scroll', () => {
       this.syncScroll();
       if (this.acOpen) this.closeAutocomplete();
+      this.hideDiagTooltip();
     });
+    ta.addEventListener('mousemove', (e) => this.handleHoverDiagnostic(e));
+    ta.addEventListener('mouseleave', () => this.hideDiagTooltip());
     ta.addEventListener('blur', () => {
       setTimeout(() => this.closeAutocomplete(), 120);
+      this.hideDiagTooltip();
     });
     ta.addEventListener('click', () => {
       this.scheduleRender();
@@ -660,6 +670,7 @@ export class CodeEditor {
 
     // Append trailing newline so <pre> height matches <textarea> when ending on an empty line
     this.el.code.innerHTML = highlightCode(code, this.language, matchPair) + '\n';
+    this.el.sqCode.innerHTML = buildSquiggleHtml(code, this.diagnostics);
 
     const lineCount = code.split('\n').length;
     const activeLineNum = code.slice(0, caret).split('\n').length;
@@ -669,10 +680,12 @@ export class CodeEditor {
     this.el.activeLine.style.height = `${lh}px`;
     this.el.activeLine.style.transform = `translateY(${12 + (activeLineNum - 1) * lh - ta.scrollTop}px)`;
 
-    // Render error/warning background bands
+    // Render subtle error/warning background bands (not for unused variables so it stays calm like VS Code)
     const diagBands = [];
     for (const [lineNum, items] of this.diagByLine.entries()) {
       const hasErr = items.some((d) => d.severity === 'error');
+      const hasWarn = items.some((d) => d.severity === 'warning');
+      if (!hasErr && !hasWarn) continue;
       const cls = hasErr ? 'cfed-diag-band error' : 'cfed-diag-band warning';
       const y = 12 + (lineNum - 1) * lh - ta.scrollTop;
       diagBands.push(`<div class="${cls}" style="height:${lh}px;transform:translateY(${y}px);"></div>`);
@@ -684,11 +697,12 @@ export class CodeEditor {
     for (let ln = 1; ln <= lineCount; ln++) {
       const items = this.diagByLine.get(ln);
       const hasErr = items?.some((d) => d.severity === 'error');
-      const hasWarn = !hasErr && items?.length > 0;
+      const hasWarn = !hasErr && items?.some((d) => d.severity === 'warning');
+      const hasUnused = !hasErr && !hasWarn && items?.some((d) => d.severity === 'unused');
       const cls = [
         'cfed-ln',
         ln === activeLineNum ? 'active' : '',
-        hasErr ? 'err' : hasWarn ? 'warn' : '',
+        hasErr ? 'err' : hasWarn ? 'warn' : hasUnused ? 'unused' : '',
       ].filter(Boolean).join(' ');
       const title = items ? items.map((d) => d.message).join('\n').replace(/"/g, '&quot;') : '';
       gutterParts.push(`<div class="${cls}" style="height:${lh}px;line-height:${lh}px;"${title ? ` title="${title}"` : ''}>${ln}</div>`);
@@ -701,6 +715,8 @@ export class CodeEditor {
     const ta = this.el.textarea;
     this.el.highlight.scrollTop = ta.scrollTop;
     this.el.highlight.scrollLeft = ta.scrollLeft;
+    this.el.squiggles.scrollTop = ta.scrollTop;
+    this.el.squiggles.scrollLeft = ta.scrollLeft;
     this.el.gutter.scrollTop = ta.scrollTop;
 
     const lh = this.getLineHeight();
@@ -709,12 +725,85 @@ export class CodeEditor {
 
     const bands = this.el.diagLayer.children;
     let idx = 0;
-    for (const lineNum of this.diagByLine.keys()) {
+    for (const [, items] of this.diagByLine.entries()) {
+      const hasErr = items.some((d) => d.severity === 'error');
+      const hasWarn = items.some((d) => d.severity === 'warning');
+      if (!hasErr && !hasWarn) continue;
       if (bands[idx]) {
+        const lineNum = items[0].line;
         bands[idx].style.transform = `translateY(${12 + (lineNum - 1) * lh - ta.scrollTop}px)`;
       }
       idx++;
     }
+  }
+
+  getCharWidth() {
+    if (!this._measureCtx) {
+      this._measureCtx = document.createElement('canvas').getContext('2d');
+    }
+    const cs = getComputedStyle(this.el.textarea);
+    const key = `${cs.fontSize}|${cs.fontFamily}`;
+    if (this._charWKey !== key) {
+      this._measureCtx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      this._charW = this._measureCtx.measureText('M').width || 8;
+      this._charWKey = key;
+    }
+    return this._charW;
+  }
+
+  handleHoverDiagnostic(e) {
+    if (this.diagnostics.length === 0 || this.acOpen) {
+      this.hideDiagTooltip();
+      return;
+    }
+    const ta = this.el.textarea;
+    const rect = ta.getBoundingClientRect();
+    const x = e.clientX - rect.left + ta.scrollLeft - 14;
+    const y = e.clientY - rect.top + ta.scrollTop - 12;
+    if (y < 0 || x < 0) {
+      this.hideDiagTooltip();
+      return;
+    }
+    const lh = this.getLineHeight();
+    const lineNum = Math.floor(y / lh) + 1;
+    const items = this.diagByLine.get(lineNum);
+    if (!items || items.length === 0) {
+      this.hideDiagTooltip();
+      return;
+    }
+
+    const col = Math.floor(x / this.getCharWidth()) + 1;
+    const exactHits = items.filter((d) => {
+      const sc = Number(d.col) || 1;
+      const ec = Number(d.endCol) || sc + 1;
+      return col >= sc - 1 && col <= ec + 1;
+    });
+    const shown = exactHits.length > 0 ? exactHits : items;
+
+    const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const tip = this.el.diagTooltip;
+    tip.innerHTML = shown.slice(0, 4).map((d) => {
+      const sev = d.severity === 'error' ? 'error' : d.severity === 'unused' ? 'unused' : d.severity === 'warning' ? 'warning' : 'info';
+      const label = sev === 'error' ? 'Error' : sev === 'unused' ? 'Unused' : sev === 'warning' ? 'Warning' : 'Info';
+      const codeHtml = d.code ? ` <span class="cfed-tip-code">[${esc(d.code)}]</span>` : '';
+      return `<div class="cfed-tip-row ${sev}"><span class="cfed-tip-tag">${label}</span><span>${esc(d.message)}${codeHtml}</span></div>`;
+    }).join('');
+    tip.hidden = false;
+
+    const vpW = this.el.viewport.clientWidth || 400;
+    const vpH = this.el.viewport.clientHeight || 300;
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+    const tipW = Math.min(360, tip.offsetWidth || 260);
+    const tipH = tip.offsetHeight || 40;
+    const left = Math.max(8, Math.min(px + 10, vpW - tipW - 8));
+    const top = py - tipH - 10 > 4 ? py - tipH - 10 : Math.min(vpH - tipH - 6, py + 18);
+    tip.style.left = `${left}px`;
+    tip.style.top = `${top}px`;
+  }
+
+  hideDiagTooltip() {
+    if (this.el?.diagTooltip) this.el.diagTooltip.hidden = true;
   }
 
   // -------------------- Public API --------------------

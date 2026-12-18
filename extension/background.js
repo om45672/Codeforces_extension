@@ -644,6 +644,18 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 
+  if (msg.type === 'cfse:lint') {
+    daemonJson('/lint', {
+      method: 'POST',
+      body: {
+        language: msg.language,
+        code: msg.code,
+        cppStd: msg.cppStd,
+      },
+    }).then(sendResponse);
+    return true;
+  }
+
   if (msg.type === 'cfse:submit') {
     const originTabId = sender.tab?.id;
     if (!originTabId) {

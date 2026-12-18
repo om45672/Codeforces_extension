@@ -208,6 +208,7 @@ export const DEFAULT_SETTINGS = {
   wordWrap: false,
   autoSuggest: true,
   clangdEnabled: false,
+  liveDiagnostics: true,
   language: 'cpp',
   cppCompiler: '',
   cppStd: 'c++23',

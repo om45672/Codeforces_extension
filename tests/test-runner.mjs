@@ -28,6 +28,7 @@ import {
 import {
   highlightCode,
   findMatchingBracket,
+  buildSquiggleHtml,
 } from '../extension/src/editor/highlighter.js';
 import { expandTemplatePlaceholders, pickBestCfProgramType } from '../extension/src/state/defaults.js';
 
@@ -204,6 +205,13 @@ async function main() {
     const code = 'int f() { string s = "}"; return 1; }';
     const pair = findMatchingBracket(code, code.indexOf('{') + 1, 'cpp');
     assert.deepEqual(pair, [code.indexOf('{'), code.lastIndexOf('}')]);
+
+    const sq = buildSquiggleHtml('int unusedVar = 1;\nint x = yyy;', [
+      { line: 1, col: 5, endLine: 1, endCol: 14, severity: 'unused', message: 'unused' },
+      { line: 2, col: 9, endLine: 2, endCol: 12, severity: 'error', message: 'undeclared' },
+    ]);
+    assert.ok(sq.includes('<span class="sq-unused">unusedVar</span>'));
+    assert.ok(sq.includes('<span class="sq-error">yyy</span>'));
   });
 
   await test('Autocomplete context, instant STL/doc suggestions, and merge', () => {
@@ -505,6 +513,32 @@ int main() {
       assert.ok(d2.items.some((i) => i.matchText === 'push_back'));
       assert.equal(d2.items.filter((i) => i.matchText === 'push_back').length, 1, 'Expected deduplicated push_back');
       assert.ok(d2.items.every((i) => !i.matchText.startsWith('_')), 'No internal underscore symbols');
+    });
+
+    await test('Daemon /lint reports red errors and dotted unused variables', async () => {
+      const errCode = '#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n  int x = badVar;\n}\n';
+      const rErr = await fetch(`${baseUrl}/lint`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CFSE-Token': testToken, Origin: testOrigin },
+        body: JSON.stringify({ code: errCode, language: 'cpp', cppStd: 'c++23' }),
+      });
+      assert.equal(rErr.status, 200);
+      const dErr = await rErr.json();
+      assert.equal(dErr.ok, true);
+      assert.ok(dErr.diagnostics.some((d) => d.severity === 'error' && d.line === 4), 'Expected undeclared error on line 4');
+
+      const unusedCode = '#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n  int myUnused = 5;\n}\n';
+      const rUn = await fetch(`${baseUrl}/lint`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CFSE-Token': testToken, Origin: testOrigin },
+        body: JSON.stringify({ code: unusedCode, language: 'cpp', cppStd: 'c++23' }),
+      });
+      const dUn = await rUn.json();
+      assert.equal(dUn.ok, true);
+      const u = dUn.diagnostics.find((d) => d.severity === 'unused' && d.line === 4);
+      assert.ok(u, 'Expected unused variable diagnostic on line 4');
+      assert.equal(u.col, 7);
+      assert.equal(u.endCol, 15);
     });
 
     await test('Daemon custom header save/list/include/delete works for debug.h pattern', async () => {

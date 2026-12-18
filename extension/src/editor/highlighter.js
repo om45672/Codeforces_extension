@@ -407,3 +407,88 @@ export function findMatchingBracket(code, caretPos, language) {
   }
   return null;
 }
+
+const DIAG_RANK = { info: 1, unused: 2, warning: 3, error: 4 };
+
+/**
+ * Generates a geometry-matched transparent-text HTML layer containing only
+ * wavy red (error), dotted white/muted (unused), and wavy amber (warning)
+ * underlines at exact diagnostic character ranges.
+ */
+export function buildSquiggleHtml(code, diagnostics) {
+  const list = Array.isArray(diagnostics) ? diagnostics : [];
+  if (list.length === 0) return '';
+
+  const src = String(code ?? '');
+  const lines = src.split('\n');
+  const lineOffsets = new Array(lines.length);
+  let acc = 0;
+  for (let i = 0; i < lines.length; i++) {
+    lineOffsets[i] = acc;
+    acc += lines[i].length + 1;
+  }
+
+  // Track highest severity per character index across the document
+  const marks = new Map(); // lineIdx -> array of { start, end, sev }
+  for (const d of list) {
+    const startLine = Math.max(0, Math.min(lines.length - 1, (Number(d.line) || 1) - 1));
+    const endLine = Math.max(startLine, Math.min(lines.length - 1, (Number(d.endLine) || Number(d.line) || 1) - 1));
+    const sev = d.severity === 'error' || d.severity === 'unused' || d.severity === 'warning' ? d.severity : 'info';
+
+    for (let li = startLine; li <= endLine; li++) {
+      const lineText = lines[li];
+      if (!lineText) continue;
+      let sc = li === startLine ? Math.max(0, (Number(d.col) || 1) - 1) : 0;
+      let ec = li === endLine
+        ? (d.endCol ? Math.max(sc + 1, Number(d.endCol) - 1) : lineText.length)
+        : lineText.length;
+      if (ec <= sc) ec = Math.min(lineText.length, sc + 1);
+      // If compiler gave only line start without span, underline non-whitespace token on that line
+      if (!d.endCol && sev === 'error' && sc < lineText.length) {
+        const rest = lineText.slice(sc);
+        const tok = rest.match(/^[A-Za-z_][A-Za-z0-9_]*|^\S+/);
+        ec = tok ? sc + tok[0].length : lineText.length;
+      }
+      sc = Math.max(0, Math.min(lineText.length, sc));
+      ec = Math.max(sc, Math.min(lineText.length, ec));
+      if (sc === ec) continue;
+      if (!marks.has(li)) marks.set(li, []);
+      marks.get(li).push({ start: sc, end: ec, sev });
+    }
+  }
+
+  const outLines = [];
+  for (let li = 0; li < lines.length; li++) {
+    const lineText = lines[li];
+    const spans = marks.get(li);
+    if (!spans || spans.length === 0) {
+      outLines.push(esc(lineText));
+      continue;
+    }
+
+    // Resolve overlaps per character using highest severity
+    const sevArr = new Array(lineText.length).fill(null);
+    for (const sp of spans) {
+      for (let c = sp.start; c < sp.end; c++) {
+        const prev = sevArr[c];
+        if (!prev || DIAG_RANK[sp.sev] > DIAG_RANK[prev]) {
+          sevArr[c] = sp.sev;
+        }
+      }
+    }
+
+    let html = '';
+    let i = 0;
+    while (i < lineText.length) {
+      const s = sevArr[i];
+      let j = i + 1;
+      while (j < lineText.length && sevArr[j] === s) j++;
+      const chunk = esc(lineText.slice(i, j));
+      html += s ? `<span class="sq-${s}">${chunk}</span>` : chunk;
+      i = j;
+    }
+    outLines.push(html);
+  }
+
+  return outLines.join('\n') + '\n';
+}

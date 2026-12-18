@@ -1544,6 +1544,18 @@ button, input, select, textarea {
   border-radius: 50%;
   background: var(--amber);
 }
+.cfed-ln.unused::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  border: 1px dotted var(--text-muted);
+  background: transparent;
+}
 
 .cfed-viewport {
   flex: 1 1 auto;
@@ -1577,15 +1589,15 @@ button, input, select, textarea {
   top: 0;
 }
 .cfed-diag-band.error {
-  background: rgba(244, 63, 94, 0.13);
-  border-bottom: 1.5px solid rgba(244, 63, 94, 0.55);
+  background: rgba(244, 63, 94, 0.08);
 }
 .cfed-diag-band.warning {
-  background: rgba(245, 158, 11, 0.1);
+  background: rgba(245, 158, 11, 0.06);
 }
 
-/* Pixel-identical text geometry between highlight <pre> and input <textarea> */
+/* Pixel-identical text geometry between highlight <pre>, squiggles <pre>, and input <textarea> */
 .cfed-highlight,
+.cfed-squiggles,
 .cfed-textarea {
   position: absolute;
   inset: 0;
@@ -1611,25 +1623,98 @@ button, input, select, textarea {
 }
 
 .cfed-wrap .cfed-highlight,
+.cfed-wrap .cfed-squiggles,
 .cfed-wrap .cfed-textarea {
   white-space: pre-wrap;
   overflow-wrap: break-word;
 }
 
-.cfed-highlight {
+.cfed-highlight,
+.cfed-squiggles {
   pointer-events: none;
   color: var(--text);
   background: transparent;
   z-index: 2;
   scrollbar-width: none;
 }
-.cfed-highlight::-webkit-scrollbar {
+.cfed-highlight::-webkit-scrollbar,
+.cfed-squiggles::-webkit-scrollbar {
   display: none;
 }
-.cfed-highlight code {
+.cfed-highlight code,
+.cfed-squiggles code {
   font: inherit;
   color: inherit;
   display: block;
+}
+
+.cfed-squiggles {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+.sq-error {
+  text-decoration: underline wavy #f43f5e;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1.5px;
+}
+.sq-warning {
+  text-decoration: underline wavy #f59e0b;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1.4px;
+}
+.sq-unused {
+  text-decoration: underline dotted rgba(226, 232, 240, 0.78);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1.4px;
+}
+:host([data-theme="light"]) .sq-unused {
+  text-decoration-color: rgba(71, 85, 105, 0.78);
+}
+.sq-info {
+  text-decoration: underline dotted #38bdf8;
+  text-underline-offset: 3px;
+}
+
+.cfed-diag-tooltip {
+  position: absolute;
+  z-index: 50;
+  max-width: 360px;
+  padding: 6px 9px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text);
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.cfed-diag-tooltip[hidden] {
+  display: none;
+}
+.cfed-tip-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.cfed-tip-tag {
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 0 4px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+.cfed-tip-row.error .cfed-tip-tag { background: var(--red-soft); color: var(--red); }
+.cfed-tip-row.warning .cfed-tip-tag { background: var(--amber-soft); color: var(--amber); }
+.cfed-tip-row.unused .cfed-tip-tag { background: var(--bg-hover); color: var(--text-dim); }
+.cfed-tip-row.info .cfed-tip-tag { background: var(--accent-soft); color: var(--accent); }
+.cfed-tip-code {
+  color: var(--text-muted);
 }
 
 .cfed-textarea {

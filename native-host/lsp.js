@@ -121,6 +121,8 @@ class ClangdService {
     this.activeLang = 'cpp';
     this.nextId = 1;
     this.pending = new Map();
+    this.diagWaiter = null;
+    this.lastDiagnostics = [];
     this.buffer = Buffer.alloc(0);
     this.readyPromise = null;
     this.queue = Promise.resolve();
@@ -137,8 +139,8 @@ class ClangdService {
     const headersDir = path.join(os.homedir(), '.cf-side-editor', 'headers');
     fs.mkdirSync(headersDir, { recursive: true });
     const lines = language === 'c'
-      ? ['-std=c17', '-x', 'c', '-DLOCAL', '-I', headersDir]
-      : ['-std=' + (cppStd || 'c++23'), '-x', 'c++', '-DLOCAL', '-I', headersDir];
+      ? ['-std=c17', '-x', 'c', '-Wall', '-Wextra', '-Wno-unknown-pragmas', '-Wno-sign-compare', '-DLOCAL', '-I', headersDir]
+      : ['-std=' + (cppStd || 'c++23'), '-x', 'c++', '-Wall', '-Wextra', '-Wno-unknown-pragmas', '-Wno-sign-compare', '-Wno-vla-cxx-extension', '-DLOCAL', '-I', headersDir];
     if (language !== 'c' && this.gccIncludes.length > 0) {
       lines.push('-nostdinc++');
       for (const inc of this.gccIncludes) {
@@ -180,7 +182,12 @@ class ClangdService {
     proc.stdout.on('data', (chunk) => this.handleStdout(chunk));
     proc.on('close', () => {
       if (this.proc === proc) {
-        for (const [, entry] of this.pending) {
+        if (this.diagWaiter) {
+      clearTimeout(this.diagWaiter.timer);
+      this.diagWaiter.resolve([]);
+      this.diagWaiter = null;
+    }
+    for (const [, entry] of this.pending) {
           clearTimeout(entry.timer);
           entry.reject(new Error('clangd exited'));
         }
@@ -202,6 +209,11 @@ class ClangdService {
           completion: {
             completionItem: {
               snippetSupport: false,
+            },
+          },
+          publishDiagnostics: {
+            tagSupport: {
+              valueSet: [1, 2],
             },
           },
         },
@@ -231,6 +243,41 @@ class ClangdService {
       this.buffer = this.buffer.subarray(hdrEnd + 4 + len);
       try {
         const msg = JSON.parse(body);
+        if (msg.method === 'textDocument/publishDiagnostics' && msg.params) {
+          if (msg.params.uri === this.fileUri) {
+            const mapped = (msg.params.diagnostics || []).slice(0, 50).map((d) => {
+              const codeStr = d.code !== undefined && d.code !== null ? String(d.code) : '';
+              const message = String(d.message || '').trim();
+              const isUnused = (Array.isArray(d.tags) && d.tags.includes(1)) ||
+                /unused/i.test(codeStr) ||
+                /\bunused\b/i.test(message);
+              const severity = d.severity === 1
+                ? 'error'
+                : isUnused
+                  ? 'unused'
+                  : d.severity === 2
+                    ? 'warning'
+                    : 'info';
+              return {
+                line: (d.range?.start?.line ?? 0) + 1,
+                col: (d.range?.start?.character ?? 0) + 1,
+                endLine: (d.range?.end?.line ?? d.range?.start?.line ?? 0) + 1,
+                endCol: (d.range?.end?.character ?? (d.range?.start?.character ?? 0) + 1) + 1,
+                severity,
+                code: codeStr,
+                message,
+              };
+            });
+            this.lastDiagnostics = mapped;
+            if (this.diagWaiter) {
+              const w = this.diagWaiter;
+              this.diagWaiter = null;
+              clearTimeout(w.timer);
+              w.resolve(mapped);
+            }
+          }
+          continue;
+        }
         if (msg.id !== undefined && this.pending.has(msg.id)) {
           const entry = this.pending.get(msg.id);
           this.pending.delete(msg.id);
@@ -333,6 +380,65 @@ class ClangdService {
     return job.catch((err) => ({ ok: false, available: true, items: [], error: err?.message || String(err) }));
   }
 
+  lint({ code, language = 'cpp', cppStd = 'c++23' }) {
+    if (language !== 'cpp' && language !== 'c') {
+      return Promise.resolve({ ok: true, available: false, diagnostics: [] });
+    }
+    if (!this.clangdPath) {
+      return Promise.resolve({ ok: true, available: false, diagnostics: [] });
+    }
+
+    const run = async () => {
+      const ready = await this.ensureStarted(cppStd, language);
+      if (!ready || !this.fileUri) {
+        return { ok: false, available: false, diagnostics: [] };
+      }
+
+      const text = String(code ?? '');
+      if (this.diagWaiter) {
+        clearTimeout(this.diagWaiter.timer);
+        this.diagWaiter.resolve(this.lastDiagnostics);
+        this.diagWaiter = null;
+      }
+
+      const diagPromise = new Promise((resolve) => {
+        const timer = setTimeout(() => {
+          if (this.diagWaiter?.resolve === resolve) this.diagWaiter = null;
+          resolve(this.lastDiagnostics);
+        }, 3200);
+        this.diagWaiter = { resolve, timer };
+      });
+
+      this.docVersion++;
+      if (!this.docOpened) {
+        this.docOpened = true;
+        this.notify('textDocument/didOpen', {
+          textDocument: {
+            uri: this.fileUri,
+            languageId: language === 'c' ? 'c' : 'cpp',
+            version: this.docVersion,
+            text,
+          },
+        });
+      } else {
+        this.notify('textDocument/didChange', {
+          textDocument: {
+            uri: this.fileUri,
+            version: this.docVersion,
+          },
+          contentChanges: [{ text }],
+        });
+      }
+
+      const diagnostics = await diagPromise;
+      return { ok: true, available: true, diagnostics };
+    };
+
+    const job = this.queue.then(run, run);
+    this.queue = job.catch(() => {});
+    return job.catch((err) => ({ ok: false, available: true, diagnostics: [], error: err?.message || String(err) }));
+  }
+
   cleanupDir() {
     if (!this.dir) return;
     const d = this.dir;
@@ -345,6 +451,11 @@ class ClangdService {
     this.proc = null;
     this.readyPromise = null;
     this.docOpened = false;
+    if (this.diagWaiter) {
+      clearTimeout(this.diagWaiter.timer);
+      this.diagWaiter.resolve([]);
+      this.diagWaiter = null;
+    }
     for (const [, entry] of this.pending) {
       clearTimeout(entry.timer);
       entry.reject(new Error('clangd stopped'));
