@@ -2,6 +2,7 @@ import { DEFAULT_SETTINGS, DEFAULT_TEMPLATES } from './defaults.js';
 
 const KEY_SETTINGS = 'cfse:settings';
 const KEY_TEMPLATES = 'cfse:templates';
+const KEY_SNIPPETS = 'cfse:snippetPacks';
 const KEY_CF_COMPILERS = 'cfse:cfCompilers';
 const draftKey = (problemKey, language) => `cfse:draft:${problemKey}:${language}`;
 const testsKey = (problemKey) => `cfse:tests:${problemKey}`;
@@ -43,6 +44,16 @@ export async function loadTemplates() {
 export async function saveTemplates(templates) {
   await setLocal({ [KEY_TEMPLATES]: templates });
   return templates;
+}
+
+export async function loadSnippetPacks() {
+  const res = await getLocal([KEY_SNIPPETS]);
+  return Array.isArray(res[KEY_SNIPPETS]) ? res[KEY_SNIPPETS] : [];
+}
+
+export async function saveSnippetPacks(packs) {
+  await setLocal({ [KEY_SNIPPETS]: packs });
+  return packs;
 }
 
 export async function loadDraft(problemKey, language) {

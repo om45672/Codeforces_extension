@@ -16,6 +16,11 @@ import {
   mergeSuggestions,
 } from '../extension/src/editor/autocomplete.js';
 import {
+  parseVscodeSnippets,
+  expandSnippetBody,
+  getActiveSnippetItems,
+} from '../extension/src/editor/snippets.js';
+import {
   matchProblemUrl,
   parseTimeLimitMs,
   parseMemoryLimitMb,
@@ -207,19 +212,69 @@ async function main() {
     assert.equal(c1.prefix, 'pb');
 
     const local = getLocalSuggestions('vector<int> v;\nint myCustomVar = 1;\nv.pu', 40, 'cpp');
-    assert.ok(local.items.some((i) => i.label === 'push_back'));
+    assert.ok(local.items.some((i) => i.matchText === 'push_back'));
 
-    const docRes = getLocalSuggestions('int myCustomVar = 1;\nmyCu', 25, 'cpp');
-    assert.ok(docRes.items.some((i) => i.label === 'myCustomVar'));
+    const docRes = getLocalSuggestions('#define OmPatel() ios::sync_with_stdio(0)\nint myCustomVar = 1;\nOmP', 65, 'cpp');
+    assert.ok(docRes.items.some((i) => i.label === 'OmPatel' && i.kind === 'macro'));
+
+    // Exact-match snippet stays visible and ranked #1
+    const snipItems = [{
+      label: 'disjointSet',
+      matchText: 'disjointSet',
+      snippetBody: 'struct DSU {\n    int n;\n    $0\n};',
+      insertText: 'disjointSet',
+      detail: 'DSU',
+      kind: 'snip',
+      source: 'vscode',
+    }];
+    const snipRes = getLocalSuggestions('disjointSet', 11, 'cpp', snipItems);
+    assert.equal(snipRes.items[0].label, 'disjointSet');
+    assert.equal(snipRes.items[0].source, 'vscode');
 
     const merged = mergeSuggestions(
-      [{ label: 'push_back(const value_type &x)', matchText: 'push_back', insertText: 'push_back()', cursorBack: 1, detail: 'void', kind: 'fn', source: 'clangd' }],
+      [{ label: 'push_back()', matchText: 'push_back', insertText: 'push_back()', cursorBack: 1, detail: 'void', kind: 'fn', source: 'clangd' }],
       local.items,
       'pu'
     );
     assert.equal(merged[0].source, 'clangd');
     assert.equal(merged[0].matchText, 'push_back');
     assert.equal(merged.filter((m) => m.matchText === 'push_back').length, 1);
+  });
+
+  await test('VS Code JSONC snippet parser & expander (comments, trailing commas, indent, $0)', () => {
+    const jsonc = `{
+      // Disjoint Set Union
+      "DSU": {
+        "prefix": ["disjointSet", "dsu",],
+        "body": [
+          "struct \${1:DSU} {",
+          "    int n;",
+          "    $0",
+          "};",
+        ],
+        "description": "Disjoint Set Union",
+      }, /* block comment */
+      "PyHelper": {
+        "prefix": "pyfast",
+        "scope": "python",
+        "body": "print('ok')",
+      },
+    }`;
+    const pack = parseVscodeSnippets(jsonc, 'cpp.json');
+    assert.equal(pack.language, 'cpp');
+    assert.equal(pack.snippets.length, 2);
+
+    const cppItems = getActiveSnippetItems([pack], 'cpp');
+    assert.ok(cppItems.some((i) => i.label === 'disjointSet'));
+    assert.ok(cppItems.some((i) => i.label === 'dsu'));
+    assert.ok(!cppItems.some((i) => i.label === 'pyfast'));
+
+    const pyItems = getActiveSnippetItems([pack], 'python');
+    assert.ok(pyItems.some((i) => i.label === 'pyfast'));
+
+    const expanded = expandSnippetBody(pack.snippets[0].body, '    ');
+    assert.equal(expanded.text, 'struct DSU {\n        int n;\n        \n    };');
+    assert.equal(expanded.text.slice(expanded.cursorOffset), '\n    };');
   });
 
   // ---- End-to-End Native Messaging Host Protocol Tests ----
@@ -446,8 +501,59 @@ int main() {
       });
       const d2 = await r2.json();
       const warmMs = Date.now() - tWarm;
-      console.log(`      warm clangd completion took ${warmMs}ms (${d2.items.map((i) => i.matchText).slice(0, 5).join(', ')})`);
+      console.log(`      warm clangd completion took ${warmMs}ms (${d2.items.map((i) => i.label).slice(0, 5).join(', ')})`);
       assert.ok(d2.items.some((i) => i.matchText === 'push_back'));
+      assert.equal(d2.items.filter((i) => i.matchText === 'push_back').length, 1, 'Expected deduplicated push_back');
+      assert.ok(d2.items.every((i) => !i.matchText.startsWith('_')), 'No internal underscore symbols');
+    });
+
+    await test('Daemon custom header save/list/include/delete works for debug.h pattern', async () => {
+      const hdrName = '__cfse_test_dbg.h';
+      const saveRes = await fetch(`${baseUrl}/headers/save`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CFSE-Token': testToken, Origin: testOrigin },
+        body: JSON.stringify({ name: hdrName, content: '#define debug(x) cerr << "[hdr] " << (x) << "\\n"\n' }),
+      });
+      assert.equal(saveRes.status, 200);
+      try {
+        const listRes = await fetch(`${baseUrl}/headers/list`, {
+          headers: { 'X-CFSE-Token': testToken, Origin: testOrigin },
+        });
+        const listed = await listRes.json();
+        assert.ok(listed.headers.some((h) => h.name === hdrName));
+
+        const code = `#include <bits/stdc++.h>
+using namespace std;
+#ifdef ONLINE_JUDGE
+#define debug(...) 42
+#else
+#include "${hdrName}"
+#endif
+int main() { int v = 99; debug(v); cout << v << "\\n"; }`;
+
+        const runRes = await fetch(`${baseUrl}/run`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CFSE-Token': testToken, Origin: testOrigin },
+          body: JSON.stringify({
+            runId: 'hdr_run',
+            language: 'cpp',
+            code,
+            tests: [{ id: 't1', input: '', expected: '99\n' }],
+            timeLimitMs: 1000,
+            memoryLimitMb: 256,
+          }),
+        });
+        const events = (await runRes.text()).trim().split('\n').map((l) => JSON.parse(l));
+        assert.equal(events.at(-1).overallVerdict, 'AC');
+        const tr = events.find((e) => e.type === 'test_result');
+        assert.equal(tr.stderr.trim(), '[hdr] 99');
+      } finally {
+        await fetch(`${baseUrl}/headers/delete`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CFSE-Token': testToken, Origin: testOrigin },
+          body: JSON.stringify({ name: hdrName }),
+        });
+      }
     });
   } finally {
     clangdService.shutdown();

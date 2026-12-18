@@ -72,10 +72,17 @@ function normalizeClangdItem(item) {
   const rawLabel = String(item.label || '').trim();
   const detail = String(item.detail || '').trim();
   const filterText = String(item.filterText || '').trim();
-  const insertBase = String(item.insertText || filterText || rawLabel.split(/[(<]/)[0]).trim();
-  const kind = mapLspKind(item.kind);
+  const baseName = (filterText || rawLabel.split(/[(<]/)[0]).trim();
 
-  let insertText = insertBase;
+  // Filter out noisy internal/operator/obscure symbols
+  if (!baseName) return null;
+  if (baseName.startsWith('_')) return null;
+  if (/^operator\b/.test(baseName)) return null;
+  if (baseName.includes('::')) return null;
+  if (/(?:_range$|^crbegin$|^crend$|^get_allocator$|^max_size$)/.test(baseName)) return null;
+
+  const kind = mapLspKind(item.kind);
+  let insertText = baseName;
   let cursorBack = 0;
 
   if (kind === 'fn' && !insertText.includes('(')) {
@@ -89,19 +96,15 @@ function normalizeClangdItem(item) {
     }
   }
 
-  // Strip snippet placeholders if clangd returned any
-  const snippetCursor = insertText.indexOf('$0');
-  if (snippetCursor !== -1) {
-    cursorBack = insertText.length - (snippetCursor + 2);
-    insertText = insertText.replace('$0', '');
-  }
+  // Keep label clean and concise (no verbose template/iterator overload walls)
+  const cleanLabel = kind === 'fn' ? `${baseName}()` : baseName;
 
   return {
-    label: rawLabel,
-    matchText: filterText || rawLabel.split(/[(< ]/)[0],
+    label: cleanLabel,
+    matchText: baseName,
     insertText,
     cursorBack,
-    detail: detail.slice(0, 48),
+    detail: detail.replace(/std::__[a-z0-9_]+::/g, '').slice(0, 24),
     kind,
     source: 'clangd',
   };
@@ -131,9 +134,11 @@ class ClangdService {
 
   writeCompileFlags(cppStd = 'c++23', language = 'cpp') {
     if (!this.dir) return;
+    const headersDir = path.join(os.homedir(), '.cf-side-editor', 'headers');
+    fs.mkdirSync(headersDir, { recursive: true });
     const lines = language === 'c'
-      ? ['-std=c17', '-x', 'c', '-DLOCAL']
-      : ['-std=' + (cppStd || 'c++23'), '-x', 'c++', '-DLOCAL'];
+      ? ['-std=c17', '-x', 'c', '-DLOCAL', '-I', headersDir]
+      : ['-std=' + (cppStd || 'c++23'), '-x', 'c++', '-DLOCAL', '-I', headersDir];
     if (language !== 'c' && this.gccIncludes.length > 0) {
       lines.push('-nostdinc++');
       for (const inc of this.gccIncludes) {
@@ -311,11 +316,12 @@ class ClangdService {
       const items = [];
       for (const raw of rawItems) {
         const norm = normalizeClangdItem(raw);
-        const key = `${norm.label}|${norm.detail}`;
-        if (!norm.label || seen.has(key)) continue;
-        seen.add(key);
+        if (!norm) continue;
+        // Deduplicate overloads strictly by clean symbol name
+        if (seen.has(norm.matchText)) continue;
+        seen.add(norm.matchText);
         items.push(norm);
-        if (items.length >= 25) break;
+        if (items.length >= 10) break;
       }
 
       return { ok: true, available: true, items };

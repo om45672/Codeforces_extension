@@ -205,7 +205,7 @@ export const DEFAULT_SETTINGS = {
   tabSize: 4,
   wordWrap: false,
   autoSuggest: true,
-  clangdEnabled: true,
+  clangdEnabled: false,
   language: 'cpp',
   cppCompiler: '',
   cppStd: 'c++23',

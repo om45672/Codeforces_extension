@@ -1510,6 +1510,7 @@ button, input, select, textarea {
 .cfed-ac-badge.snip { background: rgba(16, 185, 129, 0.2); color: var(--green); }
 .cfed-ac-badge.kw { background: rgba(192, 132, 252, 0.2); color: var(--tok-kw); }
 .cfed-ac-badge.var { background: rgba(251, 191, 36, 0.18); color: var(--tok-num); }
+.cfed-ac-badge.macro { background: rgba(251, 113, 133, 0.18); color: var(--tok-prep); }
 
 .cfed-ac-label {
   flex: 1 1 auto;
@@ -1526,5 +1527,75 @@ button, input, select, textarea {
   overflow: hidden;
   text-overflow: ellipsis;
   flex-shrink: 0;
+}
+
+/* Modal tabs (Templates / Snippets / Headers) */
+.cfse-modal-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 14px 0;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+}
+.cfse-modal-tab {
+  padding: 7px 11px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cfse-modal-tab:hover {
+  color: var(--text);
+}
+.cfse-modal-tab.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+.cfse-code-chip {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: var(--text-dim);
+  word-break: break-all;
+}
+.cfse-snip-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-input);
+}
+.cfse-snip-prefixes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.cfse-snip-prefix {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--green-soft);
+  color: var(--green);
+}
+.cfse-snip-preview {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-muted);
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-height: 54px;
+  margin: 0;
 }
 `;

@@ -10,6 +10,12 @@ import {
   saveTemplatesToDisk,
   loadTemplatesFromDisk,
   saveSolutionToDisk,
+  listHeadersOnDisk,
+  readHeaderFromDisk,
+  saveHeaderToDisk,
+  deleteHeaderFromDisk,
+  saveSnippetsToDisk,
+  loadSnippetsFromDisk,
 } from './runner.js';
 import { clangdService } from './lsp.js';
 
@@ -173,6 +179,40 @@ export function createRunnerServer({
           code: body.code,
         });
         sendJson(res, 200, { type: 'save_solution_result', ok: true, ...result }, origin || undefined);
+        return;
+      }
+
+      if (req.method === 'GET' && url.pathname === '/headers/list') {
+        sendJson(res, 200, { ok: true, ...listHeadersOnDisk() }, origin || undefined);
+        return;
+      }
+
+      if (req.method === 'GET' && url.pathname === '/headers/read') {
+        const name = url.searchParams.get('name') || '';
+        sendJson(res, 200, { ok: true, ...readHeaderFromDisk(name) }, origin || undefined);
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/headers/save') {
+        const body = await readJsonBody(req);
+        sendJson(res, 200, { ok: true, ...saveHeaderToDisk({ name: body.name, content: body.content }) }, origin || undefined);
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/headers/delete') {
+        const body = await readJsonBody(req);
+        sendJson(res, 200, { ok: true, ...deleteHeaderFromDisk(body.name) }, origin || undefined);
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/snippets/save') {
+        const body = await readJsonBody(req);
+        sendJson(res, 200, { ok: true, ...saveSnippetsToDisk(body.packs) }, origin || undefined);
+        return;
+      }
+
+      if (req.method === 'GET' && url.pathname === '/snippets/load') {
+        sendJson(res, 200, { ok: true, ...loadSnippetsFromDisk() }, origin || undefined);
         return;
       }
 
