@@ -49,8 +49,19 @@ A custom, zero-dependency Chrome extension built specifically for this Mac that 
 | `Cmd+'` | Run local test cases |
 | `Cmd+Enter` | Auto-submit to Codeforces |
 | `Cmd+S` | Save draft (and copy to disk if enabled) |
+| `Option+Shift+Up/Down` | Duplicate line(s) up / down |
+| `Option+Up/Down` | Move line(s) up / down |
+| `Cmd+Shift+K` | Delete line(s) |
+| `Cmd+Shift+Enter` / `Cmd+Option+Enter` | Insert blank line above / below |
+| `Cmd+L` | Select line (press again to extend) |
+| `Cmd+D` | Select word / next occurrence |
+| `Cmd+X` / `Cmd+C` (no selection) | Cut / copy entire line |
+| `Cmd+[` / `Cmd+]` | Outdent / indent line(s) |
 | `Cmd+/` | Toggle line comment |
-| `Cmd+F` | Find & Replace |
+| `Option+Shift+A` | Toggle block comment (`/* ... */`) |
+| `Cmd+Shift+\` | Jump to matching bracket |
+| `Ctrl+G` | Go to line |
+| `Cmd+F` (`Cmd+G` / `Cmd+Shift+G`) | Find & Replace (next / prev) |
 | `Cmd+=` / `Cmd+-` | Zoom editor font size |
 | `Cmd+Shift+E` | Show / hide side editor |
 

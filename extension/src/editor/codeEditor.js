@@ -91,6 +91,11 @@ export class CodeEditor {
               aria-label="Code editor"
             ></textarea>
             <div class="cfed-ac-popup" id="cfed-ac-popup" hidden role="listbox"></div>
+            <div class="cfed-gotobar" id="cfed-gotobar" hidden>
+              <span class="cfed-goto-label">Go to line:</span>
+              <input class="cfed-find-input" id="cfed-goto-input" type="number" min="1" placeholder="line #" style="width:76px;" />
+              <button class="cfed-find-btn" id="cfed-goto-close" title="Close (Esc)">×</button>
+            </div>
             <div class="cfed-diag-tooltip" id="cfed-diag-tooltip" hidden></div>
             <div class="cfed-mirror" id="cfed-mirror" aria-hidden="true"></div>
           </div>
@@ -119,6 +124,9 @@ export class CodeEditor {
       squiggles: q('#cfed-squiggles'),
       sqCode: q('#cfed-sq-code'),
       diagTooltip: q('#cfed-diag-tooltip'),
+      gotoBar: q('#cfed-gotobar'),
+      gotoInput: q('#cfed-goto-input'),
+      gotoClose: q('#cfed-goto-close'),
       textarea: q('#cfed-textarea'),
       acPopup: q('#cfed-ac-popup'),
       mirror: q('#cfed-mirror'),
@@ -194,6 +202,21 @@ export class CodeEditor {
     this.el.replaceAll.addEventListener('click', () => this.replaceAll());
     this.el.findClose.addEventListener('click', () => this.closeFind());
 
+    // Go to line events
+    this.el.gotoInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const ln = Number(this.el.gotoInput.value);
+        this.closeGotoLine();
+        if (Number.isFinite(ln) && ln >= 1) this.goToLine(ln);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        this.closeGotoLine();
+      }
+    });
+    this.el.gotoClose.addEventListener('click', () => this.closeGotoLine());
+
     this.resizeObs = new ResizeObserver(() => this.syncScroll());
     this.resizeObs.observe(ta);
   }
@@ -246,11 +269,95 @@ export class CodeEditor {
       this.onRun?.();
       return;
     }
-    if (mod && e.key === 'Enter' && !e.altKey) {
+    if (mod && e.key === 'Enter' && e.shiftKey && !e.altKey) {
+      e.preventDefault();
+      e.stopPropagation();
+      this.insertBlankLine(true);
+      return;
+    }
+    if (mod && e.key === 'Enter' && e.altKey && !e.shiftKey) {
+      e.preventDefault();
+      e.stopPropagation();
+      this.insertBlankLine(false);
+      return;
+    }
+    if (mod && e.key === 'Enter' && !e.altKey && !e.shiftKey) {
       e.preventDefault();
       e.stopPropagation();
       this.onSubmit?.();
       return;
+    }
+    if (e.altKey && e.shiftKey && !mod && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+      e.preventDefault();
+      this.duplicateLines(e.key === 'ArrowDown' ? 'down' : 'up');
+      return;
+    }
+    if (e.altKey && !e.shiftKey && !mod && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+      e.preventDefault();
+      this.moveLines(e.key === 'ArrowDown' ? 'down' : 'up');
+      return;
+    }
+    if (mod && e.shiftKey && !e.altKey && (e.code === 'KeyK' || e.key === 'k' || e.key === 'K')) {
+      e.preventDefault();
+      this.deleteLines();
+      return;
+    }
+    if (mod && !e.shiftKey && !e.altKey && (e.code === 'KeyL' || e.key === 'l' || e.key === 'L')) {
+      e.preventDefault();
+      this.selectCurrentLine();
+      return;
+    }
+    if (mod && !e.shiftKey && !e.altKey && (e.code === 'KeyD' || e.key === 'd' || e.key === 'D')) {
+      e.preventDefault();
+      this.selectWordOrNext();
+      return;
+    }
+    if (mod && !e.shiftKey && !e.altKey && (e.code === 'BracketRight' || e.key === ']')) {
+      e.preventDefault();
+      this.handleTab(false);
+      return;
+    }
+    if (mod && !e.shiftKey && !e.altKey && (e.code === 'BracketLeft' || e.key === '[')) {
+      e.preventDefault();
+      this.handleTab(true);
+      return;
+    }
+    if (mod && e.shiftKey && !e.altKey && (e.code === 'Backslash' || e.key === '\\' || e.key === '|')) {
+      e.preventDefault();
+      this.jumpToMatchingBracket();
+      return;
+    }
+    if (e.altKey && e.shiftKey && !mod && (e.code === 'KeyA' || e.key === 'a' || e.key === 'A')) {
+      e.preventDefault();
+      this.toggleBlockComment();
+      return;
+    }
+    if (mod && !e.altKey && (e.code === 'KeyG' || e.key === 'g' || e.key === 'G')) {
+      if (this.findOpen) {
+        e.preventDefault();
+        this.jumpFindMatch(e.shiftKey ? -1 : 1);
+        return;
+      }
+    }
+    if (e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey && (e.code === 'KeyG' || e.key === 'g' || e.key === 'G')) {
+      e.preventDefault();
+      e.stopPropagation();
+      this.openGotoLine();
+      return;
+    }
+    if (mod && !e.shiftKey && !e.altKey && (e.code === 'KeyX' || e.key === 'x' || e.key === 'X')) {
+      if (ta.selectionStart === ta.selectionEnd) {
+        e.preventDefault();
+        void this.cutCurrentLine();
+        return;
+      }
+    }
+    if (mod && !e.shiftKey && !e.altKey && (e.code === 'KeyC' || e.key === 'c' || e.key === 'C')) {
+      if (ta.selectionStart === ta.selectionEnd) {
+        e.preventDefault();
+        void this.copyCurrentLine();
+        return;
+      }
     }
     if (mod && (e.key === 's' || e.key === 'S')) {
       e.preventDefault();
@@ -366,6 +473,221 @@ export class CodeEditor {
 
   indentUnitStr() {
     return ' '.repeat(this.tabSize);
+  }
+
+  getLineRange(val, start, end) {
+    const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+    let effectiveEnd = end;
+    if (end > start && end > lineStart && val[end - 1] === '\n') {
+      effectiveEnd = end - 1;
+    }
+    let lineEnd = val.indexOf('\n', effectiveEnd);
+    if (lineEnd === -1) lineEnd = val.length;
+    return { lineStart, lineEnd };
+  }
+
+  duplicateLines(direction) {
+    const ta = this.el.textarea;
+    const val = ta.value;
+    const start = ta.selectionStart;
+    const end = ta.selectionEnd;
+    const { lineStart, lineEnd } = this.getLineRange(val, start, end);
+    const block = val.slice(lineStart, lineEnd);
+
+    if (direction === 'down') {
+      const shift = block.length + 1;
+      this.applyEdit(lineEnd, lineEnd, '\n' + block, start + shift, end + shift);
+    } else {
+      this.applyEdit(lineStart, lineStart, block + '\n', start, end);
+    }
+  }
+
+  moveLines(direction) {
+    const ta = this.el.textarea;
+    const val = ta.value;
+    const start = ta.selectionStart;
+    const end = ta.selectionEnd;
+    const { lineStart, lineEnd } = this.getLineRange(val, start, end);
+    const block = val.slice(lineStart, lineEnd);
+
+    if (direction === 'up') {
+      if (lineStart === 0) return;
+      const prevStart = val.lastIndexOf('\n', lineStart - 2) + 1;
+      const prevLine = val.slice(prevStart, lineStart - 1);
+      const replacement = `${block}\n${prevLine}`;
+      const shift = -(prevLine.length + 1);
+      this.applyEdit(prevStart, lineEnd, replacement, start + shift, end + shift);
+    } else {
+      if (lineEnd >= val.length) return;
+      const nextLineStart = lineEnd + 1;
+      let nextLineEnd = val.indexOf('\n', nextLineStart);
+      if (nextLineEnd === -1) nextLineEnd = val.length;
+      const nextLine = val.slice(nextLineStart, nextLineEnd);
+      const replacement = `${nextLine}\n${block}`;
+      const shift = nextLine.length + 1;
+      this.applyEdit(lineStart, nextLineEnd, replacement, start + shift, end + shift);
+    }
+  }
+
+  deleteLines() {
+    const ta = this.el.textarea;
+    const val = ta.value;
+    const start = ta.selectionStart;
+    const end = ta.selectionEnd;
+    const { lineStart, lineEnd } = this.getLineRange(val, start, end);
+    const col = start - lineStart;
+
+    let delStart = lineStart;
+    let delEnd = lineEnd;
+    if (lineEnd < val.length) {
+      delEnd = lineEnd + 1;
+    } else if (lineStart > 0) {
+      delStart = lineStart - 1;
+    }
+
+    const nextVal = val.slice(0, delStart) + val.slice(delEnd);
+    const newLineStart = delStart === lineStart ? lineStart : Math.max(0, nextVal.lastIndexOf('\n', Math.max(0, delStart - 1)) + 1);
+    let newLineEnd = nextVal.indexOf('\n', newLineStart);
+    if (newLineEnd === -1) newLineEnd = nextVal.length;
+    const caret = Math.min(newLineEnd, newLineStart + col);
+    this.applyEdit(delStart, delEnd, '', caret, caret);
+  }
+
+  insertBlankLine(above) {
+    const ta = this.el.textarea;
+    const val = ta.value;
+    const pos = above ? ta.selectionStart : ta.selectionEnd;
+    const { lineStart, lineEnd } = this.getLineRange(val, pos, pos);
+    const lineText = val.slice(lineStart, lineEnd);
+    const indent = (lineText.match(/^[ \t]*/) || [''])[0];
+
+    if (above) {
+      const insert = `${indent}\n`;
+      const caret = lineStart + indent.length;
+      this.applyEdit(lineStart, lineStart, insert, caret, caret);
+    } else {
+      const insert = `\n${indent}`;
+      const caret = lineEnd + insert.length;
+      this.applyEdit(lineEnd, lineEnd, insert, caret, caret);
+    }
+  }
+
+  selectCurrentLine() {
+    const ta = this.el.textarea;
+    const val = ta.value;
+    const start = ta.selectionStart;
+    const end = ta.selectionEnd;
+    const { lineStart, lineEnd } = this.getLineRange(val, start, end);
+    const fullEnd = lineEnd < val.length ? lineEnd + 1 : lineEnd;
+
+    // If the line(s) are already fully selected, extend by one more line
+    if (start === lineStart && (end === fullEnd || end === lineEnd) && fullEnd < val.length) {
+      let nextEnd = val.indexOf('\n', fullEnd);
+      if (nextEnd === -1) nextEnd = val.length;
+      else nextEnd = nextEnd + 1;
+      ta.setSelectionRange(lineStart, nextEnd);
+    } else {
+      ta.setSelectionRange(lineStart, fullEnd);
+    }
+    this.scheduleRender();
+  }
+
+  selectWordOrNext() {
+    const ta = this.el.textarea;
+    const val = ta.value;
+    const start = ta.selectionStart;
+    const end = ta.selectionEnd;
+
+    if (start === end) {
+      let ws = start;
+      let we = end;
+      while (ws > 0 && /[A-Za-z0-9_]/.test(val[ws - 1])) ws--;
+      while (we < val.length && /[A-Za-z0-9_]/.test(val[we])) we++;
+      if (ws < we) {
+        ta.setSelectionRange(ws, we);
+        this.scheduleRender();
+      }
+      return;
+    }
+
+    const query = val.slice(start, end);
+    if (!query) return;
+    let nextIdx = val.indexOf(query, end);
+    if (nextIdx === -1) nextIdx = val.indexOf(query, 0);
+    if (nextIdx !== -1) {
+      ta.setSelectionRange(nextIdx, nextIdx + query.length);
+      this.scrollPositionIntoView(nextIdx);
+      this.scheduleRender();
+    }
+  }
+
+  async copyCurrentLine() {
+    const ta = this.el.textarea;
+    const val = ta.value;
+    const { lineStart, lineEnd } = this.getLineRange(val, ta.selectionStart, ta.selectionEnd);
+    const text = val.slice(lineStart, lineEnd < val.length ? lineEnd + 1 : lineEnd);
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      // ignore clipboard errors
+    }
+  }
+
+  async cutCurrentLine() {
+    await this.copyCurrentLine();
+    this.deleteLines();
+  }
+
+  jumpToMatchingBracket() {
+    const ta = this.el.textarea;
+    const pair = findMatchingBracket(ta.value, ta.selectionStart, this.language);
+    if (!pair) return;
+    const pos = ta.selectionStart;
+    const target = (pos === pair[0] || pos - 1 === pair[0]) ? pair[1] : pair[0];
+    ta.setSelectionRange(target, target);
+    this.scrollPositionIntoView(target);
+    this.scheduleRender();
+  }
+
+  toggleBlockComment() {
+    if (this.language === 'python') {
+      this.toggleComment();
+      return;
+    }
+    const ta = this.el.textarea;
+    const val = ta.value;
+    let start = ta.selectionStart;
+    let end = ta.selectionEnd;
+    if (start === end) {
+      const r = this.getLineRange(val, start, end);
+      start = r.lineStart;
+      end = r.lineEnd;
+    }
+    const selected = val.slice(start, end);
+    if (selected.startsWith('/*') && selected.endsWith('*/') && selected.length >= 4) {
+      const inner = selected.slice(2, -2);
+      const trimmed = inner.startsWith(' ') && inner.endsWith(' ') && inner.length >= 2
+        ? inner.slice(1, -1)
+        : inner;
+      this.applyEdit(start, end, trimmed, start, start + trimmed.length);
+    } else {
+      const wrapped = `/* ${selected} */`;
+      this.applyEdit(start, end, wrapped, start, start + wrapped.length);
+    }
+  }
+
+  openGotoLine() {
+    const lines = this.el.textarea.value.split('\n').length;
+    this.el.gotoBar.hidden = false;
+    this.el.gotoInput.max = String(lines);
+    this.el.gotoInput.value = '';
+    this.el.gotoInput.placeholder = `1–${lines}`;
+    this.el.gotoInput.focus();
+  }
+
+  closeGotoLine() {
+    this.el.gotoBar.hidden = true;
+    this.el.textarea.focus();
   }
 
   handleTab(dedent) {
