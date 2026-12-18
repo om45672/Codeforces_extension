@@ -445,7 +445,7 @@ const DEFAULT_SETTINGS = {
   tabSize: 4,
   wordWrap: false,
   autoSuggest: true,
-  clangdEnabled: true,
+  clangdEnabled: false,
   language: 'cpp',
   cppCompiler: '',
   cppStd: 'c++23',
@@ -511,6 +511,7 @@ const __mod_2 = (() => {
 const { DEFAULT_SETTINGS, DEFAULT_TEMPLATES } = __mod_1;
 const KEY_SETTINGS = 'cfse:settings';
 const KEY_TEMPLATES = 'cfse:templates';
+const KEY_SNIPPETS = 'cfse:snippetPacks';
 const KEY_CF_COMPILERS = 'cfse:cfCompilers';
 const draftKey = (problemKey, language) => `cfse:draft:${problemKey}:${language}`;
 const testsKey = (problemKey) => `cfse:tests:${problemKey}`;
@@ -552,6 +553,16 @@ async function loadTemplates() {
 async function saveTemplates(templates) {
   await setLocal({ [KEY_TEMPLATES]: templates });
   return templates;
+}
+
+async function loadSnippetPacks() {
+  const res = await getLocal([KEY_SNIPPETS]);
+  return Array.isArray(res[KEY_SNIPPETS]) ? res[KEY_SNIPPETS] : [];
+}
+
+async function saveSnippetPacks(packs) {
+  await setLocal({ [KEY_SNIPPETS]: packs });
+  return packs;
 }
 
 async function loadDraft(problemKey, language) {
@@ -614,7 +625,7 @@ function slugifyFilename(problem, ext) {
     .slice(0, 40);
   return `${rawId}${rawTitle ? '_' + rawTitle : ''}${ext}`;
 }
-return { loadSettings, saveSettings, loadTemplates, saveTemplates, loadDraft, saveDraft, loadCustomTests, saveCustomTests, loadProblemMeta, saveProblemMeta, loadCachedCfCompilers, saveCachedCfCompilers, getDefaultTemplateForLang, slugifyFilename };
+return { loadSettings, saveSettings, loadTemplates, saveTemplates, loadSnippetPacks, saveSnippetPacks, loadDraft, saveDraft, loadCustomTests, saveCustomTests, loadProblemMeta, saveProblemMeta, loadCachedCfCompilers, saveCachedCfCompilers, getDefaultTemplateForLang, slugifyFilename };
 })();
 
 // --- extension/src/editor/highlighter.js ---
@@ -1033,193 +1044,153 @@ return { highlightCode, findMatchingBracket };
 
 // --- extension/src/editor/autocomplete.js ---
 const __mod_4 = (() => {
-const CPP_STATIC_ITEMS = [
-  // STL Containers & Types
-  { label: 'vector', insertText: 'vector<>', cursorBack: 1, detail: 'std::vector<T>', kind: 'ty' },
-  { label: 'pair', insertText: 'pair<, >', cursorBack: 3, detail: 'std::pair<A, B>', kind: 'ty' },
-  { label: 'tuple', insertText: 'tuple<>', cursorBack: 1, detail: 'std::tuple<...>', kind: 'ty' },
-  { label: 'array', insertText: 'array<, >', cursorBack: 3, detail: 'std::array<T, N>', kind: 'ty' },
-  { label: 'string', insertText: 'string', detail: 'std::string', kind: 'ty' },
-  { label: 'set', insertText: 'set<>', cursorBack: 1, detail: 'std::set<T>', kind: 'ty' },
-  { label: 'multiset', insertText: 'multiset<>', cursorBack: 1, detail: 'std::multiset<T>', kind: 'ty' },
-  { label: 'unordered_set', insertText: 'unordered_set<>', cursorBack: 1, detail: 'std::unordered_set<T>', kind: 'ty' },
-  { label: 'map', insertText: 'map<, >', cursorBack: 3, detail: 'std::map<K, V>', kind: 'ty' },
-  { label: 'multimap', insertText: 'multimap<, >', cursorBack: 3, detail: 'std::multimap<K, V>', kind: 'ty' },
-  { label: 'unordered_map', insertText: 'unordered_map<, >', cursorBack: 3, detail: 'std::unordered_map<K, V>', kind: 'ty' },
-  { label: 'priority_queue', insertText: 'priority_queue<>', cursorBack: 1, detail: 'max-heap by default', kind: 'ty' },
-  { label: 'queue', insertText: 'queue<>', cursorBack: 1, detail: 'std::queue<T>', kind: 'ty' },
-  { label: 'stack', insertText: 'stack<>', cursorBack: 1, detail: 'std::stack<T>', kind: 'ty' },
-  { label: 'deque', insertText: 'deque<>', cursorBack: 1, detail: 'std::deque<T>', kind: 'ty' },
-  { label: 'bitset', insertText: 'bitset<>', cursorBack: 1, detail: 'std::bitset<N>', kind: 'ty' },
-  { label: 'function', insertText: 'function<>', cursorBack: 1, detail: 'std::function', kind: 'ty' },
-  { label: 'long long', insertText: 'long long', detail: '64-bit integer', kind: 'ty' },
-  { label: 'long double', insertText: 'long double', detail: 'extended float', kind: 'ty' },
-  { label: '__int128', insertText: '__int128', detail: '128-bit integer', kind: 'ty' },
-  { label: 'nullptr', insertText: 'nullptr', detail: 'null pointer', kind: 'kw' },
-  { label: 'constexpr', insertText: 'constexpr', detail: 'keyword', kind: 'kw' },
-  { label: 'continue', insertText: 'continue;', detail: 'keyword', kind: 'kw' },
-  { label: 'return', insertText: 'return ', detail: 'keyword', kind: 'kw' },
-  { label: 'namespace', insertText: 'namespace ', detail: 'keyword', kind: 'kw' },
-  { label: 'struct', insertText: 'struct ', detail: 'keyword', kind: 'kw' },
-  { label: 'template', insertText: 'template<typename T>', detail: 'template header', kind: 'snip' },
-  { label: 'auto', insertText: 'auto', detail: 'keyword', kind: 'kw' },
-  { label: 'const', insertText: 'const', detail: 'keyword', kind: 'kw' },
-  { label: 'while', insertText: 'while () {\n    \n}', cursorBack: 9, detail: 'while loop', kind: 'snip' },
-  { label: 'fori', insertText: 'for (int i = 0; i < n; i++) {\n    \n}', cursorBack: 2, detail: 'for 0..n-1', kind: 'snip' },
-  { label: 'forr', insertText: 'for (int i = n - 1; i >= 0; i--) {\n    \n}', cursorBack: 2, detail: 'for n-1..0', kind: 'snip' },
-  { label: 'fastio', insertText: 'ios::sync_with_stdio(false);\ncin.tie(nullptr);', detail: 'fast C++ I/O', kind: 'snip' },
-  { label: 'bits', insertText: '#include <bits/stdc++.h>', detail: 'all STL headers', kind: 'snip' },
+const MAX_SUGGESTIONS = 8;
 
-  // Common STL Functions
-  { label: 'sort', insertText: 'sort(.begin(), .end())', cursorBack: 15, detail: 'std::sort', kind: 'fn' },
-  { label: 'reverse', insertText: 'reverse(.begin(), .end())', cursorBack: 15, detail: 'std::reverse', kind: 'fn' },
-  { label: 'lower_bound', insertText: 'lower_bound()', cursorBack: 1, detail: 'first >= val', kind: 'fn' },
-  { label: 'upper_bound', insertText: 'upper_bound()', cursorBack: 1, detail: 'first > val', kind: 'fn' },
-  { label: 'binary_search', insertText: 'binary_search()', cursorBack: 1, detail: 'bool', kind: 'fn' },
-  { label: 'min_element', insertText: 'min_element()', cursorBack: 1, detail: 'iterator', kind: 'fn' },
-  { label: 'max_element', insertText: 'max_element()', cursorBack: 1, detail: 'iterator', kind: 'fn' },
-  { label: 'accumulate', insertText: 'accumulate()', cursorBack: 1, detail: 'range sum', kind: 'fn' },
-  { label: 'next_permutation', insertText: 'next_permutation()', cursorBack: 1, detail: 'next perm', kind: 'fn' },
-  { label: 'unique', insertText: 'unique()', cursorBack: 1, detail: 'remove adj dupes', kind: 'fn' },
-  { label: 'iota', insertText: 'iota()', cursorBack: 1, detail: 'fill sequence', kind: 'fn' },
-  { label: 'fill', insertText: 'fill()', cursorBack: 1, detail: 'fill range', kind: 'fn' },
-  { label: 'gcd', insertText: 'gcd()', cursorBack: 1, detail: 'std::gcd(a, b)', kind: 'fn' },
-  { label: 'lcm', insertText: 'lcm()', cursorBack: 1, detail: 'std::lcm(a, b)', kind: 'fn' },
-  { label: 'popcount', insertText: 'popcount()', cursorBack: 1, detail: 'set bits count', kind: 'fn' },
-  { label: 'countl_zero', insertText: 'countl_zero()', cursorBack: 1, detail: 'leading zeros', kind: 'fn' },
-  { label: 'countr_zero', insertText: 'countr_zero()', cursorBack: 1, detail: 'trailing zeros', kind: 'fn' },
-  { label: 'make_pair', insertText: 'make_pair()', cursorBack: 1, detail: 'pair<A, B>', kind: 'fn' },
-  { label: 'to_string', insertText: 'to_string()', cursorBack: 1, detail: 'std::string', kind: 'fn' },
-  { label: 'stoll', insertText: 'stoll()', cursorBack: 1, detail: 'long long', kind: 'fn' },
-  { label: 'stoi', insertText: 'stoi()', cursorBack: 1, detail: 'int', kind: 'fn' },
-  { label: 'memset', insertText: 'memset()', cursorBack: 1, detail: 'fill bytes', kind: 'fn' },
-  { label: 'swap', insertText: 'swap()', cursorBack: 1, detail: 'std::swap(a, b)', kind: 'fn' },
-  { label: 'cout', insertText: 'cout << ', detail: 'stdout stream', kind: 'var' },
-  { label: 'cin', insertText: 'cin >> ', detail: 'stdin stream', kind: 'var' },
-  { label: 'cerr', insertText: 'cerr << ', detail: 'stderr stream', kind: 'var' },
-  { label: 'endl', insertText: 'endl', detail: 'newline + flush', kind: 'sym' },
+const CPP_STATIC_ITEMS = [
+  { label: 'vector', insertText: 'vector<>', cursorBack: 1, detail: 'STL', kind: 'ty' },
+  { label: 'pair', insertText: 'pair<, >', cursorBack: 3, detail: 'STL', kind: 'ty' },
+  { label: 'string', insertText: 'string', detail: 'STL', kind: 'ty' },
+  { label: 'map', insertText: 'map<, >', cursorBack: 3, detail: 'STL', kind: 'ty' },
+  { label: 'unordered_map', insertText: 'unordered_map<, >', cursorBack: 3, detail: 'STL', kind: 'ty' },
+  { label: 'set', insertText: 'set<>', cursorBack: 1, detail: 'STL', kind: 'ty' },
+  { label: 'multiset', insertText: 'multiset<>', cursorBack: 1, detail: 'STL', kind: 'ty' },
+  { label: 'unordered_set', insertText: 'unordered_set<>', cursorBack: 1, detail: 'STL', kind: 'ty' },
+  { label: 'priority_queue', insertText: 'priority_queue<>', cursorBack: 1, detail: 'STL', kind: 'ty' },
+  { label: 'queue', insertText: 'queue<>', cursorBack: 1, detail: 'STL', kind: 'ty' },
+  { label: 'stack', insertText: 'stack<>', cursorBack: 1, detail: 'STL', kind: 'ty' },
+  { label: 'deque', insertText: 'deque<>', cursorBack: 1, detail: 'STL', kind: 'ty' },
+  { label: 'array', insertText: 'array<, >', cursorBack: 3, detail: 'STL', kind: 'ty' },
+  { label: 'bitset', insertText: 'bitset<>', cursorBack: 1, detail: 'STL', kind: 'ty' },
+  { label: 'tuple', insertText: 'tuple<>', cursorBack: 1, detail: 'STL', kind: 'ty' },
+  { label: 'sort()', insertText: 'sort()', cursorBack: 1, detail: 'STL', kind: 'fn', matchText: 'sort' },
+  { label: 'reverse()', insertText: 'reverse()', cursorBack: 1, detail: 'STL', kind: 'fn', matchText: 'reverse' },
+  { label: 'lower_bound()', insertText: 'lower_bound()', cursorBack: 1, detail: 'STL', kind: 'fn', matchText: 'lower_bound' },
+  { label: 'upper_bound()', insertText: 'upper_bound()', cursorBack: 1, detail: 'STL', kind: 'fn', matchText: 'upper_bound' },
+  { label: 'binary_search()', insertText: 'binary_search()', cursorBack: 1, detail: 'STL', kind: 'fn', matchText: 'binary_search' },
+  { label: 'min_element()', insertText: 'min_element()', cursorBack: 1, detail: 'STL', kind: 'fn', matchText: 'min_element' },
+  { label: 'max_element()', insertText: 'max_element()', cursorBack: 1, detail: 'STL', kind: 'fn', matchText: 'max_element' },
+  { label: 'accumulate()', insertText: 'accumulate()', cursorBack: 1, detail: 'STL', kind: 'fn', matchText: 'accumulate' },
+  { label: 'next_permutation()', insertText: 'next_permutation()', cursorBack: 1, detail: 'STL', kind: 'fn', matchText: 'next_permutation' },
+  { label: 'unique()', insertText: 'unique()', cursorBack: 1, detail: 'STL', kind: 'fn', matchText: 'unique' },
+  { label: 'iota()', insertText: 'iota()', cursorBack: 1, detail: 'STL', kind: 'fn', matchText: 'iota' },
+  { label: 'fill()', insertText: 'fill()', cursorBack: 1, detail: 'STL', kind: 'fn', matchText: 'fill' },
+  { label: 'gcd()', insertText: 'gcd()', cursorBack: 1, detail: 'STL', kind: 'fn', matchText: 'gcd' },
+  { label: 'lcm()', insertText: 'lcm()', cursorBack: 1, detail: 'STL', kind: 'fn', matchText: 'lcm' },
+  { label: 'popcount()', insertText: 'popcount()', cursorBack: 1, detail: 'STL', kind: 'fn', matchText: 'popcount' },
+  { label: 'swap()', insertText: 'swap()', cursorBack: 1, detail: 'STL', kind: 'fn', matchText: 'swap' },
+  { label: 'to_string()', insertText: 'to_string()', cursorBack: 1, detail: 'STL', kind: 'fn', matchText: 'to_string' },
+  { label: 'stoll()', insertText: 'stoll()', cursorBack: 1, detail: 'STL', kind: 'fn', matchText: 'stoll' },
+  { label: 'stoi()', insertText: 'stoi()', cursorBack: 1, detail: 'STL', kind: 'fn', matchText: 'stoi' },
+  { label: 'memset()', insertText: 'memset()', cursorBack: 1, detail: 'C', kind: 'fn', matchText: 'memset' },
+  { label: 'cout', insertText: 'cout << ', detail: 'stdout', kind: 'var' },
+  { label: 'cin', insertText: 'cin >> ', detail: 'stdin', kind: 'var' },
+  { label: 'cerr', insertText: 'cerr << ', detail: 'stderr', kind: 'var' },
+  { label: 'nullptr', insertText: 'nullptr', detail: 'kw', kind: 'kw' },
+  { label: 'continue', insertText: 'continue;', detail: 'kw', kind: 'kw' },
+  { label: 'return', insertText: 'return ', detail: 'kw', kind: 'kw' },
 ];
 
 const CPP_MEMBER_ITEMS = [
-  { label: 'push_back', insertText: 'push_back()', cursorBack: 1, detail: 'append element', kind: 'fn' },
-  { label: 'emplace_back', insertText: 'emplace_back()', cursorBack: 1, detail: 'construct in place', kind: 'fn' },
-  { label: 'pop_back', insertText: 'pop_back()', detail: 'remove last', kind: 'fn' },
-  { label: 'push_front', insertText: 'push_front()', cursorBack: 1, detail: 'prepend element', kind: 'fn' },
-  { label: 'pop_front', insertText: 'pop_front()', detail: 'remove first', kind: 'fn' },
-  { label: 'push', insertText: 'push()', cursorBack: 1, detail: 'insert element', kind: 'fn' },
-  { label: 'pop', insertText: 'pop()', detail: 'remove top/front', kind: 'fn' },
-  { label: 'top', insertText: 'top()', detail: 'peek top', kind: 'fn' },
-  { label: 'front', insertText: 'front()', detail: 'first element', kind: 'fn' },
-  { label: 'back', insertText: 'back()', detail: 'last element', kind: 'fn' },
-  { label: 'size', insertText: 'size()', detail: 'size_t', kind: 'fn' },
-  { label: 'empty', insertText: 'empty()', detail: 'bool', kind: 'fn' },
-  { label: 'clear', insertText: 'clear()', detail: 'remove all', kind: 'fn' },
-  { label: 'resize', insertText: 'resize()', cursorBack: 1, detail: 'change size', kind: 'fn' },
-  { label: 'reserve', insertText: 'reserve()', cursorBack: 1, detail: 'reserve capacity', kind: 'fn' },
-  { label: 'assign', insertText: 'assign()', cursorBack: 1, detail: 'replace contents', kind: 'fn' },
-  { label: 'begin', insertText: 'begin()', detail: 'iterator', kind: 'fn' },
-  { label: 'end', insertText: 'end()', detail: 'iterator', kind: 'fn' },
-  { label: 'rbegin', insertText: 'rbegin()', detail: 'reverse_iterator', kind: 'fn' },
-  { label: 'rend', insertText: 'rend()', detail: 'reverse_iterator', kind: 'fn' },
-  { label: 'insert', insertText: 'insert()', cursorBack: 1, detail: 'insert item', kind: 'fn' },
-  { label: 'erase', insertText: 'erase()', cursorBack: 1, detail: 'erase item/range', kind: 'fn' },
-  { label: 'find', insertText: 'find()', cursorBack: 1, detail: 'iterator/pos', kind: 'fn' },
-  { label: 'count', insertText: 'count()', cursorBack: 1, detail: 'count matches', kind: 'fn' },
-  { label: 'contains', insertText: 'contains()', cursorBack: 1, detail: 'bool (C++20)', kind: 'fn' },
-  { label: 'lower_bound', insertText: 'lower_bound()', cursorBack: 1, detail: 'iterator >= key', kind: 'fn' },
-  { label: 'upper_bound', insertText: 'upper_bound()', cursorBack: 1, detail: 'iterator > key', kind: 'fn' },
-  { label: 'first', insertText: 'first', detail: 'pair.first', kind: 'var' },
-  { label: 'second', insertText: 'second', detail: 'pair.second', kind: 'var' },
-  { label: 'substr', insertText: 'substr()', cursorBack: 1, detail: 'string slice', kind: 'fn' },
-  { label: 'length', insertText: 'length()', detail: 'size_t', kind: 'fn' },
-  { label: 'append', insertText: 'append()', cursorBack: 1, detail: 'append text', kind: 'fn' },
-  { label: 'c_str', insertText: 'c_str()', detail: 'const char*', kind: 'fn' },
-  { label: 'swap', insertText: 'swap()', cursorBack: 1, detail: 'swap contents', kind: 'fn' },
+  { label: 'push_back()', insertText: 'push_back()', cursorBack: 1, detail: 'method', kind: 'fn', matchText: 'push_back' },
+  { label: 'emplace_back()', insertText: 'emplace_back()', cursorBack: 1, detail: 'method', kind: 'fn', matchText: 'emplace_back' },
+  { label: 'pop_back()', insertText: 'pop_back()', detail: 'method', kind: 'fn', matchText: 'pop_back' },
+  { label: 'push_front()', insertText: 'push_front()', cursorBack: 1, detail: 'method', kind: 'fn', matchText: 'push_front' },
+  { label: 'pop_front()', insertText: 'pop_front()', detail: 'method', kind: 'fn', matchText: 'pop_front' },
+  { label: 'push()', insertText: 'push()', cursorBack: 1, detail: 'method', kind: 'fn', matchText: 'push' },
+  { label: 'pop()', insertText: 'pop()', detail: 'method', kind: 'fn', matchText: 'pop' },
+  { label: 'top()', insertText: 'top()', detail: 'method', kind: 'fn', matchText: 'top' },
+  { label: 'front()', insertText: 'front()', detail: 'method', kind: 'fn', matchText: 'front' },
+  { label: 'back()', insertText: 'back()', detail: 'method', kind: 'fn', matchText: 'back' },
+  { label: 'size()', insertText: 'size()', detail: 'method', kind: 'fn', matchText: 'size' },
+  { label: 'empty()', insertText: 'empty()', detail: 'method', kind: 'fn', matchText: 'empty' },
+  { label: 'clear()', insertText: 'clear()', detail: 'method', kind: 'fn', matchText: 'clear' },
+  { label: 'resize()', insertText: 'resize()', cursorBack: 1, detail: 'method', kind: 'fn', matchText: 'resize' },
+  { label: 'reserve()', insertText: 'reserve()', cursorBack: 1, detail: 'method', kind: 'fn', matchText: 'reserve' },
+  { label: 'assign()', insertText: 'assign()', cursorBack: 1, detail: 'method', kind: 'fn', matchText: 'assign' },
+  { label: 'begin()', insertText: 'begin()', detail: 'method', kind: 'fn', matchText: 'begin' },
+  { label: 'end()', insertText: 'end()', detail: 'method', kind: 'fn', matchText: 'end' },
+  { label: 'rbegin()', insertText: 'rbegin()', detail: 'method', kind: 'fn', matchText: 'rbegin' },
+  { label: 'rend()', insertText: 'rend()', detail: 'method', kind: 'fn', matchText: 'rend' },
+  { label: 'insert()', insertText: 'insert()', cursorBack: 1, detail: 'method', kind: 'fn', matchText: 'insert' },
+  { label: 'erase()', insertText: 'erase()', cursorBack: 1, detail: 'method', kind: 'fn', matchText: 'erase' },
+  { label: 'find()', insertText: 'find()', cursorBack: 1, detail: 'method', kind: 'fn', matchText: 'find' },
+  { label: 'count()', insertText: 'count()', cursorBack: 1, detail: 'method', kind: 'fn', matchText: 'count' },
+  { label: 'contains()', insertText: 'contains()', cursorBack: 1, detail: 'method', kind: 'fn', matchText: 'contains' },
+  { label: 'lower_bound()', insertText: 'lower_bound()', cursorBack: 1, detail: 'method', kind: 'fn', matchText: 'lower_bound' },
+  { label: 'upper_bound()', insertText: 'upper_bound()', cursorBack: 1, detail: 'method', kind: 'fn', matchText: 'upper_bound' },
+  { label: 'first', insertText: 'first', detail: 'pair', kind: 'var' },
+  { label: 'second', insertText: 'second', detail: 'pair', kind: 'var' },
+  { label: 'substr()', insertText: 'substr()', cursorBack: 1, detail: 'string', kind: 'fn', matchText: 'substr' },
+  { label: 'length()', insertText: 'length()', detail: 'string', kind: 'fn', matchText: 'length' },
+  { label: 'append()', insertText: 'append()', cursorBack: 1, detail: 'string', kind: 'fn', matchText: 'append' },
+  { label: 'c_str()', insertText: 'c_str()', detail: 'string', kind: 'fn', matchText: 'c_str' },
+  { label: 'swap()', insertText: 'swap()', cursorBack: 1, detail: 'method', kind: 'fn', matchText: 'swap' },
 ];
 
 const PY_STATIC_ITEMS = [
-  { label: 'def', insertText: 'def ():', cursorBack: 2, detail: 'function', kind: 'kw' },
-  { label: 'return', insertText: 'return ', detail: 'keyword', kind: 'kw' },
-  { label: 'import', insertText: 'import ', detail: 'keyword', kind: 'kw' },
-  { label: 'from', insertText: 'from ', detail: 'keyword', kind: 'kw' },
-  { label: 'continue', insertText: 'continue', detail: 'keyword', kind: 'kw' },
-  { label: 'range', insertText: 'range()', cursorBack: 1, detail: 'builtin', kind: 'fn' },
-  { label: 'enumerate', insertText: 'enumerate()', cursorBack: 1, detail: 'builtin', kind: 'fn' },
-  { label: 'sorted', insertText: 'sorted()', cursorBack: 1, detail: 'builtin', kind: 'fn' },
-  { label: 'reversed', insertText: 'reversed()', cursorBack: 1, detail: 'builtin', kind: 'fn' },
-  { label: 'print', insertText: 'print()', cursorBack: 1, detail: 'builtin', kind: 'fn' },
-  { label: 'input', insertText: 'input()', detail: 'builtin', kind: 'fn' },
-  { label: 'len', insertText: 'len()', cursorBack: 1, detail: 'builtin', kind: 'fn' },
-  { label: 'map', insertText: 'map()', cursorBack: 1, detail: 'builtin', kind: 'fn' },
-  { label: 'zip', insertText: 'zip()', cursorBack: 1, detail: 'builtin', kind: 'fn' },
-  { label: 'deque', insertText: 'deque()', cursorBack: 1, detail: 'collections', kind: 'ty' },
-  { label: 'defaultdict', insertText: 'defaultdict()', cursorBack: 1, detail: 'collections', kind: 'ty' },
-  { label: 'Counter', insertText: 'Counter()', cursorBack: 1, detail: 'collections', kind: 'ty' },
-  { label: 'bisect_left', insertText: 'bisect_left()', cursorBack: 1, detail: 'bisect', kind: 'fn' },
-  { label: 'bisect_right', insertText: 'bisect_right()', cursorBack: 1, detail: 'bisect', kind: 'fn' },
-  { label: 'heappush', insertText: 'heappush()', cursorBack: 1, detail: 'heapq', kind: 'fn' },
-  { label: 'heappop', insertText: 'heappop()', cursorBack: 1, detail: 'heapq', kind: 'fn' },
-  { label: 'gcd', insertText: 'gcd()', cursorBack: 1, detail: 'math', kind: 'fn' },
-  { label: 'lcm', insertText: 'lcm()', cursorBack: 1, detail: 'math', kind: 'fn' },
-  { label: 'fastio', insertText: 'data = sys.stdin.buffer.read().split()', detail: 'fast stdin', kind: 'snip' },
+  { label: 'range()', insertText: 'range()', cursorBack: 1, detail: 'builtin', kind: 'fn', matchText: 'range' },
+  { label: 'enumerate()', insertText: 'enumerate()', cursorBack: 1, detail: 'builtin', kind: 'fn', matchText: 'enumerate' },
+  { label: 'sorted()', insertText: 'sorted()', cursorBack: 1, detail: 'builtin', kind: 'fn', matchText: 'sorted' },
+  { label: 'reversed()', insertText: 'reversed()', cursorBack: 1, detail: 'builtin', kind: 'fn', matchText: 'reversed' },
+  { label: 'print()', insertText: 'print()', cursorBack: 1, detail: 'builtin', kind: 'fn', matchText: 'print' },
+  { label: 'input()', insertText: 'input()', detail: 'builtin', kind: 'fn', matchText: 'input' },
+  { label: 'len()', insertText: 'len()', cursorBack: 1, detail: 'builtin', kind: 'fn', matchText: 'len' },
+  { label: 'map()', insertText: 'map()', cursorBack: 1, detail: 'builtin', kind: 'fn', matchText: 'map' },
+  { label: 'zip()', insertText: 'zip()', cursorBack: 1, detail: 'builtin', kind: 'fn', matchText: 'zip' },
+  { label: 'deque()', insertText: 'deque()', cursorBack: 1, detail: 'collections', kind: 'ty', matchText: 'deque' },
+  { label: 'defaultdict()', insertText: 'defaultdict()', cursorBack: 1, detail: 'collections', kind: 'ty', matchText: 'defaultdict' },
+  { label: 'Counter()', insertText: 'Counter()', cursorBack: 1, detail: 'collections', kind: 'ty', matchText: 'Counter' },
+  { label: 'bisect_left()', insertText: 'bisect_left()', cursorBack: 1, detail: 'bisect', kind: 'fn', matchText: 'bisect_left' },
+  { label: 'bisect_right()', insertText: 'bisect_right()', cursorBack: 1, detail: 'bisect', kind: 'fn', matchText: 'bisect_right' },
+  { label: 'heappush()', insertText: 'heappush()', cursorBack: 1, detail: 'heapq', kind: 'fn', matchText: 'heappush' },
+  { label: 'heappop()', insertText: 'heappop()', cursorBack: 1, detail: 'heapq', kind: 'fn', matchText: 'heappop' },
 ];
 
 const PY_MEMBER_ITEMS = [
-  { label: 'append', insertText: 'append()', cursorBack: 1, detail: 'list method', kind: 'fn' },
-  { label: 'extend', insertText: 'extend()', cursorBack: 1, detail: 'list method', kind: 'fn' },
-  { label: 'pop', insertText: 'pop()', detail: 'remove item', kind: 'fn' },
-  { label: 'sort', insertText: 'sort()', detail: 'in-place sort', kind: 'fn' },
-  { label: 'reverse', insertText: 'reverse()', detail: 'in-place reverse', kind: 'fn' },
-  { label: 'keys', insertText: 'keys()', detail: 'dict keys', kind: 'fn' },
-  { label: 'values', insertText: 'values()', detail: 'dict values', kind: 'fn' },
-  { label: 'items', insertText: 'items()', detail: 'dict items', kind: 'fn' },
-  { label: 'get', insertText: 'get()', cursorBack: 1, detail: 'dict.get', kind: 'fn' },
-  { label: 'split', insertText: 'split()', detail: 'str.split', kind: 'fn' },
-  { label: 'join', insertText: 'join()', cursorBack: 1, detail: 'str.join', kind: 'fn' },
-  { label: 'strip', insertText: 'strip()', detail: 'str.strip', kind: 'fn' },
-  { label: 'add', insertText: 'add()', cursorBack: 1, detail: 'set.add', kind: 'fn' },
-  { label: 'discard', insertText: 'discard()', cursorBack: 1, detail: 'set.discard', kind: 'fn' },
-  { label: 'index', insertText: 'index()', cursorBack: 1, detail: 'find index', kind: 'fn' },
-  { label: 'count', insertText: 'count()', cursorBack: 1, detail: 'count occ', kind: 'fn' },
+  { label: 'append()', insertText: 'append()', cursorBack: 1, detail: 'method', kind: 'fn', matchText: 'append' },
+  { label: 'extend()', insertText: 'extend()', cursorBack: 1, detail: 'method', kind: 'fn', matchText: 'extend' },
+  { label: 'pop()', insertText: 'pop()', detail: 'method', kind: 'fn', matchText: 'pop' },
+  { label: 'sort()', insertText: 'sort()', detail: 'method', kind: 'fn', matchText: 'sort' },
+  { label: 'reverse()', insertText: 'reverse()', detail: 'method', kind: 'fn', matchText: 'reverse' },
+  { label: 'keys()', insertText: 'keys()', detail: 'method', kind: 'fn', matchText: 'keys' },
+  { label: 'values()', insertText: 'values()', detail: 'method', kind: 'fn', matchText: 'values' },
+  { label: 'items()', insertText: 'items()', detail: 'method', kind: 'fn', matchText: 'items' },
+  { label: 'get()', insertText: 'get()', cursorBack: 1, detail: 'method', kind: 'fn', matchText: 'get' },
+  { label: 'split()', insertText: 'split()', detail: 'method', kind: 'fn', matchText: 'split' },
+  { label: 'join()', insertText: 'join()', cursorBack: 1, detail: 'method', kind: 'fn', matchText: 'join' },
+  { label: 'strip()', insertText: 'strip()', detail: 'method', kind: 'fn', matchText: 'strip' },
+  { label: 'add()', insertText: 'add()', cursorBack: 1, detail: 'method', kind: 'fn', matchText: 'add' },
 ];
 
 const JAVA_STATIC_ITEMS = [
-  { label: 'ArrayList', insertText: 'ArrayList<>()', cursorBack: 3, detail: 'java.util', kind: 'ty' },
-  { label: 'HashMap', insertText: 'HashMap<>()', cursorBack: 3, detail: 'java.util', kind: 'ty' },
-  { label: 'HashSet', insertText: 'HashSet<>()', cursorBack: 3, detail: 'java.util', kind: 'ty' },
-  { label: 'TreeMap', insertText: 'TreeMap<>()', cursorBack: 3, detail: 'java.util', kind: 'ty' },
-  { label: 'TreeSet', insertText: 'TreeSet<>()', cursorBack: 3, detail: 'java.util', kind: 'ty' },
-  { label: 'PriorityQueue', insertText: 'PriorityQueue<>()', cursorBack: 3, detail: 'java.util', kind: 'ty' },
-  { label: 'ArrayDeque', insertText: 'ArrayDeque<>()', cursorBack: 3, detail: 'java.util', kind: 'ty' },
-  { label: 'StringBuilder', insertText: 'StringBuilder()', detail: 'fast output', kind: 'ty' },
-  { label: 'StringTokenizer', insertText: 'StringTokenizer()', cursorBack: 1, detail: 'fast input', kind: 'ty' },
-  { label: 'BufferedReader', insertText: 'BufferedReader', detail: 'java.io', kind: 'ty' },
-  { label: 'Arrays.sort', insertText: 'Arrays.sort()', cursorBack: 1, detail: 'sort array', kind: 'fn' },
-  { label: 'Collections.sort', insertText: 'Collections.sort()', cursorBack: 1, detail: 'sort list', kind: 'fn' },
-  { label: 'println', insertText: 'System.out.println()', cursorBack: 1, detail: 'stdout', kind: 'fn' },
+  { label: 'ArrayList', insertText: 'ArrayList<>()', cursorBack: 3, detail: 'util', kind: 'ty' },
+  { label: 'HashMap', insertText: 'HashMap<>()', cursorBack: 3, detail: 'util', kind: 'ty' },
+  { label: 'HashSet', insertText: 'HashSet<>()', cursorBack: 3, detail: 'util', kind: 'ty' },
+  { label: 'TreeMap', insertText: 'TreeMap<>()', cursorBack: 3, detail: 'util', kind: 'ty' },
+  { label: 'TreeSet', insertText: 'TreeSet<>()', cursorBack: 3, detail: 'util', kind: 'ty' },
+  { label: 'PriorityQueue', insertText: 'PriorityQueue<>()', cursorBack: 3, detail: 'util', kind: 'ty' },
+  { label: 'ArrayDeque', insertText: 'ArrayDeque<>()', cursorBack: 3, detail: 'util', kind: 'ty' },
+  { label: 'StringBuilder', insertText: 'StringBuilder()', detail: 'java', kind: 'ty' },
+  { label: 'StringTokenizer', insertText: 'StringTokenizer()', cursorBack: 1, detail: 'util', kind: 'ty' },
+  { label: 'Arrays.sort()', insertText: 'Arrays.sort()', cursorBack: 1, detail: 'util', kind: 'fn', matchText: 'Arrays.sort' },
+  { label: 'Collections.sort()', insertText: 'Collections.sort()', cursorBack: 1, detail: 'util', kind: 'fn', matchText: 'Collections.sort' },
 ];
 
 const JAVA_MEMBER_ITEMS = [
-  { label: 'add', insertText: 'add()', cursorBack: 1, detail: 'collection', kind: 'fn' },
-  { label: 'get', insertText: 'get()', cursorBack: 1, detail: 'list/map', kind: 'fn' },
-  { label: 'put', insertText: 'put()', cursorBack: 1, detail: 'map', kind: 'fn' },
-  { label: 'contains', insertText: 'contains()', cursorBack: 1, detail: 'bool', kind: 'fn' },
-  { label: 'containsKey', insertText: 'containsKey()', cursorBack: 1, detail: 'bool', kind: 'fn' },
-  { label: 'getOrDefault', insertText: 'getOrDefault()', cursorBack: 1, detail: 'map', kind: 'fn' },
-  { label: 'size', insertText: 'size()', detail: 'int', kind: 'fn' },
-  { label: 'isEmpty', insertText: 'isEmpty()', detail: 'bool', kind: 'fn' },
-  { label: 'length', insertText: 'length()', detail: 'int', kind: 'fn' },
-  { label: 'charAt', insertText: 'charAt()', cursorBack: 1, detail: 'char', kind: 'fn' },
-  { label: 'append', insertText: 'append()', cursorBack: 1, detail: 'StringBuilder', kind: 'fn' },
-  { label: 'toString', insertText: 'toString()', detail: 'String', kind: 'fn' },
-  { label: 'poll', insertText: 'poll()', detail: 'queue/pq', kind: 'fn' },
-  { label: 'peek', insertText: 'peek()', detail: 'queue/pq', kind: 'fn' },
-  { label: 'remove', insertText: 'remove()', cursorBack: 1, detail: 'collection', kind: 'fn' },
+  { label: 'add()', insertText: 'add()', cursorBack: 1, detail: 'method', kind: 'fn', matchText: 'add' },
+  { label: 'get()', insertText: 'get()', cursorBack: 1, detail: 'method', kind: 'fn', matchText: 'get' },
+  { label: 'put()', insertText: 'put()', cursorBack: 1, detail: 'method', kind: 'fn', matchText: 'put' },
+  { label: 'contains()', insertText: 'contains()', cursorBack: 1, detail: 'method', kind: 'fn', matchText: 'contains' },
+  { label: 'containsKey()', insertText: 'containsKey()', cursorBack: 1, detail: 'method', kind: 'fn', matchText: 'containsKey' },
+  { label: 'getOrDefault()', insertText: 'getOrDefault()', cursorBack: 1, detail: 'method', kind: 'fn', matchText: 'getOrDefault' },
+  { label: 'size()', insertText: 'size()', detail: 'method', kind: 'fn', matchText: 'size' },
+  { label: 'isEmpty()', insertText: 'isEmpty()', detail: 'method', kind: 'fn', matchText: 'isEmpty' },
+  { label: 'length()', insertText: 'length()', detail: 'method', kind: 'fn', matchText: 'length' },
+  { label: 'append()', insertText: 'append()', cursorBack: 1, detail: 'method', kind: 'fn', matchText: 'append' },
+  { label: 'poll()', insertText: 'poll()', detail: 'method', kind: 'fn', matchText: 'poll' },
+  { label: 'peek()', insertText: 'peek()', detail: 'method', kind: 'fn', matchText: 'peek' },
 ];
 
-/**
- * Extracts the completion trigger context immediately before the caret.
- */
 function getCompletionContext(code, caretPos) {
   const before = code.slice(0, caretPos);
   const wordMatch = before.match(/([A-Za-z_][A-Za-z0-9_]*)$/);
@@ -1227,57 +1198,94 @@ function getCompletionContext(code, caretPos) {
   const start = caretPos - prefix.length;
   const beforeWord = code.slice(0, start);
   const isMember = /(\.|->|::)$/.test(beforeWord);
-  const triggerChar = isMember
-    ? (beforeWord.endsWith('->') ? '->' : beforeWord.endsWith('::') ? '::' : '.')
-    : '';
-  return { prefix, start, end: caretPos, isMember, triggerChar };
+  return { prefix, start, end: caretPos, isMember };
 }
 
-function scoreMatch(candidate, prefixLower) {
+/**
+ * Clean, high-signal scoring: strict prefix match (plus case-insensitive
+ * acronym matching for camelCase/snake_case like `pb` -> `push_back` or `dsu`).
+ * Keeps exact matches visible ONLY for snippets so `disjointSet` + Tab expands!
+ */
+function scoreMatch(candidate, prefixLower, allowExact = false) {
   if (!prefixLower) return 1;
   const candLower = candidate.toLowerCase();
-  if (candLower === prefixLower) return -1; // exact match already typed
-  if (candLower.startsWith(prefixLower)) {
-    return 100 - Math.min(40, candidate.length - prefixLower.length);
+
+  if (candLower === prefixLower) {
+    return allowExact ? 140 : -1;
   }
-  // Subsequence fuzzy match
-  let pi = 0;
-  let score = 0;
-  let consecutive = 0;
-  for (let i = 0; i < candLower.length && pi < prefixLower.length; i++) {
-    if (candLower[i] === prefixLower[pi]) {
-      pi++;
-      consecutive++;
-      score += 4 + consecutive * 3;
-    } else {
-      consecutive = 0;
+
+  // Exact prefix match (case-sensitive gets a slight bump)
+  if (candLower.startsWith(prefixLower)) {
+    return 110 - Math.min(35, candidate.length - prefixLower.length);
+  }
+
+  // Only allow word-boundary/acronym match (e.g. `pb` -> `push_back`, `dS` -> `disjointSet`)
+  // — never noisy random subsequence matches!
+  if (prefixLower.length >= 2) {
+    const boundaryChars = [];
+    for (let i = 0; i < candidate.length; i++) {
+      const ch = candidate[i];
+      const prev = i > 0 ? candidate[i - 1] : '';
+      if (i === 0 || prev === '_' || (ch >= 'A' && ch <= 'Z' && prev >= 'a' && prev <= 'z')) {
+        boundaryChars.push(ch.toLowerCase());
+      }
+    }
+    const acronym = boundaryChars.join('');
+    if (acronym.startsWith(prefixLower)) {
+      return 65 - Math.min(20, candidate.length - prefixLower.length);
     }
   }
-  return pi === prefixLower.length ? score : -1;
+
+  return -1;
 }
 
-function extractDocumentWords(code, activePrefix, activeStart) {
-  const words = new Set();
-  const re = /[A-Za-z_][A-Za-z0-9_]{1,}/g;
+function extractDocumentSymbols(code, activePrefix, activeStart, language) {
+  const macroSet = new Set();
+  const wordSet = new Set();
+
+  if (language === 'cpp' || language === 'c') {
+    const macroRe = /^\s*#\s*define\s+([A-Za-z_][A-Za-z0-9_]*)/gm;
+    let mm;
+    while ((mm = macroRe.exec(code)) !== null) {
+      macroSet.add(mm[1]);
+    }
+  }
+
+  const re = /[A-Za-z_][A-Za-z0-9_]{2,}/g;
   let m;
   while ((m = re.exec(code)) !== null) {
-    // Skip the exact token currently being typed
     if (m.index === activeStart && m[0] === activePrefix) continue;
-    words.add(m[0]);
-    if (words.size >= 400) break;
+    if (!macroSet.has(m[0])) wordSet.add(m[0]);
+    if (wordSet.size >= 250) break;
   }
-  return Array.from(words).map((w) => ({
-    label: w,
-    matchText: w,
-    insertText: w,
-    cursorBack: 0,
-    detail: 'local',
-    kind: 'word',
-    source: 'doc',
-  }));
+
+  const items = [];
+  for (const name of macroSet) {
+    items.push({
+      label: name,
+      matchText: name,
+      insertText: name,
+      cursorBack: 0,
+      detail: 'macro',
+      kind: 'macro',
+      source: 'doc',
+    });
+  }
+  for (const name of wordSet) {
+    items.push({
+      label: name,
+      matchText: name,
+      insertText: name,
+      cursorBack: 0,
+      detail: 'local',
+      kind: 'word',
+      source: 'doc',
+    });
+  }
+  return items;
 }
 
-function getLocalSuggestions(code, caretPos, language) {
+function getLocalSuggestions(code, caretPos, language, customSnippets = []) {
   const ctx = getCompletionContext(code, caretPos);
   const prefixLower = ctx.prefix.toLowerCase();
 
@@ -1294,33 +1302,41 @@ function getLocalSuggestions(code, caretPos, language) {
       : language === 'java'
         ? JAVA_STATIC_ITEMS
         : CPP_STATIC_ITEMS;
-    const docWords = extractDocumentWords(code, ctx.prefix, ctx.start);
-    pool = [...base, ...docWords];
+    const docSymbols = extractDocumentSymbols(code, ctx.prefix, ctx.start, language);
+    // Snippets first so user triggers (like `disjointSet`) always take priority
+    pool = [...(customSnippets || []), ...docSymbols, ...base];
   }
 
   const seen = new Set();
   const ranked = [];
+
   for (const item of pool) {
-    const key = item.label;
-    if (seen.has(key)) continue;
-    const matchTarget = item.matchText || item.label;
-    const score = scoreMatch(matchTarget, prefixLower);
+    const matchTarget = item.matchText || item.label.split('(')[0];
+    if (seen.has(matchTarget)) continue;
+    const isSnippet = item.source === 'vscode';
+    const score = scoreMatch(matchTarget, prefixLower, isSnippet);
     if (score <= 0) continue;
-    seen.add(key);
-    const kindBoost = item.kind === 'snip' ? 8 : item.kind === 'fn' ? 6 : item.kind === 'ty' ? 4 : 0;
+    seen.add(matchTarget);
+
+    let priorityBoost = 0;
+    if (item.source === 'vscode') priorityBoost = 40;
+    else if (item.kind === 'macro') priorityBoost = 18;
+    else if (item.source === 'doc') priorityBoost = 8;
+    else if (item.kind === 'fn' || item.kind === 'ty') priorityBoost = 4;
+
     ranked.push({
       ...item,
       matchText: matchTarget,
       cursorBack: item.cursorBack || 0,
       source: item.source || 'builtin',
-      _score: score + kindBoost,
+      _score: score + priorityBoost,
     });
   }
 
   ranked.sort((a, b) => b._score - a._score || a.label.length - b.label.length);
   return {
     ctx,
-    items: ranked.slice(0, 18).map(({ _score, ...rest }) => rest),
+    items: ranked.slice(0, MAX_SUGGESTIONS).map(({ _score, ...rest }) => rest),
   };
 }
 
@@ -1329,35 +1345,295 @@ function mergeSuggestions(clangdItems, localItems, prefix) {
   const seen = new Set();
   const out = [];
 
-  // Rank clangd type-aware results first, filtered by prefix
-  for (const item of clangdItems || []) {
-    const target = item.matchText || item.label;
-    if (prefixLower && scoreMatch(target, prefixLower) < 0) continue;
-    const k = `${item.insertText}|${item.label}`;
+  // Keep user VS Code snippets at the very top always
+  for (const item of localItems || []) {
+    if (item.source !== 'vscode') continue;
+    const k = item.matchText || item.label;
     if (seen.has(k)) continue;
     seen.add(k);
     out.push(item);
+  }
+
+  for (const item of clangdItems || []) {
+    const target = item.matchText || item.label;
+    if (prefixLower && scoreMatch(target, prefixLower, false) < 0) continue;
+    if (seen.has(target)) continue;
+    seen.add(target);
+    out.push(item);
+    if (out.length >= MAX_SUGGESTIONS) return out;
   }
 
   for (const item of localItems || []) {
-    const nameKey = item.matchText || item.label;
-    // Skip duplicate local fallback if clangd already returned the exact symbol
-    if (out.some((o) => (o.matchText || o.label.split('(')[0]) === nameKey)) continue;
-    const k = `${item.insertText}|${item.label}`;
+    const k = item.matchText || item.label.split('(')[0];
     if (seen.has(k)) continue;
     seen.add(k);
     out.push(item);
+    if (out.length >= MAX_SUGGESTIONS) break;
   }
 
-  return out.slice(0, 22);
+  return out;
 }
 return { getCompletionContext, getLocalSuggestions, mergeSuggestions };
 })();
 
-// --- extension/src/editor/codeEditor.js ---
+// --- extension/src/editor/snippets.js ---
 const __mod_5 = (() => {
+/**
+ * Parses VS Code JSONC (.json / .code-snippets) safely:
+ * strips line/block comments outside string literals and trailing commas.
+ */
+function parseJsonc(raw) {
+  const s = String(raw ?? '');
+  let out = '';
+  let inStr = false;
+  let i = 0;
+
+  while (i < s.length) {
+    const ch = s[i];
+    const next = s[i + 1];
+
+    if (inStr) {
+      out += ch;
+      if (ch === '\\' && i + 1 < s.length) {
+        out += s[i + 1];
+        i += 2;
+        continue;
+      }
+      if (ch === '"') inStr = false;
+      i++;
+      continue;
+    }
+
+    if (ch === '"') {
+      inStr = true;
+      out += ch;
+      i++;
+      continue;
+    }
+
+    if (ch === '/' && next === '/') {
+      while (i < s.length && s[i] !== '\n') i++;
+      continue;
+    }
+
+    if (ch === '/' && next === '*') {
+      i += 2;
+      while (i < s.length && !(s[i] === '*' && s[i + 1] === '/')) i++;
+      i += 2;
+      continue;
+    }
+
+    out += ch;
+    i++;
+  }
+
+  // Remove trailing commas before closing } or ]
+  out = out.replace(/,(\s*[}\]])/g, '$1');
+  return JSON.parse(out);
+}
+
+function normalizeScope(scopeRaw) {
+  if (!scopeRaw || typeof scopeRaw !== 'string') return [];
+  return scopeRaw
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+function scopeMatchesLanguage(scopes, language, packLang) {
+  const lang = String(language || '').toLowerCase();
+  const aliases = {
+    cpp: ['cpp', 'c++', 'cc', 'cxx'],
+    c: ['c'],
+    python: ['python', 'py', 'python3'],
+    java: ['java'],
+  };
+  const wanted = aliases[lang] || [lang];
+
+  if (scopes && scopes.length > 0) {
+    return scopes.some((sc) => wanted.includes(sc));
+  }
+  if (packLang && packLang !== 'all') {
+    return wanted.includes(String(packLang).toLowerCase());
+  }
+  return true;
+}
+
+/**
+ * Parses a VS Code snippet JSON/JSONC file into normalized snippet records.
+ */
+function parseVscodeSnippets(rawText, fileName = 'snippets.json', defaultLanguage = 'all') {
+  const parsed = parseJsonc(rawText);
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('Expected a JSON object mapping snippet names to { prefix, body }.');
+  }
+
+  // Guess pack language from standard VS Code filenames (cpp.json, python.json, c.json, java.json)
+  let inferredLang = defaultLanguage;
+  if (defaultLanguage === 'all') {
+    const base = String(fileName || '').toLowerCase().replace(/\.code-snippets$|\.json$/i, '');
+    if (base === 'cpp' || base === 'c++') inferredLang = 'cpp';
+    else if (base === 'c') inferredLang = 'c';
+    else if (base === 'python' || base === 'py') inferredLang = 'python';
+    else if (base === 'java') inferredLang = 'java';
+  }
+
+  const snippets = [];
+  for (const [name, entry] of Object.entries(parsed)) {
+    if (!entry || typeof entry !== 'object') continue;
+    const rawPrefix = entry.prefix;
+    const prefixes = Array.isArray(rawPrefix)
+      ? rawPrefix.map((p) => String(p).trim()).filter(Boolean)
+      : (typeof rawPrefix === 'string' && rawPrefix.trim() ? [rawPrefix.trim()] : []);
+    if (prefixes.length === 0) continue;
+
+    const rawBody = entry.body;
+    const body = Array.isArray(rawBody)
+      ? rawBody.map((line) => String(line)).join('\n')
+      : (typeof rawBody === 'string' ? rawBody : '');
+    if (!body) continue;
+
+    snippets.push({
+      name,
+      prefixes,
+      body,
+      description: typeof entry.description === 'string' ? entry.description.trim() : '',
+      scopes: normalizeScope(entry.scope),
+    });
+  }
+
+  if (snippets.length === 0) {
+    throw new Error('No valid snippets found (each entry needs "prefix" and "body").');
+  }
+
+  return {
+    id: `pack-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    name: fileName,
+    language: inferredLang,
+    snippets,
+    updatedAt: Date.now(),
+  };
+}
+
+/**
+ * Expands VS Code snippet body placeholders ($0, $1, ${1:default}, escaped chars)
+ * and indents multi-line snippets to match the current line's leading whitespace.
+ */
+function expandSnippetBody(rawBody, lineIndent = '') {
+  const src = String(rawBody ?? '').replace(/\r\n/g, '\n');
+  let out = '';
+  let cursorZeroOffset = null;
+  let firstTabstopOffset = null;
+
+  let i = 0;
+  while (i < src.length) {
+    const ch = src[i];
+
+    // Escaped characters in VS Code snippets
+    if (ch === '\\' && i + 1 < src.length && '$}\\'.includes(src[i + 1])) {
+      out += src[i + 1];
+      i += 2;
+      continue;
+    }
+
+    if (ch === '$') {
+      // ${n:default} or ${n}
+      if (src[i + 1] === '{') {
+        let depth = 1;
+        let j = i + 2;
+        while (j < src.length && depth > 0) {
+          if (src[j] === '\\') { j += 2; continue; }
+          if (src[j] === '{') depth++;
+          else if (src[j] === '}') depth--;
+          j++;
+        }
+        if (depth === 0) {
+          const inner = src.slice(i + 2, j - 1);
+          const tabMatch = inner.match(/^(\d+)(?::([\s\S]*))?$/);
+          if (tabMatch) {
+            const num = Number(tabMatch[1]);
+            const defText = tabMatch[2] || '';
+            if (num === 0) {
+              cursorZeroOffset = out.length;
+            } else if (firstTabstopOffset === null) {
+              firstTabstopOffset = out.length;
+            }
+            out += defText;
+            i = j;
+            continue;
+          }
+          // Skip unknown ${VAR} gracefully
+          i = j;
+          continue;
+        }
+      }
+
+      // $0, $1, $2...
+      const numMatch = src.slice(i + 1).match(/^(\d+)/);
+      if (numMatch) {
+        const num = Number(numMatch[1]);
+        if (num === 0) {
+          cursorZeroOffset = out.length;
+        } else if (firstTabstopOffset === null) {
+          firstTabstopOffset = out.length;
+        }
+        i += 1 + numMatch[1].length;
+        continue;
+      }
+    }
+
+    if (ch === '\n') {
+      out += '\n' + lineIndent;
+      i++;
+      continue;
+    }
+
+    out += ch;
+    i++;
+  }
+
+  const cursorOffset = cursorZeroOffset !== null
+    ? cursorZeroOffset
+    : firstTabstopOffset !== null
+      ? firstTabstopOffset
+      : out.length;
+
+  return { text: out, cursorOffset };
+}
+
+/**
+ * Flattens all enabled snippet packs for the active language into autocomplete items.
+ */
+function getActiveSnippetItems(packs, language) {
+  const items = [];
+  for (const pack of packs || []) {
+    if (!pack || !Array.isArray(pack.snippets)) continue;
+    for (const snip of pack.snippets) {
+      if (!scopeMatchesLanguage(snip.scopes, language, pack.language)) continue;
+      for (const prefix of snip.prefixes || []) {
+        items.push({
+          label: prefix,
+          matchText: prefix,
+          snippetBody: snip.body,
+          insertText: prefix,
+          cursorBack: 0,
+          detail: snip.description || snip.name || pack.name,
+          kind: 'snip',
+          source: 'vscode',
+        });
+      }
+    }
+  }
+  return items;
+}
+return { parseJsonc, parseVscodeSnippets, expandSnippetBody, getActiveSnippetItems };
+})();
+
+// --- extension/src/editor/codeEditor.js ---
+const __mod_6 = (() => {
 const { highlightCode, findMatchingBracket } = __mod_3;
 const { getCompletionContext, getLocalSuggestions, mergeSuggestions } = __mod_4;
+const { expandSnippetBody } = __mod_5;
 const CLOSE_PAIRS = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'" };
 const CLOSING_CHARS = new Set([')', ']', '}', '"', "'"]);
 
@@ -1396,6 +1672,7 @@ class CodeEditor {
     this.acCtx = null;
     this.acTimer = null;
     this.acSeq = 0;
+    this.customSnippets = [];
 
     this.diagnostics = []; // [{ line, col, severity, message }]
     this.diagByLine = new Map();
@@ -2128,6 +2405,10 @@ class CodeEditor {
     if (!this.autoSuggest) this.closeAutocomplete();
   }
 
+  setSnippets(items) {
+    this.customSnippets = Array.isArray(items) ? items : [];
+  }
+
   // -------------------- Autocomplete Popup --------------------
 
   maybeTriggerAutocomplete(force, typedData) {
@@ -2159,8 +2440,8 @@ class CodeEditor {
       }
     }
 
-    // 1. Instant local suggestions (0ms)
-    const { items: localItems } = getLocalSuggestions(code, caret, this.language);
+    // 1. Instant local suggestions (0ms): user VS Code snippets + macros + local words + clean STL
+    const { items: localItems } = getLocalSuggestions(code, caret, this.language, this.customSnippets);
     this.acCtx = ctx;
     this.acItems = localItems;
     this.acIndex = 0;
@@ -2241,13 +2522,12 @@ class CodeEditor {
     const rows = this.acItems.map((item, idx) => {
       const active = idx === this.acIndex ? ' active' : '';
       const badgeCls = item.kind || 'sym';
-      const badgeTxt = item.kind === 'fn' ? 'f' : item.kind === 'ty' ? 'T' : item.kind === 'snip' ? 'S' : item.kind === 'kw' ? 'K' : item.kind === 'var' ? 'v' : item.kind === 'word' ? 'w' : '•';
-      const srcTag = item.source === 'clangd' ? ' class="cfed-ac-src"' : '';
+      const badgeTxt = item.kind === 'fn' ? 'f' : item.kind === 'ty' ? 'T' : item.kind === 'snip' ? 'S' : item.kind === 'macro' ? 'M' : item.kind === 'kw' ? 'K' : item.kind === 'var' ? 'v' : item.kind === 'word' ? 'w' : '•';
       return (
         `<button type="button" class="cfed-ac-item${active}" data-ac-idx="${idx}" role="option" aria-selected="${idx === this.acIndex}">` +
         `<span class="cfed-ac-badge ${badgeCls}">${badgeTxt}</span>` +
-        `<span class="cfed-ac-label"${srcTag}>${esc(item.label)}</span>` +
-        `<span class="cfed-ac-detail">${esc(item.detail || (item.source === 'clangd' ? 'clangd' : ''))}</span>` +
+        `<span class="cfed-ac-label">${esc(item.label)}</span>` +
+        `<span class="cfed-ac-detail">${esc(item.detail || '')}</span>` +
         `</button>`
       );
     }).join('');
@@ -2292,8 +2572,19 @@ class CodeEditor {
     }
     const ta = this.el.textarea;
     const ctx = getCompletionContext(ta.value, ta.selectionStart);
-    const insertText = item.insertText ?? item.label;
-    const caretPos = ctx.start + insertText.length - (item.cursorBack || 0);
+    let insertText = item.insertText ?? item.label;
+    let caretPos;
+
+    if (item.source === 'vscode' && typeof item.snippetBody === 'string') {
+      const lineStart = ta.value.lastIndexOf('\n', ctx.start - 1) + 1;
+      const lineIndent = (ta.value.slice(lineStart, ctx.start).match(/^[ \t]*/) || [''])[0];
+      const expanded = expandSnippetBody(item.snippetBody, lineIndent);
+      insertText = expanded.text;
+      caretPos = ctx.start + expanded.cursorOffset;
+    } else {
+      caretPos = ctx.start + insertText.length - (item.cursorBack || 0);
+    }
+
     this.closeAutocomplete();
     this.applyEdit(ctx.start, ctx.end, insertText, caretPos, caretPos);
     ta.focus();
@@ -2352,7 +2643,7 @@ return { CodeEditor };
 })();
 
 // --- extension/src/cf/submitter.js ---
-const __mod_6 = (() => {
+const __mod_7 = (() => {
 /**
  * Fetches live compiler options from the Codeforces submit page (read-only GET).
  */
@@ -2556,7 +2847,7 @@ return { fetchCfCompilers, formatVerdictLabel, startVerdictPolling };
 })();
 
 // --- extension/src/ui/diffView.js ---
-const __mod_7 = (() => {
+const __mod_8 = (() => {
 function escapeHtml(str) {
   return String(str ?? '')
     .replace(/&/g, '&amp;')
@@ -2640,7 +2931,7 @@ return { escapeHtml, renderDiffHtml };
 })();
 
 // --- extension/src/ui/styles.js ---
-const __mod_8 = (() => {
+const __mod_9 = (() => {
 /**
  * Minimal stylesheet injected onto the Codeforces host page solely to keep the
  * problem statement cleanly reflowed on the left when split mode is active.
@@ -4153,6 +4444,7 @@ button, input, select, textarea {
 .cfed-ac-badge.snip { background: rgba(16, 185, 129, 0.2); color: var(--green); }
 .cfed-ac-badge.kw { background: rgba(192, 132, 252, 0.2); color: var(--tok-kw); }
 .cfed-ac-badge.var { background: rgba(251, 191, 36, 0.18); color: var(--tok-num); }
+.cfed-ac-badge.macro { background: rgba(251, 113, 133, 0.18); color: var(--tok-prep); }
 
 .cfed-ac-label {
   flex: 1 1 auto;
@@ -4170,12 +4462,82 @@ button, input, select, textarea {
   text-overflow: ellipsis;
   flex-shrink: 0;
 }
+
+/* Modal tabs (Templates / Snippets / Headers) */
+.cfse-modal-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 14px 0;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+}
+.cfse-modal-tab {
+  padding: 7px 11px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cfse-modal-tab:hover {
+  color: var(--text);
+}
+.cfse-modal-tab.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+.cfse-code-chip {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: var(--text-dim);
+  word-break: break-all;
+}
+.cfse-snip-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-input);
+}
+.cfse-snip-prefixes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.cfse-snip-prefix {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--green-soft);
+  color: var(--green);
+}
+.cfse-snip-preview {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-muted);
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-height: 54px;
+  margin: 0;
+}
 `;
 return { HOST_PAGE_CSS, PANEL_CSS };
 })();
 
 // --- extension/src/ui/icons.js ---
-const __mod_9 = (() => {
+const __mod_10 = (() => {
 const ICONS = {
   play: `<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.5a.75.75 0 0 1 1.14-.64l8 5a.75.75 0 0 1 0 1.28l-8 5A.75.75 0 0 1 4 12.5v-10Z"/></svg>`,
   stop: `<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="1.8"/></svg>`,
@@ -4204,15 +4566,18 @@ return { ICONS };
 })();
 
 // --- extension/src/ui/panel.js ---
-const __mod_10 = (() => {
-const { CodeEditor } = __mod_5;
+const __mod_11 = (() => {
+const { CodeEditor } = __mod_6;
+const { parseVscodeSnippets, getActiveSnippetItems } = __mod_5;
 const { LANGUAGES, LANGUAGE_ORDER, expandTemplatePlaceholders, pickBestCfProgramType } = __mod_1;
-const { saveSettings, saveTemplates, loadDraft, saveDraft, saveCustomTests, loadCachedCfCompilers, saveCachedCfCompilers, getDefaultTemplateForLang, slugifyFilename } = __mod_2;
-const { fetchCfCompilers, startVerdictPolling } = __mod_6;
-const { renderDiffHtml, escapeHtml } = __mod_7;
-const { HOST_PAGE_CSS, PANEL_CSS } = __mod_8;
-const { ICONS } = __mod_9;
+const { saveSettings, saveTemplates, loadDraft, saveDraft, saveCustomTests, saveSnippetPacks, loadCachedCfCompilers, saveCachedCfCompilers, getDefaultTemplateForLang, slugifyFilename } = __mod_2;
+const { fetchCfCompilers, startVerdictPolling } = __mod_7;
+const { renderDiffHtml, escapeHtml } = __mod_8;
+const { HOST_PAGE_CSS, PANEL_CSS } = __mod_9;
+const { ICONS } = __mod_10;
 const INSTALL_CMD = 'bash /Users/apple/Code/C_Cpp_shit/Codeforces_extension/install.sh';
+const VSCODE_SNIPPETS_DIR = '~/Library/Application Support/Code/User/snippets/';
+const HEADERS_DIR_DISPLAY = '~/.cf-side-editor/headers';
 
 function formatBytes(bytes) {
   if (!Number.isFinite(bytes) || bytes <= 0) return '';
@@ -4236,10 +4601,11 @@ function verdictClass(v) {
 }
 
 class SideEditorPanel {
-  constructor({ problem, settings, templates, tests }) {
+  constructor({ problem, settings, templates, tests, snippetPacks = [] }) {
     this.problem = problem;
     this.settings = settings;
     this.templates = templates;
+    this.snippetPacks = snippetPacks;
     this.tests = tests; // [{ id, name, input, expected, isSample }]
     this.testResults = new Map(); // testId -> result object
     this.activeTab = tests[0]?.id || 'log';
@@ -4256,6 +4622,16 @@ class SideEditorPanel {
     this.cfCompilers = problem.sidebarCompilers || [];
     this.selectedTemplateId = templates.find((t) => t.language === settings.language)?.id || templates[0]?.id || null;
     this.tplFilterLang = 'all';
+    this.hubTab = 'templates'; // 'templates' | 'snippets' | 'headers'
+    this.selectedPackId = snippetPacks[0]?.id || null;
+    this.snippetSearch = '';
+    this.snippetEditMode = false;
+    this.snippetDraftName = 'cpp.json';
+    this.snippetDraftLang = 'cpp';
+    this.snippetDraftJson = '';
+    this.headersList = [];
+    this.selectedHeaderName = 'debug.h';
+    this.headerDraftContent = '';
     this.isOpen = Boolean(settings.autoOpen);
     this.bottomMinimized = false;
     this.draftSaveTimer = null;
@@ -4358,6 +4734,9 @@ class SideEditorPanel {
             <span class="cfse-save-indicator" id="cfse-save-indicator"></span>
           </div>
           <div class="cfse-toolbar-right">
+            <button class="cfse-btn cfse-btn-ghost cfse-btn-icon" id="cfse-reset-code-btn" title="Clear code & restore default template (⌘Z to undo)">
+              ${ICONS.reset}
+            </button>
             <button class="cfse-btn cfse-btn-ghost cfse-btn-icon" id="cfse-theme-btn" title="Toggle dark/light theme">
               ${this.settings.theme === 'light' ? ICONS.moon : ICONS.sun}
             </button>
@@ -4399,12 +4778,17 @@ class SideEditorPanel {
           <div class="cfse-test-body" id="cfse-test-body"></div>
         </section>
 
-        <!-- Templates Modal -->
+        <!-- Templates / Snippets / Headers Hub Modal -->
         <div class="cfse-modal-backdrop" id="cfse-tpl-modal">
-          <div class="cfse-modal" role="dialog" aria-modal="true" aria-label="Template Manager">
+          <div class="cfse-modal" role="dialog" aria-modal="true" aria-label="Templates, Snippets, and Headers">
             <div class="cfse-modal-head">
-              <h3 class="cfse-modal-title">Templates &amp; Snippets</h3>
+              <h3 class="cfse-modal-title">Templates, Snippets &amp; Headers</h3>
               <button class="cfse-btn cfse-btn-ghost cfse-btn-icon" data-close-modal="tpl">${ICONS.close}</button>
+            </div>
+            <div class="cfse-modal-tabs" id="cfse-hub-tabs">
+              <button class="cfse-modal-tab active" data-hub-tab="templates">Templates</button>
+              <button class="cfse-modal-tab" data-hub-tab="snippets">Snippets (.json)</button>
+              <button class="cfse-modal-tab" data-hub-tab="headers">Headers (.h)</button>
             </div>
             <div class="cfse-modal-body" id="cfse-tpl-modal-body"></div>
           </div>
@@ -4442,6 +4826,7 @@ class SideEditorPanel {
       langSelect: q('cfse-lang-select'),
       templatesBtn: q('cfse-templates-btn'),
       saveTplBtn: q('cfse-save-tpl-btn'),
+      resetCodeBtn: q('cfse-reset-code-btn'),
       saveIndicator: q('cfse-save-indicator'),
       themeBtn: q('cfse-theme-btn'),
       settingsBtn: q('cfse-settings-btn'),
@@ -4454,6 +4839,7 @@ class SideEditorPanel {
       testTabs: q('cfse-test-tabs'),
       testBody: q('cfse-test-body'),
       tplModal: q('cfse-tpl-modal'),
+      hubTabs: q('cfse-hub-tabs'),
       tplBody: q('cfse-tpl-modal-body'),
       settingsModal: q('cfse-settings-modal'),
       settingsBody: q('cfse-settings-modal-body'),
@@ -4476,7 +4862,7 @@ class SideEditorPanel {
       onSave: () => this.handleManualSave(),
       onZoom: (delta) => this.zoomFont(delta),
       onCompleteRequest: ({ code, line, character, language }) => {
-        if (!this.hostReady || this.settings.clangdEnabled === false) {
+        if (!this.hostReady || this.settings.clangdEnabled !== true) {
           return Promise.resolve({ ok: false, items: [] });
         }
         return this.sendBg({
@@ -4489,6 +4875,28 @@ class SideEditorPanel {
         });
       },
     });
+    this.syncEditorSnippets();
+  }
+
+  syncEditorSnippets() {
+    if (!this.editor) return;
+    this.editor.setSnippets(getActiveSnippetItems(this.snippetPacks, this.settings.language));
+  }
+
+  async resetToDefaultTemplate() {
+    const lang = this.settings.language;
+    const tpl = getDefaultTemplateForLang(this.templates, lang);
+    if (tpl) {
+      const expanded = expandTemplatePlaceholders(tpl.code, this.problem);
+      this.editor.setValue(expanded.code, { cursorOffset: expanded.cursorOffset, recordHistory: true });
+      await saveDraft(this.problem.key, lang, expanded.code);
+      this.showToast(`Reset to "${tpl.name}" (⌘Z to undo)`);
+    } else {
+      this.editor.setValue('', { cursorOffset: 0, recordHistory: true });
+      await saveDraft(this.problem.key, lang, '');
+      this.showToast('Cleared editor (⌘Z to undo)');
+    }
+    this.editor.focus();
   }
 
   async loadInitialData() {
@@ -4648,6 +5056,7 @@ class SideEditorPanel {
       if (this.settings.syncTemplatesToDisk) {
         this.syncTemplatesFromDiskIfNewer();
       }
+      this.syncSnippetsFromDiskIfNewer();
     } else {
       this.hostReady = false;
       this.hostError = res?.error || 'Local runner not connected.';
@@ -4675,6 +5084,28 @@ class SideEditorPanel {
     this.templates = await saveTemplates(nextTemplates);
     if (this.settings.syncTemplatesToDisk && this.hostReady) {
       await this.sendBg({ type: 'cfse:native-save-templates', templates: this.templates });
+    }
+  }
+
+  async syncSnippetsFromDiskIfNewer() {
+    const res = await this.sendBg({ type: 'cfse:snippets-load' });
+    if (res?.ok && res.exists && Array.isArray(res.packs) && res.packs.length > 0) {
+      const localMax = Math.max(0, ...this.snippetPacks.map((p) => Number(p.updatedAt) || 0));
+      const diskMax = Math.max(0, ...res.packs.map((p) => Number(p.updatedAt) || 0));
+      if (diskMax > localMax) {
+        this.snippetPacks = await saveSnippetPacks(res.packs);
+        this.syncEditorSnippets();
+      }
+    } else if (res?.ok && !res.exists && this.snippetPacks.length > 0) {
+      await this.sendBg({ type: 'cfse:snippets-save', packs: this.snippetPacks });
+    }
+  }
+
+  async persistSnippetPacks(nextPacks) {
+    this.snippetPacks = await saveSnippetPacks(nextPacks);
+    this.syncEditorSnippets();
+    if (this.hostReady) {
+      await this.sendBg({ type: 'cfse:snippets-save', packs: this.snippetPacks });
     }
   }
 
@@ -4706,6 +5137,7 @@ class SideEditorPanel {
       this.settings = await saveSettings({ language: nextLang });
       this.editor.setLanguage(nextLang);
       this.editor.clearDiagnostics();
+      this.syncEditorSnippets();
       await this.loadCodeForLanguage(nextLang);
     });
 
@@ -4717,9 +5149,17 @@ class SideEditorPanel {
       this.el.themeBtn.innerHTML = nextTheme === 'light' ? ICONS.moon : ICONS.sun;
     });
 
-    this.el.templatesBtn.addEventListener('click', () => this.openTemplatesModal());
+    this.el.templatesBtn.addEventListener('click', () => this.openHubModal('templates'));
     this.el.saveTplBtn.addEventListener('click', () => this.quickSaveCurrentAsTemplate());
+    this.el.resetCodeBtn.addEventListener('click', () => this.resetToDefaultTemplate());
     this.el.settingsBtn.addEventListener('click', () => this.openSettingsModal());
+
+    this.el.hubTabs.querySelectorAll('[data-hub-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.hubTab = btn.getAttribute('data-hub-tab');
+        this.renderHubActiveTab();
+      });
+    });
 
     this.el.bottomToggle.addEventListener('click', () => {
       this.bottomMinimized = !this.bottomMinimized;
@@ -5481,23 +5921,413 @@ class SideEditorPanel {
     }
   }
 
-  // -------------------- Template Manager --------------------
+  // -------------------- Templates / Snippets / Headers Hub --------------------
 
   async quickSaveCurrentAsTemplate() {
     const code = this.editor.getValue();
     const lang = this.settings.language;
     const defaultName = `${LANGUAGES[lang]?.label || lang} Template ${this.templates.filter((t) => t.language === lang).length + 1}`;
     this.selectedTemplateId = null;
-    this.openTemplatesModal({
+    this.openHubModal('templates', {
       draftName: defaultName,
       draftLanguage: lang,
       draftCode: code,
     });
   }
 
-  openTemplatesModal(newDraft = null) {
+  openHubModal(tab = 'templates', newDraft = null) {
+    this.hubTab = tab;
     this.el.tplModal.classList.add('open');
-    this.renderTemplatesModal(newDraft);
+    this.renderHubActiveTab(newDraft);
+  }
+
+  openTemplatesModal(newDraft = null) {
+    this.openHubModal('templates', newDraft);
+  }
+
+  renderHubActiveTab(newDraft = null) {
+    this.el.hubTabs.querySelectorAll('[data-hub-tab]').forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-hub-tab') === this.hubTab);
+    });
+    if (this.hubTab === 'snippets') {
+      this.renderSnippetsTab();
+    } else if (this.hubTab === 'headers') {
+      void this.renderHeadersTab();
+    } else {
+      this.renderTemplatesModal(newDraft);
+    }
+  }
+
+  renderSnippetsTab() {
+    const packs = this.snippetPacks || [];
+    const activePack = packs.find((p) => p.id === this.selectedPackId) || packs[0] || null;
+    if (activePack) this.selectedPackId = activePack.id;
+    const q = (this.snippetSearch || '').trim().toLowerCase();
+
+    const filteredSnips = activePack
+      ? activePack.snippets.filter((sn) => {
+        if (!q) return true;
+        return (
+          sn.name.toLowerCase().includes(q) ||
+          sn.prefixes.some((p) => p.toLowerCase().includes(q)) ||
+          (sn.description || '').toLowerCase().includes(q)
+        );
+      })
+      : [];
+
+    const totalSnips = packs.reduce((acc, p) => acc + (p.snippets?.length || 0), 0);
+
+    const packsHtml = packs.length === 0
+      ? `<div class="cfse-empty" style="padding:12px;">No snippet files loaded yet.</div>`
+      : packs.map((p) => `
+          <button class="cfse-tpl-item ${activePack?.id === p.id ? 'active' : ''}" data-pack-id="${escapeHtml(p.id)}">
+            <div style="min-width:0;">
+              <div class="cfse-tpl-name">${escapeHtml(p.name)}</div>
+              <div class="cfse-tpl-meta">${escapeHtml(p.language)} · ${p.snippets.length} snippets</div>
+            </div>
+          </button>
+        `).join('');
+
+    const snipsHtml = !activePack
+      ? `<div class="cfse-empty">Upload your VS Code <code>.json</code> or <code>.code-snippets</code> file to get exact snippet autocomplete (e.g. type <code>disjointSet</code> + <code>Tab</code>).</div>`
+      : filteredSnips.length === 0
+        ? `<div class="cfse-empty">No snippets match "${escapeHtml(q)}".</div>`
+        : filteredSnips.slice(0, 80).map((sn) => `
+            <div class="cfse-snip-card">
+              <div class="cfse-row" style="justify-content:space-between;">
+                <div class="cfse-snip-prefixes">
+                  ${sn.prefixes.map((pr) => `<span class="cfse-snip-prefix">${escapeHtml(pr)}</span>`).join('')}
+                </div>
+                <span class="cfse-hint">${escapeHtml(sn.name)}</span>
+              </div>
+              ${sn.description ? `<div class="cfse-hint">${escapeHtml(sn.description)}</div>` : ''}
+              <pre class="cfse-snip-preview">${escapeHtml(sn.body.split('\n').slice(0, 3).join('\n'))}</pre>
+            </div>
+          `).join('');
+
+    const buildFallbackRawJson = (pack) => {
+      const obj = {};
+      for (const sn of pack.snippets || []) {
+        obj[sn.name] = {
+          prefix: sn.prefixes.length === 1 ? sn.prefixes[0] : sn.prefixes,
+          body: sn.body.split('\n'),
+          ...(sn.description ? { description: sn.description } : {}),
+          ...(sn.scopes?.length ? { scope: sn.scopes.join(',') } : {}),
+        };
+      }
+      return JSON.stringify(obj, null, 2);
+    };
+
+    const showEditor = this.snippetEditMode;
+    const editorLangOpts = [
+      `<option value="all" ${(this.snippetDraftLang || 'all') === 'all' ? 'selected' : ''}>Auto / All langs</option>`,
+      ...LANGUAGE_ORDER.map(
+        (id) => `<option value="${id}" ${this.snippetDraftLang === id ? 'selected' : ''}>${LANGUAGES[id].label}</option>`
+      ),
+    ].join('');
+
+    const rightPaneHtml = showEditor
+      ? `
+          <div class="cfse-row" style="flex-wrap:nowrap;">
+            <input class="cfse-input" id="cfse-snip-draft-name" value="${escapeHtml(this.snippetDraftName || 'cpp.json')}" placeholder="cpp.json" />
+            <select class="cfse-select" id="cfse-snip-draft-lang" style="height:30px;flex-shrink:0;">${editorLangOpts}</select>
+            <button class="cfse-btn cfse-btn-run cfse-btn-sm" id="cfse-snip-draft-save">${ICONS.save}<span>Save</span></button>
+            <button class="cfse-btn cfse-btn-ghost cfse-btn-sm" id="cfse-snip-draft-cancel">Cancel</button>
+          </div>
+          <textarea class="cfse-textarea cfse-tpl-code" id="cfse-snip-draft-code" spellcheck="false" placeholder='{\n  "Disjoint Set Union": {\n    "prefix": "disjointSet",\n    "body": [\n      "struct DSU {",\n      "    $0",\n      "};"\n    ],\n    "description": "DSU"\n  }\n}'>${escapeHtml(this.snippetDraftJson)}</textarea>
+          <div class="cfse-hint">
+            Paste your VS Code <code>.json</code> / <code>.code-snippets</code> contents here (supports <code>//</code> comments, trailing commas, <code>$0</code>, <code>\${1:default}</code>).
+          </div>
+        `
+      : `
+          <div class="cfse-row" style="justify-content:space-between;flex-wrap:nowrap;">
+            <input class="cfse-input" id="cfse-snip-search" value="${escapeHtml(this.snippetSearch)}" placeholder="Search ${totalSnips} snippet(s) by prefix or name…" />
+            ${activePack ? `<button class="cfse-btn cfse-btn-sm" id="cfse-pack-edit" title="Edit ${escapeHtml(activePack.name)} JSON">Edit</button>` : ''}
+            ${activePack ? `<button class="cfse-btn cfse-btn-ghost cfse-btn-sm cfse-btn-danger" id="cfse-pack-delete" title="Remove ${escapeHtml(activePack.name)}">${ICONS.trash}<span>Remove</span></button>` : ''}
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;overflow:auto;max-height:290px;">
+            ${snipsHtml}
+          </div>
+          <div class="cfse-hint">
+            Supports JSONC (<code>//</code> comments, trailing commas), <code>prefix</code> strings/arrays, <code>body</code>, <code>scope</code>, <code>$0</code>, and <code>\${1:default}</code> placeholders. Synced to <code>~/.cf-side-editor/snippets.json</code>.
+          </div>
+        `;
+
+    this.el.tplBody.innerHTML = `
+      <div class="cfse-tpl-layout">
+        <div class="cfse-tpl-sidebar">
+          <button class="cfse-btn cfse-btn-submit cfse-btn-sm" id="cfse-snip-upload" style="width:100%;">
+            ${ICONS.upload}<span>Upload VS Code .json</span>
+          </button>
+          <button class="cfse-btn cfse-btn-sm" id="cfse-snip-new" style="width:100%;">
+            ${ICONS.plus}<span>New / Paste .json</span>
+          </button>
+          <input type="file" id="cfse-snip-file" accept=".json,.code-snippets,application/json" multiple style="display:none;" />
+          <div class="cfse-row" style="gap:4px;">
+            <select class="cfse-select" id="cfse-snip-lang" style="flex:1;height:25px;font-size:11px;" title="Language for newly uploaded snippet files">
+              <option value="all">Auto / All langs</option>
+              ${LANGUAGE_ORDER.map((id) => `<option value="${id}">${LANGUAGES[id].label}</option>`).join('')}
+            </select>
+          </div>
+          <div class="cfse-tpl-list">${packsHtml}</div>
+          <div class="cfse-hint" style="margin-top:auto;padding-top:6px;border-top:1px solid var(--border);">
+            VS Code folder (press <code>⌘⇧G</code> in Finder dialog):<br />
+            <code class="cfse-code-chip" style="display:inline-block;margin-top:3px;">${escapeHtml(VSCODE_SNIPPETS_DIR)}</code>
+            <button class="cfse-btn cfse-btn-ghost cfse-btn-sm" id="cfse-copy-vsc-dir" style="margin-top:4px;width:100%;">${ICONS.copy}<span>Copy Path</span></button>
+          </div>
+        </div>
+
+        <div class="cfse-tpl-editor">
+          ${rightPaneHtml}
+        </div>
+      </div>
+    `;
+
+    const fileInput = this.el.tplBody.querySelector('#cfse-snip-file');
+    const langSelect = this.el.tplBody.querySelector('#cfse-snip-lang');
+    this.el.tplBody.querySelector('#cfse-snip-upload')?.addEventListener('click', () => fileInput?.click());
+    this.el.tplBody.querySelector('#cfse-snip-new')?.addEventListener('click', () => {
+      this.snippetEditMode = true;
+      this.snippetDraftName = `${this.settings.language || 'cpp'}.json`;
+      this.snippetDraftLang = this.settings.language || 'cpp';
+      this.snippetDraftJson = '';
+      this.renderSnippetsTab();
+      this.el.tplBody.querySelector('#cfse-snip-draft-code')?.focus();
+    });
+    this.el.tplBody.querySelector('#cfse-copy-vsc-dir')?.addEventListener('click', () => {
+      this.copyText(VSCODE_SNIPPETS_DIR, 'VS Code snippets path copied');
+    });
+
+    fileInput?.addEventListener('change', async () => {
+      const files = Array.from(fileInput.files || []);
+      if (files.length === 0) return;
+      const chosenLang = langSelect?.value || 'all';
+      const nextPacks = [...this.snippetPacks];
+      let addedCount = 0;
+
+      for (const file of files) {
+        try {
+          const text = await file.text();
+          const pack = parseVscodeSnippets(text, file.name, chosenLang);
+          pack.rawJson = text;
+          const existingIdx = nextPacks.findIndex((p) => p.name === file.name);
+          if (existingIdx !== -1) nextPacks[existingIdx] = pack;
+          else nextPacks.push(pack);
+          this.selectedPackId = pack.id;
+          addedCount += pack.snippets.length;
+        } catch (err) {
+          this.showToast(`${file.name}: ${err.message}`, 3600);
+        }
+      }
+
+      if (addedCount > 0) {
+        this.snippetEditMode = false;
+        await this.persistSnippetPacks(nextPacks);
+        this.renderSnippetsTab();
+        this.showToast(`Loaded ${addedCount} snippet(s)!`);
+      }
+    });
+
+    this.el.tplBody.querySelectorAll('[data-pack-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.snippetEditMode = false;
+        this.selectedPackId = btn.getAttribute('data-pack-id');
+        this.renderSnippetsTab();
+      });
+    });
+
+    if (showEditor) {
+      const nameInput = this.el.tplBody.querySelector('#cfse-snip-draft-name');
+      const dLang = this.el.tplBody.querySelector('#cfse-snip-draft-lang');
+      const codeInput = this.el.tplBody.querySelector('#cfse-snip-draft-code');
+
+      nameInput?.addEventListener('input', () => { this.snippetDraftName = nameInput.value; });
+      dLang?.addEventListener('change', () => { this.snippetDraftLang = dLang.value; });
+      codeInput?.addEventListener('input', () => { this.snippetDraftJson = codeInput.value; });
+
+      this.el.tplBody.querySelector('#cfse-snip-draft-cancel')?.addEventListener('click', () => {
+        this.snippetEditMode = false;
+        this.renderSnippetsTab();
+      });
+
+      this.el.tplBody.querySelector('#cfse-snip-draft-save')?.addEventListener('click', async () => {
+        const rawName = (nameInput?.value || '').trim() || 'snippets.json';
+        const fileName = /\.(json|code-snippets)$/i.test(rawName) ? rawName : `${rawName}.json`;
+        const chosenLang = dLang?.value || 'all';
+        const rawText = codeInput?.value || '';
+        try {
+          const pack = parseVscodeSnippets(rawText, fileName, chosenLang);
+          pack.rawJson = rawText;
+          const nextPacks = [...this.snippetPacks];
+          const existingIdx = nextPacks.findIndex((p) => p.name === fileName);
+          if (existingIdx !== -1) nextPacks[existingIdx] = pack;
+          else nextPacks.push(pack);
+          this.selectedPackId = pack.id;
+          this.snippetEditMode = false;
+          await this.persistSnippetPacks(nextPacks);
+          this.renderSnippetsTab();
+          this.showToast(`Saved ${pack.snippets.length} snippet(s) in ${fileName}!`);
+        } catch (err) {
+          this.showToast(`Invalid JSON: ${err.message}`, 3800);
+        }
+      });
+      return;
+    }
+
+    this.el.tplBody.querySelector('#cfse-pack-edit')?.addEventListener('click', () => {
+      if (!activePack) return;
+      this.snippetEditMode = true;
+      this.snippetDraftName = activePack.name;
+      this.snippetDraftLang = activePack.language || 'all';
+      this.snippetDraftJson = activePack.rawJson || buildFallbackRawJson(activePack);
+      this.renderSnippetsTab();
+    });
+
+    this.el.tplBody.querySelector('#cfse-pack-delete')?.addEventListener('click', async () => {
+      if (!activePack) return;
+      const next = this.snippetPacks.filter((p) => p.id !== activePack.id);
+      this.selectedPackId = next[0]?.id || null;
+      await this.persistSnippetPacks(next);
+      this.renderSnippetsTab();
+      this.showToast(`Removed ${activePack.name}`);
+    });
+
+    const searchInput = this.el.tplBody.querySelector('#cfse-snip-search');
+    searchInput?.addEventListener('input', () => {
+      this.snippetSearch = searchInput.value;
+      this.renderSnippetsTab();
+      const refocused = this.el.tplBody.querySelector('#cfse-snip-search');
+      if (refocused) {
+        refocused.focus();
+        const len = refocused.value.length;
+        refocused.setSelectionRange(len, len);
+      }
+    });
+  }
+
+  async renderHeadersTab() {
+    if (!this.hostReady) {
+      this.el.tplBody.innerHTML = `<div class="cfse-empty">Local runner daemon is offline. Start it with <code>${escapeHtml(INSTALL_CMD)}</code> to manage headers in <code>${escapeHtml(HEADERS_DIR_DISPLAY)}</code>.</div>`;
+      return;
+    }
+
+    const listRes = await this.sendBg({ type: 'cfse:headers-list' });
+    this.headersList = listRes?.ok && Array.isArray(listRes.headers) ? listRes.headers : [];
+
+    if (!this.selectedHeaderName && this.headersList.length > 0) {
+      this.selectedHeaderName = this.headersList[0].name;
+    }
+
+    if (this.selectedHeaderName) {
+      const readRes = await this.sendBg({ type: 'cfse:headers-read', name: this.selectedHeaderName });
+      if (readRes?.ok && readRes.exists) {
+        this.headerDraftContent = readRes.content || '';
+      }
+    }
+
+    const listHtml = this.headersList.length === 0
+      ? `<div class="cfse-empty" style="padding:10px;">No custom headers yet.<br />Upload <code>debug.h</code> below.</div>`
+      : this.headersList.map((h) => `
+          <button class="cfse-tpl-item ${this.selectedHeaderName === h.name ? 'active' : ''}" data-hdr-name="${escapeHtml(h.name)}">
+            <div style="min-width:0;">
+              <div class="cfse-tpl-name">${escapeHtml(h.name)}</div>
+              <div class="cfse-tpl-meta">${h.size} bytes</div>
+            </div>
+          </button>
+        `).join('');
+
+    this.el.tplBody.innerHTML = `
+      <div class="cfse-tpl-layout">
+        <div class="cfse-tpl-sidebar">
+          <button class="cfse-btn cfse-btn-submit cfse-btn-sm" id="cfse-hdr-upload" style="width:100%;">
+            ${ICONS.upload}<span>Upload .h File</span>
+          </button>
+          <input type="file" id="cfse-hdr-file" accept=".h,.hpp,.hh,.hxx" style="display:none;" />
+          <button class="cfse-btn cfse-btn-sm" id="cfse-hdr-new" style="width:100%;">
+            ${ICONS.plus}<span>New Header</span>
+          </button>
+          <div class="cfse-tpl-list">${listHtml}</div>
+          <div class="cfse-hint" style="margin-top:auto;padding-top:6px;border-top:1px solid var(--border);">
+            Auto-included via <code>-I</code>:<br />
+            <code class="cfse-code-chip" style="display:inline-block;margin-top:3px;">${escapeHtml(HEADERS_DIR_DISPLAY)}</code>
+          </div>
+        </div>
+
+        <div class="cfse-tpl-editor">
+          <div class="cfse-row" style="flex-wrap:nowrap;">
+            <input class="cfse-input" id="cfse-hdr-name" value="${escapeHtml(this.selectedHeaderName || 'debug.h')}" placeholder="debug.h" />
+            <button class="cfse-btn cfse-btn-run cfse-btn-sm" id="cfse-hdr-save">${ICONS.save}<span>Save</span></button>
+            ${this.headersList.some((h) => h.name === this.selectedHeaderName) ? `<button class="cfse-btn cfse-btn-ghost cfse-btn-sm cfse-btn-icon cfse-btn-danger" id="cfse-hdr-delete" title="Delete header">${ICONS.trash}</button>` : ''}
+          </div>
+          <textarea class="cfse-textarea cfse-tpl-code" id="cfse-hdr-code" spellcheck="false" placeholder="Paste your debug.h content here…">${escapeHtml(this.headerDraftContent)}</textarea>
+          <div class="cfse-hint">
+            Any <code>#include "debug.h"</code> in local Run automatically resolves to <code>${escapeHtml(HEADERS_DIR_DISPLAY)}/debug.h</code>. Because local runs define <code>-DLOCAL</code> (not <code>ONLINE_JUDGE</code>), your <code>#ifdef ONLINE_JUDGE</code> guard works automatically!
+          </div>
+        </div>
+      </div>
+    `;
+
+    const fileInput = this.el.tplBody.querySelector('#cfse-hdr-file');
+    const nameInput = this.el.tplBody.querySelector('#cfse-hdr-name');
+    const codeInput = this.el.tplBody.querySelector('#cfse-hdr-code');
+
+    this.el.tplBody.querySelector('#cfse-hdr-upload')?.addEventListener('click', () => fileInput?.click());
+    fileInput?.addEventListener('change', async () => {
+      const file = fileInput.files?.[0];
+      if (!file) return;
+      const content = await file.text();
+      const saveRes = await this.sendBg({ type: 'cfse:headers-save', name: file.name, content });
+      if (saveRes?.ok) {
+        this.selectedHeaderName = saveRes.name;
+        this.headerDraftContent = content;
+        this.showToast(`Saved ${saveRes.name} to headers folder!`);
+        void this.renderHeadersTab();
+      } else {
+        this.showToast(saveRes?.error || 'Failed to save header', 3200);
+      }
+    });
+
+    this.el.tplBody.querySelector('#cfse-hdr-new')?.addEventListener('click', () => {
+      this.selectedHeaderName = 'custom.h';
+      this.headerDraftContent = '#pragma once\n';
+      nameInput.value = 'custom.h';
+      codeInput.value = '#pragma once\n';
+      nameInput.focus();
+      nameInput.select();
+    });
+
+    this.el.tplBody.querySelectorAll('[data-hdr-name]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.selectedHeaderName = btn.getAttribute('data-hdr-name');
+        void this.renderHeadersTab();
+      });
+    });
+
+    this.el.tplBody.querySelector('#cfse-hdr-save')?.addEventListener('click', async () => {
+      const name = (nameInput.value || '').trim();
+      const content = codeInput.value;
+      const saveRes = await this.sendBg({ type: 'cfse:headers-save', name, content });
+      if (saveRes?.ok) {
+        this.selectedHeaderName = saveRes.name;
+        this.headerDraftContent = content;
+        this.showToast(`Saved ${saveRes.name}`);
+        void this.renderHeadersTab();
+      } else {
+        this.showToast(saveRes?.error || 'Failed to save header', 3200);
+      }
+    });
+
+    this.el.tplBody.querySelector('#cfse-hdr-delete')?.addEventListener('click', async () => {
+      const name = this.selectedHeaderName;
+      if (!name) return;
+      const delRes = await this.sendBg({ type: 'cfse:headers-delete', name });
+      if (delRes?.ok) {
+        this.selectedHeaderName = '';
+        this.headerDraftContent = '';
+        this.showToast(`Deleted ${name}`);
+        void this.renderHeadersTab();
+      }
+    });
   }
 
   renderTemplatesModal(newDraft = null) {
@@ -5774,12 +6604,19 @@ class SideEditorPanel {
             <div class="cfse-setting-ctrl"><input type="checkbox" class="cfse-toggle" id="st-wordWrap" ${s.wordWrap ? 'checked' : ''} /></div>
           </div>
           <div class="cfse-setting-row">
-            <div class="cfse-setting-label">Auto-suggestions<span class="cfse-setting-sub">Live popup on typing, <code>.</code>, <code>-&gt;</code>, or <code>⌃Space</code></span></div>
+            <div class="cfse-setting-label">Auto-suggestions<span class="cfse-setting-sub">Clean snippets, macros, local words &amp; STL (<code>⌃Space</code>)</span></div>
             <div class="cfse-setting-ctrl"><input type="checkbox" class="cfse-toggle" id="st-autoSuggest" ${s.autoSuggest !== false ? 'checked' : ''} /></div>
           </div>
           <div class="cfse-setting-row">
-            <div class="cfse-setting-label">clangd C++ IntelliSense<span class="cfse-setting-sub">Real type-aware STL completion via local clangd 23</span></div>
-            <div class="cfse-setting-ctrl"><input type="checkbox" class="cfse-toggle" id="st-clangd" ${s.clangdEnabled !== false ? 'checked' : ''} /></div>
+            <div class="cfse-setting-label">clangd C++ IntelliSense<span class="cfse-setting-sub">Optional (off by default for simpler suggestions)</span></div>
+            <div class="cfse-setting-ctrl"><input type="checkbox" class="cfse-toggle" id="st-clangd" ${s.clangdEnabled === true ? 'checked' : ''} /></div>
+          </div>
+          <div class="cfse-setting-row">
+            <div class="cfse-setting-label">VS Code snippets &amp; custom headers<span class="cfse-setting-sub">Import <code>.json</code> snippets or upload <code>debug.h</code></span></div>
+            <div class="cfse-setting-ctrl">
+              <button class="cfse-btn cfse-btn-sm" id="st-open-snippets">Snippets</button>
+              <button class="cfse-btn cfse-btn-sm" id="st-open-headers">Headers</button>
+            </div>
           </div>
           <div class="cfse-setting-row">
             <div class="cfse-setting-label">Font size (px)</div>
@@ -5903,6 +6740,14 @@ class SideEditorPanel {
     bind('#st-clangd', async (el) => {
       this.settings = await saveSettings({ clangdEnabled: el.checked });
     });
+    this.el.settingsBody.querySelector('#st-open-snippets')?.addEventListener('click', () => {
+      this.el.settingsModal.classList.remove('open');
+      this.openHubModal('snippets');
+    });
+    this.el.settingsBody.querySelector('#st-open-headers')?.addEventListener('click', () => {
+      this.el.settingsModal.classList.remove('open');
+      this.openHubModal('headers');
+    });
     bind('#st-fontSize', async (el) => {
       this.settings = await saveSettings({ fontSize: Number(el.value) || 13.5 });
       this.applyDimensions();
@@ -5951,10 +6796,10 @@ return { SideEditorPanel };
 })();
 
 // --- extension/src/content.js ---
-const __mod_11 = (() => {
+const __mod_12 = (() => {
 const { parseProblemPage } = __mod_0;
-const { loadSettings, loadTemplates, loadCustomTests } = __mod_2;
-const { SideEditorPanel } = __mod_10;
+const { loadSettings, loadTemplates, loadCustomTests, loadSnippetPacks } = __mod_2;
+const { SideEditorPanel } = __mod_11;
 async function init() {
   if (window.__cfseInitialized) return;
 
@@ -5963,17 +6808,18 @@ async function init() {
 
   window.__cfseInitialized = true;
 
-  const [settings, templates, savedTests] = await Promise.all([
+  const [settings, templates, savedTests, snippetPacks] = await Promise.all([
     loadSettings(),
     loadTemplates(),
     loadCustomTests(problem.key),
+    loadSnippetPacks(),
   ]);
 
   const tests = savedTests !== null
     ? savedTests
     : problem.samples.map((s) => ({ ...s }));
 
-  new SideEditorPanel({ problem, settings, templates, tests });
+  new SideEditorPanel({ problem, settings, templates, tests, snippetPacks });
 }
 
 if (document.readyState === 'loading') {

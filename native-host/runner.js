@@ -7,7 +7,9 @@ const MAX_PREVIEW_BYTES = 48 * 1024;
 const MAX_OUTPUT_BYTES = 32 * 1024 * 1024; // 32 MB safety cap to stop runaway prints
 const DEFAULT_SOLUTIONS_DIR = path.join(os.homedir(), '.cf-side-editor', 'solutions');
 const DATA_DIR = path.join(os.homedir(), '.cf-side-editor');
+const HEADERS_DIR = path.join(DATA_DIR, 'headers');
 const TEMPLATES_FILE = path.join(DATA_DIR, 'templates.json');
+const SNIPPETS_FILE = path.join(DATA_DIR, 'snippets.json');
 
 const CPP_CANDIDATES = [
   '/opt/homebrew/bin/g++-16',
@@ -146,6 +148,7 @@ export function detectToolchains(forceRefresh = false) {
     },
     hasUsrBinTime: fs.existsSync('/usr/bin/time'),
     dataDir: DATA_DIR,
+    headersDir: HEADERS_DIR,
     defaultSolutionsDir: DEFAULT_SOLUTIONS_DIR,
   };
   return cachedToolchains;
@@ -490,6 +493,8 @@ function runSubprocess({ cmd, args, cwd, stdinData, timeoutMs, controller, measu
 function resolveCompileCommand({ language, sourcePath, outPath, tmpDir, settings, toolchains }) {
   const customFlags = splitFlags(settings?.compileFlags || '');
   const includeLocal = settings?.defineLocal !== false;
+  fs.mkdirSync(HEADERS_DIR, { recursive: true });
+  const headerFlag = ['-I', HEADERS_DIR];
 
   if (language === 'cpp') {
     const requested = settings?.cppCompiler;
@@ -498,8 +503,8 @@ function resolveCompileCommand({ language, sourcePath, outPath, tmpDir, settings
     if (!compiler) throw new Error('No C++ compiler found on this Mac.');
     const std = settings?.cppStd || 'c++23';
     const baseFlags = customFlags.length > 0
-      ? customFlags
-      : ['-std=' + std, '-O2', '-Wall', '-Wextra', ...(includeLocal ? ['-DLOCAL'] : [])];
+      ? [...customFlags, ...headerFlag]
+      : ['-std=' + std, '-O2', '-Wall', '-Wextra', ...(includeLocal ? ['-DLOCAL'] : []), ...headerFlag];
     return {
       cmd: compiler,
       args: [...baseFlags, sourcePath, '-o', outPath],
@@ -516,8 +521,8 @@ function resolveCompileCommand({ language, sourcePath, outPath, tmpDir, settings
     if (!compiler) throw new Error('No C compiler found on this Mac.');
     const std = settings?.cStd || 'c17';
     const baseFlags = customFlags.length > 0
-      ? customFlags
-      : ['-std=' + std, '-O2', '-Wall', '-Wextra', ...(includeLocal ? ['-DLOCAL'] : [])];
+      ? [...customFlags, ...headerFlag]
+      : ['-std=' + std, '-O2', '-Wall', '-Wextra', ...(includeLocal ? ['-DLOCAL'] : []), ...headerFlag];
     return {
       cmd: compiler,
       args: [...baseFlags, sourcePath, '-o', outPath, '-lm'],
@@ -806,4 +811,74 @@ export function saveSolutionToDisk({ directory, fileName, code }) {
   const fullPath = path.join(targetDir, safeBase);
   fs.writeFileSync(fullPath, String(code ?? ''), 'utf8');
   return { path: fullPath };
+}
+
+function sanitizeHeaderName(rawName) {
+  const base = path.basename(String(rawName || '').trim());
+  if (!base || base === '.' || base === '..') {
+    throw new Error('Invalid header filename');
+  }
+  if (!/^[A-Za-z0-9._-]+$/.test(base)) {
+    throw new Error('Header filename may only contain letters, digits, dots, underscores, and hyphens');
+  }
+  return base;
+}
+
+export function listHeadersOnDisk() {
+  fs.mkdirSync(HEADERS_DIR, { recursive: true });
+  const entries = fs.readdirSync(HEADERS_DIR, { withFileTypes: true });
+  const headers = [];
+  for (const ent of entries) {
+    if (!ent.isFile()) continue;
+    const full = path.join(HEADERS_DIR, ent.name);
+    const stat = fs.statSync(full);
+    headers.push({
+      name: ent.name,
+      size: stat.size,
+      updatedAt: stat.mtimeMs,
+    });
+  }
+  headers.sort((a, b) => a.name.localeCompare(b.name));
+  return { dir: HEADERS_DIR, headers };
+}
+
+export function readHeaderFromDisk(name) {
+  const safe = sanitizeHeaderName(name);
+  const full = path.join(HEADERS_DIR, safe);
+  if (!fs.existsSync(full)) return { exists: false, name: safe, content: '' };
+  return { exists: true, name: safe, content: fs.readFileSync(full, 'utf8') };
+}
+
+export function saveHeaderToDisk({ name, content }) {
+  fs.mkdirSync(HEADERS_DIR, { recursive: true });
+  const safe = sanitizeHeaderName(name);
+  const full = path.join(HEADERS_DIR, safe);
+  fs.writeFileSync(full, String(content ?? ''), 'utf8');
+  return { dir: HEADERS_DIR, name: safe, path: full, size: Buffer.byteLength(String(content ?? ''), 'utf8') };
+}
+
+export function deleteHeaderFromDisk(name) {
+  const safe = sanitizeHeaderName(name);
+  const full = path.join(HEADERS_DIR, safe);
+  if (fs.existsSync(full)) fs.unlinkSync(full);
+  return { dir: HEADERS_DIR, name: safe, deleted: true };
+}
+
+export function saveSnippetsToDisk(packs) {
+  ensureDataDir();
+  const payload = JSON.stringify({ updatedAt: new Date().toISOString(), packs: Array.isArray(packs) ? packs : [] }, null, 2);
+  fs.writeFileSync(SNIPPETS_FILE, payload, 'utf8');
+  return { path: SNIPPETS_FILE, count: Array.isArray(packs) ? packs.length : 0 };
+}
+
+export function loadSnippetsFromDisk() {
+  if (!fs.existsSync(SNIPPETS_FILE)) return { exists: false, packs: null, path: SNIPPETS_FILE };
+  try {
+    const raw = fs.readFileSync(SNIPPETS_FILE, 'utf8');
+    const parsed = JSON.parse(raw);
+    const packs = Array.isArray(parsed) ? parsed : parsed?.packs;
+    return { exists: true, packs: Array.isArray(packs) ? packs : null, path: SNIPPETS_FILE };
+  } catch (err) {
+    return { exists: true, packs: null, path: SNIPPETS_FILE, error: err.message };
+  }
 }

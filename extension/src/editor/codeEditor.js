@@ -1,5 +1,6 @@
 import { highlightCode, findMatchingBracket } from './highlighter.js';
 import { getCompletionContext, getLocalSuggestions, mergeSuggestions } from './autocomplete.js';
+import { expandSnippetBody } from './snippets.js';
 
 const CLOSE_PAIRS = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'" };
 const CLOSING_CHARS = new Set([')', ']', '}', '"', "'"]);
@@ -39,6 +40,7 @@ export class CodeEditor {
     this.acCtx = null;
     this.acTimer = null;
     this.acSeq = 0;
+    this.customSnippets = [];
 
     this.diagnostics = []; // [{ line, col, severity, message }]
     this.diagByLine = new Map();
@@ -771,6 +773,10 @@ export class CodeEditor {
     if (!this.autoSuggest) this.closeAutocomplete();
   }
 
+  setSnippets(items) {
+    this.customSnippets = Array.isArray(items) ? items : [];
+  }
+
   // -------------------- Autocomplete Popup --------------------
 
   maybeTriggerAutocomplete(force, typedData) {
@@ -802,8 +808,8 @@ export class CodeEditor {
       }
     }
 
-    // 1. Instant local suggestions (0ms)
-    const { items: localItems } = getLocalSuggestions(code, caret, this.language);
+    // 1. Instant local suggestions (0ms): user VS Code snippets + macros + local words + clean STL
+    const { items: localItems } = getLocalSuggestions(code, caret, this.language, this.customSnippets);
     this.acCtx = ctx;
     this.acItems = localItems;
     this.acIndex = 0;
@@ -884,13 +890,12 @@ export class CodeEditor {
     const rows = this.acItems.map((item, idx) => {
       const active = idx === this.acIndex ? ' active' : '';
       const badgeCls = item.kind || 'sym';
-      const badgeTxt = item.kind === 'fn' ? 'f' : item.kind === 'ty' ? 'T' : item.kind === 'snip' ? 'S' : item.kind === 'kw' ? 'K' : item.kind === 'var' ? 'v' : item.kind === 'word' ? 'w' : '•';
-      const srcTag = item.source === 'clangd' ? ' class="cfed-ac-src"' : '';
+      const badgeTxt = item.kind === 'fn' ? 'f' : item.kind === 'ty' ? 'T' : item.kind === 'snip' ? 'S' : item.kind === 'macro' ? 'M' : item.kind === 'kw' ? 'K' : item.kind === 'var' ? 'v' : item.kind === 'word' ? 'w' : '•';
       return (
         `<button type="button" class="cfed-ac-item${active}" data-ac-idx="${idx}" role="option" aria-selected="${idx === this.acIndex}">` +
         `<span class="cfed-ac-badge ${badgeCls}">${badgeTxt}</span>` +
-        `<span class="cfed-ac-label"${srcTag}>${esc(item.label)}</span>` +
-        `<span class="cfed-ac-detail">${esc(item.detail || (item.source === 'clangd' ? 'clangd' : ''))}</span>` +
+        `<span class="cfed-ac-label">${esc(item.label)}</span>` +
+        `<span class="cfed-ac-detail">${esc(item.detail || '')}</span>` +
         `</button>`
       );
     }).join('');
@@ -935,8 +940,19 @@ export class CodeEditor {
     }
     const ta = this.el.textarea;
     const ctx = getCompletionContext(ta.value, ta.selectionStart);
-    const insertText = item.insertText ?? item.label;
-    const caretPos = ctx.start + insertText.length - (item.cursorBack || 0);
+    let insertText = item.insertText ?? item.label;
+    let caretPos;
+
+    if (item.source === 'vscode' && typeof item.snippetBody === 'string') {
+      const lineStart = ta.value.lastIndexOf('\n', ctx.start - 1) + 1;
+      const lineIndent = (ta.value.slice(lineStart, ctx.start).match(/^[ \t]*/) || [''])[0];
+      const expanded = expandSnippetBody(item.snippetBody, lineIndent);
+      insertText = expanded.text;
+      caretPos = ctx.start + expanded.cursorOffset;
+    } else {
+      caretPos = ctx.start + insertText.length - (item.cursorBack || 0);
+    }
+
     this.closeAutocomplete();
     this.applyEdit(ctx.start, ctx.end, insertText, caretPos, caretPos);
     ta.focus();

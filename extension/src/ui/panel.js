@@ -1,4 +1,5 @@
 import { CodeEditor } from '../editor/codeEditor.js';
+import { parseVscodeSnippets, getActiveSnippetItems } from '../editor/snippets.js';
 import {
   LANGUAGES,
   LANGUAGE_ORDER,
@@ -11,6 +12,7 @@ import {
   loadDraft,
   saveDraft,
   saveCustomTests,
+  saveSnippetPacks,
   loadCachedCfCompilers,
   saveCachedCfCompilers,
   getDefaultTemplateForLang,
@@ -22,6 +24,8 @@ import { HOST_PAGE_CSS, PANEL_CSS } from './styles.js';
 import { ICONS } from './icons.js';
 
 const INSTALL_CMD = 'bash /Users/apple/Code/C_Cpp_shit/Codeforces_extension/install.sh';
+const VSCODE_SNIPPETS_DIR = '~/Library/Application Support/Code/User/snippets/';
+const HEADERS_DIR_DISPLAY = '~/.cf-side-editor/headers';
 
 function formatBytes(bytes) {
   if (!Number.isFinite(bytes) || bytes <= 0) return '';
@@ -45,10 +49,11 @@ function verdictClass(v) {
 }
 
 export class SideEditorPanel {
-  constructor({ problem, settings, templates, tests }) {
+  constructor({ problem, settings, templates, tests, snippetPacks = [] }) {
     this.problem = problem;
     this.settings = settings;
     this.templates = templates;
+    this.snippetPacks = snippetPacks;
     this.tests = tests; // [{ id, name, input, expected, isSample }]
     this.testResults = new Map(); // testId -> result object
     this.activeTab = tests[0]?.id || 'log';
@@ -65,6 +70,16 @@ export class SideEditorPanel {
     this.cfCompilers = problem.sidebarCompilers || [];
     this.selectedTemplateId = templates.find((t) => t.language === settings.language)?.id || templates[0]?.id || null;
     this.tplFilterLang = 'all';
+    this.hubTab = 'templates'; // 'templates' | 'snippets' | 'headers'
+    this.selectedPackId = snippetPacks[0]?.id || null;
+    this.snippetSearch = '';
+    this.snippetEditMode = false;
+    this.snippetDraftName = 'cpp.json';
+    this.snippetDraftLang = 'cpp';
+    this.snippetDraftJson = '';
+    this.headersList = [];
+    this.selectedHeaderName = 'debug.h';
+    this.headerDraftContent = '';
     this.isOpen = Boolean(settings.autoOpen);
     this.bottomMinimized = false;
     this.draftSaveTimer = null;
@@ -167,6 +182,9 @@ export class SideEditorPanel {
             <span class="cfse-save-indicator" id="cfse-save-indicator"></span>
           </div>
           <div class="cfse-toolbar-right">
+            <button class="cfse-btn cfse-btn-ghost cfse-btn-icon" id="cfse-reset-code-btn" title="Clear code & restore default template (⌘Z to undo)">
+              ${ICONS.reset}
+            </button>
             <button class="cfse-btn cfse-btn-ghost cfse-btn-icon" id="cfse-theme-btn" title="Toggle dark/light theme">
               ${this.settings.theme === 'light' ? ICONS.moon : ICONS.sun}
             </button>
@@ -208,12 +226,17 @@ export class SideEditorPanel {
           <div class="cfse-test-body" id="cfse-test-body"></div>
         </section>
 
-        <!-- Templates Modal -->
+        <!-- Templates / Snippets / Headers Hub Modal -->
         <div class="cfse-modal-backdrop" id="cfse-tpl-modal">
-          <div class="cfse-modal" role="dialog" aria-modal="true" aria-label="Template Manager">
+          <div class="cfse-modal" role="dialog" aria-modal="true" aria-label="Templates, Snippets, and Headers">
             <div class="cfse-modal-head">
-              <h3 class="cfse-modal-title">Templates &amp; Snippets</h3>
+              <h3 class="cfse-modal-title">Templates, Snippets &amp; Headers</h3>
               <button class="cfse-btn cfse-btn-ghost cfse-btn-icon" data-close-modal="tpl">${ICONS.close}</button>
+            </div>
+            <div class="cfse-modal-tabs" id="cfse-hub-tabs">
+              <button class="cfse-modal-tab active" data-hub-tab="templates">Templates</button>
+              <button class="cfse-modal-tab" data-hub-tab="snippets">Snippets (.json)</button>
+              <button class="cfse-modal-tab" data-hub-tab="headers">Headers (.h)</button>
             </div>
             <div class="cfse-modal-body" id="cfse-tpl-modal-body"></div>
           </div>
@@ -251,6 +274,7 @@ export class SideEditorPanel {
       langSelect: q('cfse-lang-select'),
       templatesBtn: q('cfse-templates-btn'),
       saveTplBtn: q('cfse-save-tpl-btn'),
+      resetCodeBtn: q('cfse-reset-code-btn'),
       saveIndicator: q('cfse-save-indicator'),
       themeBtn: q('cfse-theme-btn'),
       settingsBtn: q('cfse-settings-btn'),
@@ -263,6 +287,7 @@ export class SideEditorPanel {
       testTabs: q('cfse-test-tabs'),
       testBody: q('cfse-test-body'),
       tplModal: q('cfse-tpl-modal'),
+      hubTabs: q('cfse-hub-tabs'),
       tplBody: q('cfse-tpl-modal-body'),
       settingsModal: q('cfse-settings-modal'),
       settingsBody: q('cfse-settings-modal-body'),
@@ -285,7 +310,7 @@ export class SideEditorPanel {
       onSave: () => this.handleManualSave(),
       onZoom: (delta) => this.zoomFont(delta),
       onCompleteRequest: ({ code, line, character, language }) => {
-        if (!this.hostReady || this.settings.clangdEnabled === false) {
+        if (!this.hostReady || this.settings.clangdEnabled !== true) {
           return Promise.resolve({ ok: false, items: [] });
         }
         return this.sendBg({
@@ -298,6 +323,28 @@ export class SideEditorPanel {
         });
       },
     });
+    this.syncEditorSnippets();
+  }
+
+  syncEditorSnippets() {
+    if (!this.editor) return;
+    this.editor.setSnippets(getActiveSnippetItems(this.snippetPacks, this.settings.language));
+  }
+
+  async resetToDefaultTemplate() {
+    const lang = this.settings.language;
+    const tpl = getDefaultTemplateForLang(this.templates, lang);
+    if (tpl) {
+      const expanded = expandTemplatePlaceholders(tpl.code, this.problem);
+      this.editor.setValue(expanded.code, { cursorOffset: expanded.cursorOffset, recordHistory: true });
+      await saveDraft(this.problem.key, lang, expanded.code);
+      this.showToast(`Reset to "${tpl.name}" (⌘Z to undo)`);
+    } else {
+      this.editor.setValue('', { cursorOffset: 0, recordHistory: true });
+      await saveDraft(this.problem.key, lang, '');
+      this.showToast('Cleared editor (⌘Z to undo)');
+    }
+    this.editor.focus();
   }
 
   async loadInitialData() {
@@ -457,6 +504,7 @@ export class SideEditorPanel {
       if (this.settings.syncTemplatesToDisk) {
         this.syncTemplatesFromDiskIfNewer();
       }
+      this.syncSnippetsFromDiskIfNewer();
     } else {
       this.hostReady = false;
       this.hostError = res?.error || 'Local runner not connected.';
@@ -484,6 +532,28 @@ export class SideEditorPanel {
     this.templates = await saveTemplates(nextTemplates);
     if (this.settings.syncTemplatesToDisk && this.hostReady) {
       await this.sendBg({ type: 'cfse:native-save-templates', templates: this.templates });
+    }
+  }
+
+  async syncSnippetsFromDiskIfNewer() {
+    const res = await this.sendBg({ type: 'cfse:snippets-load' });
+    if (res?.ok && res.exists && Array.isArray(res.packs) && res.packs.length > 0) {
+      const localMax = Math.max(0, ...this.snippetPacks.map((p) => Number(p.updatedAt) || 0));
+      const diskMax = Math.max(0, ...res.packs.map((p) => Number(p.updatedAt) || 0));
+      if (diskMax > localMax) {
+        this.snippetPacks = await saveSnippetPacks(res.packs);
+        this.syncEditorSnippets();
+      }
+    } else if (res?.ok && !res.exists && this.snippetPacks.length > 0) {
+      await this.sendBg({ type: 'cfse:snippets-save', packs: this.snippetPacks });
+    }
+  }
+
+  async persistSnippetPacks(nextPacks) {
+    this.snippetPacks = await saveSnippetPacks(nextPacks);
+    this.syncEditorSnippets();
+    if (this.hostReady) {
+      await this.sendBg({ type: 'cfse:snippets-save', packs: this.snippetPacks });
     }
   }
 
@@ -515,6 +585,7 @@ export class SideEditorPanel {
       this.settings = await saveSettings({ language: nextLang });
       this.editor.setLanguage(nextLang);
       this.editor.clearDiagnostics();
+      this.syncEditorSnippets();
       await this.loadCodeForLanguage(nextLang);
     });
 
@@ -526,9 +597,17 @@ export class SideEditorPanel {
       this.el.themeBtn.innerHTML = nextTheme === 'light' ? ICONS.moon : ICONS.sun;
     });
 
-    this.el.templatesBtn.addEventListener('click', () => this.openTemplatesModal());
+    this.el.templatesBtn.addEventListener('click', () => this.openHubModal('templates'));
     this.el.saveTplBtn.addEventListener('click', () => this.quickSaveCurrentAsTemplate());
+    this.el.resetCodeBtn.addEventListener('click', () => this.resetToDefaultTemplate());
     this.el.settingsBtn.addEventListener('click', () => this.openSettingsModal());
+
+    this.el.hubTabs.querySelectorAll('[data-hub-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.hubTab = btn.getAttribute('data-hub-tab');
+        this.renderHubActiveTab();
+      });
+    });
 
     this.el.bottomToggle.addEventListener('click', () => {
       this.bottomMinimized = !this.bottomMinimized;
@@ -1290,23 +1369,413 @@ export class SideEditorPanel {
     }
   }
 
-  // -------------------- Template Manager --------------------
+  // -------------------- Templates / Snippets / Headers Hub --------------------
 
   async quickSaveCurrentAsTemplate() {
     const code = this.editor.getValue();
     const lang = this.settings.language;
     const defaultName = `${LANGUAGES[lang]?.label || lang} Template ${this.templates.filter((t) => t.language === lang).length + 1}`;
     this.selectedTemplateId = null;
-    this.openTemplatesModal({
+    this.openHubModal('templates', {
       draftName: defaultName,
       draftLanguage: lang,
       draftCode: code,
     });
   }
 
-  openTemplatesModal(newDraft = null) {
+  openHubModal(tab = 'templates', newDraft = null) {
+    this.hubTab = tab;
     this.el.tplModal.classList.add('open');
-    this.renderTemplatesModal(newDraft);
+    this.renderHubActiveTab(newDraft);
+  }
+
+  openTemplatesModal(newDraft = null) {
+    this.openHubModal('templates', newDraft);
+  }
+
+  renderHubActiveTab(newDraft = null) {
+    this.el.hubTabs.querySelectorAll('[data-hub-tab]').forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-hub-tab') === this.hubTab);
+    });
+    if (this.hubTab === 'snippets') {
+      this.renderSnippetsTab();
+    } else if (this.hubTab === 'headers') {
+      void this.renderHeadersTab();
+    } else {
+      this.renderTemplatesModal(newDraft);
+    }
+  }
+
+  renderSnippetsTab() {
+    const packs = this.snippetPacks || [];
+    const activePack = packs.find((p) => p.id === this.selectedPackId) || packs[0] || null;
+    if (activePack) this.selectedPackId = activePack.id;
+    const q = (this.snippetSearch || '').trim().toLowerCase();
+
+    const filteredSnips = activePack
+      ? activePack.snippets.filter((sn) => {
+        if (!q) return true;
+        return (
+          sn.name.toLowerCase().includes(q) ||
+          sn.prefixes.some((p) => p.toLowerCase().includes(q)) ||
+          (sn.description || '').toLowerCase().includes(q)
+        );
+      })
+      : [];
+
+    const totalSnips = packs.reduce((acc, p) => acc + (p.snippets?.length || 0), 0);
+
+    const packsHtml = packs.length === 0
+      ? `<div class="cfse-empty" style="padding:12px;">No snippet files loaded yet.</div>`
+      : packs.map((p) => `
+          <button class="cfse-tpl-item ${activePack?.id === p.id ? 'active' : ''}" data-pack-id="${escapeHtml(p.id)}">
+            <div style="min-width:0;">
+              <div class="cfse-tpl-name">${escapeHtml(p.name)}</div>
+              <div class="cfse-tpl-meta">${escapeHtml(p.language)} · ${p.snippets.length} snippets</div>
+            </div>
+          </button>
+        `).join('');
+
+    const snipsHtml = !activePack
+      ? `<div class="cfse-empty">Upload your VS Code <code>.json</code> or <code>.code-snippets</code> file to get exact snippet autocomplete (e.g. type <code>disjointSet</code> + <code>Tab</code>).</div>`
+      : filteredSnips.length === 0
+        ? `<div class="cfse-empty">No snippets match "${escapeHtml(q)}".</div>`
+        : filteredSnips.slice(0, 80).map((sn) => `
+            <div class="cfse-snip-card">
+              <div class="cfse-row" style="justify-content:space-between;">
+                <div class="cfse-snip-prefixes">
+                  ${sn.prefixes.map((pr) => `<span class="cfse-snip-prefix">${escapeHtml(pr)}</span>`).join('')}
+                </div>
+                <span class="cfse-hint">${escapeHtml(sn.name)}</span>
+              </div>
+              ${sn.description ? `<div class="cfse-hint">${escapeHtml(sn.description)}</div>` : ''}
+              <pre class="cfse-snip-preview">${escapeHtml(sn.body.split('\n').slice(0, 3).join('\n'))}</pre>
+            </div>
+          `).join('');
+
+    const buildFallbackRawJson = (pack) => {
+      const obj = {};
+      for (const sn of pack.snippets || []) {
+        obj[sn.name] = {
+          prefix: sn.prefixes.length === 1 ? sn.prefixes[0] : sn.prefixes,
+          body: sn.body.split('\n'),
+          ...(sn.description ? { description: sn.description } : {}),
+          ...(sn.scopes?.length ? { scope: sn.scopes.join(',') } : {}),
+        };
+      }
+      return JSON.stringify(obj, null, 2);
+    };
+
+    const showEditor = this.snippetEditMode;
+    const editorLangOpts = [
+      `<option value="all" ${(this.snippetDraftLang || 'all') === 'all' ? 'selected' : ''}>Auto / All langs</option>`,
+      ...LANGUAGE_ORDER.map(
+        (id) => `<option value="${id}" ${this.snippetDraftLang === id ? 'selected' : ''}>${LANGUAGES[id].label}</option>`
+      ),
+    ].join('');
+
+    const rightPaneHtml = showEditor
+      ? `
+          <div class="cfse-row" style="flex-wrap:nowrap;">
+            <input class="cfse-input" id="cfse-snip-draft-name" value="${escapeHtml(this.snippetDraftName || 'cpp.json')}" placeholder="cpp.json" />
+            <select class="cfse-select" id="cfse-snip-draft-lang" style="height:30px;flex-shrink:0;">${editorLangOpts}</select>
+            <button class="cfse-btn cfse-btn-run cfse-btn-sm" id="cfse-snip-draft-save">${ICONS.save}<span>Save</span></button>
+            <button class="cfse-btn cfse-btn-ghost cfse-btn-sm" id="cfse-snip-draft-cancel">Cancel</button>
+          </div>
+          <textarea class="cfse-textarea cfse-tpl-code" id="cfse-snip-draft-code" spellcheck="false" placeholder='{\n  "Disjoint Set Union": {\n    "prefix": "disjointSet",\n    "body": [\n      "struct DSU {",\n      "    $0",\n      "};"\n    ],\n    "description": "DSU"\n  }\n}'>${escapeHtml(this.snippetDraftJson)}</textarea>
+          <div class="cfse-hint">
+            Paste your VS Code <code>.json</code> / <code>.code-snippets</code> contents here (supports <code>//</code> comments, trailing commas, <code>$0</code>, <code>\${1:default}</code>).
+          </div>
+        `
+      : `
+          <div class="cfse-row" style="justify-content:space-between;flex-wrap:nowrap;">
+            <input class="cfse-input" id="cfse-snip-search" value="${escapeHtml(this.snippetSearch)}" placeholder="Search ${totalSnips} snippet(s) by prefix or name…" />
+            ${activePack ? `<button class="cfse-btn cfse-btn-sm" id="cfse-pack-edit" title="Edit ${escapeHtml(activePack.name)} JSON">Edit</button>` : ''}
+            ${activePack ? `<button class="cfse-btn cfse-btn-ghost cfse-btn-sm cfse-btn-danger" id="cfse-pack-delete" title="Remove ${escapeHtml(activePack.name)}">${ICONS.trash}<span>Remove</span></button>` : ''}
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;overflow:auto;max-height:290px;">
+            ${snipsHtml}
+          </div>
+          <div class="cfse-hint">
+            Supports JSONC (<code>//</code> comments, trailing commas), <code>prefix</code> strings/arrays, <code>body</code>, <code>scope</code>, <code>$0</code>, and <code>\${1:default}</code> placeholders. Synced to <code>~/.cf-side-editor/snippets.json</code>.
+          </div>
+        `;
+
+    this.el.tplBody.innerHTML = `
+      <div class="cfse-tpl-layout">
+        <div class="cfse-tpl-sidebar">
+          <button class="cfse-btn cfse-btn-submit cfse-btn-sm" id="cfse-snip-upload" style="width:100%;">
+            ${ICONS.upload}<span>Upload VS Code .json</span>
+          </button>
+          <button class="cfse-btn cfse-btn-sm" id="cfse-snip-new" style="width:100%;">
+            ${ICONS.plus}<span>New / Paste .json</span>
+          </button>
+          <input type="file" id="cfse-snip-file" accept=".json,.code-snippets,application/json" multiple style="display:none;" />
+          <div class="cfse-row" style="gap:4px;">
+            <select class="cfse-select" id="cfse-snip-lang" style="flex:1;height:25px;font-size:11px;" title="Language for newly uploaded snippet files">
+              <option value="all">Auto / All langs</option>
+              ${LANGUAGE_ORDER.map((id) => `<option value="${id}">${LANGUAGES[id].label}</option>`).join('')}
+            </select>
+          </div>
+          <div class="cfse-tpl-list">${packsHtml}</div>
+          <div class="cfse-hint" style="margin-top:auto;padding-top:6px;border-top:1px solid var(--border);">
+            VS Code folder (press <code>⌘⇧G</code> in Finder dialog):<br />
+            <code class="cfse-code-chip" style="display:inline-block;margin-top:3px;">${escapeHtml(VSCODE_SNIPPETS_DIR)}</code>
+            <button class="cfse-btn cfse-btn-ghost cfse-btn-sm" id="cfse-copy-vsc-dir" style="margin-top:4px;width:100%;">${ICONS.copy}<span>Copy Path</span></button>
+          </div>
+        </div>
+
+        <div class="cfse-tpl-editor">
+          ${rightPaneHtml}
+        </div>
+      </div>
+    `;
+
+    const fileInput = this.el.tplBody.querySelector('#cfse-snip-file');
+    const langSelect = this.el.tplBody.querySelector('#cfse-snip-lang');
+    this.el.tplBody.querySelector('#cfse-snip-upload')?.addEventListener('click', () => fileInput?.click());
+    this.el.tplBody.querySelector('#cfse-snip-new')?.addEventListener('click', () => {
+      this.snippetEditMode = true;
+      this.snippetDraftName = `${this.settings.language || 'cpp'}.json`;
+      this.snippetDraftLang = this.settings.language || 'cpp';
+      this.snippetDraftJson = '';
+      this.renderSnippetsTab();
+      this.el.tplBody.querySelector('#cfse-snip-draft-code')?.focus();
+    });
+    this.el.tplBody.querySelector('#cfse-copy-vsc-dir')?.addEventListener('click', () => {
+      this.copyText(VSCODE_SNIPPETS_DIR, 'VS Code snippets path copied');
+    });
+
+    fileInput?.addEventListener('change', async () => {
+      const files = Array.from(fileInput.files || []);
+      if (files.length === 0) return;
+      const chosenLang = langSelect?.value || 'all';
+      const nextPacks = [...this.snippetPacks];
+      let addedCount = 0;
+
+      for (const file of files) {
+        try {
+          const text = await file.text();
+          const pack = parseVscodeSnippets(text, file.name, chosenLang);
+          pack.rawJson = text;
+          const existingIdx = nextPacks.findIndex((p) => p.name === file.name);
+          if (existingIdx !== -1) nextPacks[existingIdx] = pack;
+          else nextPacks.push(pack);
+          this.selectedPackId = pack.id;
+          addedCount += pack.snippets.length;
+        } catch (err) {
+          this.showToast(`${file.name}: ${err.message}`, 3600);
+        }
+      }
+
+      if (addedCount > 0) {
+        this.snippetEditMode = false;
+        await this.persistSnippetPacks(nextPacks);
+        this.renderSnippetsTab();
+        this.showToast(`Loaded ${addedCount} snippet(s)!`);
+      }
+    });
+
+    this.el.tplBody.querySelectorAll('[data-pack-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.snippetEditMode = false;
+        this.selectedPackId = btn.getAttribute('data-pack-id');
+        this.renderSnippetsTab();
+      });
+    });
+
+    if (showEditor) {
+      const nameInput = this.el.tplBody.querySelector('#cfse-snip-draft-name');
+      const dLang = this.el.tplBody.querySelector('#cfse-snip-draft-lang');
+      const codeInput = this.el.tplBody.querySelector('#cfse-snip-draft-code');
+
+      nameInput?.addEventListener('input', () => { this.snippetDraftName = nameInput.value; });
+      dLang?.addEventListener('change', () => { this.snippetDraftLang = dLang.value; });
+      codeInput?.addEventListener('input', () => { this.snippetDraftJson = codeInput.value; });
+
+      this.el.tplBody.querySelector('#cfse-snip-draft-cancel')?.addEventListener('click', () => {
+        this.snippetEditMode = false;
+        this.renderSnippetsTab();
+      });
+
+      this.el.tplBody.querySelector('#cfse-snip-draft-save')?.addEventListener('click', async () => {
+        const rawName = (nameInput?.value || '').trim() || 'snippets.json';
+        const fileName = /\.(json|code-snippets)$/i.test(rawName) ? rawName : `${rawName}.json`;
+        const chosenLang = dLang?.value || 'all';
+        const rawText = codeInput?.value || '';
+        try {
+          const pack = parseVscodeSnippets(rawText, fileName, chosenLang);
+          pack.rawJson = rawText;
+          const nextPacks = [...this.snippetPacks];
+          const existingIdx = nextPacks.findIndex((p) => p.name === fileName);
+          if (existingIdx !== -1) nextPacks[existingIdx] = pack;
+          else nextPacks.push(pack);
+          this.selectedPackId = pack.id;
+          this.snippetEditMode = false;
+          await this.persistSnippetPacks(nextPacks);
+          this.renderSnippetsTab();
+          this.showToast(`Saved ${pack.snippets.length} snippet(s) in ${fileName}!`);
+        } catch (err) {
+          this.showToast(`Invalid JSON: ${err.message}`, 3800);
+        }
+      });
+      return;
+    }
+
+    this.el.tplBody.querySelector('#cfse-pack-edit')?.addEventListener('click', () => {
+      if (!activePack) return;
+      this.snippetEditMode = true;
+      this.snippetDraftName = activePack.name;
+      this.snippetDraftLang = activePack.language || 'all';
+      this.snippetDraftJson = activePack.rawJson || buildFallbackRawJson(activePack);
+      this.renderSnippetsTab();
+    });
+
+    this.el.tplBody.querySelector('#cfse-pack-delete')?.addEventListener('click', async () => {
+      if (!activePack) return;
+      const next = this.snippetPacks.filter((p) => p.id !== activePack.id);
+      this.selectedPackId = next[0]?.id || null;
+      await this.persistSnippetPacks(next);
+      this.renderSnippetsTab();
+      this.showToast(`Removed ${activePack.name}`);
+    });
+
+    const searchInput = this.el.tplBody.querySelector('#cfse-snip-search');
+    searchInput?.addEventListener('input', () => {
+      this.snippetSearch = searchInput.value;
+      this.renderSnippetsTab();
+      const refocused = this.el.tplBody.querySelector('#cfse-snip-search');
+      if (refocused) {
+        refocused.focus();
+        const len = refocused.value.length;
+        refocused.setSelectionRange(len, len);
+      }
+    });
+  }
+
+  async renderHeadersTab() {
+    if (!this.hostReady) {
+      this.el.tplBody.innerHTML = `<div class="cfse-empty">Local runner daemon is offline. Start it with <code>${escapeHtml(INSTALL_CMD)}</code> to manage headers in <code>${escapeHtml(HEADERS_DIR_DISPLAY)}</code>.</div>`;
+      return;
+    }
+
+    const listRes = await this.sendBg({ type: 'cfse:headers-list' });
+    this.headersList = listRes?.ok && Array.isArray(listRes.headers) ? listRes.headers : [];
+
+    if (!this.selectedHeaderName && this.headersList.length > 0) {
+      this.selectedHeaderName = this.headersList[0].name;
+    }
+
+    if (this.selectedHeaderName) {
+      const readRes = await this.sendBg({ type: 'cfse:headers-read', name: this.selectedHeaderName });
+      if (readRes?.ok && readRes.exists) {
+        this.headerDraftContent = readRes.content || '';
+      }
+    }
+
+    const listHtml = this.headersList.length === 0
+      ? `<div class="cfse-empty" style="padding:10px;">No custom headers yet.<br />Upload <code>debug.h</code> below.</div>`
+      : this.headersList.map((h) => `
+          <button class="cfse-tpl-item ${this.selectedHeaderName === h.name ? 'active' : ''}" data-hdr-name="${escapeHtml(h.name)}">
+            <div style="min-width:0;">
+              <div class="cfse-tpl-name">${escapeHtml(h.name)}</div>
+              <div class="cfse-tpl-meta">${h.size} bytes</div>
+            </div>
+          </button>
+        `).join('');
+
+    this.el.tplBody.innerHTML = `
+      <div class="cfse-tpl-layout">
+        <div class="cfse-tpl-sidebar">
+          <button class="cfse-btn cfse-btn-submit cfse-btn-sm" id="cfse-hdr-upload" style="width:100%;">
+            ${ICONS.upload}<span>Upload .h File</span>
+          </button>
+          <input type="file" id="cfse-hdr-file" accept=".h,.hpp,.hh,.hxx" style="display:none;" />
+          <button class="cfse-btn cfse-btn-sm" id="cfse-hdr-new" style="width:100%;">
+            ${ICONS.plus}<span>New Header</span>
+          </button>
+          <div class="cfse-tpl-list">${listHtml}</div>
+          <div class="cfse-hint" style="margin-top:auto;padding-top:6px;border-top:1px solid var(--border);">
+            Auto-included via <code>-I</code>:<br />
+            <code class="cfse-code-chip" style="display:inline-block;margin-top:3px;">${escapeHtml(HEADERS_DIR_DISPLAY)}</code>
+          </div>
+        </div>
+
+        <div class="cfse-tpl-editor">
+          <div class="cfse-row" style="flex-wrap:nowrap;">
+            <input class="cfse-input" id="cfse-hdr-name" value="${escapeHtml(this.selectedHeaderName || 'debug.h')}" placeholder="debug.h" />
+            <button class="cfse-btn cfse-btn-run cfse-btn-sm" id="cfse-hdr-save">${ICONS.save}<span>Save</span></button>
+            ${this.headersList.some((h) => h.name === this.selectedHeaderName) ? `<button class="cfse-btn cfse-btn-ghost cfse-btn-sm cfse-btn-icon cfse-btn-danger" id="cfse-hdr-delete" title="Delete header">${ICONS.trash}</button>` : ''}
+          </div>
+          <textarea class="cfse-textarea cfse-tpl-code" id="cfse-hdr-code" spellcheck="false" placeholder="Paste your debug.h content here…">${escapeHtml(this.headerDraftContent)}</textarea>
+          <div class="cfse-hint">
+            Any <code>#include "debug.h"</code> in local Run automatically resolves to <code>${escapeHtml(HEADERS_DIR_DISPLAY)}/debug.h</code>. Because local runs define <code>-DLOCAL</code> (not <code>ONLINE_JUDGE</code>), your <code>#ifdef ONLINE_JUDGE</code> guard works automatically!
+          </div>
+        </div>
+      </div>
+    `;
+
+    const fileInput = this.el.tplBody.querySelector('#cfse-hdr-file');
+    const nameInput = this.el.tplBody.querySelector('#cfse-hdr-name');
+    const codeInput = this.el.tplBody.querySelector('#cfse-hdr-code');
+
+    this.el.tplBody.querySelector('#cfse-hdr-upload')?.addEventListener('click', () => fileInput?.click());
+    fileInput?.addEventListener('change', async () => {
+      const file = fileInput.files?.[0];
+      if (!file) return;
+      const content = await file.text();
+      const saveRes = await this.sendBg({ type: 'cfse:headers-save', name: file.name, content });
+      if (saveRes?.ok) {
+        this.selectedHeaderName = saveRes.name;
+        this.headerDraftContent = content;
+        this.showToast(`Saved ${saveRes.name} to headers folder!`);
+        void this.renderHeadersTab();
+      } else {
+        this.showToast(saveRes?.error || 'Failed to save header', 3200);
+      }
+    });
+
+    this.el.tplBody.querySelector('#cfse-hdr-new')?.addEventListener('click', () => {
+      this.selectedHeaderName = 'custom.h';
+      this.headerDraftContent = '#pragma once\n';
+      nameInput.value = 'custom.h';
+      codeInput.value = '#pragma once\n';
+      nameInput.focus();
+      nameInput.select();
+    });
+
+    this.el.tplBody.querySelectorAll('[data-hdr-name]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.selectedHeaderName = btn.getAttribute('data-hdr-name');
+        void this.renderHeadersTab();
+      });
+    });
+
+    this.el.tplBody.querySelector('#cfse-hdr-save')?.addEventListener('click', async () => {
+      const name = (nameInput.value || '').trim();
+      const content = codeInput.value;
+      const saveRes = await this.sendBg({ type: 'cfse:headers-save', name, content });
+      if (saveRes?.ok) {
+        this.selectedHeaderName = saveRes.name;
+        this.headerDraftContent = content;
+        this.showToast(`Saved ${saveRes.name}`);
+        void this.renderHeadersTab();
+      } else {
+        this.showToast(saveRes?.error || 'Failed to save header', 3200);
+      }
+    });
+
+    this.el.tplBody.querySelector('#cfse-hdr-delete')?.addEventListener('click', async () => {
+      const name = this.selectedHeaderName;
+      if (!name) return;
+      const delRes = await this.sendBg({ type: 'cfse:headers-delete', name });
+      if (delRes?.ok) {
+        this.selectedHeaderName = '';
+        this.headerDraftContent = '';
+        this.showToast(`Deleted ${name}`);
+        void this.renderHeadersTab();
+      }
+    });
   }
 
   renderTemplatesModal(newDraft = null) {
@@ -1583,12 +2052,19 @@ export class SideEditorPanel {
             <div class="cfse-setting-ctrl"><input type="checkbox" class="cfse-toggle" id="st-wordWrap" ${s.wordWrap ? 'checked' : ''} /></div>
           </div>
           <div class="cfse-setting-row">
-            <div class="cfse-setting-label">Auto-suggestions<span class="cfse-setting-sub">Live popup on typing, <code>.</code>, <code>-&gt;</code>, or <code>⌃Space</code></span></div>
+            <div class="cfse-setting-label">Auto-suggestions<span class="cfse-setting-sub">Clean snippets, macros, local words &amp; STL (<code>⌃Space</code>)</span></div>
             <div class="cfse-setting-ctrl"><input type="checkbox" class="cfse-toggle" id="st-autoSuggest" ${s.autoSuggest !== false ? 'checked' : ''} /></div>
           </div>
           <div class="cfse-setting-row">
-            <div class="cfse-setting-label">clangd C++ IntelliSense<span class="cfse-setting-sub">Real type-aware STL completion via local clangd 23</span></div>
-            <div class="cfse-setting-ctrl"><input type="checkbox" class="cfse-toggle" id="st-clangd" ${s.clangdEnabled !== false ? 'checked' : ''} /></div>
+            <div class="cfse-setting-label">clangd C++ IntelliSense<span class="cfse-setting-sub">Optional (off by default for simpler suggestions)</span></div>
+            <div class="cfse-setting-ctrl"><input type="checkbox" class="cfse-toggle" id="st-clangd" ${s.clangdEnabled === true ? 'checked' : ''} /></div>
+          </div>
+          <div class="cfse-setting-row">
+            <div class="cfse-setting-label">VS Code snippets &amp; custom headers<span class="cfse-setting-sub">Import <code>.json</code> snippets or upload <code>debug.h</code></span></div>
+            <div class="cfse-setting-ctrl">
+              <button class="cfse-btn cfse-btn-sm" id="st-open-snippets">Snippets</button>
+              <button class="cfse-btn cfse-btn-sm" id="st-open-headers">Headers</button>
+            </div>
           </div>
           <div class="cfse-setting-row">
             <div class="cfse-setting-label">Font size (px)</div>
@@ -1711,6 +2187,14 @@ export class SideEditorPanel {
     });
     bind('#st-clangd', async (el) => {
       this.settings = await saveSettings({ clangdEnabled: el.checked });
+    });
+    this.el.settingsBody.querySelector('#st-open-snippets')?.addEventListener('click', () => {
+      this.el.settingsModal.classList.remove('open');
+      this.openHubModal('snippets');
+    });
+    this.el.settingsBody.querySelector('#st-open-headers')?.addEventListener('click', () => {
+      this.el.settingsModal.classList.remove('open');
+      this.openHubModal('headers');
     });
     bind('#st-fontSize', async (el) => {
       this.settings = await saveSettings({ fontSize: Number(el.value) || 13.5 });

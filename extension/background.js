@@ -575,6 +575,45 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 
+  if (msg.type === 'cfse:headers-list') {
+    daemonJson('/headers/list').then(sendResponse);
+    return true;
+  }
+
+  if (msg.type === 'cfse:headers-read') {
+    daemonJson(`/headers/read?name=${encodeURIComponent(msg.name || '')}`).then(sendResponse);
+    return true;
+  }
+
+  if (msg.type === 'cfse:headers-save') {
+    daemonJson('/headers/save', {
+      method: 'POST',
+      body: { name: msg.name, content: msg.content },
+    }).then(sendResponse);
+    return true;
+  }
+
+  if (msg.type === 'cfse:headers-delete') {
+    daemonJson('/headers/delete', {
+      method: 'POST',
+      body: { name: msg.name },
+    }).then(sendResponse);
+    return true;
+  }
+
+  if (msg.type === 'cfse:snippets-save') {
+    daemonJson('/snippets/save', {
+      method: 'POST',
+      body: { packs: msg.packs },
+    }).then(sendResponse);
+    return true;
+  }
+
+  if (msg.type === 'cfse:snippets-load') {
+    daemonJson('/snippets/load').then(sendResponse);
+    return true;
+  }
+
   if (msg.type === 'cfse:native-run') {
     const tabId = sender.tab?.id;
     void handleStreamingRun(tabId, msg.payload);
