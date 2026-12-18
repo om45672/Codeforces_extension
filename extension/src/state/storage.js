@@ -1,0 +1,107 @@
+import { DEFAULT_SETTINGS, DEFAULT_TEMPLATES } from './defaults.js';
+
+const KEY_SETTINGS = 'cfse:settings';
+const KEY_TEMPLATES = 'cfse:templates';
+const KEY_CF_COMPILERS = 'cfse:cfCompilers';
+const draftKey = (problemKey, language) => `cfse:draft:${problemKey}:${language}`;
+const testsKey = (problemKey) => `cfse:tests:${problemKey}`;
+const metaKey = (problemKey) => `cfse:meta:${problemKey}`;
+
+function getLocal(keys) {
+  return new Promise((resolve) => {
+    chrome.storage.local.get(keys, (res) => resolve(res || {}));
+  });
+}
+
+function setLocal(obj) {
+  return new Promise((resolve) => {
+    chrome.storage.local.set(obj, () => resolve());
+  });
+}
+
+export async function loadSettings() {
+  const res = await getLocal([KEY_SETTINGS]);
+  return { ...DEFAULT_SETTINGS, ...(res[KEY_SETTINGS] || {}) };
+}
+
+export async function saveSettings(partial) {
+  const current = await loadSettings();
+  const next = { ...current, ...partial };
+  await setLocal({ [KEY_SETTINGS]: next });
+  return next;
+}
+
+export async function loadTemplates() {
+  const res = await getLocal([KEY_TEMPLATES]);
+  const stored = res[KEY_TEMPLATES];
+  if (Array.isArray(stored) && stored.length > 0) return stored;
+  // Seed defaults on first run
+  await setLocal({ [KEY_TEMPLATES]: DEFAULT_TEMPLATES });
+  return DEFAULT_TEMPLATES.map((t) => ({ ...t }));
+}
+
+export async function saveTemplates(templates) {
+  await setLocal({ [KEY_TEMPLATES]: templates });
+  return templates;
+}
+
+export async function loadDraft(problemKey, language) {
+  const key = draftKey(problemKey, language);
+  const res = await getLocal([key]);
+  const val = res[key];
+  return typeof val === 'string' ? val : null;
+}
+
+export async function saveDraft(problemKey, language, code) {
+  await setLocal({ [draftKey(problemKey, language)]: code });
+}
+
+export async function loadCustomTests(problemKey) {
+  const key = testsKey(problemKey);
+  const res = await getLocal([key]);
+  return Array.isArray(res[key]) ? res[key] : null;
+}
+
+export async function saveCustomTests(problemKey, tests) {
+  await setLocal({ [testsKey(problemKey)]: tests });
+}
+
+export async function loadProblemMeta(problemKey) {
+  const key = metaKey(problemKey);
+  const res = await getLocal([key]);
+  return res[key] || {};
+}
+
+export async function saveProblemMeta(problemKey, meta) {
+  const current = await loadProblemMeta(problemKey);
+  await setLocal({ [metaKey(problemKey)]: { ...current, ...meta } });
+}
+
+export async function loadCachedCfCompilers() {
+  const res = await getLocal([KEY_CF_COMPILERS]);
+  return Array.isArray(res[KEY_CF_COMPILERS]) ? res[KEY_CF_COMPILERS] : [];
+}
+
+export async function saveCachedCfCompilers(options) {
+  if (!Array.isArray(options) || options.length === 0) return;
+  await setLocal({ [KEY_CF_COMPILERS]: options });
+}
+
+export function getDefaultTemplateForLang(templates, language) {
+  return (
+    templates.find((t) => t.language === language && t.isDefault) ||
+    templates.find((t) => t.language === language) ||
+    null
+  );
+}
+
+export function slugifyFilename(problem, ext) {
+  const rawId = `${problem?.contestId || ''}${problem?.index || ''}`.trim() || 'problem';
+  const rawTitle = (problem?.title || '')
+    .replace(/^[A-Z0-9]+\.\s*/, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 40);
+  return `${rawId}${rawTitle ? '_' + rawTitle : ''}${ext}`;
+}

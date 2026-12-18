@@ -1,0 +1,281 @@
+#!/usr/bin/env node
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import {
+  detectToolchains,
+  executeRun,
+  saveTemplatesToDisk,
+  loadTemplatesFromDisk,
+  saveSolutionToDisk,
+} from './runner.js';
+import { clangdService } from './lsp.js';
+
+const HOST_VERSION = '1.1.0';
+const DEFAULT_PORT = 27125;
+const DEFAULT_HOST = '127.0.0.1';
+const DATA_DIR = path.join(os.homedir(), '.cf-side-editor');
+const DEFAULT_TOKEN_FILE = path.join(DATA_DIR, 'server-token');
+const DEFAULT_EXT_ID = 'edekhijphildnmmepnonkohkobgidjam';
+const MAX_BODY_BYTES = 8 * 1024 * 1024;
+
+let currentController = null;
+
+function cancelActiveRun() {
+  if (!currentController) return false;
+  currentController.cancelled = true;
+  if (typeof currentController.onCancel === 'function') {
+    currentController.onCancel();
+  }
+  return true;
+}
+
+function loadToken(tokenFile) {
+  if (process.env.CFSE_TOKEN) return process.env.CFSE_TOKEN.trim();
+  if (!fs.existsSync(tokenFile)) return '';
+  return fs.readFileSync(tokenFile, 'utf8').trim();
+}
+
+function tokensEqual(provided, expected) {
+  if (!provided || !expected) return false;
+  const a = Buffer.from(provided, 'utf8');
+  const b = Buffer.from(expected, 'utf8');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+function readJsonBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let total = 0;
+    req.on('data', (chunk) => {
+      total += chunk.length;
+      if (total > MAX_BODY_BYTES) {
+        reject(new Error('Request body too large'));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => {
+      if (chunks.length === 0) return resolve({});
+      try {
+        resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+      } catch (err) {
+        reject(new Error(`Invalid JSON: ${err.message}`));
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+function sendJson(res, statusCode, payload, originHeader) {
+  const headers = {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+  };
+  if (originHeader) {
+    headers['Access-Control-Allow-Origin'] = originHeader;
+    headers['Access-Control-Allow-Headers'] = 'Content-Type, X-CFSE-Token';
+    headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS';
+  }
+  res.writeHead(statusCode, headers);
+  res.end(JSON.stringify(payload));
+}
+
+export function createRunnerServer({
+  expectedToken = '',
+  allowedOrigins = new Set([`chrome-extension://${DEFAULT_EXT_ID}`]),
+  allowedPort = null,
+} = {}) {
+  return http.createServer(async (req, res) => {
+    const url = new URL(req.url || '/', `http://${DEFAULT_HOST}`);
+    const origin = req.headers.origin || '';
+    const hostHeader = (req.headers.host || '').toLowerCase();
+
+    // Reject DNS-rebinding Host headers
+    if (allowedPort !== null) {
+      const okHosts = new Set([
+        `127.0.0.1:${allowedPort}`,
+        `localhost:${allowedPort}`,
+      ]);
+      if (hostHeader && !okHosts.has(hostHeader)) {
+        sendJson(res, 403, { ok: false, error: 'Forbidden host' });
+        return;
+      }
+    }
+
+    // Reject untrusted browser origins (allow empty Origin for CLI/health checks with valid token)
+    if (origin && !allowedOrigins.has(origin)) {
+      sendJson(res, 403, { ok: false, error: 'Forbidden origin' });
+      return;
+    }
+
+    if (req.method === 'OPTIONS') {
+      sendJson(res, 204, {}, origin || undefined);
+      return;
+    }
+
+    // Require shared secret token on every endpoint
+    const providedToken = String(req.headers['x-cfse-token'] || '');
+    if (!tokensEqual(providedToken, expectedToken)) {
+      sendJson(res, 401, { ok: false, error: 'Unauthorized: invalid or missing runner token' }, origin || undefined);
+      return;
+    }
+
+    try {
+      if (req.method === 'GET' && url.pathname === '/ping') {
+        const refresh = url.searchParams.get('refresh') === '1';
+        const toolchains = detectToolchains(refresh);
+        sendJson(
+          res,
+          200,
+          {
+            type: 'pong',
+            ok: true,
+            version: HOST_VERSION,
+            mode: 'daemon',
+            platform: `${process.platform}-${process.arch}`,
+            nodeVersion: process.version,
+            toolchains,
+          },
+          origin || undefined
+        );
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/cancel') {
+        const cancelled = cancelActiveRun();
+        sendJson(res, 200, { type: 'cancel_ack', ok: true, cancelled }, origin || undefined);
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/templates/save') {
+        const body = await readJsonBody(req);
+        const result = saveTemplatesToDisk(body.templates);
+        sendJson(res, 200, { type: 'save_templates_result', ok: true, ...result }, origin || undefined);
+        return;
+      }
+
+      if (req.method === 'GET' && url.pathname === '/templates/load') {
+        const result = loadTemplatesFromDisk();
+        sendJson(res, 200, { type: 'load_templates_result', ok: true, ...result }, origin || undefined);
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/solution/save') {
+        const body = await readJsonBody(req);
+        const result = saveSolutionToDisk({
+          directory: body.directory,
+          fileName: body.fileName,
+          code: body.code,
+        });
+        sendJson(res, 200, { type: 'save_solution_result', ok: true, ...result }, origin || undefined);
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/complete') {
+        const body = await readJsonBody(req);
+        const result = await clangdService.complete({
+          code: body.code,
+          line: body.line,
+          character: body.character,
+          language: body.language || 'cpp',
+          cppStd: body.cppStd || 'c++23',
+        });
+        sendJson(res, 200, result, origin || undefined);
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/run') {
+        const body = await readJsonBody(req);
+        cancelActiveRun();
+
+        const controller = {
+          cancelled: false,
+          activeChild: null,
+          onCancel: null,
+          tmpDir: null,
+        };
+        currentController = controller;
+
+        const headers = {
+          'Content-Type': 'application/x-ndjson; charset=utf-8',
+          'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff',
+        };
+        if (origin) {
+          headers['Access-Control-Allow-Origin'] = origin;
+          headers['Access-Control-Allow-Headers'] = 'Content-Type, X-CFSE-Token';
+        }
+        res.writeHead(200, headers);
+
+        let streamClosed = false;
+        req.on('close', () => {
+          if (!res.writableEnded) {
+            streamClosed = true;
+            controller.cancelled = true;
+            if (typeof controller.onCancel === 'function') controller.onCancel();
+          }
+        });
+
+        const emit = (event) => {
+          if (streamClosed || res.writableEnded) return;
+          res.write(JSON.stringify(event) + '\n');
+        };
+
+        try {
+          await executeRun(body, emit, controller);
+        } finally {
+          if (currentController === controller) currentController = null;
+          if (!res.writableEnded) res.end();
+        }
+        return;
+      }
+
+      sendJson(res, 404, { ok: false, error: `Not found: ${url.pathname}` }, origin || undefined);
+    } catch (err) {
+      if (!res.headersSent) {
+        sendJson(res, 500, { ok: false, error: err?.message || String(err) }, origin || undefined);
+      } else if (!res.writableEnded) {
+        res.write(JSON.stringify({ type: 'run_error', error: err?.message || String(err) }) + '\n');
+        res.end();
+      }
+    }
+  });
+}
+
+// Run as standalone LaunchAgent daemon when invoked directly
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
+if (isMain) {
+  const port = Number(process.env.CFSE_PORT) || DEFAULT_PORT;
+  const tokenFile = process.env.CFSE_TOKEN_FILE || DEFAULT_TOKEN_FILE;
+  const extId = process.env.CFSE_EXT_ID || DEFAULT_EXT_ID;
+  const expectedToken = loadToken(tokenFile);
+
+  if (!expectedToken) {
+    console.error(`CF Side Editor daemon: missing token file at ${tokenFile}. Run install.sh first.`);
+    process.exit(1);
+  }
+
+  const server = createRunnerServer({
+    expectedToken,
+    allowedOrigins: new Set([`chrome-extension://${extId}`]),
+    allowedPort: port,
+  });
+
+  server.listen(port, DEFAULT_HOST, () => {
+    console.log(`CF Side Editor daemon v${HOST_VERSION} listening on http://${DEFAULT_HOST}:${port}`);
+  });
+
+  const shutdown = () => {
+    cancelActiveRun();
+    clangdService.shutdown();
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 500);
+  };
+  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', shutdown);
+}

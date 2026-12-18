@@ -1,0 +1,633 @@
+const DAEMON_BASE = 'http://127.0.0.1:27125';
+
+let cachedToken = null;
+let activeRunAbort = null;
+const pendingSubmits = new Map();
+
+async function loadRunnerToken() {
+  if (cachedToken) return cachedToken;
+  try {
+    const res = await fetch(chrome.runtime.getURL('local-token.json'), { cache: 'no-store' });
+    if (!res.ok) return '';
+    const data = await res.json();
+    const token = typeof data?.token === 'string' ? data.token.trim() : '';
+    if (token) cachedToken = token;
+    return token;
+  } catch {
+    return '';
+  }
+}
+
+function sendToTab(tabId, message) {
+  if (!tabId) return;
+  try {
+    chrome.tabs.sendMessage(tabId, message, () => {
+      void chrome.runtime.lastError;
+    });
+  } catch {
+    // ignore
+  }
+}
+
+async function daemonFetch(pathname, { method = 'GET', body = null, signal = undefined } = {}) {
+  const token = await loadRunnerToken();
+  if (!token) {
+    return {
+      ok: false,
+      hostMissing: true,
+      error: 'Missing local-token.json. Run install.sh, then reload the extension in chrome://extensions.',
+    };
+  }
+
+  const headers = { 'X-CFSE-Token': token };
+  let encodedBody;
+  if (body !== null) {
+    headers['Content-Type'] = 'application/json';
+    encodedBody = JSON.stringify(body);
+  }
+
+  try {
+    const res = await fetch(`${DAEMON_BASE}${pathname}`, {
+      method,
+      headers,
+      body: encodedBody,
+      cache: 'no-store',
+      signal,
+    });
+    return { ok: true, res };
+  } catch (err) {
+    if (err?.name === 'AbortError') {
+      return { ok: false, aborted: true, error: 'Cancelled' };
+    }
+    return {
+      ok: false,
+      hostMissing: true,
+      error: 'Local runner daemon is not reachable on 127.0.0.1:27125. Run install.sh once in Terminal.',
+    };
+  }
+}
+
+async function daemonJson(pathname, options) {
+  const fetched = await daemonFetch(pathname, options);
+  if (!fetched.ok) return fetched;
+  const { res } = fetched;
+  const data = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
+  if (res.status === 401) {
+    cachedToken = null;
+    return {
+      ok: false,
+      hostMissing: true,
+      error: 'Runner token mismatch. Reload the extension in chrome://extensions.',
+    };
+  }
+  return data;
+}
+
+async function handleStreamingRun(tabId, payload) {
+  if (activeRunAbort) {
+    activeRunAbort.abort();
+    activeRunAbort = null;
+  }
+
+  const abortController = new AbortController();
+  activeRunAbort = abortController;
+
+  const fetched = await daemonFetch('/run', {
+    method: 'POST',
+    body: payload,
+    signal: abortController.signal,
+  });
+
+  if (!fetched.ok) {
+    if (activeRunAbort === abortController) activeRunAbort = null;
+    if (fetched.aborted) {
+      sendToTab(tabId, {
+        type: 'cfse:native-event',
+        event: { type: 'run_cancelled', runId: payload.runId },
+      });
+      return;
+    }
+    sendToTab(tabId, {
+      type: 'cfse:native-event',
+      event: { type: 'host_error', runId: payload.runId, error: fetched.error },
+    });
+    return;
+  }
+
+  const { res } = fetched;
+  if (!res.ok) {
+    if (activeRunAbort === abortController) activeRunAbort = null;
+    if (res.status === 401) cachedToken = null;
+    const errBody = await res.json().catch(() => ({}));
+    sendToTab(tabId, {
+      type: 'cfse:native-event',
+      event: {
+        type: 'host_error',
+        runId: payload.runId,
+        error: res.status === 401
+          ? 'Runner token mismatch. Reload the extension in chrome://extensions.'
+          : (errBody.error || `Runner HTTP ${res.status}`),
+      },
+    });
+    return;
+  }
+
+  const reader = res.body?.getReader();
+  if (!reader) {
+    if (activeRunAbort === abortController) activeRunAbort = null;
+    sendToTab(tabId, {
+      type: 'cfse:native-event',
+      event: { type: 'host_error', runId: payload.runId, error: 'Stream unavailable from runner.' },
+    });
+    return;
+  }
+
+  const decoder = new TextDecoder();
+  let buf = '';
+
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      const lines = buf.split('\n');
+      buf = lines.pop() || '';
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+        try {
+          sendToTab(tabId, { type: 'cfse:native-event', event: JSON.parse(trimmed) });
+        } catch {
+          // ignore malformed line
+        }
+      }
+    }
+    const tail = buf.trim();
+    if (tail) {
+      try {
+        sendToTab(tabId, { type: 'cfse:native-event', event: JSON.parse(tail) });
+      } catch {
+        // ignore
+      }
+    }
+  } catch (err) {
+    if (err?.name === 'AbortError') {
+      sendToTab(tabId, {
+        type: 'cfse:native-event',
+        event: { type: 'run_cancelled', runId: payload.runId },
+      });
+    } else {
+      sendToTab(tabId, {
+        type: 'cfse:native-event',
+        event: { type: 'host_error', runId: payload.runId, error: err?.message || String(err) },
+      });
+    }
+  } finally {
+    if (activeRunAbort === abortController) activeRunAbort = null;
+  }
+}
+
+function waitForTabComplete(tabId, timeoutMs = 20000) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      chrome.tabs.onUpdated.removeListener(onUpdated);
+      chrome.tabs.onRemoved.removeListener(onRemoved);
+      reject(new Error('Timed out waiting for Codeforces submit page.'));
+    }, timeoutMs);
+
+    const onUpdated = (updatedId, changeInfo, tab) => {
+      if (updatedId === tabId && changeInfo.status === 'complete') {
+        clearTimeout(timer);
+        chrome.tabs.onUpdated.removeListener(onUpdated);
+        chrome.tabs.onRemoved.removeListener(onRemoved);
+        resolve(tab);
+      }
+    };
+
+    const onRemoved = (removedId) => {
+      if (removedId === tabId) {
+        clearTimeout(timer);
+        chrome.tabs.onUpdated.removeListener(onUpdated);
+        chrome.tabs.onRemoved.removeListener(onRemoved);
+        reject(new Error('Submit tab was closed before finishing.'));
+      }
+    };
+
+    chrome.tabs.onUpdated.addListener(onUpdated);
+    chrome.tabs.onRemoved.addListener(onRemoved);
+  });
+}
+
+async function syncAceAndOptionallyClick(tabId, code, shouldClick, useRequestSubmitFallback = false) {
+  try {
+    const results = await chrome.scripting.executeScript({
+      target: { tabId },
+      world: 'MAIN',
+      func: async (src, clickSubmit, useFallback) => {
+        const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+        const forms = Array.from(document.querySelectorAll('form'));
+        const form =
+          forms.find((f) => f.querySelector('#sourceCodeTextarea, textarea[name="source"]')) ||
+          document.querySelector('form.submit-form') ||
+          document.querySelector('form[action*="submit"]');
+        if (!form) return { ok: false, reason: 'no_form' };
+
+        const ta = form.querySelector('#sourceCodeTextarea, textarea[name="source"]');
+        const syncEditor = () => {
+          if (ta) {
+            ta.value = src;
+            ta.dispatchEvent(new Event('input', { bubbles: true }));
+            ta.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+          const editorEl = document.querySelector('#editor.ace_editor');
+          if (editorEl && window.ace && typeof window.ace.edit === 'function') {
+            try {
+              const ed = window.ace.edit(editorEl);
+              ed.setValue(src, -1);
+              ed.clearSelection();
+            } catch {
+              // ignore
+            }
+          }
+        };
+
+        // Wait briefly for ACE to finish attaching if enabled
+        if (document.querySelector('#editor')) {
+          for (let i = 0; i < 6 && !window.ace; i++) await sleep(120);
+        }
+        syncEditor();
+
+        if (!clickSubmit) return { ok: true, reason: 'synced' };
+
+        // Do not auto-submit if a challenge widget appeared after load
+        if (document.querySelector('.cf-turnstile, #challenge-form, #cf-challenge-running')) {
+          return { ok: false, reason: 'verification_required' };
+        }
+
+        const findBtn = () =>
+          document.getElementById('singlePageSubmitButton') ||
+          form.querySelector('input[type="submit"][value="Submit"]') ||
+          form.querySelector('input.submit[type="submit"]') ||
+          form.querySelector('button[type="submit"]') ||
+          form.querySelector('input[type="submit"]');
+
+        let btn = findBtn();
+        if (!btn) return { ok: false, reason: 'no_button' };
+
+        // Wait briefly if Codeforces keeps the submit button disabled while initializing
+        for (let i = 0; i < 12 && btn.disabled; i++) {
+          await sleep(100);
+          btn = findBtn() || btn;
+        }
+        if (btn.disabled) {
+          return { ok: false, reason: 'button_disabled' };
+        }
+
+        // Let editor change handlers settle, then re-verify textarea right before clicking
+        await sleep(120);
+        syncEditor();
+
+        if (useFallback && typeof form.requestSubmit === 'function') {
+          form.requestSubmit(btn);
+          return { ok: true, reason: 'requestSubmit', buttonId: btn.id || btn.value || 'submit' };
+        }
+
+        btn.click();
+        return { ok: true, reason: 'clicked', buttonId: btn.id || btn.value || 'submit' };
+      },
+      args: [code, shouldClick, useRequestSubmitFallback],
+    });
+    return results?.[0]?.result || { ok: true, reason: 'navigated' };
+  } catch {
+    // If clicking Submit immediately navigates the frame, Chrome rejects executeScript cleanly.
+    return { ok: true, reason: 'navigated' };
+  }
+}
+
+async function sendSubmitStep(tabId, payload) {
+  await chrome.scripting.executeScript({
+    target: { tabId },
+    files: ['src/submit-autofill.js'],
+  });
+  return new Promise((resolve, reject) => {
+    chrome.tabs.sendMessage(tabId, { type: 'cfse:submit-step', ...payload }, (res) => {
+      if (chrome.runtime.lastError) {
+        reject(new Error(chrome.runtime.lastError.message));
+      } else {
+        resolve(res);
+      }
+    });
+  });
+}
+
+async function handleAutoSubmit(originTabId, job) {
+  const openOnly = job.submitMode === 'open';
+  let submitTab = null;
+
+  try {
+    sendToTab(originTabId, {
+      type: 'cfse:submit-event',
+      event: { status: 'opening', message: 'Opening Codeforces submit form…' },
+    });
+
+    submitTab = await chrome.tabs.create({
+      url: job.submitUrl,
+      active: openOnly,
+    });
+    const tabId = submitTab.id;
+    pendingSubmits.set(tabId, { originTabId, openOnly });
+
+    await waitForTabComplete(tabId, 25000);
+    await new Promise((r) => setTimeout(r, 400));
+
+    const step1 = await sendSubmitStep(tabId, {
+      phase: 'fill',
+      contestId: job.contestId,
+      index: job.index,
+      code: job.code,
+      programTypeId: job.programTypeId,
+      matchPatterns: job.matchPatterns,
+      autoClick: !openOnly,
+    });
+
+    if (!step1) throw new Error('No response from Codeforces submit page.');
+
+    if (step1.status === 'login_required') {
+      await chrome.tabs.update(tabId, { active: true });
+      pendingSubmits.delete(tabId);
+      sendToTab(originTabId, {
+        type: 'cfse:submit-event',
+        event: { status: 'login_required', message: 'Please log in to Codeforces in the opened tab.' },
+      });
+      return;
+    }
+
+    if (step1.status === 'verification_required') {
+      await syncAceAndOptionallyClick(tabId, job.code, false);
+      await chrome.tabs.update(tabId, { active: true });
+      pendingSubmits.delete(tabId);
+      sendToTab(originTabId, {
+        type: 'cfse:submit-event',
+        event: {
+          status: 'verification_required',
+          compilers: step1.compilers || [],
+          message: 'Codeforces verification required — code is filled in the opened tab, complete it & click Submit.',
+        },
+      });
+      return;
+    }
+
+    if (step1.status === 'prefilled') {
+      await syncAceAndOptionallyClick(tabId, job.code, false);
+      pendingSubmits.delete(tabId);
+      sendToTab(originTabId, {
+        type: 'cfse:submit-event',
+        event: {
+          status: 'prefilled',
+          compilers: step1.compilers || [],
+          chosenCompiler: step1.chosenCompiler,
+          message: 'Submit tab opened with code pre-filled.',
+        },
+      });
+      return;
+    }
+
+    if (step1.status !== 'ready_to_click') {
+      await chrome.tabs.remove(tabId).catch(() => {});
+      pendingSubmits.delete(tabId);
+      sendToTab(originTabId, {
+        type: 'cfse:submit-event',
+        event: { status: 'error', message: step1.error || 'Could not prepare submission.' },
+      });
+      return;
+    }
+
+    sendToTab(originTabId, {
+      type: 'cfse:submit-event',
+      event: {
+        status: 'submitting',
+        compilers: step1.compilers || [],
+        chosenCompiler: step1.chosenCompiler,
+        message: `Submitting${step1.chosenCompiler?.label ? ` (${step1.chosenCompiler.label})` : ''}…`,
+      },
+    });
+
+    let navigated = false;
+    const navPromise = waitForTabComplete(tabId, 20000).then((t) => {
+      navigated = true;
+      return t;
+    });
+
+    const clickRes = await syncAceAndOptionallyClick(tabId, job.code, true, false);
+    if (!clickRes?.ok) {
+      pendingSubmits.delete(tabId);
+      await chrome.tabs.update(tabId, { active: true });
+      const reasonMsg = clickRes?.reason === 'verification_required'
+        ? 'Codeforces verification required — code is filled in the opened tab.'
+        : clickRes?.reason === 'button_disabled'
+          ? 'Submit button stayed disabled — please click Submit in the opened tab.'
+          : clickRes?.reason === 'no_button'
+            ? 'Could not find the Submit button — code is filled in the opened tab.'
+            : 'Could not click Submit automatically — please check the opened tab.';
+      sendToTab(originTabId, {
+        type: 'cfse:submit-event',
+        event: { status: clickRes?.reason === 'verification_required' ? 'verification_required' : 'error', message: reasonMsg },
+      });
+      return;
+    }
+
+    // If clicking didn't trigger navigation after 2.2s, inspect for inline validation errors or retry via requestSubmit
+    const quickCheck = await Promise.race([
+      navPromise.then(() => ({ kind: 'navigated' })),
+      new Promise((r) => setTimeout(() => r({ kind: 'still_waiting' }), 2200)),
+    ]);
+
+    if (quickCheck.kind === 'still_waiting' && !navigated) {
+      const check = await sendSubmitStep(tabId, { phase: 'check_errors' }).catch(() => null);
+      if (check?.status === 'submitted') {
+        pendingSubmits.delete(tabId);
+        await chrome.tabs.remove(tabId).catch(() => {});
+        sendToTab(originTabId, {
+          type: 'cfse:submit-event',
+          event: {
+            status: 'submitted',
+            submissionId: check.submissionId || null,
+            chosenCompiler: step1.chosenCompiler,
+            compilers: step1.compilers || [],
+            message: 'Submitted! Waiting for verdict…',
+          },
+        });
+        return;
+      }
+      if (check?.status === 'verification_required') {
+        pendingSubmits.delete(tabId);
+        await chrome.tabs.update(tabId, { active: true });
+        sendToTab(originTabId, {
+          type: 'cfse:submit-event',
+          event: {
+            status: 'verification_required',
+            message: 'Codeforces verification required — complete it & click Submit in the opened tab.',
+          },
+        });
+        return;
+      }
+      if (check?.status === 'error') {
+        pendingSubmits.delete(tabId);
+        await chrome.tabs.remove(tabId).catch(() => {});
+        sendToTab(originTabId, {
+          type: 'cfse:submit-event',
+          event: { status: 'error', message: check.error || 'Codeforces rejected the submission.' },
+        });
+        return;
+      }
+      // Retry once using native form.requestSubmit(btn)
+      await syncAceAndOptionallyClick(tabId, job.code, true, true);
+      await navPromise;
+    }
+
+    await new Promise((r) => setTimeout(r, 250));
+    const step2 = await sendSubmitStep(tabId, { phase: 'after_submit' });
+    pendingSubmits.delete(tabId);
+
+    if (step2?.status === 'submitted') {
+      await chrome.tabs.remove(tabId).catch(() => {});
+      sendToTab(originTabId, {
+        type: 'cfse:submit-event',
+        event: {
+          status: 'submitted',
+          submissionId: step2.submissionId || null,
+          chosenCompiler: step1.chosenCompiler,
+          compilers: step1.compilers || [],
+          message: 'Submitted! Waiting for verdict…',
+        },
+      });
+      return;
+    }
+
+    if (step2?.status === 'verification_required') {
+      await chrome.tabs.update(tabId, { active: true });
+      sendToTab(originTabId, {
+        type: 'cfse:submit-event',
+        event: {
+          status: 'verification_required',
+          message: 'Verification required — please finish in the opened tab.',
+        },
+      });
+      return;
+    }
+
+    if (step2?.status === 'error') {
+      await chrome.tabs.remove(tabId).catch(() => {});
+      sendToTab(originTabId, {
+        type: 'cfse:submit-event',
+        event: {
+          status: 'error',
+          message: step2.error || 'Codeforces rejected the submission.',
+        },
+      });
+      return;
+    }
+
+    await chrome.tabs.update(tabId, { active: true });
+    sendToTab(originTabId, {
+      type: 'cfse:submit-event',
+      event: {
+        status: 'error',
+        message: 'Unexpected response after submit — please check the opened tab.',
+      },
+    });
+  } catch (err) {
+    if (submitTab?.id) {
+      pendingSubmits.delete(submitTab.id);
+      await chrome.tabs.update(submitTab.id, { active: true }).catch(() => {});
+    }
+    sendToTab(originTabId, {
+      type: 'cfse:submit-event',
+      event: { status: 'error', message: err?.message || String(err) },
+    });
+  }
+}
+
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (!msg || typeof msg !== 'object') return;
+
+  if (msg.type === 'cfse:native-ping') {
+    const q = msg.refresh ? '?refresh=1' : '';
+    daemonJson(`/ping${q}`).then(sendResponse);
+    return true;
+  }
+
+  if (msg.type === 'cfse:native-save-templates') {
+    daemonJson('/templates/save', { method: 'POST', body: { templates: msg.templates } }).then(sendResponse);
+    return true;
+  }
+
+  if (msg.type === 'cfse:native-load-templates') {
+    daemonJson('/templates/load').then(sendResponse);
+    return true;
+  }
+
+  if (msg.type === 'cfse:native-save-solution') {
+    daemonJson('/solution/save', {
+      method: 'POST',
+      body: { directory: msg.directory, fileName: msg.fileName, code: msg.code },
+    }).then(sendResponse);
+    return true;
+  }
+
+  if (msg.type === 'cfse:native-run') {
+    const tabId = sender.tab?.id;
+    void handleStreamingRun(tabId, msg.payload);
+    sendResponse({ ok: true, id: msg.payload?.runId });
+    return false;
+  }
+
+  if (msg.type === 'cfse:native-cancel') {
+    if (activeRunAbort) {
+      activeRunAbort.abort();
+      activeRunAbort = null;
+    }
+    daemonJson('/cancel', { method: 'POST', body: {} }).then(sendResponse);
+    return true;
+  }
+
+  if (msg.type === 'cfse:complete') {
+    daemonJson('/complete', {
+      method: 'POST',
+      body: {
+        language: msg.language,
+        code: msg.code,
+        line: msg.line,
+        character: msg.character,
+        cppStd: msg.cppStd,
+      },
+    }).then(sendResponse);
+    return true;
+  }
+
+  if (msg.type === 'cfse:submit') {
+    const originTabId = sender.tab?.id;
+    if (!originTabId) {
+      sendResponse({ ok: false, error: 'Missing origin tab' });
+      return false;
+    }
+    void handleAutoSubmit(originTabId, msg.job);
+    sendResponse({ ok: true });
+    return false;
+  }
+
+  if (msg.type === 'cfse:open-url') {
+    chrome.tabs.create({ url: msg.url, active: true });
+    sendResponse({ ok: true });
+    return false;
+  }
+});
+
+chrome.commands.onCommand.addListener((command) => {
+  if (command === 'toggle-editor') {
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      const tab = tabs?.[0];
+      if (tab?.id) sendToTab(tab.id, { type: 'cfse:toggle-panel' });
+    });
+  }
+});
