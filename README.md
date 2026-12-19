@@ -54,6 +54,7 @@ A custom, zero-dependency Chrome extension built specifically for this Mac that 
 | `Cmd+Shift+K` | Delete line(s) |
 | `Cmd+Shift+Enter` / `Cmd+Option+Enter` | Insert blank line above / below |
 | `Cmd+L` | Select line (press again to extend) |
+| `Cmd+Shift+L` | Select all occurrences of word & replace all live |
 | `Cmd+D` | Select word / next occurrence |
 | `Cmd+X` / `Cmd+C` (no selection) | Cut / copy entire line |
 | `Cmd+[` / `Cmd+]` | Outdent / indent line(s) |

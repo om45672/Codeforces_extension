@@ -221,6 +221,7 @@ export const DEFAULT_SETTINGS = {
   floatEps: 1e-6,
   programTypeByLang: {},
   submitMode: 'background',
+  openSubmissionOnFail: false,
   autoSaveToDisk: false,
   solutionsDir: '~/.cf-side-editor/solutions',
   syncTemplatesToDisk: true,

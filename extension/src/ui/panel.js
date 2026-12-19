@@ -18,7 +18,7 @@ import {
   getDefaultTemplateForLang,
   slugifyFilename,
 } from '../state/storage.js';
-import { fetchCfCompilers, startVerdictPolling } from '../cf/submitter.js';
+import { fetchCfCompilers, startVerdictPolling, fetchSubmissionDetails } from '../cf/submitter.js';
 import { renderDiffHtml, escapeHtml } from './diffView.js';
 import { HOST_PAGE_CSS, PANEL_CSS } from './styles.js';
 import { ICONS } from './icons.js';
@@ -275,6 +275,20 @@ export class SideEditorPanel {
           </div>
         </div>
 
+        <!-- Submission Details Modal -->
+        <div class="cfse-modal-backdrop" id="cfse-sub-modal">
+          <div class="cfse-modal" role="dialog" aria-modal="true" aria-label="Submission Details">
+            <div class="cfse-modal-head">
+              <h3 class="cfse-modal-title" id="cfse-sub-title">Submission Details</h3>
+              <div class="cfse-row">
+                <a class="cfse-btn cfse-btn-sm" id="cfse-sub-open-ext" href="#" target="_blank" rel="noopener noreferrer">${ICONS.external}<span>Open Tab</span></a>
+                <button class="cfse-btn cfse-btn-ghost cfse-btn-icon" data-close-modal="sub">${ICONS.close}</button>
+              </div>
+            </div>
+            <div class="cfse-modal-body" id="cfse-sub-modal-body"></div>
+          </div>
+        </div>
+
         <div class="cfse-toast" id="cfse-toast"></div>
       </aside>
     `;
@@ -318,6 +332,10 @@ export class SideEditorPanel {
       tplBody: q('cfse-tpl-modal-body'),
       settingsModal: q('cfse-settings-modal'),
       settingsBody: q('cfse-settings-modal-body'),
+      subModal: q('cfse-sub-modal'),
+      subTitle: q('cfse-sub-title'),
+      subOpenExt: q('cfse-sub-open-ext'),
+      subBody: q('cfse-sub-modal-body'),
       toast: q('cfse-toast'),
     };
   }
@@ -397,23 +415,32 @@ export class SideEditorPanel {
 
   async loadCodeForLanguage(language) {
     const draft = await loadDraft(this.problem.key, language);
+    const defaultTpl = getDefaultTemplateForLang(this.templates, language);
+    const expanded = defaultTpl ? expandTemplatePlaceholders(defaultTpl.code, this.problem) : null;
+
     if (draft !== null) {
-      this.editor.setValue(draft, { cursorOffset: 0, recordHistory: false });
+      const isUntouchedTemplate = expanded && draft === expanded.code && expanded.cursorOffset !== null;
+      const cursorOffset = isUntouchedTemplate ? expanded.cursorOffset : 0;
+      this.editor.setValue(draft, { cursorOffset, recordHistory: false });
       this.el.saveIndicator.textContent = 'Draft loaded';
       setTimeout(() => {
         if (this.el.saveIndicator.textContent === 'Draft loaded') this.el.saveIndicator.textContent = '';
       }, 1800);
+      if (isUntouchedTemplate && this.isOpen) {
+        requestAnimationFrame(() => this.editor?.focus());
+      }
       return;
     }
 
-    const defaultTpl = getDefaultTemplateForLang(this.templates, language);
-    if (defaultTpl) {
-      const expanded = expandTemplatePlaceholders(defaultTpl.code, this.problem);
+    if (expanded) {
       this.editor.setValue(expanded.code, { cursorOffset: expanded.cursorOffset, recordHistory: false });
       this.el.saveIndicator.textContent = defaultTpl.name;
       setTimeout(() => {
         if (this.el.saveIndicator.textContent === defaultTpl.name) this.el.saveIndicator.textContent = '';
       }, 2000);
+      if (this.isOpen && expanded.cursorOffset !== null) {
+        requestAnimationFrame(() => this.editor?.focus());
+      }
     } else {
       this.editor.setValue('', { cursorOffset: 0, recordHistory: false });
     }
@@ -736,9 +763,10 @@ export class SideEditorPanel {
         const which = btn.getAttribute('data-close-modal');
         if (which === 'tpl') this.el.tplModal.classList.remove('open');
         if (which === 'settings') this.el.settingsModal.classList.remove('open');
+        if (which === 'sub') this.el.subModal.classList.remove('open');
       });
     });
-    [this.el.tplModal, this.el.settingsModal].forEach((backdrop) => {
+    [this.el.tplModal, this.el.settingsModal, this.el.subModal].forEach((backdrop) => {
       backdrop.addEventListener('click', (e) => {
         if (e.target === backdrop) backdrop.classList.remove('open');
       });
@@ -751,6 +779,7 @@ export class SideEditorPanel {
       if (e.key === 'Escape') {
         this.el.tplModal.classList.remove('open');
         this.el.settingsModal.classList.remove('open');
+        this.el.subModal.classList.remove('open');
         return;
       }
       if (mod && (e.key === "'" || e.code === 'Quote') && !e.altKey) {
@@ -761,7 +790,10 @@ export class SideEditorPanel {
       }
       if (mod && e.key === 'Enter' && !e.altKey && !e.shiftKey) {
         // Don't accidentally trigger Submit while typing inside modal dialogs
-        const inModal = this.el.tplModal.classList.contains('open') || this.el.settingsModal.classList.contains('open');
+        const inModal =
+          this.el.tplModal.classList.contains('open') ||
+          this.el.settingsModal.classList.contains('open') ||
+          this.el.subModal.classList.contains('open');
         if (!inModal) {
           e.preventDefault();
           this.submitSolution();
@@ -1168,6 +1200,7 @@ export class SideEditorPanel {
       type: 'cfse:submit',
       job: {
         submitUrl: this.problem.submitUrl,
+        submissionBaseUrl: this.problem.submissionBaseUrl,
         contestId: this.problem.contestId,
         index: this.problem.index,
         code,
@@ -1250,10 +1283,14 @@ export class SideEditorPanel {
             cls: status.cls,
             text: `CF: ${status.label}${metricParts.length ? ` · ${metricParts.join(' · ')}` : ''}`,
             url: status.url || subUrl,
+            submissionId: status.submissionId || subId,
+            terminal: Boolean(status.terminal),
           };
           this.renderStatusBar();
           if (status.terminal && status.cls === 'ac') {
             this.showToast('Accepted on Codeforces! 🎉', 3200);
+          } else if (status.terminal && status.cls !== 'ac' && status.cls !== 'idle' && this.settings.openSubmissionOnFail && (status.url || subUrl)) {
+            this.sendBg({ type: 'cfse:open-url', url: status.url || subUrl });
           }
         },
       });
@@ -1275,10 +1312,119 @@ export class SideEditorPanel {
     const cfSpinner = cf.cls === 'running' ? '<span class="cfse-spinner"></span>' : '';
     if (cf.url) {
       this.el.cfStatus.innerHTML =
-        `<a class="cfse-pill ${cf.cls}" href="${escapeHtml(cf.url)}" target="_blank" rel="noopener noreferrer" title="Open submission on Codeforces">${cfSpinner}<span>${escapeHtml(cf.text)}</span>${ICONS.external.replace('<svg ', '<svg style="width:10px;height:10px;flex-shrink:0;" ')}</a>`;
+        `<div class="cfse-cf-wrap">` +
+        `<span class="cfse-pill ${cf.cls}" title="${escapeHtml(cf.text)}">${cfSpinner}<span>${escapeHtml(cf.text)}</span></span>` +
+        (cf.submissionId
+          ? `<button class="cfse-btn cfse-btn-sm" id="cfse-sub-view-btn" title="View submitted code &amp; judge test details inside extension">View</button>`
+          : '') +
+        `<a class="cfse-btn cfse-btn-ghost cfse-btn-sm cfse-btn-icon" href="${escapeHtml(cf.url)}" target="_blank" rel="noopener noreferrer" title="Open submission on Codeforces in new tab">${ICONS.external}</a>` +
+        `</div>`;
+      this.el.cfStatus.querySelector('#cfse-sub-view-btn')?.addEventListener('click', () => {
+        void this.openSubmissionModal(cf.url, cf.submissionId);
+      });
     } else {
       this.el.cfStatus.innerHTML =
         `<span class="cfse-pill ${cf.cls}" title="${escapeHtml(cf.text)}">${cfSpinner}<span>${escapeHtml(cf.text)}</span></span>`;
+    }
+  }
+
+  async openSubmissionModal(url, submissionId = null) {
+    this.el.subTitle.textContent = submissionId ? `Submission #${submissionId}` : 'Submission Details';
+    this.el.subOpenExt.href = url || this.problem.mySubmissionsUrl;
+    this.el.subModal.classList.add('open');
+    this.el.subBody.innerHTML = `<div class="cfse-empty"><span class="cfse-spinner" style="display:inline-block;margin-right:6px;"></span>Loading submission from Codeforces…</div>`;
+
+    try {
+      const details = await fetchSubmissionDetails(url);
+      const tests = details.tests || [];
+      const activeSubTab = tests.length > 0 ? 'tests' : details.compilerMessage ? 'ce' : 'code';
+      let currentTab = activeSubTab;
+
+      const render = () => {
+        const metaParts = [details.time, details.memory].filter(Boolean).join(' · ');
+        const vLower = (details.verdict || '').toLowerCase();
+        const vCls = vLower.includes('accepted') ? 'ac' : vLower.includes('wrong') ? 'wa' : vLower.includes('time') ? 'tle' : vLower.includes('compilation') ? 'ce' : vLower.includes('runtime') ? 're' : 'idle';
+
+        let contentHtml = '';
+        if (currentTab === 'tests') {
+          contentHtml = tests.length === 0
+            ? `<div class="cfse-empty">Codeforces hides individual test case details for this submission (for example during live contests or gyms). You can still view your submitted code or open the submission page in a new tab.</div>`
+            : `<div class="cfse-sub-list">${tests.map((t, idx) => {
+              const bad = t.verdict && t.verdict !== 'OK';
+              const ok = t.verdict === 'OK';
+              return `
+                <div class="cfse-sub-card ${bad ? 'bad' : ok ? 'ok' : ''}">
+                  <div class="cfse-row" style="justify-content:space-between;">
+                    <span class="cfse-sub-caption">${escapeHtml(t.caption || `Test #${t.index}`)}</span>
+                    ${t.input ? `<button class="cfse-btn cfse-btn-sm" data-sub-add-test="${idx}">${ICONS.plus}<span>Add to Tests</span></button>` : ''}
+                  </div>
+                  ${t.input ? `<div class="cfse-field"><span class="cfse-label">Input</span><pre class="cfse-pre">${escapeHtml(t.input)}</pre></div>` : ''}
+                  ${t.answer && t.output ? `<div class="cfse-field"><span class="cfse-label">Diff (Expected vs Your Output)</span>${renderDiffHtml(t.answer, t.output)}</div>` : (
+                    `${t.output ? `<div class="cfse-field"><span class="cfse-label">Your Output</span><pre class="cfse-pre">${escapeHtml(t.output)}</pre></div>` : ''}` +
+                    `${t.answer ? `<div class="cfse-field"><span class="cfse-label">Expected</span><pre class="cfse-pre">${escapeHtml(t.answer)}</pre></div>` : ''}`
+                  )}
+                  ${t.checker ? `<div class="cfse-field"><span class="cfse-label">Checker</span><pre class="cfse-pre stderr">${escapeHtml(t.checker)}</pre></div>` : ''}
+                </div>
+              `;
+            }).join('')}</div>`;
+        } else if (currentTab === 'ce') {
+          contentHtml = `<pre class="cfse-pre err" style="max-height:360px;">${escapeHtml(details.compilerMessage || 'No compiler message.')}</pre>`;
+        } else {
+          contentHtml = details.source
+            ? `<div class="cfse-field"><div class="cfse-field-head"><span class="cfse-label">Submitted Source Code</span><button class="cfse-btn cfse-btn-sm" id="cfse-sub-copy-src">${ICONS.copy}<span>Copy</span></button></div><pre class="cfse-pre cfse-sub-source">${escapeHtml(details.source)}</pre></div>`
+            : `<div class="cfse-empty">Source code is not visible here. Click <strong>Open Tab</strong> above to view it on Codeforces.</div>`;
+        }
+
+        this.el.subBody.innerHTML = `
+          <div class="cfse-row" style="justify-content:space-between;margin-bottom:10px;">
+            <div class="cfse-row">
+              <span class="cfse-pill ${vCls}">${escapeHtml(details.verdict || this.cfStatus?.text || 'Submission')}</span>
+              ${metaParts ? `<span class="cfse-metric">${escapeHtml(metaParts)}</span>` : ''}
+            </div>
+            <div class="cfse-row">
+              <button class="cfse-btn cfse-btn-sm ${currentTab === 'tests' ? 'cfse-btn-submit' : ''}" data-sub-tab="tests">Tests (${tests.length})</button>
+              ${details.compilerMessage ? `<button class="cfse-btn cfse-btn-sm ${currentTab === 'ce' ? 'cfse-btn-submit' : ''}" data-sub-tab="ce">Compile Error</button>` : ''}
+              <button class="cfse-btn cfse-btn-sm ${currentTab === 'code' ? 'cfse-btn-submit' : ''}" data-sub-tab="code">Code</button>
+            </div>
+          </div>
+          ${contentHtml}
+        `;
+
+        this.el.subBody.querySelectorAll('[data-sub-tab]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            currentTab = btn.getAttribute('data-sub-tab');
+            render();
+          });
+        });
+        this.el.subBody.querySelector('#cfse-sub-copy-src')?.addEventListener('click', () => {
+          this.copyText(details.source, 'Submitted code copied');
+        });
+        this.el.subBody.querySelectorAll('[data-sub-add-test]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const t = tests[Number(btn.getAttribute('data-sub-add-test'))];
+            if (!t) return;
+            const newTest = {
+              id: `judge-${Date.now()}`,
+              name: `Judge #${t.index}`,
+              input: t.input,
+              expected: t.answer || '',
+              isSample: false,
+            };
+            this.tests.push(newTest);
+            await saveCustomTests(this.problem.key, this.tests);
+            this.activeTab = newTest.id;
+            this.openCards.add(newTest.id);
+            this.renderTestTabs();
+            this.renderActiveTestBody();
+            this.el.subModal.classList.remove('open');
+            this.showToast(`Added Judge #${t.index} to testcases!`);
+          });
+        });
+      };
+
+      render();
+    } catch (err) {
+      this.el.subBody.innerHTML = `<div class="cfse-empty">Could not load submission details inline (${escapeHtml(err?.message || String(err))}).<br /><br /><a class="cfse-btn cfse-btn-submit cfse-btn-sm" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${ICONS.external}<span>Open on Codeforces</span></a></div>`;
     }
   }
 
@@ -2582,9 +2728,20 @@ export class SideEditorPanel {
             <div class="cfse-setting-label">Submit behavior</div>
             <div class="cfse-setting-ctrl">
               <select class="cfse-select" id="st-submitMode" style="width:100%;">
-                <option value="background" ${s.submitMode !== 'open' ? 'selected' : ''}>Auto-submit silently + live verdict</option>
+                <option value="background" ${(s.submitMode || 'background') === 'background' ? 'selected' : ''}>Auto-submit silently + live verdict</option>
+                <option value="background_open" ${s.submitMode === 'background_open' ? 'selected' : ''}>Auto-submit &amp; open submission tab</option>
                 <option value="open" ${s.submitMode === 'open' ? 'selected' : ''}>Open submit tab pre-filled only</option>
               </select>
+            </div>
+          </div>
+          <div class="cfse-setting-row">
+            <div class="cfse-setting-label">Auto-open tab on WA / error<span class="cfse-setting-sub">Opens submission page in a new tab if not Accepted</span></div>
+            <div class="cfse-setting-ctrl"><input type="checkbox" class="cfse-toggle" id="st-openOnFail" ${s.openSubmissionOnFail ? 'checked' : ''} /></div>
+          </div>
+          <div class="cfse-setting-row">
+            <div class="cfse-setting-label">My submissions</div>
+            <div class="cfse-setting-ctrl">
+              <a class="cfse-btn cfse-btn-sm" href="${escapeHtml(this.problem.mySubmissionsUrl)}" target="_blank" rel="noopener noreferrer">${ICONS.external}<span>Open My Submissions</span></a>
             </div>
           </div>
           <div class="cfse-setting-row">
@@ -2595,7 +2752,7 @@ export class SideEditorPanel {
             </div>
           </div>
           <div class="cfse-hint">
-            Shortcuts: <code>⌘'</code> Run · <code>⌘↵</code> Submit · <code>⌥⇧↑/↓</code> Duplicate · <code>⌥↑/↓</code> Move · <code>⌘⇧K</code> Delete line · <code>⌘⇧↵</code>/<code>⌘⌥↵</code> Line above/below · <code>⌘L</code> Select line · <code>⌘D</code> Select word/next · <code>⌘[/]</code> Outdent/Indent · <code>⌘⇧\</code> Match bracket · <code>⌥⇧A</code> Block comment · <code>⌃G</code> Go to line · <code>⌘/</code> Comment · <code>⌘F</code> Find · <code>⌘S</code> Save · <code>⌘⇧E</code> Toggle panel
+            Shortcuts: <code>⌘'</code> Run · <code>⌘↵</code> Submit · <code>⌘⇧L</code> Replace all · <code>⌥⇧↑/↓</code> Duplicate · <code>⌥↑/↓</code> Move · <code>⌘⇧K</code> Delete line · <code>⌘⇧↵</code>/<code>⌘⌥↵</code> Line above/below · <code>⌘L</code> Select line · <code>⌘D</code> Select word/next · <code>⌘[/]</code> Outdent/Indent · <code>⌘⇧\</code> Match bracket · <code>⌥⇧A</code> Block comment · <code>⌃G</code> Go to line · <code>⌘/</code> Comment · <code>⌘F</code> Find · <code>⌘S</code> Save · <code>⌘⇧E</code> Toggle panel
           </div>
         </div>
       </div>
@@ -2668,6 +2825,7 @@ export class SideEditorPanel {
     bind('#st-autoSaveDisk', async (el) => { this.settings = await saveSettings({ autoSaveToDisk: el.checked }); });
     bind('#st-solDir', async (el) => { this.settings = await saveSettings({ solutionsDir: el.value }); });
     bind('#st-submitMode', async (el) => { this.settings = await saveSettings({ submitMode: el.value }); });
+    bind('#st-openOnFail', async (el) => { this.settings = await saveSettings({ openSubmissionOnFail: el.checked }); });
     bind('#st-cfCompiler', async (el) => {
       const map = { ...(this.settings.programTypeByLang || {}), [currentLang]: el.value };
       this.settings = await saveSettings({ programTypeByLang: map });

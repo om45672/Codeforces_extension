@@ -1617,8 +1617,9 @@ button, input, select, textarea {
   background: rgba(245, 158, 11, 0.06);
 }
 
-/* Pixel-identical text geometry between highlight <pre>, squiggles <pre>, and input <textarea> */
+/* Pixel-identical text geometry between highlight <pre>, occurrences <pre>, squiggles <pre>, and input <textarea> */
 .cfed-highlight,
+.cfed-occurrences,
 .cfed-squiggles,
 .cfed-textarea {
   position: absolute;
@@ -1645,6 +1646,7 @@ button, input, select, textarea {
 }
 
 .cfed-wrap .cfed-highlight,
+.cfed-wrap .cfed-occurrences,
 .cfed-wrap .cfed-squiggles,
 .cfed-wrap .cfed-textarea {
   white-space: pre-wrap;
@@ -1652,6 +1654,7 @@ button, input, select, textarea {
 }
 
 .cfed-highlight,
+.cfed-occurrences,
 .cfed-squiggles {
   pointer-events: none;
   color: var(--text);
@@ -1660,14 +1663,59 @@ button, input, select, textarea {
   scrollbar-width: none;
 }
 .cfed-highlight::-webkit-scrollbar,
+.cfed-occurrences::-webkit-scrollbar,
 .cfed-squiggles::-webkit-scrollbar {
   display: none;
 }
 .cfed-highlight code,
+.cfed-occurrences code,
 .cfed-squiggles code {
   font: inherit;
   color: inherit;
   display: block;
+}
+
+.cfed-occurrences {
+  z-index: 1;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+.occ-match {
+  background: rgba(59, 130, 246, 0.28);
+  outline: 1px solid rgba(96, 165, 250, 0.55);
+  border-radius: 2px;
+}
+.occ-active {
+  background: rgba(250, 204, 21, 0.28);
+  outline: 1px solid rgba(250, 204, 21, 0.72);
+}
+:host([data-theme="light"]) .occ-match {
+  background: rgba(37, 99, 235, 0.18);
+  outline-color: rgba(37, 99, 235, 0.48);
+}
+:host([data-theme="light"]) .occ-active {
+  background: rgba(234, 179, 8, 0.28);
+  outline-color: rgba(202, 138, 4, 0.75);
+}
+
+.cfed-multi-pill {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  z-index: 35;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  border: 1px solid var(--accent);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+.cfed-multi-pill[hidden] {
+  display: none;
 }
 
 .cfed-squiggles {
@@ -1928,5 +1976,45 @@ button, input, select, textarea {
   text-overflow: ellipsis;
   max-height: 54px;
   margin: 0;
+}
+
+/* Submission verdict actions & viewer modal */
+.cfse-cf-wrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.cfse-sub-card {
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--bg-surface);
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.cfse-sub-card.bad {
+  border-color: rgba(244, 63, 94, 0.45);
+}
+.cfse-sub-card.ok {
+  border-color: rgba(16, 185, 129, 0.38);
+}
+.cfse-sub-caption {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-dim);
+}
+.cfse-sub-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cfse-sub-source {
+  max-height: 360px;
+  font-size: 11.5px;
+  white-space: pre;
+  overflow: auto;
 }
 `;
