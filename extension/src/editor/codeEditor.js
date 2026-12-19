@@ -1302,16 +1302,27 @@ export class CodeEditor {
     }
 
     const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const compactMsg = (raw) => {
+      const lines = String(raw || '').replace(/\r/g, '').split('\n');
+      let msg = lines.find((l) => l.trim() && !/^\s*(?:\/|note:|in file included|\d+\s*\|)/i.test(l)) || lines[0] || '';
+      msg = msg
+        .trim()
+        .replace(/std::__cxx11::basic_string<char[^>]*>/g, 'string')
+        .replace(/std::basic_string<char[^>]*>/g, 'string')
+        .replace(/std::__[a-z0-9_]+::/g, 'std::');
+      if (msg.length > 140) msg = msg.slice(0, 137) + '…';
+      return msg;
+    };
     const tip = this.el.diagTooltip;
     const isSameTip = this._activeTipKey === tipKey && !tip.hidden;
     this._activeTipKey = tipKey;
 
     if (!isSameTip) {
-      tip.innerHTML = shown.slice(0, 4).map((d) => {
+      tip.innerHTML = shown.slice(0, 3).map((d) => {
         const sev = d.severity === 'error' ? 'error' : d.severity === 'unused' ? 'unused' : d.severity === 'warning' ? 'warning' : 'info';
         const label = sev === 'error' ? 'Error' : sev === 'unused' ? 'Unused' : sev === 'warning' ? 'Warning' : 'Info';
         const codeHtml = d.code ? ` <span class="cfed-tip-code">[${esc(d.code)}]</span>` : '';
-        return `<div class="cfed-tip-row ${sev}"><span class="cfed-tip-tag">${label}</span><span>${esc(d.message)}${codeHtml}</span></div>`;
+        return `<div class="cfed-tip-row ${sev}"><span class="cfed-tip-tag">${label}</span><span>${esc(compactMsg(d.message))}${codeHtml}</span></div>`;
       }).join('');
       tip.hidden = false;
 
@@ -1320,25 +1331,22 @@ export class CodeEditor {
         this._diagHideTimer = null;
       }
 
-      const onlyUnused = shown.every((d) => d.severity === 'unused');
-      if (onlyUnused) {
-        this._diagHideTimer = setTimeout(() => {
-          this._diagHideTimer = null;
-          if (this._activeTipKey === tipKey) {
-            this._dismissedTipKey = tipKey;
-            this._activeTipKey = null;
-            if (this.el?.diagTooltip) this.el.diagTooltip.hidden = true;
-          }
-        }, 2000);
-      }
+      this._diagHideTimer = setTimeout(() => {
+        this._diagHideTimer = null;
+        if (this._activeTipKey === tipKey) {
+          this._dismissedTipKey = tipKey;
+          this._activeTipKey = null;
+          if (this.el?.diagTooltip) this.el.diagTooltip.hidden = true;
+        }
+      }, 1000);
     }
 
     const vpW = this.el.viewport.clientWidth || 400;
     const vpH = this.el.viewport.clientHeight || 300;
     const px = e.clientX - rect.left;
     const py = e.clientY - rect.top;
-    const tipW = Math.min(360, tip.offsetWidth || 260);
-    const tipH = tip.offsetHeight || 40;
+    const tipW = Math.min(340, tip.offsetWidth || 240);
+    const tipH = Math.min(120, tip.offsetHeight || 36);
     const left = Math.max(8, Math.min(px + 10, vpW - tipW - 8));
     const top = py - tipH - 10 > 4 ? py - tipH - 10 : Math.min(vpH - tipH - 6, py + 18);
     tip.style.left = `${left}px`;
