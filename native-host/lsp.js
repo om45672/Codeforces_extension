@@ -245,9 +245,23 @@ class ClangdService {
         const msg = JSON.parse(body);
         if (msg.method === 'textDocument/publishDiagnostics' && msg.params) {
           if (msg.params.uri === this.fileUri) {
-            const mapped = (msg.params.diagnostics || []).slice(0, 50).map((d) => {
+            const compactMessage = (raw) => {
+              let text = String(raw || '').replace(/\r/g, '');
+              // Keep only the primary diagnostic line — drop huge "note: candidate..." dumps
+              const lines = text.split('\n');
+              const primary = lines.find((l) => l.trim() && !/^\s*(?:\/|note:|in file included|\d+\s*\|)/i.test(l)) || lines[0] || '';
+              text = primary.trim();
+              text = text.replace(/std::__cxx11::basic_string<char[^>]*>/g, 'string');
+              text = text.replace(/std::basic_string<char[^>]*>/g, 'string');
+              text = text.replace(/std::__[a-z0-9_]+::/g, 'std::');
+              text = text.replace(/basic_ostream<[^>]+>/g, 'ostream');
+              text = text.replace(/basic_istream<[^>]+>/g, 'istream');
+              if (text.length > 160) text = text.slice(0, 157) + '…';
+              return text;
+            };
+            const mapped = (msg.params.diagnostics || []).slice(0, 40).map((d) => {
               const codeStr = d.code !== undefined && d.code !== null ? String(d.code) : '';
-              const message = String(d.message || '').trim();
+              const message = compactMessage(d.message);
               const isUnused = (Array.isArray(d.tags) && d.tags.includes(1)) ||
                 /unused/i.test(codeStr) ||
                 /\bunused\b/i.test(message);

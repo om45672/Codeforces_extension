@@ -1748,15 +1748,18 @@ button, input, select, textarea {
 .cfed-diag-tooltip {
   position: absolute;
   z-index: 50;
-  max-width: 360px;
-  padding: 6px 9px;
+  max-width: 340px;
+  max-height: 120px;
+  overflow-y: auto;
+  word-break: break-word;
+  padding: 5px 8px;
   background: var(--bg-surface);
   border: 1px solid var(--border-strong);
   border-radius: 7px;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
   font-family: var(--font-mono);
   font-size: 11px;
-  line-height: 1.45;
+  line-height: 1.42;
   color: var(--text);
   pointer-events: none;
   display: flex;
