@@ -461,6 +461,7 @@ const DEFAULT_SETTINGS = {
   floatEps: 1e-6,
   programTypeByLang: {},
   submitMode: 'background',
+  openSubmissionOnFail: false,
   autoSaveToDisk: false,
   solutionsDir: '~/.cf-side-editor/solutions',
   syncTemplatesToDisk: true,
@@ -1127,7 +1128,29 @@ function buildSquiggleHtml(code, diagnostics) {
 
   return outLines.join('\n') + '\n';
 }
-return { highlightCode, findMatchingBracket, buildSquiggleHtml };
+
+/**
+ * Generates a geometry-matched highlight layer for Cmd+Shift+L multi-occurrence
+ * selection/editing.
+ */
+function buildOccurrenceHtml(code, ranges, activeIdx = -1) {
+  if (!Array.isArray(ranges) || ranges.length === 0) return '';
+  const src = String(code ?? '');
+  let out = '';
+  let cursor = 0;
+
+  for (let i = 0; i < ranges.length; i++) {
+    const { start, end } = ranges[i];
+    if (start < cursor || end <= start || end > src.length) continue;
+    out += esc(src.slice(cursor, start));
+    const cls = i === activeIdx ? 'occ-match occ-active' : 'occ-match';
+    out += `<span class="${cls}">${esc(src.slice(start, end))}</span>`;
+    cursor = end;
+  }
+  out += esc(src.slice(cursor));
+  return out + '\n';
+}
+return { highlightCode, findMatchingBracket, buildSquiggleHtml, buildOccurrenceHtml };
 })();
 
 // --- extension/src/editor/autocomplete.js ---
@@ -1719,7 +1742,7 @@ return { parseJsonc, parseVscodeSnippets, expandSnippetBody, getActiveSnippetIte
 
 // --- extension/src/editor/codeEditor.js ---
 const __mod_6 = (() => {
-const { highlightCode, findMatchingBracket, buildSquiggleHtml } = __mod_3;
+const { highlightCode, findMatchingBracket, buildSquiggleHtml, buildOccurrenceHtml } = __mod_3;
 const { getCompletionContext, getLocalSuggestions, mergeSuggestions } = __mod_4;
 const { expandSnippetBody } = __mod_5;
 const CLOSE_PAIRS = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'" };
@@ -1761,6 +1784,7 @@ class CodeEditor {
     this.acTimer = null;
     this.acSeq = 0;
     this.customSnippets = [];
+    this.multiEdit = null;
 
     this.diagnostics = []; // [{ line, col, severity, message }]
     this.diagByLine = new Map();
@@ -1800,6 +1824,7 @@ class CodeEditor {
             <div class="cfed-active-line" id="cfed-active-line"></div>
             <div class="cfed-diag-layer" id="cfed-diag-layer"></div>
             <pre class="cfed-highlight" id="cfed-highlight" aria-hidden="true"><code id="cfed-code"></code></pre>
+            <pre class="cfed-occurrences" id="cfed-occurrences" aria-hidden="true"><code id="cfed-occ-code"></code></pre>
             <pre class="cfed-squiggles" id="cfed-squiggles" aria-hidden="true"><code id="cfed-sq-code"></code></pre>
             <textarea
               class="cfed-textarea"
@@ -1810,6 +1835,7 @@ class CodeEditor {
               autocapitalize="off"
               aria-label="Code editor"
             ></textarea>
+            <div class="cfed-multi-pill" id="cfed-multi-pill" hidden></div>
             <div class="cfed-ac-popup" id="cfed-ac-popup" hidden role="listbox"></div>
             <div class="cfed-gotobar" id="cfed-gotobar" hidden>
               <span class="cfed-goto-label">Go to line:</span>
@@ -1841,6 +1867,9 @@ class CodeEditor {
       diagLayer: q('#cfed-diag-layer'),
       highlight: q('#cfed-highlight'),
       code: q('#cfed-code'),
+      occurrences: q('#cfed-occurrences'),
+      occCode: q('#cfed-occ-code'),
+      multiPill: q('#cfed-multi-pill'),
       squiggles: q('#cfed-squiggles'),
       sqCode: q('#cfed-sq-code'),
       diagTooltip: q('#cfed-diag-tooltip'),
@@ -1858,6 +1887,7 @@ class CodeEditor {
     this.el.shell.style.setProperty('--cfed-tab-size', String(this.tabSize));
     this.el.textarea.style.tabSize = String(this.tabSize);
     this.el.highlight.style.tabSize = String(this.tabSize);
+    this.el.occurrences.style.tabSize = String(this.tabSize);
     this.el.squiggles.style.tabSize = String(this.tabSize);
     this.scheduleRender();
   }
@@ -1866,6 +1896,10 @@ class CodeEditor {
     const ta = this.el.textarea;
 
     ta.addEventListener('input', (e) => {
+      if (this.multiEdit) {
+        this.handleMultiEditInput();
+        return;
+      }
       this.pushHistorySnapshot(false);
       this.scheduleRender();
       this.onChange?.(ta.value);
@@ -1882,9 +1916,13 @@ class CodeEditor {
     ta.addEventListener('mouseleave', () => this.hideDiagTooltip());
     ta.addEventListener('blur', () => {
       setTimeout(() => this.closeAutocomplete(), 120);
+      this.exitMultiEdit();
       this.hideDiagTooltip();
     });
     ta.addEventListener('click', () => {
+      if (this.multiEdit && !this.isCaretInActiveOccurrence()) {
+        this.exitMultiEdit();
+      }
       this.scheduleRender();
       if (this.acOpen) this.closeAutocomplete();
     });
@@ -1975,6 +2013,19 @@ class CodeEditor {
       }
     }
 
+    // Multi-occurrence edit exit keys
+    if (this.multiEdit && !mod && !e.altKey) {
+      if (e.key === 'Escape' || e.key === 'Enter') {
+        e.preventDefault();
+        e.stopPropagation();
+        this.exitMultiEdit();
+        return;
+      }
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'Tab') {
+        this.exitMultiEdit();
+      }
+    }
+
     // Manual trigger for autocomplete: Ctrl+Space or Alt+Escape
     if ((e.ctrlKey && e.key === ' ') || (e.altKey && e.key === 'Escape')) {
       e.preventDefault();
@@ -2020,6 +2071,12 @@ class CodeEditor {
     if (mod && e.shiftKey && !e.altKey && (e.code === 'KeyK' || e.key === 'k' || e.key === 'K')) {
       e.preventDefault();
       this.deleteLines();
+      return;
+    }
+    if (mod && e.shiftKey && !e.altKey && (e.code === 'KeyL' || e.key === 'l' || e.key === 'L')) {
+      e.preventDefault();
+      e.stopPropagation();
+      this.startMultiEditAllOccurrences();
       return;
     }
     if (mod && !e.shiftKey && !e.altKey && (e.code === 'KeyL' || e.key === 'l' || e.key === 'L')) {
@@ -2341,6 +2398,154 @@ class CodeEditor {
     }
   }
 
+  startMultiEditAllOccurrences() {
+    const ta = this.el.textarea;
+    const val = ta.value;
+    let start = ta.selectionStart;
+    let end = ta.selectionEnd;
+
+    if (start === end) {
+      let ws = start;
+      let we = end;
+      while (ws > 0 && /[A-Za-z0-9_]/.test(val[ws - 1])) ws--;
+      while (we < val.length && /[A-Za-z0-9_]/.test(val[we])) we++;
+      if (ws === we) return;
+      start = ws;
+      end = we;
+    }
+
+    const query = val.slice(start, end);
+    if (!query || query.includes('\n')) return;
+
+    const wholeWord = /^[A-Za-z0-9_]+$/.test(query);
+    const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = wholeWord ? new RegExp(`\\b${escaped}\\b`, 'g') : new RegExp(escaped, 'g');
+
+    const ranges = [];
+    let m;
+    while ((m = re.exec(val)) !== null) {
+      ranges.push({ start: m.index, end: m.index + m[0].length });
+      if (ranges.length >= 500) break;
+    }
+    if (ranges.length === 0) return;
+
+    let activeIdx = ranges.findIndex((r) => r.start === start && r.end === end);
+    if (activeIdx === -1) {
+      activeIdx = Math.max(0, ranges.findIndex((r) => start >= r.start && start <= r.end));
+    }
+
+    this.closeAutocomplete();
+    this.pushHistorySnapshot(true);
+
+    const active = ranges[activeIdx];
+    this.multiEdit = {
+      ranges,
+      activeIdx,
+      prevVal: val,
+    };
+
+    ta.setSelectionRange(active.start, active.end);
+    this.updateMultiPill();
+    this.scheduleRender();
+  }
+
+  isCaretInActiveOccurrence() {
+    if (!this.multiEdit) return false;
+    const ta = this.el.textarea;
+    const active = this.multiEdit.ranges[this.multiEdit.activeIdx];
+    if (!active) return false;
+    return ta.selectionStart >= active.start && ta.selectionEnd <= active.end;
+  }
+
+  handleMultiEditInput() {
+    const me = this.multiEdit;
+    const ta = this.el.textarea;
+    if (!me) return;
+
+    const active = me.ranges[me.activeIdx];
+    const prevVal = me.prevVal;
+    const newVal = ta.value;
+
+    const beforeActive = prevVal.slice(0, active.start);
+    const afterActive = prevVal.slice(active.end);
+
+    if (
+      !newVal.startsWith(beforeActive) ||
+      !newVal.endsWith(afterActive) ||
+      newVal.length < beforeActive.length + afterActive.length
+    ) {
+      this.exitMultiEdit();
+      this.pushHistorySnapshot(false);
+      this.scheduleRender();
+      this.onChange?.(newVal);
+      return;
+    }
+
+    const newToken = newVal.slice(beforeActive.length, newVal.length - afterActive.length);
+    if (newToken.includes('\n')) {
+      this.exitMultiEdit();
+      this.pushHistorySnapshot(false);
+      this.scheduleRender();
+      this.onChange?.(newVal);
+      return;
+    }
+
+    const caretOffsetInToken = ta.selectionStart - active.start;
+    const selEndOffsetInToken = ta.selectionEnd - active.start;
+
+    // Rebuild the entire document with every occurrence replaced by newToken
+    const rebuiltParts = [];
+    const nextRanges = [];
+    let readCursor = 0;
+    let writeCursor = 0;
+
+    for (let i = 0; i < me.ranges.length; i++) {
+      const r = me.ranges[i];
+      const gap = prevVal.slice(readCursor, r.start);
+      rebuiltParts.push(gap, newToken);
+      writeCursor += gap.length;
+      nextRanges.push({ start: writeCursor, end: writeCursor + newToken.length });
+      writeCursor += newToken.length;
+      readCursor = r.end;
+    }
+    rebuiltParts.push(prevVal.slice(readCursor));
+    const finalVal = rebuiltParts.join('');
+
+    me.ranges = nextRanges;
+    me.prevVal = finalVal;
+
+    const nextActive = nextRanges[me.activeIdx];
+    const nextCaretStart = Math.max(nextActive.start, Math.min(nextActive.end, nextActive.start + caretOffsetInToken));
+    const nextCaretEnd = Math.max(nextCaretStart, Math.min(nextActive.end, nextActive.start + selEndOffsetInToken));
+
+    ta.value = finalVal;
+    ta.setSelectionRange(nextCaretStart, nextCaretEnd);
+    this.pushHistorySnapshot(false);
+    this.updateMultiPill();
+    this.scheduleRender();
+    this.onChange?.(finalVal);
+  }
+
+  updateMultiPill() {
+    const pill = this.el?.multiPill;
+    if (!pill) return;
+    if (!this.multiEdit) {
+      pill.hidden = true;
+      return;
+    }
+    const count = this.multiEdit.ranges.length;
+    pill.textContent = `${count} match${count === 1 ? '' : 'es'} · type to replace all · Esc`;
+    pill.hidden = false;
+  }
+
+  exitMultiEdit() {
+    if (!this.multiEdit) return;
+    this.multiEdit = null;
+    this.updateMultiPill();
+    this.pushHistorySnapshot(true);
+    this.scheduleRender();
+  }
+
   async copyCurrentLine() {
     const ta = this.el.textarea;
     const val = ta.value;
@@ -2560,6 +2765,7 @@ class CodeEditor {
   }
 
   undo() {
+    this.exitMultiEdit();
     if (this.historyIdx <= 0) return;
     this.historyIdx--;
     const snap = this.history[this.historyIdx];
@@ -2572,6 +2778,7 @@ class CodeEditor {
   }
 
   redo() {
+    this.exitMultiEdit();
     if (this.historyIdx >= this.history.length - 1) return;
     this.historyIdx++;
     const snap = this.history[this.historyIdx];
@@ -2712,6 +2919,9 @@ class CodeEditor {
 
     // Append trailing newline so <pre> height matches <textarea> when ending on an empty line
     this.el.code.innerHTML = highlightCode(code, this.language, matchPair) + '\n';
+    this.el.occCode.innerHTML = this.multiEdit
+      ? buildOccurrenceHtml(code, this.multiEdit.ranges, this.multiEdit.activeIdx)
+      : '';
     this.el.sqCode.innerHTML = buildSquiggleHtml(code, this.diagnostics);
 
     const lineCount = code.split('\n').length;
@@ -2757,6 +2967,8 @@ class CodeEditor {
     const ta = this.el.textarea;
     this.el.highlight.scrollTop = ta.scrollTop;
     this.el.highlight.scrollLeft = ta.scrollLeft;
+    this.el.occurrences.scrollTop = ta.scrollTop;
+    this.el.occurrences.scrollLeft = ta.scrollLeft;
     this.el.squiggles.scrollTop = ta.scrollTop;
     this.el.squiggles.scrollLeft = ta.scrollLeft;
     this.el.gutter.scrollTop = ta.scrollTop;
@@ -2893,6 +3105,7 @@ class CodeEditor {
   }
 
   setValue(code, { cursorOffset = null, recordHistory = false } = {}) {
+    this.exitMultiEdit();
     const next = String(code ?? '');
     if (recordHistory) this.pushHistorySnapshot(true);
     this.el.textarea.value = next;
@@ -2908,6 +3121,11 @@ class CodeEditor {
     }
     this.clearDiagnostics();
     this.scheduleRender();
+    if (cursorOffset !== null && pos > 0) {
+      requestAnimationFrame(() => {
+        if (this.el?.textarea) this.scrollPositionIntoView(pos);
+      });
+    }
   }
 
   insertAtCursor(snippet) {
@@ -3382,7 +3600,85 @@ function startVerdictPolling({ problem, submissionId, onUpdate, signal }) {
   setTimeout(tick, 900);
   return stop;
 }
-return { fetchCfCompilers, formatVerdictLabel, startVerdictPolling };
+
+function readBlockText(el) {
+  if (!el) return '';
+  return (el.textContent || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+}
+
+/**
+ * Fetches and parses a Codeforces submission page (same-origin, logged-in cookies).
+ * Returns submitted source code, summary verdict, and any exposed judge test cases.
+ */
+async function fetchSubmissionDetails(submissionUrl) {
+  const res = await fetch(submissionUrl, { credentials: 'include', cache: 'no-store' });
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status} loading submission`);
+  }
+  const html = await res.text();
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+
+  // Extract metadata table row if present
+  const tableRow = doc.querySelector('table.status-frame-datatable tr[data-submission-id], table.table-form tr');
+  let verdict = '';
+  let time = '';
+  let memory = '';
+  let language = '';
+  if (tableRow) {
+    const vEl = doc.querySelector('.verdict-accepted, .verdict-rejected, .verdict-waiting, td.status-verdict-cell');
+    if (vEl) verdict = vEl.textContent.replace(/\s+/g, ' ').trim();
+    const cells = doc.querySelectorAll('table tr td');
+    for (const c of cells) {
+      const txt = c.textContent.replace(/\s+/g, ' ').trim();
+      if (!time && /^\d+\s*ms$/i.test(txt)) time = txt;
+      if (!memory && /^\d+\s*KB$/i.test(txt)) memory = txt;
+    }
+  }
+  const sourceEl = doc.querySelector('#program-source-text, pre.program-source');
+  const source = sourceEl ? readBlockText(sourceEl) : '';
+
+  // Extract compiler message (if Compilation Error)
+  const ceEl = doc.querySelector('.roundbox .file .text pre, div.compile-error pre, .compiler-output');
+  const compilerMessage = ceEl ? readBlockText(ceEl).trim() : '';
+
+  // Extract exposed judge test cases (available for practice/past contests)
+  const tests = [];
+  const boxes = doc.querySelectorAll('.roundbox');
+  for (const box of boxes) {
+    const captionEl = box.querySelector(':scope > .caption');
+    const caption = captionEl ? captionEl.textContent.replace(/\s+/g, ' ').trim() : '';
+    const inPre = box.querySelector('.file.input-view .text pre');
+    const outPre = box.querySelector('.file.output-view .text pre');
+    const ansPre = box.querySelector('.file.answer-view .text pre');
+    const chkPre = box.querySelector('.file.checker-comment-view .text pre');
+    if (!inPre && !outPre && !ansPre && !chkPre) continue;
+
+    const testNumMatch = caption.match(/Test:\s*#?(\d+)/i);
+    const verdictMatch = caption.match(/verdict:\s*([A-Z_]+)/i);
+    tests.push({
+      index: testNumMatch ? Number(testNumMatch[1]) : tests.length + 1,
+      caption,
+      verdict: verdictMatch ? verdictMatch[1] : '',
+      input: readBlockText(inPre),
+      output: readBlockText(outPre),
+      answer: readBlockText(ansPre),
+      checker: readBlockText(chkPre),
+    });
+  }
+
+  return {
+    url: submissionUrl,
+    verdict,
+    time,
+    memory,
+    language,
+    source,
+    compilerMessage,
+    tests,
+    hasTestDetails: tests.length > 0,
+  };
+}
+return { fetchCfCompilers, formatVerdictLabel, startVerdictPolling, fetchSubmissionDetails };
 })();
 
 // --- extension/src/ui/diffView.js ---
@@ -5090,8 +5386,9 @@ button, input, select, textarea {
   background: rgba(245, 158, 11, 0.06);
 }
 
-/* Pixel-identical text geometry between highlight <pre>, squiggles <pre>, and input <textarea> */
+/* Pixel-identical text geometry between highlight <pre>, occurrences <pre>, squiggles <pre>, and input <textarea> */
 .cfed-highlight,
+.cfed-occurrences,
 .cfed-squiggles,
 .cfed-textarea {
   position: absolute;
@@ -5118,6 +5415,7 @@ button, input, select, textarea {
 }
 
 .cfed-wrap .cfed-highlight,
+.cfed-wrap .cfed-occurrences,
 .cfed-wrap .cfed-squiggles,
 .cfed-wrap .cfed-textarea {
   white-space: pre-wrap;
@@ -5125,6 +5423,7 @@ button, input, select, textarea {
 }
 
 .cfed-highlight,
+.cfed-occurrences,
 .cfed-squiggles {
   pointer-events: none;
   color: var(--text);
@@ -5133,14 +5432,59 @@ button, input, select, textarea {
   scrollbar-width: none;
 }
 .cfed-highlight::-webkit-scrollbar,
+.cfed-occurrences::-webkit-scrollbar,
 .cfed-squiggles::-webkit-scrollbar {
   display: none;
 }
 .cfed-highlight code,
+.cfed-occurrences code,
 .cfed-squiggles code {
   font: inherit;
   color: inherit;
   display: block;
+}
+
+.cfed-occurrences {
+  z-index: 1;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+.occ-match {
+  background: rgba(59, 130, 246, 0.28);
+  outline: 1px solid rgba(96, 165, 250, 0.55);
+  border-radius: 2px;
+}
+.occ-active {
+  background: rgba(250, 204, 21, 0.28);
+  outline: 1px solid rgba(250, 204, 21, 0.72);
+}
+:host([data-theme="light"]) .occ-match {
+  background: rgba(37, 99, 235, 0.18);
+  outline-color: rgba(37, 99, 235, 0.48);
+}
+:host([data-theme="light"]) .occ-active {
+  background: rgba(234, 179, 8, 0.28);
+  outline-color: rgba(202, 138, 4, 0.75);
+}
+
+.cfed-multi-pill {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  z-index: 35;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  border: 1px solid var(--accent);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+.cfed-multi-pill[hidden] {
+  display: none;
 }
 
 .cfed-squiggles {
@@ -5402,6 +5746,46 @@ button, input, select, textarea {
   max-height: 54px;
   margin: 0;
 }
+
+/* Submission verdict actions & viewer modal */
+.cfse-cf-wrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.cfse-sub-card {
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--bg-surface);
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.cfse-sub-card.bad {
+  border-color: rgba(244, 63, 94, 0.45);
+}
+.cfse-sub-card.ok {
+  border-color: rgba(16, 185, 129, 0.38);
+}
+.cfse-sub-caption {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-dim);
+}
+.cfse-sub-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cfse-sub-source {
+  max-height: 360px;
+  font-size: 11.5px;
+  white-space: pre;
+  overflow: auto;
+}
 `;
 return { HOST_PAGE_CSS, PANEL_CSS };
 })();
@@ -5443,7 +5827,7 @@ const { CodeEditor } = __mod_6;
 const { parseVscodeSnippets, getActiveSnippetItems } = __mod_5;
 const { LANGUAGES, LANGUAGE_ORDER, expandTemplatePlaceholders, pickBestCfProgramType } = __mod_1;
 const { saveSettings, saveTemplates, loadDraft, saveDraft, saveCustomTests, saveSnippetPacks, loadCachedCfCompilers, saveCachedCfCompilers, getDefaultTemplateForLang, slugifyFilename } = __mod_2;
-const { fetchCfCompilers, startVerdictPolling } = __mod_7;
+const { fetchCfCompilers, startVerdictPolling, fetchSubmissionDetails } = __mod_7;
 const { renderDiffHtml, escapeHtml } = __mod_8;
 const { HOST_PAGE_CSS, PANEL_CSS } = __mod_9;
 const { ICONS } = __mod_10;
@@ -5699,6 +6083,20 @@ class SideEditorPanel {
           </div>
         </div>
 
+        <!-- Submission Details Modal -->
+        <div class="cfse-modal-backdrop" id="cfse-sub-modal">
+          <div class="cfse-modal" role="dialog" aria-modal="true" aria-label="Submission Details">
+            <div class="cfse-modal-head">
+              <h3 class="cfse-modal-title" id="cfse-sub-title">Submission Details</h3>
+              <div class="cfse-row">
+                <a class="cfse-btn cfse-btn-sm" id="cfse-sub-open-ext" href="#" target="_blank" rel="noopener noreferrer">${ICONS.external}<span>Open Tab</span></a>
+                <button class="cfse-btn cfse-btn-ghost cfse-btn-icon" data-close-modal="sub">${ICONS.close}</button>
+              </div>
+            </div>
+            <div class="cfse-modal-body" id="cfse-sub-modal-body"></div>
+          </div>
+        </div>
+
         <div class="cfse-toast" id="cfse-toast"></div>
       </aside>
     `;
@@ -5742,6 +6140,10 @@ class SideEditorPanel {
       tplBody: q('cfse-tpl-modal-body'),
       settingsModal: q('cfse-settings-modal'),
       settingsBody: q('cfse-settings-modal-body'),
+      subModal: q('cfse-sub-modal'),
+      subTitle: q('cfse-sub-title'),
+      subOpenExt: q('cfse-sub-open-ext'),
+      subBody: q('cfse-sub-modal-body'),
       toast: q('cfse-toast'),
     };
   }
@@ -5821,23 +6223,32 @@ class SideEditorPanel {
 
   async loadCodeForLanguage(language) {
     const draft = await loadDraft(this.problem.key, language);
+    const defaultTpl = getDefaultTemplateForLang(this.templates, language);
+    const expanded = defaultTpl ? expandTemplatePlaceholders(defaultTpl.code, this.problem) : null;
+
     if (draft !== null) {
-      this.editor.setValue(draft, { cursorOffset: 0, recordHistory: false });
+      const isUntouchedTemplate = expanded && draft === expanded.code && expanded.cursorOffset !== null;
+      const cursorOffset = isUntouchedTemplate ? expanded.cursorOffset : 0;
+      this.editor.setValue(draft, { cursorOffset, recordHistory: false });
       this.el.saveIndicator.textContent = 'Draft loaded';
       setTimeout(() => {
         if (this.el.saveIndicator.textContent === 'Draft loaded') this.el.saveIndicator.textContent = '';
       }, 1800);
+      if (isUntouchedTemplate && this.isOpen) {
+        requestAnimationFrame(() => this.editor?.focus());
+      }
       return;
     }
 
-    const defaultTpl = getDefaultTemplateForLang(this.templates, language);
-    if (defaultTpl) {
-      const expanded = expandTemplatePlaceholders(defaultTpl.code, this.problem);
+    if (expanded) {
       this.editor.setValue(expanded.code, { cursorOffset: expanded.cursorOffset, recordHistory: false });
       this.el.saveIndicator.textContent = defaultTpl.name;
       setTimeout(() => {
         if (this.el.saveIndicator.textContent === defaultTpl.name) this.el.saveIndicator.textContent = '';
       }, 2000);
+      if (this.isOpen && expanded.cursorOffset !== null) {
+        requestAnimationFrame(() => this.editor?.focus());
+      }
     } else {
       this.editor.setValue('', { cursorOffset: 0, recordHistory: false });
     }
@@ -6160,9 +6571,10 @@ class SideEditorPanel {
         const which = btn.getAttribute('data-close-modal');
         if (which === 'tpl') this.el.tplModal.classList.remove('open');
         if (which === 'settings') this.el.settingsModal.classList.remove('open');
+        if (which === 'sub') this.el.subModal.classList.remove('open');
       });
     });
-    [this.el.tplModal, this.el.settingsModal].forEach((backdrop) => {
+    [this.el.tplModal, this.el.settingsModal, this.el.subModal].forEach((backdrop) => {
       backdrop.addEventListener('click', (e) => {
         if (e.target === backdrop) backdrop.classList.remove('open');
       });
@@ -6175,6 +6587,7 @@ class SideEditorPanel {
       if (e.key === 'Escape') {
         this.el.tplModal.classList.remove('open');
         this.el.settingsModal.classList.remove('open');
+        this.el.subModal.classList.remove('open');
         return;
       }
       if (mod && (e.key === "'" || e.code === 'Quote') && !e.altKey) {
@@ -6185,7 +6598,10 @@ class SideEditorPanel {
       }
       if (mod && e.key === 'Enter' && !e.altKey && !e.shiftKey) {
         // Don't accidentally trigger Submit while typing inside modal dialogs
-        const inModal = this.el.tplModal.classList.contains('open') || this.el.settingsModal.classList.contains('open');
+        const inModal =
+          this.el.tplModal.classList.contains('open') ||
+          this.el.settingsModal.classList.contains('open') ||
+          this.el.subModal.classList.contains('open');
         if (!inModal) {
           e.preventDefault();
           this.submitSolution();
@@ -6592,6 +7008,7 @@ class SideEditorPanel {
       type: 'cfse:submit',
       job: {
         submitUrl: this.problem.submitUrl,
+        submissionBaseUrl: this.problem.submissionBaseUrl,
         contestId: this.problem.contestId,
         index: this.problem.index,
         code,
@@ -6674,10 +7091,14 @@ class SideEditorPanel {
             cls: status.cls,
             text: `CF: ${status.label}${metricParts.length ? ` · ${metricParts.join(' · ')}` : ''}`,
             url: status.url || subUrl,
+            submissionId: status.submissionId || subId,
+            terminal: Boolean(status.terminal),
           };
           this.renderStatusBar();
           if (status.terminal && status.cls === 'ac') {
             this.showToast('Accepted on Codeforces! 🎉', 3200);
+          } else if (status.terminal && status.cls !== 'ac' && status.cls !== 'idle' && this.settings.openSubmissionOnFail && (status.url || subUrl)) {
+            this.sendBg({ type: 'cfse:open-url', url: status.url || subUrl });
           }
         },
       });
@@ -6699,10 +7120,119 @@ class SideEditorPanel {
     const cfSpinner = cf.cls === 'running' ? '<span class="cfse-spinner"></span>' : '';
     if (cf.url) {
       this.el.cfStatus.innerHTML =
-        `<a class="cfse-pill ${cf.cls}" href="${escapeHtml(cf.url)}" target="_blank" rel="noopener noreferrer" title="Open submission on Codeforces">${cfSpinner}<span>${escapeHtml(cf.text)}</span>${ICONS.external.replace('<svg ', '<svg style="width:10px;height:10px;flex-shrink:0;" ')}</a>`;
+        `<div class="cfse-cf-wrap">` +
+        `<span class="cfse-pill ${cf.cls}" title="${escapeHtml(cf.text)}">${cfSpinner}<span>${escapeHtml(cf.text)}</span></span>` +
+        (cf.submissionId
+          ? `<button class="cfse-btn cfse-btn-sm" id="cfse-sub-view-btn" title="View submitted code &amp; judge test details inside extension">View</button>`
+          : '') +
+        `<a class="cfse-btn cfse-btn-ghost cfse-btn-sm cfse-btn-icon" href="${escapeHtml(cf.url)}" target="_blank" rel="noopener noreferrer" title="Open submission on Codeforces in new tab">${ICONS.external}</a>` +
+        `</div>`;
+      this.el.cfStatus.querySelector('#cfse-sub-view-btn')?.addEventListener('click', () => {
+        void this.openSubmissionModal(cf.url, cf.submissionId);
+      });
     } else {
       this.el.cfStatus.innerHTML =
         `<span class="cfse-pill ${cf.cls}" title="${escapeHtml(cf.text)}">${cfSpinner}<span>${escapeHtml(cf.text)}</span></span>`;
+    }
+  }
+
+  async openSubmissionModal(url, submissionId = null) {
+    this.el.subTitle.textContent = submissionId ? `Submission #${submissionId}` : 'Submission Details';
+    this.el.subOpenExt.href = url || this.problem.mySubmissionsUrl;
+    this.el.subModal.classList.add('open');
+    this.el.subBody.innerHTML = `<div class="cfse-empty"><span class="cfse-spinner" style="display:inline-block;margin-right:6px;"></span>Loading submission from Codeforces…</div>`;
+
+    try {
+      const details = await fetchSubmissionDetails(url);
+      const tests = details.tests || [];
+      const activeSubTab = tests.length > 0 ? 'tests' : details.compilerMessage ? 'ce' : 'code';
+      let currentTab = activeSubTab;
+
+      const render = () => {
+        const metaParts = [details.time, details.memory].filter(Boolean).join(' · ');
+        const vLower = (details.verdict || '').toLowerCase();
+        const vCls = vLower.includes('accepted') ? 'ac' : vLower.includes('wrong') ? 'wa' : vLower.includes('time') ? 'tle' : vLower.includes('compilation') ? 'ce' : vLower.includes('runtime') ? 're' : 'idle';
+
+        let contentHtml = '';
+        if (currentTab === 'tests') {
+          contentHtml = tests.length === 0
+            ? `<div class="cfse-empty">Codeforces hides individual test case details for this submission (for example during live contests or gyms). You can still view your submitted code or open the submission page in a new tab.</div>`
+            : `<div class="cfse-sub-list">${tests.map((t, idx) => {
+              const bad = t.verdict && t.verdict !== 'OK';
+              const ok = t.verdict === 'OK';
+              return `
+                <div class="cfse-sub-card ${bad ? 'bad' : ok ? 'ok' : ''}">
+                  <div class="cfse-row" style="justify-content:space-between;">
+                    <span class="cfse-sub-caption">${escapeHtml(t.caption || `Test #${t.index}`)}</span>
+                    ${t.input ? `<button class="cfse-btn cfse-btn-sm" data-sub-add-test="${idx}">${ICONS.plus}<span>Add to Tests</span></button>` : ''}
+                  </div>
+                  ${t.input ? `<div class="cfse-field"><span class="cfse-label">Input</span><pre class="cfse-pre">${escapeHtml(t.input)}</pre></div>` : ''}
+                  ${t.answer && t.output ? `<div class="cfse-field"><span class="cfse-label">Diff (Expected vs Your Output)</span>${renderDiffHtml(t.answer, t.output)}</div>` : (
+                    `${t.output ? `<div class="cfse-field"><span class="cfse-label">Your Output</span><pre class="cfse-pre">${escapeHtml(t.output)}</pre></div>` : ''}` +
+                    `${t.answer ? `<div class="cfse-field"><span class="cfse-label">Expected</span><pre class="cfse-pre">${escapeHtml(t.answer)}</pre></div>` : ''}`
+                  )}
+                  ${t.checker ? `<div class="cfse-field"><span class="cfse-label">Checker</span><pre class="cfse-pre stderr">${escapeHtml(t.checker)}</pre></div>` : ''}
+                </div>
+              `;
+            }).join('')}</div>`;
+        } else if (currentTab === 'ce') {
+          contentHtml = `<pre class="cfse-pre err" style="max-height:360px;">${escapeHtml(details.compilerMessage || 'No compiler message.')}</pre>`;
+        } else {
+          contentHtml = details.source
+            ? `<div class="cfse-field"><div class="cfse-field-head"><span class="cfse-label">Submitted Source Code</span><button class="cfse-btn cfse-btn-sm" id="cfse-sub-copy-src">${ICONS.copy}<span>Copy</span></button></div><pre class="cfse-pre cfse-sub-source">${escapeHtml(details.source)}</pre></div>`
+            : `<div class="cfse-empty">Source code is not visible here. Click <strong>Open Tab</strong> above to view it on Codeforces.</div>`;
+        }
+
+        this.el.subBody.innerHTML = `
+          <div class="cfse-row" style="justify-content:space-between;margin-bottom:10px;">
+            <div class="cfse-row">
+              <span class="cfse-pill ${vCls}">${escapeHtml(details.verdict || this.cfStatus?.text || 'Submission')}</span>
+              ${metaParts ? `<span class="cfse-metric">${escapeHtml(metaParts)}</span>` : ''}
+            </div>
+            <div class="cfse-row">
+              <button class="cfse-btn cfse-btn-sm ${currentTab === 'tests' ? 'cfse-btn-submit' : ''}" data-sub-tab="tests">Tests (${tests.length})</button>
+              ${details.compilerMessage ? `<button class="cfse-btn cfse-btn-sm ${currentTab === 'ce' ? 'cfse-btn-submit' : ''}" data-sub-tab="ce">Compile Error</button>` : ''}
+              <button class="cfse-btn cfse-btn-sm ${currentTab === 'code' ? 'cfse-btn-submit' : ''}" data-sub-tab="code">Code</button>
+            </div>
+          </div>
+          ${contentHtml}
+        `;
+
+        this.el.subBody.querySelectorAll('[data-sub-tab]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            currentTab = btn.getAttribute('data-sub-tab');
+            render();
+          });
+        });
+        this.el.subBody.querySelector('#cfse-sub-copy-src')?.addEventListener('click', () => {
+          this.copyText(details.source, 'Submitted code copied');
+        });
+        this.el.subBody.querySelectorAll('[data-sub-add-test]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const t = tests[Number(btn.getAttribute('data-sub-add-test'))];
+            if (!t) return;
+            const newTest = {
+              id: `judge-${Date.now()}`,
+              name: `Judge #${t.index}`,
+              input: t.input,
+              expected: t.answer || '',
+              isSample: false,
+            };
+            this.tests.push(newTest);
+            await saveCustomTests(this.problem.key, this.tests);
+            this.activeTab = newTest.id;
+            this.openCards.add(newTest.id);
+            this.renderTestTabs();
+            this.renderActiveTestBody();
+            this.el.subModal.classList.remove('open');
+            this.showToast(`Added Judge #${t.index} to testcases!`);
+          });
+        });
+      };
+
+      render();
+    } catch (err) {
+      this.el.subBody.innerHTML = `<div class="cfse-empty">Could not load submission details inline (${escapeHtml(err?.message || String(err))}).<br /><br /><a class="cfse-btn cfse-btn-submit cfse-btn-sm" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${ICONS.external}<span>Open on Codeforces</span></a></div>`;
     }
   }
 
@@ -8006,9 +8536,20 @@ class SideEditorPanel {
             <div class="cfse-setting-label">Submit behavior</div>
             <div class="cfse-setting-ctrl">
               <select class="cfse-select" id="st-submitMode" style="width:100%;">
-                <option value="background" ${s.submitMode !== 'open' ? 'selected' : ''}>Auto-submit silently + live verdict</option>
+                <option value="background" ${(s.submitMode || 'background') === 'background' ? 'selected' : ''}>Auto-submit silently + live verdict</option>
+                <option value="background_open" ${s.submitMode === 'background_open' ? 'selected' : ''}>Auto-submit &amp; open submission tab</option>
                 <option value="open" ${s.submitMode === 'open' ? 'selected' : ''}>Open submit tab pre-filled only</option>
               </select>
+            </div>
+          </div>
+          <div class="cfse-setting-row">
+            <div class="cfse-setting-label">Auto-open tab on WA / error<span class="cfse-setting-sub">Opens submission page in a new tab if not Accepted</span></div>
+            <div class="cfse-setting-ctrl"><input type="checkbox" class="cfse-toggle" id="st-openOnFail" ${s.openSubmissionOnFail ? 'checked' : ''} /></div>
+          </div>
+          <div class="cfse-setting-row">
+            <div class="cfse-setting-label">My submissions</div>
+            <div class="cfse-setting-ctrl">
+              <a class="cfse-btn cfse-btn-sm" href="${escapeHtml(this.problem.mySubmissionsUrl)}" target="_blank" rel="noopener noreferrer">${ICONS.external}<span>Open My Submissions</span></a>
             </div>
           </div>
           <div class="cfse-setting-row">
@@ -8019,7 +8560,7 @@ class SideEditorPanel {
             </div>
           </div>
           <div class="cfse-hint">
-            Shortcuts: <code>⌘'</code> Run · <code>⌘↵</code> Submit · <code>⌥⇧↑/↓</code> Duplicate · <code>⌥↑/↓</code> Move · <code>⌘⇧K</code> Delete line · <code>⌘⇧↵</code>/<code>⌘⌥↵</code> Line above/below · <code>⌘L</code> Select line · <code>⌘D</code> Select word/next · <code>⌘[/]</code> Outdent/Indent · <code>⌘⇧\</code> Match bracket · <code>⌥⇧A</code> Block comment · <code>⌃G</code> Go to line · <code>⌘/</code> Comment · <code>⌘F</code> Find · <code>⌘S</code> Save · <code>⌘⇧E</code> Toggle panel
+            Shortcuts: <code>⌘'</code> Run · <code>⌘↵</code> Submit · <code>⌘⇧L</code> Replace all · <code>⌥⇧↑/↓</code> Duplicate · <code>⌥↑/↓</code> Move · <code>⌘⇧K</code> Delete line · <code>⌘⇧↵</code>/<code>⌘⌥↵</code> Line above/below · <code>⌘L</code> Select line · <code>⌘D</code> Select word/next · <code>⌘[/]</code> Outdent/Indent · <code>⌘⇧\</code> Match bracket · <code>⌥⇧A</code> Block comment · <code>⌃G</code> Go to line · <code>⌘/</code> Comment · <code>⌘F</code> Find · <code>⌘S</code> Save · <code>⌘⇧E</code> Toggle panel
           </div>
         </div>
       </div>
@@ -8092,6 +8633,7 @@ class SideEditorPanel {
     bind('#st-autoSaveDisk', async (el) => { this.settings = await saveSettings({ autoSaveToDisk: el.checked }); });
     bind('#st-solDir', async (el) => { this.settings = await saveSettings({ solutionsDir: el.value }); });
     bind('#st-submitMode', async (el) => { this.settings = await saveSettings({ submitMode: el.value }); });
+    bind('#st-openOnFail', async (el) => { this.settings = await saveSettings({ openSubmissionOnFail: el.checked }); });
     bind('#st-cfCompiler', async (el) => {
       const map = { ...(this.settings.programTypeByLang || {}), [currentLang]: el.value };
       this.settings = await saveSettings({ programTypeByLang: map });

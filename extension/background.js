@@ -490,12 +490,24 @@ async function handleAutoSubmit(originTabId, job) {
     pendingSubmits.delete(tabId);
 
     if (step2?.status === 'submitted') {
-      await chrome.tabs.remove(tabId).catch(() => {});
+      const subId = step2.submissionId || null;
+      if (job.submitMode === 'background_open') {
+        const targetUrl = subId
+          ? `${job.submissionBaseUrl || ''}/${subId}`
+          : step2.url;
+        if (subId && job.submissionBaseUrl) {
+          await chrome.tabs.update(tabId, { url: targetUrl, active: true }).catch(() => {});
+        } else {
+          await chrome.tabs.update(tabId, { active: true }).catch(() => {});
+        }
+      } else {
+        await chrome.tabs.remove(tabId).catch(() => {});
+      }
       sendToTab(originTabId, {
         type: 'cfse:submit-event',
         event: {
           status: 'submitted',
-          submissionId: step2.submissionId || null,
+          submissionId: subId,
           chosenCompiler: step1.chosenCompiler,
           compilers: step1.compilers || [],
           message: 'Submitted! Waiting for verdict…',

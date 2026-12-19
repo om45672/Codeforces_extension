@@ -1,4 +1,4 @@
-import { highlightCode, findMatchingBracket, buildSquiggleHtml } from './highlighter.js';
+import { highlightCode, findMatchingBracket, buildSquiggleHtml, buildOccurrenceHtml } from './highlighter.js';
 import { getCompletionContext, getLocalSuggestions, mergeSuggestions } from './autocomplete.js';
 import { expandSnippetBody } from './snippets.js';
 
@@ -41,6 +41,7 @@ export class CodeEditor {
     this.acTimer = null;
     this.acSeq = 0;
     this.customSnippets = [];
+    this.multiEdit = null;
 
     this.diagnostics = []; // [{ line, col, severity, message }]
     this.diagByLine = new Map();
@@ -80,6 +81,7 @@ export class CodeEditor {
             <div class="cfed-active-line" id="cfed-active-line"></div>
             <div class="cfed-diag-layer" id="cfed-diag-layer"></div>
             <pre class="cfed-highlight" id="cfed-highlight" aria-hidden="true"><code id="cfed-code"></code></pre>
+            <pre class="cfed-occurrences" id="cfed-occurrences" aria-hidden="true"><code id="cfed-occ-code"></code></pre>
             <pre class="cfed-squiggles" id="cfed-squiggles" aria-hidden="true"><code id="cfed-sq-code"></code></pre>
             <textarea
               class="cfed-textarea"
@@ -90,6 +92,7 @@ export class CodeEditor {
               autocapitalize="off"
               aria-label="Code editor"
             ></textarea>
+            <div class="cfed-multi-pill" id="cfed-multi-pill" hidden></div>
             <div class="cfed-ac-popup" id="cfed-ac-popup" hidden role="listbox"></div>
             <div class="cfed-gotobar" id="cfed-gotobar" hidden>
               <span class="cfed-goto-label">Go to line:</span>
@@ -121,6 +124,9 @@ export class CodeEditor {
       diagLayer: q('#cfed-diag-layer'),
       highlight: q('#cfed-highlight'),
       code: q('#cfed-code'),
+      occurrences: q('#cfed-occurrences'),
+      occCode: q('#cfed-occ-code'),
+      multiPill: q('#cfed-multi-pill'),
       squiggles: q('#cfed-squiggles'),
       sqCode: q('#cfed-sq-code'),
       diagTooltip: q('#cfed-diag-tooltip'),
@@ -138,6 +144,7 @@ export class CodeEditor {
     this.el.shell.style.setProperty('--cfed-tab-size', String(this.tabSize));
     this.el.textarea.style.tabSize = String(this.tabSize);
     this.el.highlight.style.tabSize = String(this.tabSize);
+    this.el.occurrences.style.tabSize = String(this.tabSize);
     this.el.squiggles.style.tabSize = String(this.tabSize);
     this.scheduleRender();
   }
@@ -146,6 +153,10 @@ export class CodeEditor {
     const ta = this.el.textarea;
 
     ta.addEventListener('input', (e) => {
+      if (this.multiEdit) {
+        this.handleMultiEditInput();
+        return;
+      }
       this.pushHistorySnapshot(false);
       this.scheduleRender();
       this.onChange?.(ta.value);
@@ -162,9 +173,13 @@ export class CodeEditor {
     ta.addEventListener('mouseleave', () => this.hideDiagTooltip());
     ta.addEventListener('blur', () => {
       setTimeout(() => this.closeAutocomplete(), 120);
+      this.exitMultiEdit();
       this.hideDiagTooltip();
     });
     ta.addEventListener('click', () => {
+      if (this.multiEdit && !this.isCaretInActiveOccurrence()) {
+        this.exitMultiEdit();
+      }
       this.scheduleRender();
       if (this.acOpen) this.closeAutocomplete();
     });
@@ -255,6 +270,19 @@ export class CodeEditor {
       }
     }
 
+    // Multi-occurrence edit exit keys
+    if (this.multiEdit && !mod && !e.altKey) {
+      if (e.key === 'Escape' || e.key === 'Enter') {
+        e.preventDefault();
+        e.stopPropagation();
+        this.exitMultiEdit();
+        return;
+      }
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'Tab') {
+        this.exitMultiEdit();
+      }
+    }
+
     // Manual trigger for autocomplete: Ctrl+Space or Alt+Escape
     if ((e.ctrlKey && e.key === ' ') || (e.altKey && e.key === 'Escape')) {
       e.preventDefault();
@@ -300,6 +328,12 @@ export class CodeEditor {
     if (mod && e.shiftKey && !e.altKey && (e.code === 'KeyK' || e.key === 'k' || e.key === 'K')) {
       e.preventDefault();
       this.deleteLines();
+      return;
+    }
+    if (mod && e.shiftKey && !e.altKey && (e.code === 'KeyL' || e.key === 'l' || e.key === 'L')) {
+      e.preventDefault();
+      e.stopPropagation();
+      this.startMultiEditAllOccurrences();
       return;
     }
     if (mod && !e.shiftKey && !e.altKey && (e.code === 'KeyL' || e.key === 'l' || e.key === 'L')) {
@@ -621,6 +655,154 @@ export class CodeEditor {
     }
   }
 
+  startMultiEditAllOccurrences() {
+    const ta = this.el.textarea;
+    const val = ta.value;
+    let start = ta.selectionStart;
+    let end = ta.selectionEnd;
+
+    if (start === end) {
+      let ws = start;
+      let we = end;
+      while (ws > 0 && /[A-Za-z0-9_]/.test(val[ws - 1])) ws--;
+      while (we < val.length && /[A-Za-z0-9_]/.test(val[we])) we++;
+      if (ws === we) return;
+      start = ws;
+      end = we;
+    }
+
+    const query = val.slice(start, end);
+    if (!query || query.includes('\n')) return;
+
+    const wholeWord = /^[A-Za-z0-9_]+$/.test(query);
+    const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = wholeWord ? new RegExp(`\\b${escaped}\\b`, 'g') : new RegExp(escaped, 'g');
+
+    const ranges = [];
+    let m;
+    while ((m = re.exec(val)) !== null) {
+      ranges.push({ start: m.index, end: m.index + m[0].length });
+      if (ranges.length >= 500) break;
+    }
+    if (ranges.length === 0) return;
+
+    let activeIdx = ranges.findIndex((r) => r.start === start && r.end === end);
+    if (activeIdx === -1) {
+      activeIdx = Math.max(0, ranges.findIndex((r) => start >= r.start && start <= r.end));
+    }
+
+    this.closeAutocomplete();
+    this.pushHistorySnapshot(true);
+
+    const active = ranges[activeIdx];
+    this.multiEdit = {
+      ranges,
+      activeIdx,
+      prevVal: val,
+    };
+
+    ta.setSelectionRange(active.start, active.end);
+    this.updateMultiPill();
+    this.scheduleRender();
+  }
+
+  isCaretInActiveOccurrence() {
+    if (!this.multiEdit) return false;
+    const ta = this.el.textarea;
+    const active = this.multiEdit.ranges[this.multiEdit.activeIdx];
+    if (!active) return false;
+    return ta.selectionStart >= active.start && ta.selectionEnd <= active.end;
+  }
+
+  handleMultiEditInput() {
+    const me = this.multiEdit;
+    const ta = this.el.textarea;
+    if (!me) return;
+
+    const active = me.ranges[me.activeIdx];
+    const prevVal = me.prevVal;
+    const newVal = ta.value;
+
+    const beforeActive = prevVal.slice(0, active.start);
+    const afterActive = prevVal.slice(active.end);
+
+    if (
+      !newVal.startsWith(beforeActive) ||
+      !newVal.endsWith(afterActive) ||
+      newVal.length < beforeActive.length + afterActive.length
+    ) {
+      this.exitMultiEdit();
+      this.pushHistorySnapshot(false);
+      this.scheduleRender();
+      this.onChange?.(newVal);
+      return;
+    }
+
+    const newToken = newVal.slice(beforeActive.length, newVal.length - afterActive.length);
+    if (newToken.includes('\n')) {
+      this.exitMultiEdit();
+      this.pushHistorySnapshot(false);
+      this.scheduleRender();
+      this.onChange?.(newVal);
+      return;
+    }
+
+    const caretOffsetInToken = ta.selectionStart - active.start;
+    const selEndOffsetInToken = ta.selectionEnd - active.start;
+
+    // Rebuild the entire document with every occurrence replaced by newToken
+    const rebuiltParts = [];
+    const nextRanges = [];
+    let readCursor = 0;
+    let writeCursor = 0;
+
+    for (let i = 0; i < me.ranges.length; i++) {
+      const r = me.ranges[i];
+      const gap = prevVal.slice(readCursor, r.start);
+      rebuiltParts.push(gap, newToken);
+      writeCursor += gap.length;
+      nextRanges.push({ start: writeCursor, end: writeCursor + newToken.length });
+      writeCursor += newToken.length;
+      readCursor = r.end;
+    }
+    rebuiltParts.push(prevVal.slice(readCursor));
+    const finalVal = rebuiltParts.join('');
+
+    me.ranges = nextRanges;
+    me.prevVal = finalVal;
+
+    const nextActive = nextRanges[me.activeIdx];
+    const nextCaretStart = Math.max(nextActive.start, Math.min(nextActive.end, nextActive.start + caretOffsetInToken));
+    const nextCaretEnd = Math.max(nextCaretStart, Math.min(nextActive.end, nextActive.start + selEndOffsetInToken));
+
+    ta.value = finalVal;
+    ta.setSelectionRange(nextCaretStart, nextCaretEnd);
+    this.pushHistorySnapshot(false);
+    this.updateMultiPill();
+    this.scheduleRender();
+    this.onChange?.(finalVal);
+  }
+
+  updateMultiPill() {
+    const pill = this.el?.multiPill;
+    if (!pill) return;
+    if (!this.multiEdit) {
+      pill.hidden = true;
+      return;
+    }
+    const count = this.multiEdit.ranges.length;
+    pill.textContent = `${count} match${count === 1 ? '' : 'es'} · type to replace all · Esc`;
+    pill.hidden = false;
+  }
+
+  exitMultiEdit() {
+    if (!this.multiEdit) return;
+    this.multiEdit = null;
+    this.updateMultiPill();
+    this.pushHistorySnapshot(true);
+    this.scheduleRender();
+  }
+
   async copyCurrentLine() {
     const ta = this.el.textarea;
     const val = ta.value;
@@ -840,6 +1022,7 @@ export class CodeEditor {
   }
 
   undo() {
+    this.exitMultiEdit();
     if (this.historyIdx <= 0) return;
     this.historyIdx--;
     const snap = this.history[this.historyIdx];
@@ -852,6 +1035,7 @@ export class CodeEditor {
   }
 
   redo() {
+    this.exitMultiEdit();
     if (this.historyIdx >= this.history.length - 1) return;
     this.historyIdx++;
     const snap = this.history[this.historyIdx];
@@ -992,6 +1176,9 @@ export class CodeEditor {
 
     // Append trailing newline so <pre> height matches <textarea> when ending on an empty line
     this.el.code.innerHTML = highlightCode(code, this.language, matchPair) + '\n';
+    this.el.occCode.innerHTML = this.multiEdit
+      ? buildOccurrenceHtml(code, this.multiEdit.ranges, this.multiEdit.activeIdx)
+      : '';
     this.el.sqCode.innerHTML = buildSquiggleHtml(code, this.diagnostics);
 
     const lineCount = code.split('\n').length;
@@ -1037,6 +1224,8 @@ export class CodeEditor {
     const ta = this.el.textarea;
     this.el.highlight.scrollTop = ta.scrollTop;
     this.el.highlight.scrollLeft = ta.scrollLeft;
+    this.el.occurrences.scrollTop = ta.scrollTop;
+    this.el.occurrences.scrollLeft = ta.scrollLeft;
     this.el.squiggles.scrollTop = ta.scrollTop;
     this.el.squiggles.scrollLeft = ta.scrollLeft;
     this.el.gutter.scrollTop = ta.scrollTop;
@@ -1173,6 +1362,7 @@ export class CodeEditor {
   }
 
   setValue(code, { cursorOffset = null, recordHistory = false } = {}) {
+    this.exitMultiEdit();
     const next = String(code ?? '');
     if (recordHistory) this.pushHistorySnapshot(true);
     this.el.textarea.value = next;
@@ -1188,6 +1378,11 @@ export class CodeEditor {
     }
     this.clearDiagnostics();
     this.scheduleRender();
+    if (cursorOffset !== null && pos > 0) {
+      requestAnimationFrame(() => {
+        if (this.el?.textarea) this.scrollPositionIntoView(pos);
+      });
+    }
   }
 
   insertAtCursor(snippet) {

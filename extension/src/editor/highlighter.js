@@ -492,3 +492,25 @@ export function buildSquiggleHtml(code, diagnostics) {
 
   return outLines.join('\n') + '\n';
 }
+
+/**
+ * Generates a geometry-matched highlight layer for Cmd+Shift+L multi-occurrence
+ * selection/editing.
+ */
+export function buildOccurrenceHtml(code, ranges, activeIdx = -1) {
+  if (!Array.isArray(ranges) || ranges.length === 0) return '';
+  const src = String(code ?? '');
+  let out = '';
+  let cursor = 0;
+
+  for (let i = 0; i < ranges.length; i++) {
+    const { start, end } = ranges[i];
+    if (start < cursor || end <= start || end > src.length) continue;
+    out += esc(src.slice(cursor, start));
+    const cls = i === activeIdx ? 'occ-match occ-active' : 'occ-match';
+    out += `<span class="${cls}">${esc(src.slice(start, end))}</span>`;
+    cursor = end;
+  }
+  out += esc(src.slice(cursor));
+  return out + '\n';
+}

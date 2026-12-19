@@ -197,3 +197,81 @@ export function startVerdictPolling({ problem, submissionId, onUpdate, signal })
   setTimeout(tick, 900);
   return stop;
 }
+
+function readBlockText(el) {
+  if (!el) return '';
+  return (el.textContent || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+}
+
+/**
+ * Fetches and parses a Codeforces submission page (same-origin, logged-in cookies).
+ * Returns submitted source code, summary verdict, and any exposed judge test cases.
+ */
+export async function fetchSubmissionDetails(submissionUrl) {
+  const res = await fetch(submissionUrl, { credentials: 'include', cache: 'no-store' });
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status} loading submission`);
+  }
+  const html = await res.text();
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+
+  // Extract metadata table row if present
+  const tableRow = doc.querySelector('table.status-frame-datatable tr[data-submission-id], table.table-form tr');
+  let verdict = '';
+  let time = '';
+  let memory = '';
+  let language = '';
+  if (tableRow) {
+    const vEl = doc.querySelector('.verdict-accepted, .verdict-rejected, .verdict-waiting, td.status-verdict-cell');
+    if (vEl) verdict = vEl.textContent.replace(/\s+/g, ' ').trim();
+    const cells = doc.querySelectorAll('table tr td');
+    for (const c of cells) {
+      const txt = c.textContent.replace(/\s+/g, ' ').trim();
+      if (!time && /^\d+\s*ms$/i.test(txt)) time = txt;
+      if (!memory && /^\d+\s*KB$/i.test(txt)) memory = txt;
+    }
+  }
+  const sourceEl = doc.querySelector('#program-source-text, pre.program-source');
+  const source = sourceEl ? readBlockText(sourceEl) : '';
+
+  // Extract compiler message (if Compilation Error)
+  const ceEl = doc.querySelector('.roundbox .file .text pre, div.compile-error pre, .compiler-output');
+  const compilerMessage = ceEl ? readBlockText(ceEl).trim() : '';
+
+  // Extract exposed judge test cases (available for practice/past contests)
+  const tests = [];
+  const boxes = doc.querySelectorAll('.roundbox');
+  for (const box of boxes) {
+    const captionEl = box.querySelector(':scope > .caption');
+    const caption = captionEl ? captionEl.textContent.replace(/\s+/g, ' ').trim() : '';
+    const inPre = box.querySelector('.file.input-view .text pre');
+    const outPre = box.querySelector('.file.output-view .text pre');
+    const ansPre = box.querySelector('.file.answer-view .text pre');
+    const chkPre = box.querySelector('.file.checker-comment-view .text pre');
+    if (!inPre && !outPre && !ansPre && !chkPre) continue;
+
+    const testNumMatch = caption.match(/Test:\s*#?(\d+)/i);
+    const verdictMatch = caption.match(/verdict:\s*([A-Z_]+)/i);
+    tests.push({
+      index: testNumMatch ? Number(testNumMatch[1]) : tests.length + 1,
+      caption,
+      verdict: verdictMatch ? verdictMatch[1] : '',
+      input: readBlockText(inPre),
+      output: readBlockText(outPre),
+      answer: readBlockText(ansPre),
+      checker: readBlockText(chkPre),
+    });
+  }
+
+  return {
+    url: submissionUrl,
+    verdict,
+    time,
+    memory,
+    language,
+    source,
+    compilerMessage,
+    tests,
+    hasTestDetails: tests.length > 0,
+  };
+}
