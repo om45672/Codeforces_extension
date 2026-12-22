@@ -557,6 +557,21 @@ export class SideEditorPanel {
 
     const fs = Math.max(10.5, Math.min(20, Number(this.settings.fontSize) || 13.5));
     this.hostEl.style.setProperty('--cfse-font-size', `${fs}px`);
+
+    const fontMap = {
+      auto: '"Fira Code", "JetBrains Mono", "SF Mono", Menlo, Monaco, Consolas, monospace',
+      fira: '"Fira Code", "JetBrains Mono", "SF Mono", Menlo, monospace',
+      jetbrains: '"JetBrains Mono", "Fira Code", "SF Mono", Menlo, monospace',
+      sfmono: '"SF Mono", Menlo, Monaco, Consolas, monospace',
+      menlo: 'Menlo, Monaco, Consolas, monospace',
+    };
+    const chosenFont = fontMap[this.settings.fontFamily || 'auto'] || fontMap.auto;
+    this.hostEl.style.setProperty('--font-mono', chosenFont);
+
+    const ligOn = this.settings.fontLigatures !== false;
+    this.hostEl.style.setProperty('--cfed-ligatures', ligOn ? 'contextual' : 'none');
+    this.hostEl.style.setProperty('--cfed-features', ligOn ? '"liga" 1, "calt" 1' : '"liga" 0, "calt" 0');
+
     this.hostEl.setAttribute('data-theme', this.settings.theme || 'dark');
   }
 
@@ -2652,6 +2667,22 @@ export class SideEditorPanel {
             </div>
           </div>
           <div class="cfse-setting-row">
+            <div class="cfse-setting-label">Font family<span class="cfse-setting-sub">Uses Fira Code / JetBrains Mono if installed on Mac</span></div>
+            <div class="cfse-setting-ctrl">
+              <select class="cfse-select" id="st-fontFamily" style="width:100%;">
+                <option value="auto" ${(s.fontFamily || 'auto') === 'auto' ? 'selected' : ''}>Fira Code / JetBrains Mono</option>
+                <option value="fira" ${s.fontFamily === 'fira' ? 'selected' : ''}>Fira Code</option>
+                <option value="jetbrains" ${s.fontFamily === 'jetbrains' ? 'selected' : ''}>JetBrains Mono</option>
+                <option value="sfmono" ${s.fontFamily === 'sfmono' ? 'selected' : ''}>SF Mono</option>
+                <option value="menlo" ${s.fontFamily === 'menlo' ? 'selected' : ''}>Menlo</option>
+              </select>
+            </div>
+          </div>
+          <div class="cfse-setting-row">
+            <div class="cfse-setting-label">Programming ligatures<span class="cfse-setting-sub">Renders <code>&lt;=</code>, <code>&gt;=</code>, <code>!=</code>, <code>-&gt;</code>, <code>==</code> with Fira/JetBrains Mono</span></div>
+            <div class="cfse-setting-ctrl"><input type="checkbox" class="cfse-toggle" id="st-fontLigatures" ${s.fontLigatures !== false ? 'checked' : ''} /></div>
+          </div>
+          <div class="cfse-setting-row">
             <div class="cfse-setting-label">Font size (px)</div>
             <div class="cfse-setting-ctrl"><input type="number" step="0.5" min="10.5" max="20" class="cfse-input" id="st-fontSize" style="width:90px;" value="${escapeHtml(s.fontSize)}" /></div>
           </div>
@@ -2809,9 +2840,20 @@ export class SideEditorPanel {
       this.el.settingsModal.classList.remove('open');
       this.openHubModal('headers');
     });
+    bind('#st-fontFamily', async (el) => {
+      this.settings = await saveSettings({ fontFamily: el.value });
+      this.applyDimensions();
+      this.editor?.scheduleRender();
+    });
+    bind('#st-fontLigatures', async (el) => {
+      this.settings = await saveSettings({ fontLigatures: el.checked });
+      this.applyDimensions();
+      this.editor?.scheduleRender();
+    });
     bind('#st-fontSize', async (el) => {
       this.settings = await saveSettings({ fontSize: Number(el.value) || 13.5 });
       this.applyDimensions();
+      this.editor?.scheduleRender();
     });
     bind('#st-cppCompiler', async (el) => { this.settings = await saveSettings({ cppCompiler: el.value }); });
     bind('#st-cppStd', async (el) => { this.settings = await saveSettings({ cppStd: el.value }); });

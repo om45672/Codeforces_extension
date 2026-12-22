@@ -103,7 +103,9 @@ export const PANEL_CSS = `
   --orange-soft: rgba(251, 146, 60, 0.15);
   --shadow: -8px 0 32px rgba(0, 0, 0, 0.42);
   --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", "SF Mono", Menlo, Monaco, Consolas, monospace;
+  --font-mono: "Fira Code", "JetBrains Mono", "SF Mono", Menlo, Monaco, Consolas, monospace;
+  --cfed-ligatures: contextual;
+  --cfed-features: "liga" 1, "calt" 1;
   --cfse-font-size: 13.5px;
   font-family: var(--font-ui);
   font-size: 13px;
@@ -1633,10 +1635,11 @@ button, input, select, textarea {
   box-sizing: border-box;
   font-family: var(--font-mono);
   font-size: var(--cfse-font-size, 13.5px);
-  line-height: 1.58;
+  line-height: 1.62;
   letter-spacing: 0px;
   font-weight: 400;
-  font-variant-ligatures: none;
+  font-variant-ligatures: var(--cfed-ligatures, contextual);
+  font-feature-settings: var(--cfed-features, "liga" 1, "calt" 1);
   tab-size: var(--cfed-tab-size, 4);
   -moz-tab-size: var(--cfed-tab-size, 4);
   white-space: pre;
