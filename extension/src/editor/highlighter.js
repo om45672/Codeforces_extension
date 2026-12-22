@@ -127,6 +127,7 @@ export function highlightCode(code, language, matchPositions = null) {
 
   let i = 0;
   let lineStart = true;
+  let bracketDepth = 0;
 
   while (i < n) {
     const ch = src[i];
@@ -316,11 +317,16 @@ export function highlightCode(code, language, matchPositions = null) {
       continue;
     }
 
-    // Operators / punctuation / brackets
-    const isBracket = '()[]{}'.includes(ch);
-    if (isBracket) {
-      emitRaw(i, i + 1, 'punc');
-    } else if ('+-*/%=<>!&|^~?:;,.' .includes(ch)) {
+    // Operators / punctuation / colorized bracket pairs
+    if ('([{'.includes(ch)) {
+      const cls = `br-${bracketDepth % 3}`;
+      bracketDepth++;
+      emitRaw(i, i + 1, cls);
+    } else if (')]}'.includes(ch)) {
+      bracketDepth = Math.max(0, bracketDepth - 1);
+      const cls = `br-${bracketDepth % 3}`;
+      emitRaw(i, i + 1, cls);
+    } else if ('+-*/%=<>!&|^~?:;,.'.includes(ch)) {
       out.push(span('op', ch));
     } else {
       out.push(esc(ch));

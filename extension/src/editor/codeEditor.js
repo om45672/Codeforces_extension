@@ -4,6 +4,9 @@ import { expandSnippetBody } from './snippets.js';
 
 const CLOSE_PAIRS = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'" };
 const CLOSING_CHARS = new Set([')', ']', '}', '"', "'"]);
+const EDITOR_PAD_TOP = 12;
+const EDITOR_PAD_LEFT = 14;
+const SURROUNDING_LINES = 4;
 
 export class CodeEditor {
   constructor({
@@ -54,8 +57,20 @@ export class CodeEditor {
     this.findIndex = 0;
     this.lastMatchPair = null;
     this.renderQueued = false;
+    this.isFocused = false;
+    this._blinkIdleTimer = null;
+    this._mqlReduced = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)')
+      : null;
+    this.reducedMotion = Boolean(this._mqlReduced?.matches);
+    this._onReducedMotionChange = (ev) => {
+      this.reducedMotion = Boolean(ev.matches);
+      this.applyMotionPreference();
+    };
+    this._mqlReduced?.addEventListener?.('change', this._onReducedMotionChange);
 
     this.buildDom();
+    this.applyMotionPreference();
     this.applyOptions();
     this.setValue(initialCode, { cursorOffset: 0, recordHistory: false });
     this.pushHistorySnapshot(true);
@@ -92,6 +107,7 @@ export class CodeEditor {
               autocapitalize="off"
               aria-label="Code editor"
             ></textarea>
+            <div class="cfed-caret" id="cfed-caret" aria-hidden="true"></div>
             <div class="cfed-multi-pill" id="cfed-multi-pill" hidden></div>
             <div class="cfed-ac-popup" id="cfed-ac-popup" hidden role="listbox"></div>
             <div class="cfed-gotobar" id="cfed-gotobar" hidden>
@@ -134,9 +150,16 @@ export class CodeEditor {
       gotoInput: q('#cfed-goto-input'),
       gotoClose: q('#cfed-goto-close'),
       textarea: q('#cfed-textarea'),
+      caret: q('#cfed-caret'),
       acPopup: q('#cfed-ac-popup'),
       mirror: q('#cfed-mirror'),
     };
+  }
+
+  applyMotionPreference() {
+    if (!this.el?.shell) return;
+    this.el.shell.classList.toggle('cfed-reduced-motion', this.reducedMotion);
+    if (!this.reducedMotion) this.updateCaret(true);
   }
 
   applyOptions() {
@@ -169,9 +192,16 @@ export class CodeEditor {
       if (this.acOpen) this.closeAutocomplete();
       this.hideDiagTooltip();
     });
+    ta.addEventListener('focus', () => {
+      this.isFocused = true;
+      this.updateCaret(true);
+      this.bumpCaretBlink();
+    });
     ta.addEventListener('mousemove', (e) => this.handleHoverDiagnostic(e));
     ta.addEventListener('mouseleave', () => this.hideDiagTooltip());
     ta.addEventListener('blur', () => {
+      this.isFocused = false;
+      this.updateCaret(true);
       setTimeout(() => this.closeAutocomplete(), 120);
       this.exitMultiEdit();
       this.hideDiagTooltip();
@@ -181,14 +211,22 @@ export class CodeEditor {
         this.exitMultiEdit();
       }
       this.scheduleRender();
+      this.updateCaret(false);
+      this.bumpCaretBlink();
       if (this.acOpen) this.closeAutocomplete();
     });
     ta.addEventListener('keyup', (e) => {
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown'].includes(e.key)) {
+        this.ensureCaretSurroundingLines(e.key === 'PageUp' || e.key === 'PageDown');
         this.scheduleRender();
+        this.updateCaret(false);
+        this.bumpCaretBlink();
       }
     });
-    ta.addEventListener('select', () => this.scheduleRender());
+    ta.addEventListener('select', () => {
+      this.scheduleRender();
+      this.updateCaret(false);
+    });
     ta.addEventListener('keydown', (e) => this.handleKeyDown(e));
 
     // Find bar events
@@ -281,6 +319,17 @@ export class CodeEditor {
       if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'Tab') {
         this.exitMultiEdit();
       }
+    }
+
+    // Live smooth caret & surrounding-lines tracking while holding navigation keys
+    if (!mod && !e.altKey && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown'].includes(e.key)) {
+      const isPage = e.key === 'PageUp' || e.key === 'PageDown';
+      requestAnimationFrame(() => {
+        if (!this.el?.textarea) return;
+        this.ensureCaretSurroundingLines(isPage);
+        this.updateCaret(false);
+        this.bumpCaretBlink();
+      });
     }
 
     // Manual trigger for autocomplete: Ctrl+Space or Alt+Escape
@@ -1151,13 +1200,122 @@ export class CodeEditor {
     this.updateFindMatches(false);
   }
 
-  scrollPositionIntoView(charPos) {
+  scrollPositionIntoView(charPos, smooth = true) {
     const ta = this.el.textarea;
     const lineIdx = ta.value.slice(0, charPos).split('\n').length - 1;
     const lh = this.getLineHeight();
-    const targetTop = lineIdx * lh - ta.clientHeight / 3;
-    ta.scrollTop = Math.max(0, targetTop);
+    const targetTop = Math.max(0, lineIdx * lh - ta.clientHeight / 3);
+    if (smooth && !this.reducedMotion && typeof ta.scrollTo === 'function') {
+      ta.scrollTo({ top: targetTop, behavior: 'smooth' });
+    } else {
+      ta.scrollTop = targetTop;
+    }
     this.syncScroll();
+  }
+
+  ensureCaretSurroundingLines(smoothJump = false) {
+    const ta = this.el.textarea;
+    const lineIdx = ta.value.slice(0, ta.selectionStart).split('\n').length - 1;
+    const lh = this.getLineHeight();
+    const caretTop = EDITOR_PAD_TOP + lineIdx * lh;
+    const caretBottom = caretTop + lh;
+    const margin = SURROUNDING_LINES * lh;
+    const viewTop = ta.scrollTop;
+    const viewBottom = viewTop + ta.clientHeight;
+
+    let targetTop = null;
+    if (caretTop - margin < viewTop) {
+      targetTop = Math.max(0, caretTop - margin);
+    } else if (caretBottom + margin > viewBottom) {
+      targetTop = Math.max(0, caretBottom + margin - ta.clientHeight);
+    }
+    if (targetTop !== null) {
+      if (smoothJump && !this.reducedMotion && typeof ta.scrollTo === 'function') {
+        ta.scrollTo({ top: targetTop, behavior: 'smooth' });
+      } else {
+        ta.scrollTop = targetTop;
+      }
+      this.syncScroll();
+    }
+  }
+
+  computeFastCaretXY(pos) {
+    const ta = this.el.textarea;
+    const val = ta.value;
+    const clamped = Math.max(0, Math.min(val.length, pos));
+    let lineIdx = 0;
+    let lineStart = 0;
+    for (let i = 0; i < clamped; i++) {
+      if (val.charCodeAt(i) === 10) {
+        lineIdx++;
+        lineStart = i + 1;
+      }
+    }
+    let visualCol = 0;
+    for (let i = lineStart; i < clamped; i++) {
+      if (val.charCodeAt(i) === 9) {
+        visualCol += this.tabSize - (visualCol % this.tabSize);
+      } else {
+        visualCol++;
+      }
+    }
+    const charW = this.getCharWidth();
+    const lh = this.getLineHeight();
+    return {
+      x: EDITOR_PAD_LEFT + visualCol * charW - ta.scrollLeft,
+      y: EDITOR_PAD_TOP + lineIdx * lh - ta.scrollTop,
+      lh,
+    };
+  }
+
+  updateCaret(instant = false) {
+    const caretEl = this.el?.caret;
+    const ta = this.el?.textarea;
+    if (!caretEl || !ta) return;
+
+    if (this.reducedMotion || !this.isFocused || ta.selectionStart !== ta.selectionEnd) {
+      caretEl.classList.remove('visible');
+      return;
+    }
+
+    const pos = ta.selectionStart;
+    let coords;
+    if (this.wordWrap) {
+      const m = this.getCaretCoords();
+      coords = { x: m.left, y: m.top, lh: m.lh };
+    } else {
+      coords = this.computeFastCaretXY(pos);
+    }
+
+    const caretH = Math.max(12, Math.round(coords.lh * 0.88));
+    const yOffset = coords.y + Math.round((coords.lh - caretH) / 2);
+
+    if (instant) {
+      caretEl.classList.add('instant');
+    } else {
+      caretEl.classList.remove('instant');
+    }
+
+    caretEl.style.height = `${caretH}px`;
+    caretEl.style.transform = `translate3d(${coords.x}px, ${yOffset}px, 0)`;
+    caretEl.classList.add('visible');
+
+    if (instant) {
+      // Force transition bypass only for this frame (used during scroll/focus)
+      void caretEl.offsetWidth;
+      caretEl.classList.remove('instant');
+    }
+  }
+
+  bumpCaretBlink() {
+    const caretEl = this.el?.caret;
+    if (!caretEl || this.reducedMotion) return;
+    caretEl.classList.add('moving');
+    if (this._blinkIdleTimer) clearTimeout(this._blinkIdleTimer);
+    this._blinkIdleTimer = setTimeout(() => {
+      this._blinkIdleTimer = null;
+      this.el?.caret?.classList.remove('moving');
+    }, 420);
   }
 
   // -------------------- Rendering --------------------
@@ -1198,7 +1356,7 @@ export class CodeEditor {
 
     // Update active line band
     this.el.activeLine.style.height = `${lh}px`;
-    this.el.activeLine.style.transform = `translateY(${12 + (activeLineNum - 1) * lh - ta.scrollTop}px)`;
+    this.el.activeLine.style.transform = `translate3d(0, ${EDITOR_PAD_TOP + (activeLineNum - 1) * lh - ta.scrollTop}px, 0)`;
 
     // Render subtle error/warning background bands (not for unused variables so it stays calm like VS Code)
     const diagBands = [];
@@ -1207,8 +1365,8 @@ export class CodeEditor {
       const hasWarn = items.some((d) => d.severity === 'warning');
       if (!hasErr && !hasWarn) continue;
       const cls = hasErr ? 'cfed-diag-band error' : 'cfed-diag-band warning';
-      const y = 12 + (lineNum - 1) * lh - ta.scrollTop;
-      diagBands.push(`<div class="${cls}" style="height:${lh}px;transform:translateY(${y}px);"></div>`);
+      const y = EDITOR_PAD_TOP + (lineNum - 1) * lh - ta.scrollTop;
+      diagBands.push(`<div class="${cls}" style="height:${lh}px;transform:translate3d(0, ${y}px, 0);"></div>`);
     }
     this.el.diagLayer.innerHTML = diagBands.join('');
 
@@ -1228,10 +1386,12 @@ export class CodeEditor {
       gutterParts.push(`<div class="${cls}" style="height:${lh}px;line-height:${lh}px;"${title ? ` title="${title}"` : ''}>${ln}</div>`);
     }
     this.el.gutter.innerHTML = gutterParts.join('');
-    this.syncScroll();
+    this.syncScroll(false);
+    this.updateCaret(false);
+    this.bumpCaretBlink();
   }
 
-  syncScroll() {
+  syncScroll(isScrolling = true) {
     const ta = this.el.textarea;
     this.el.highlight.scrollTop = ta.scrollTop;
     this.el.highlight.scrollLeft = ta.scrollLeft;
@@ -1243,7 +1403,13 @@ export class CodeEditor {
 
     const lh = this.getLineHeight();
     const activeLineNum = ta.value.slice(0, ta.selectionStart).split('\n').length;
-    this.el.activeLine.style.transform = `translateY(${12 + (activeLineNum - 1) * lh - ta.scrollTop}px)`;
+    if (isScrolling) this.el.activeLine.classList.add('instant');
+    this.el.activeLine.style.transform = `translate3d(0, ${EDITOR_PAD_TOP + (activeLineNum - 1) * lh - ta.scrollTop}px, 0)`;
+    if (isScrolling) {
+      this.updateCaret(true);
+      void this.el.activeLine.offsetWidth;
+      this.el.activeLine.classList.remove('instant');
+    }
 
     const bands = this.el.diagLayer.children;
     let idx = 0;
@@ -1253,7 +1419,7 @@ export class CodeEditor {
       if (!hasErr && !hasWarn) continue;
       if (bands[idx]) {
         const lineNum = items[0].line;
-        bands[idx].style.transform = `translateY(${12 + (lineNum - 1) * lh - ta.scrollTop}px)`;
+        bands[idx].style.transform = `translate3d(0, ${EDITOR_PAD_TOP + (lineNum - 1) * lh - ta.scrollTop}px, 0)`;
       }
       idx++;
     }
@@ -1264,10 +1430,10 @@ export class CodeEditor {
       this._measureCtx = document.createElement('canvas').getContext('2d');
     }
     const cs = getComputedStyle(this.el.textarea);
-    const key = `${cs.fontSize}|${cs.fontFamily}`;
+    const key = `${cs.fontSize}|${cs.fontFamily}|${cs.fontWeight}|${cs.fontVariantLigatures}`;
     if (this._charWKey !== key) {
       this._measureCtx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-      this._charW = this._measureCtx.measureText('M').width || 8;
+      this._charW = (this._measureCtx.measureText('0000000000').width / 10) || 8;
       this._charWKey = key;
     }
     return this._charW;
@@ -1670,5 +1836,9 @@ export class CodeEditor {
 
   destroy() {
     this.resizeObs?.disconnect();
+    this._mqlReduced?.removeEventListener?.('change', this._onReducedMotionChange);
+    if (this._blinkIdleTimer) clearTimeout(this._blinkIdleTimer);
+    if (this._diagHideTimer) clearTimeout(this._diagHideTimer);
+    if (this.acTimer) clearTimeout(this.acTimer);
   }
 }

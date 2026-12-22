@@ -555,11 +555,11 @@ export class SideEditorPanel {
     const sw = Math.max(200, Math.min(480, Number(this.settings.sidePaneWidthPx) || 268));
     this.hostEl.style.setProperty('--cfse-side-w', `${sw}px`);
 
-    const fs = Math.max(10.5, Math.min(20, Number(this.settings.fontSize) || 13.5));
+    const fs = Math.max(10.5, Math.min(20, Number(this.settings.fontSize) || 14));
     this.hostEl.style.setProperty('--cfse-font-size', `${fs}px`);
 
     const fontMap = {
-      auto: '"Fira Code", "JetBrains Mono", "SF Mono", Menlo, Monaco, Consolas, monospace',
+      auto: '"JetBrains Mono", "Fira Code", "SF Mono", Menlo, Monaco, Consolas, monospace',
       fira: '"Fira Code", "JetBrains Mono", "SF Mono", Menlo, monospace',
       jetbrains: '"JetBrains Mono", "Fira Code", "SF Mono", Menlo, monospace',
       sfmono: '"SF Mono", Menlo, Monaco, Consolas, monospace',

@@ -103,10 +103,10 @@ export const PANEL_CSS = `
   --orange-soft: rgba(251, 146, 60, 0.15);
   --shadow: -8px 0 32px rgba(0, 0, 0, 0.42);
   --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
-  --font-mono: "Fira Code", "JetBrains Mono", "SF Mono", Menlo, Monaco, Consolas, monospace;
+  --font-mono: "JetBrains Mono", "Fira Code", "SF Mono", Menlo, Monaco, Consolas, monospace;
   --cfed-ligatures: contextual;
   --cfed-features: "liga" 1, "calt" 1;
-  --cfse-font-size: 13.5px;
+  --cfse-font-size: 14px;
   font-family: var(--font-ui);
   font-size: 13px;
   color: var(--text);
@@ -1391,6 +1391,9 @@ button, input, select, textarea {
   --tok-com: #5c6b82;
   --tok-op: #94a3b8;
   --tok-punc: #cbd5e1;
+  --tok-br-0: #e5c07b;
+  --tok-br-1: #c678dd;
+  --tok-br-2: #61afef;
   --ed-active-line: rgba(148, 163, 184, 0.075);
   --ed-selection: rgba(59, 130, 246, 0.3);
   --ed-caret: #60a5fa;
@@ -1411,6 +1414,9 @@ button, input, select, textarea {
   --tok-com: #64748b;
   --tok-op: #475569;
   --tok-punc: #334155;
+  --tok-br-0: #b45309;
+  --tok-br-1: #7c3aed;
+  --tok-br-2: #0284c7;
   --ed-active-line: rgba(15, 23, 42, 0.045);
   --ed-selection: rgba(37, 99, 235, 0.2);
   --ed-caret: #2563eb;
@@ -1597,6 +1603,44 @@ button, input, select, textarea {
   background: var(--ed-active-line);
   pointer-events: none;
   z-index: 1;
+  will-change: transform;
+  transition: transform 70ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.cfed-active-line.instant,
+.cfed-reduced-motion .cfed-active-line {
+  transition: none;
+}
+
+.cfed-caret {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--ed-caret);
+  pointer-events: none;
+  z-index: 4;
+  opacity: 0;
+  will-change: transform, opacity;
+  transition: transform 75ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.cfed-caret.visible {
+  opacity: 1;
+  animation: cfed-smooth-blink 1.05s cubic-bezier(0.45, 0, 0.55, 1) 0.4s infinite;
+}
+.cfed-caret.visible.moving {
+  opacity: 1;
+  animation: none;
+}
+.cfed-caret.instant {
+  transition: none;
+}
+.cfed-reduced-motion .cfed-caret {
+  display: none !important;
+}
+@keyframes cfed-smooth-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.14; }
 }
 
 .cfed-diag-layer {
@@ -1796,10 +1840,13 @@ button, input, select, textarea {
 .cfed-textarea {
   color: transparent;
   background: transparent;
-  caret-color: var(--ed-caret);
+  caret-color: transparent;
   resize: none;
   z-index: 3;
   -webkit-text-fill-color: transparent;
+}
+.cfed-reduced-motion .cfed-textarea {
+  caret-color: var(--ed-caret);
 }
 .cfed-textarea::selection {
   background: var(--ed-selection);
@@ -1816,6 +1863,9 @@ button, input, select, textarea {
 .tok-com { color: var(--tok-com); font-style: italic; }
 .tok-op { color: var(--tok-op); }
 .tok-punc { color: var(--tok-punc); }
+.tok-br-0 { color: var(--tok-br-0); }
+.tok-br-1 { color: var(--tok-br-1); }
+.tok-br-2 { color: var(--tok-br-2); }
 .tok-bracket-match {
   background: var(--ed-bracket-bg);
   outline: 1px solid var(--ed-bracket-border);
