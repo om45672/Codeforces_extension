@@ -1,12 +1,13 @@
 # CF Side Editor (macOS)
 
-A custom, zero-dependency Chrome extension built specifically for this Mac that opens a **resizable side-by-side code editor** by default on every Codeforces problem page — keeping the question clearly visible on the left while giving you an IDE-grade editor, template manager, local test case runner (`g++-16` / `clang++` / `gcc-16` / `python3`), and one-click auto-submit on the right.
+A custom Chrome extension with no runtime dependencies, built specifically for this Mac that opens a **resizable side-by-side code editor** by default on every Codeforces problem page — keeping the question clearly visible on the left while giving you an IDE-grade editor, template manager, local test case runner (`g++-16` / `clang++` / `gcc-16` / `python3`), and one-click auto-submit on the right.
 
 ## Features
 
 - **Opens by default on Codeforces problem pages** (`problemset`, `contest`, `gym`, `group`, `edu`):
   - Question cleanly reflows on the left (optionally hides Codeforces' right `#sidebar` for extra reading room).
   - Resizable Shadow-DOM editor pane on the right (width & bottom pane height persist automatically).
+  - **Matches the Codeforces page to the editor** (dark or light) while the split view is open. Turn it off in Settings → *Match Codeforces page to editor*.
   - Collapse to a slim edge tab anytime or toggle with `Cmd+Shift+E`.
 - **Built-in IDE Editor (zero external CDN or npm dependencies)**:
   - Syntax highlighting for **C++**, **C**, **Python 3**, and **Java**.
@@ -66,11 +67,18 @@ A custom, zero-dependency Chrome extension built specifically for this Mac that 
 | `Cmd+=` / `Cmd+-` | Zoom editor font size |
 | `Cmd+Shift+E` | Show / hide side editor |
 
+## Design Credits
+
+Icons from [Lucide](https://lucide.dev) (ISC), color scales from [Radix Colors](https://www.radix-ui.com/colors) (MIT), and easing curves from [Open Props](https://open-props.style) (MIT). They are vendored as generated files, so building needs no `node_modules`.
+
 ## Development & Tests
 
 ```bash
 # Rebuild extension/dist/content.js and syntax-check all files
 node build.mjs
+
+# Regenerate vendored icons/colors/easings (only when upgrading them)
+npm install && npm run vendor
 
 # Run automated unit + native host runner tests
 node tests/test-runner.mjs

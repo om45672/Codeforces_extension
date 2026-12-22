@@ -20,12 +20,14 @@ import {
 } from '../state/storage.js';
 import { fetchCfCompilers, startVerdictPolling, fetchSubmissionDetails } from '../cf/submitter.js';
 import { renderDiffHtml, escapeHtml } from './diffView.js';
-import { HOST_PAGE_CSS, PANEL_CSS } from './styles.js';
+import { PANEL_CSS } from './styles.js';
+import { HOST_PAGE_CSS } from './hostStyles.js';
 import { ICONS } from './icons.js';
 
 const INSTALL_CMD = 'bash /Users/apple/Code/C_Cpp_shit/Codeforces_extension/install.sh';
 const VSCODE_SNIPPETS_DIR = '~/Library/Application Support/Code/User/snippets/';
 const HEADERS_DIR_DISPLAY = '~/.cf-side-editor/headers';
+const BARS = '<span class="cfse-bars" aria-hidden="true"><i></i><i></i><i></i></span>';
 
 function formatBytes(bytes) {
   if (!Number.isFinite(bytes) || bytes <= 0) return '';
@@ -137,13 +139,14 @@ export class SideEditorPanel {
       (id) => `<option value="${id}" ${this.settings.language === id ? 'selected' : ''}>${LANGUAGES[id].label}</option>`
     ).join('');
     const probShort = `${this.problem.contestId}${this.problem.index}`;
-    const tlLabel = `${this.problem.timeLimitMs >= 1000 ? `${this.problem.timeLimitMs / 1000}s` : `${this.problem.timeLimitMs}ms`}`;
-    const mlLabel = `${this.problem.memoryLimitMb}MB`;
+    const probName = this.problem.title.replace(/^[A-Z]\d*\.\s*/, '');
+    const tlLabel = `${this.problem.timeLimitMs >= 1000 ? `${this.problem.timeLimitMs / 1000} s` : `${this.problem.timeLimitMs} ms`}`;
+    const mlLabel = `${this.problem.memoryLimitMb} MB`;
 
     return `
       <button class="cfse-reopen-tab" id="cfse-reopen" title="Open Side Editor (Cmd+Shift+E)">
-        ${ICONS.code}
-        <span>CF Editor</span>
+        ${BARS}
+        <span>Editor</span>
       </button>
 
       <aside class="cfse-root ${this.isSideLayout() ? 'layout-side' : ''}" id="cfse-root" aria-label="Codeforces Side Editor">
@@ -151,58 +154,34 @@ export class SideEditorPanel {
 
         <header class="cfse-header">
           <div class="cfse-header-left">
-            <span class="cfse-logo" title="Codeforces Side Editor">${ICONS.code}</span>
-            <span class="cfse-prob-badge" title="${escapeHtml(this.problem.title)}">${escapeHtml(probShort)}</span>
-            <span class="cfse-limits">${escapeHtml(tlLabel)} · ${escapeHtml(mlLabel)}</span>
-            <button class="cfse-host-dot" id="cfse-host-dot" title="Checking local Mac runner…"></button>
+            ${BARS}
+            <span class="cfse-prob-badge" title="${escapeHtml(this.problem.title)}">${escapeHtml(probShort)}<span class="cfse-prob-title"> ${escapeHtml(probName)}</span></span>
+            <span class="cfse-limits">${escapeHtml(tlLabel)}, ${escapeHtml(mlLabel)}</span>
+            <button class="cfse-host-dot" id="cfse-host-dot" title="Checking local Mac runner…" aria-label="Local runner status"></button>
           </div>
           <div class="cfse-header-right">
+            <div class="cfse-icon-group">
+              <button class="cfse-btn cfse-btn-ghost cfse-btn-icon" id="cfse-layout-btn" title="${this.isSideLayout() ? 'Move tests below the editor' : 'Move tests beside the editor'}">
+                ${this.isSideLayout() ? ICONS.layoutBottom : ICONS.layoutSide}
+              </button>
+              <button class="cfse-btn cfse-btn-ghost cfse-btn-icon" id="cfse-theme-btn" title="Toggle dark/light theme">
+                ${this.settings.theme === 'light' ? ICONS.moon : ICONS.sun}
+              </button>
+              <button class="cfse-btn cfse-btn-ghost cfse-btn-icon" id="cfse-settings-btn" title="Settings">
+                ${ICONS.settings}
+              </button>
+              <button class="cfse-btn cfse-btn-ghost cfse-btn-icon" id="cfse-collapse-btn" title="Hide editor (Cmd+Shift+E)">
+                ${ICONS.collapse}
+              </button>
+            </div>
             <button class="cfse-btn cfse-btn-run" id="cfse-run-btn" title="Run local tests (Cmd+')">
-              ${ICONS.play}
-              <span>Run</span>
-              <span class="cfse-kbd">⌘'</span>
+              ${ICONS.play}<span>Run</span><span class="cfse-kbd">⌘'</span>
             </button>
-            <button class="cfse-btn cfse-btn-submit" id="cfse-submit-btn" title="Auto-submit to Codeforces (Cmd+Enter)">
-              ${ICONS.send}
-              <span>Submit</span>
-              <span class="cfse-kbd">⌘↵</span>
+            <button class="cfse-btn cfse-btn-submit" id="cfse-submit-btn" title="Submit to Codeforces (Cmd+Enter)">
+              <span>Submit</span><span class="cfse-kbd">⌘↵</span>
             </button>
           </div>
         </header>
-
-        <div class="cfse-toolbar">
-          <div class="cfse-toolbar-left">
-            <select class="cfse-select" id="cfse-lang-select" title="Language">
-              ${langOpts}
-            </select>
-            <button class="cfse-btn" id="cfse-templates-btn" title="Manage & apply templates">
-              ${ICONS.template}
-              <span>Templates</span>
-            </button>
-            <button class="cfse-btn cfse-btn-ghost cfse-btn-sm" id="cfse-save-tpl-btn" title="Quick save current code as template">
-              ${ICONS.save}
-              <span>Save Tpl</span>
-            </button>
-            <span class="cfse-save-indicator" id="cfse-save-indicator"></span>
-          </div>
-          <div class="cfse-toolbar-right">
-            <button class="cfse-btn cfse-btn-ghost cfse-btn-icon" id="cfse-layout-btn" title="${this.isSideLayout() ? 'Move test results to bottom' : 'Move test results to side (CPH layout)'}">
-              ${this.isSideLayout() ? ICONS.layoutBottom : ICONS.layoutSide}
-            </button>
-            <button class="cfse-btn cfse-btn-ghost cfse-btn-icon" id="cfse-reset-code-btn" title="Clear code & restore default template (⌘Z to undo)">
-              ${ICONS.reset}
-            </button>
-            <button class="cfse-btn cfse-btn-ghost cfse-btn-icon" id="cfse-theme-btn" title="Toggle dark/light theme">
-              ${this.settings.theme === 'light' ? ICONS.moon : ICONS.sun}
-            </button>
-            <button class="cfse-btn cfse-btn-ghost cfse-btn-icon" id="cfse-settings-btn" title="Settings & compilers">
-              ${ICONS.settings}
-            </button>
-            <button class="cfse-btn cfse-btn-ghost cfse-btn-icon" id="cfse-collapse-btn" title="Collapse editor (Cmd+Shift+E)">
-              ${ICONS.chevronRight}
-            </button>
-          </div>
-        </div>
 
         <div class="cfse-banner" id="cfse-host-banner">
           <div style="min-width:0;">
@@ -216,7 +195,28 @@ export class SideEditorPanel {
         </div>
 
         <div class="cfse-workspace" id="cfse-workspace">
-          <div class="cfse-editor-wrap" id="cfse-editor-mount"></div>
+          <section class="cfse-editor-pane" aria-label="Code">
+            <div class="cfse-toolbar">
+              <div class="cfse-toolbar-left">
+                <select class="cfse-select" id="cfse-lang-select" title="Language">
+                  ${langOpts}
+                </select>
+                <button class="cfse-btn cfse-btn-ghost" id="cfse-templates-btn" title="Templates, snippets and headers">
+                  ${ICONS.template}<span>Templates</span>
+                </button>
+                <span class="cfse-save-indicator" id="cfse-save-indicator"></span>
+              </div>
+              <div class="cfse-toolbar-right">
+                <button class="cfse-btn cfse-btn-ghost cfse-btn-icon" id="cfse-save-tpl-btn" title="Save current code as a template">
+                  ${ICONS.save}
+                </button>
+                <button class="cfse-btn cfse-btn-ghost cfse-btn-icon" id="cfse-reset-code-btn" title="Clear code and restore default template (⌘Z to undo)">
+                  ${ICONS.reset}
+                </button>
+              </div>
+            </div>
+            <div class="cfse-editor-wrap" id="cfse-editor-mount"></div>
+          </section>
 
           <div class="cfse-resize-y" id="cfse-resize-y" title="Drag to resize test results pane"></div>
 
@@ -224,41 +224,36 @@ export class SideEditorPanel {
             <div class="cfse-status-bar">
               <div class="cfse-status-left" id="cfse-local-status"></div>
               <div class="cfse-status-right">
-                <div id="cfse-cf-status" style="display:flex;align-items:center;gap:6px;min-width:0;"></div>
+                <div id="cfse-cf-status"></div>
                 <button class="cfse-btn cfse-btn-ghost cfse-btn-sm cfse-btn-icon" id="cfse-bottom-toggle" title="Minimize/expand test pane">
-                  ${this.isSideLayout() ? '«' : '▾'}
+                  ${this.isSideLayout() ? ICONS.chevronLeft : ICONS.chevronDown}
                 </button>
               </div>
             </div>
             <div class="cfse-test-tabs" id="cfse-test-tabs"></div>
             <div class="cfse-test-body" id="cfse-test-body"></div>
             <div class="cfse-cph-footer" id="cfse-cph-footer">
-              <button class="cfse-btn cfse-cph-new-btn" id="cfse-cph-new-test">
-                ${ICONS.plus}<span>New Testcase</span>
+              <button class="cfse-btn cfse-btn-ghost cfse-cph-new-btn" id="cfse-cph-new-test">
+                ${ICONS.plus}<span>Add test</span>
               </button>
-              <div class="cfse-cph-footer-row">
-                <button class="cfse-btn cfse-cph-runall-btn" id="cfse-cph-run-all" title="Run all tests (Cmd+')">
-                  ${ICONS.play}<span>Run All</span>
-                </button>
-                <button class="cfse-btn cfse-btn-icon" id="cfse-cph-reset-tests" title="Reset to problem samples" style="height:29px;width:30px;">
-                  ${ICONS.reset}
-                </button>
-              </div>
+              <button class="cfse-btn cfse-btn-ghost cfse-btn-icon" id="cfse-cph-reset-tests" title="Reset to problem samples">
+                ${ICONS.reset}
+              </button>
             </div>
           </section>
         </div>
 
         <!-- Templates / Snippets / Headers Hub Modal -->
         <div class="cfse-modal-backdrop" id="cfse-tpl-modal">
-          <div class="cfse-modal" role="dialog" aria-modal="true" aria-label="Templates, Snippets, and Headers">
+          <div class="cfse-modal" role="dialog" aria-modal="true" aria-label="Library">
             <div class="cfse-modal-head">
-              <h3 class="cfse-modal-title">Templates, Snippets &amp; Headers</h3>
+              <h3 class="cfse-modal-title">Library</h3>
               <button class="cfse-btn cfse-btn-ghost cfse-btn-icon" data-close-modal="tpl">${ICONS.close}</button>
             </div>
             <div class="cfse-modal-tabs" id="cfse-hub-tabs">
               <button class="cfse-modal-tab active" data-hub-tab="templates">Templates</button>
-              <button class="cfse-modal-tab" data-hub-tab="snippets">Snippets (.json)</button>
-              <button class="cfse-modal-tab" data-hub-tab="headers">Headers (.h)</button>
+              <button class="cfse-modal-tab" data-hub-tab="snippets">Snippets</button>
+              <button class="cfse-modal-tab" data-hub-tab="headers">Headers</button>
             </div>
             <div class="cfse-modal-body" id="cfse-tpl-modal-body"></div>
           </div>
@@ -321,7 +316,6 @@ export class SideEditorPanel {
       bottom: q('cfse-bottom'),
       bottomToggle: q('cfse-bottom-toggle'),
       cphNewTest: q('cfse-cph-new-test'),
-      cphRunAll: q('cfse-cph-run-all'),
       cphResetTests: q('cfse-cph-reset-tests'),
       localStatus: q('cfse-local-status'),
       cfStatus: q('cfse-cf-status'),
@@ -524,8 +518,8 @@ export class SideEditorPanel {
     if (this.el.layoutBtn) {
       this.el.layoutBtn.innerHTML = side ? ICONS.layoutBottom : ICONS.layoutSide;
       this.el.layoutBtn.title = side
-        ? 'Move test results to bottom'
-        : 'Move test results to side (CPH layout)';
+        ? 'Move tests below the editor'
+        : 'Move tests beside the editor';
     }
     this.updateBottomToggleGlyph();
     this.renderTestTabs();
@@ -534,11 +528,10 @@ export class SideEditorPanel {
 
   updateBottomToggleGlyph() {
     if (!this.el.bottomToggle) return;
-    if (this.isSideLayout()) {
-      this.el.bottomToggle.textContent = this.bottomMinimized ? '»' : '«';
-    } else {
-      this.el.bottomToggle.textContent = this.bottomMinimized ? '▴' : '▾';
-    }
+    const [open, closed] = this.isSideLayout()
+      ? [ICONS.chevronLeft, ICONS.chevronRight]
+      : [ICONS.chevronDown, ICONS.chevronUp];
+    this.el.bottomToggle.innerHTML = this.bottomMinimized ? closed : open;
   }
 
   applyDimensions() {
@@ -572,7 +565,13 @@ export class SideEditorPanel {
     this.hostEl.style.setProperty('--cfed-ligatures', ligOn ? 'contextual' : 'none');
     this.hostEl.style.setProperty('--cfed-features', ligOn ? '"liga" 1, "calt" 1' : '"liga" 0, "calt" 0');
 
-    this.hostEl.setAttribute('data-theme', this.settings.theme || 'dark');
+    this.applyTheme();
+  }
+
+  applyTheme() {
+    const theme = this.settings.theme || 'dark';
+    this.hostEl.setAttribute('data-theme', theme);
+    document.documentElement.setAttribute('data-cfse-theme', theme);
   }
 
   applyOpenState() {
@@ -580,10 +579,11 @@ export class SideEditorPanel {
     if (this.isOpen) {
       rootHtml.classList.add('cfse-split-open');
       rootHtml.classList.toggle('cfse-hide-sidebar', Boolean(this.settings.hideSidebar));
+      rootHtml.classList.toggle('cfse-restyle', this.settings.restylePage !== false);
       this.el.root.classList.remove('collapsed');
       this.el.reopen.classList.remove('visible');
     } else {
-      rootHtml.classList.remove('cfse-split-open', 'cfse-hide-sidebar');
+      rootHtml.classList.remove('cfse-split-open', 'cfse-hide-sidebar', 'cfse-restyle');
       this.el.root.classList.add('collapsed');
       this.el.reopen.classList.add('visible');
     }
@@ -728,7 +728,7 @@ export class SideEditorPanel {
     this.el.themeBtn.addEventListener('click', async () => {
       const nextTheme = this.settings.theme === 'light' ? 'dark' : 'light';
       this.settings = await saveSettings({ theme: nextTheme });
-      this.hostEl.setAttribute('data-theme', nextTheme);
+      this.applyTheme();
       this.editor.setTheme(nextTheme);
       this.el.themeBtn.innerHTML = nextTheme === 'light' ? ICONS.moon : ICONS.sun;
     });
@@ -753,10 +753,6 @@ export class SideEditorPanel {
     this.el.settingsBtn.addEventListener('click', () => this.openSettingsModal());
 
     this.el.cphNewTest.addEventListener('click', () => this.addCustomTest());
-    this.el.cphRunAll.addEventListener('click', () => {
-      if (this.isRunning) this.cancelRun();
-      else this.runTests();
-    });
     this.el.cphResetTests.addEventListener('click', () => this.resetTestsToSamples());
 
     this.el.hubTabs.querySelectorAll('[data-hub-tab]').forEach((btn) => {
@@ -922,16 +918,10 @@ export class SideEditorPanel {
       this.el.runBtn.className = 'cfse-btn cfse-btn-stop';
       this.el.runBtn.innerHTML = `${ICONS.stop}<span>Stop</span>`;
       this.el.runBtn.title = 'Cancel running tests';
-      if (this.el.cphRunAll) {
-        this.el.cphRunAll.innerHTML = `${ICONS.stop}<span>Stop</span>`;
-      }
     } else {
       this.el.runBtn.className = 'cfse-btn cfse-btn-run';
       this.el.runBtn.innerHTML = `${ICONS.play}<span>Run</span><span class="cfse-kbd">⌘'</span>`;
       this.el.runBtn.title = "Run local tests (Cmd+')";
-      if (this.el.cphRunAll) {
-        this.el.cphRunAll.innerHTML = `${ICONS.play}<span>Run All</span>`;
-      }
     }
   }
 
@@ -948,7 +938,7 @@ export class SideEditorPanel {
       : this.tests;
 
     if (targetTests.length === 0) {
-      this.showToast('No test cases — click "+ Test" to add one');
+      this.showToast('No test cases yet. Add one first.');
       return;
     }
 
@@ -1303,7 +1293,7 @@ export class SideEditorPanel {
           };
           this.renderStatusBar();
           if (status.terminal && status.cls === 'ac') {
-            this.showToast('Accepted on Codeforces! 🎉', 3200);
+            this.showToast('Accepted on Codeforces', 3200);
           } else if (status.terminal && status.cls !== 'ac' && status.cls !== 'idle' && this.settings.openSubmissionOnFail && (status.url || subUrl)) {
             this.sendBg({ type: 'cfse:open-url', url: status.url || subUrl });
           }
@@ -1316,8 +1306,10 @@ export class SideEditorPanel {
     const ls = this.localStatus;
     const spinner = ls.cls === 'running' ? '<span class="cfse-spinner"></span>' : '';
     const metricHtml = ls.metric ? `<span class="cfse-metric">${escapeHtml(ls.metric)}</span>` : '';
+    const landed = ls.cls !== this.lastStatusCls && !['idle', 'running'].includes(ls.cls) ? ' landed' : '';
+    this.lastStatusCls = ls.cls;
     this.el.localStatus.innerHTML =
-      `<span class="cfse-pill ${ls.cls}" title="${escapeHtml(ls.text)}">${spinner}<span>${escapeHtml(ls.text)}</span></span>${metricHtml}`;
+      `<span class="cfse-pill ${ls.cls}${landed}" title="${escapeHtml(ls.text)}">${spinner}<span>${escapeHtml(ls.text)}</span></span>${metricHtml}`;
 
     if (!this.cfStatus) {
       this.el.cfStatus.innerHTML = '';
@@ -1397,9 +1389,9 @@ export class SideEditorPanel {
               ${metaParts ? `<span class="cfse-metric">${escapeHtml(metaParts)}</span>` : ''}
             </div>
             <div class="cfse-row">
-              <button class="cfse-btn cfse-btn-sm ${currentTab === 'tests' ? 'cfse-btn-submit' : ''}" data-sub-tab="tests">Tests (${tests.length})</button>
-              ${details.compilerMessage ? `<button class="cfse-btn cfse-btn-sm ${currentTab === 'ce' ? 'cfse-btn-submit' : ''}" data-sub-tab="ce">Compile Error</button>` : ''}
-              <button class="cfse-btn cfse-btn-sm ${currentTab === 'code' ? 'cfse-btn-submit' : ''}" data-sub-tab="code">Code</button>
+              <button class="cfse-btn cfse-btn-sm ${currentTab === 'tests' ? '' : 'cfse-btn-ghost'}" data-sub-tab="tests">Tests (${tests.length})</button>
+              ${details.compilerMessage ? `<button class="cfse-btn cfse-btn-sm ${currentTab === 'ce' ? '' : 'cfse-btn-ghost'}" data-sub-tab="ce">Compile Error</button>` : ''}
+              <button class="cfse-btn cfse-btn-sm ${currentTab === 'code' ? '' : 'cfse-btn-ghost'}" data-sub-tab="code">Code</button>
             </div>
           </div>
           ${contentHtml}
@@ -1532,14 +1524,12 @@ export class SideEditorPanel {
       const isOpen = this.openCards.has(t.id);
       const isWA = hasResult && res.verdict === 'WA';
       const showDiff = isWA ? (this.diffModes.get(t.id) ?? true) : (this.diffModes.get(t.id) ?? false);
-      const label = t.isSample ? `TC ${i + 1}` : t.name;
+      const label = t.name;
 
       let pillHtml = '';
-      if (res?.verdict === 'RUNNING') {
-        pillHtml = `<span class="cfse-pill running" style="padding:1px 6px;font-size:10px;"><span class="cfse-spinner"></span></span>`;
-      } else if (hasResult) {
-        const ms = Number.isFinite(res.elapsedMs) ? ` ${res.elapsedMs}ms` : '';
-        pillHtml = `<span class="cfse-pill ${verdictClass(res.verdict)}" style="padding:1px 6px;font-size:10px;">${escapeHtml(res.verdict)}${escapeHtml(ms)}</span>`;
+      if (hasResult) {
+        const ms = Number.isFinite(res.elapsedMs) ? ` ${res.elapsedMs} ms` : '';
+        pillHtml = `<span class="cfse-verdict ${verdictClass(res.verdict)}">${escapeHtml(res.verdict)}${escapeHtml(ms)}</span>`;
       }
 
       let bodyHtml = '';
@@ -1558,7 +1548,7 @@ export class SideEditorPanel {
                 <span class="cfse-label">${showDiff && t.expected ? 'Diff' : 'Output'}</span>
                 <div class="cfse-row">
                   ${toggleBtn}
-                  <button class="cfse-btn cfse-btn-ghost cfse-btn-sm" data-cph-copy-act="${escapeHtml(t.id)}">Copy</button>
+                  <button class="cfse-btn cfse-btn-ghost cfse-btn-sm cfse-btn-icon" data-cph-copy-act="${escapeHtml(t.id)}" title="Copy">${ICONS.copy}</button>
                 </div>
               </div>
               ${actualBlock}
@@ -1568,8 +1558,8 @@ export class SideEditorPanel {
             outHtml += `
               <div class="cfse-field">
                 <div class="cfse-field-head">
-                  <span class="cfse-label">Debug / Stderr</span>
-                  <button class="cfse-btn cfse-btn-ghost cfse-btn-sm" data-cph-copy-err="${escapeHtml(t.id)}">Copy</button>
+                  <span class="cfse-label">stderr</span>
+                  <button class="cfse-btn cfse-btn-ghost cfse-btn-sm cfse-btn-icon" data-cph-copy-err="${escapeHtml(t.id)}" title="Copy">${ICONS.copy}</button>
                 </div>
                 <pre class="cfse-pre stderr">${escapeHtml(res.stderr)}</pre>
               </div>
@@ -1581,15 +1571,15 @@ export class SideEditorPanel {
           <div class="cfse-cph-card-body">
             <div class="cfse-field">
               <div class="cfse-field-head">
-                <span class="cfse-label">Input:</span>
-                <button class="cfse-btn cfse-btn-ghost cfse-btn-sm" data-cph-copy-in="${escapeHtml(t.id)}">Copy</button>
+                <span class="cfse-label">Input</span>
+                <button class="cfse-btn cfse-btn-ghost cfse-btn-sm cfse-btn-icon" data-cph-copy-in="${escapeHtml(t.id)}" title="Copy">${ICONS.copy}</button>
               </div>
               <textarea class="cfse-textarea" data-input-for="${escapeHtml(t.id)}" spellcheck="false" placeholder="stdin…">${escapeHtml(t.input)}</textarea>
             </div>
             <div class="cfse-field">
               <div class="cfse-field-head">
-                <span class="cfse-label">Expected Output:</span>
-                <button class="cfse-btn cfse-btn-ghost cfse-btn-sm" data-cph-copy-exp="${escapeHtml(t.id)}">Copy</button>
+                <span class="cfse-label">Expected output</span>
+                <button class="cfse-btn cfse-btn-ghost cfse-btn-sm cfse-btn-icon" data-cph-copy-exp="${escapeHtml(t.id)}" title="Copy">${ICONS.copy}</button>
               </div>
               <textarea class="cfse-textarea" data-exp-for="${escapeHtml(t.id)}" spellcheck="false" placeholder="optional stdout…">${escapeHtml(t.expected)}</textarea>
             </div>
@@ -1599,17 +1589,17 @@ export class SideEditorPanel {
       }
 
       cards.push(`
-        <div class="cfse-cph-card ${isOpen ? 'open' : ''}">
+        <div class="cfse-cph-card ${isOpen ? 'open' : ''} ${this.justOpened === t.id ? 'just-opened' : ''}">
           <div class="cfse-cph-card-head" data-cph-toggle="${escapeHtml(t.id)}">
             <div class="cfse-cph-card-title">
-              <span class="cfse-cph-chev">${isOpen ? '▾' : '▸'}</span>
+              <span class="cfse-cph-chev">${ICONS.chevronRight}</span>
               <span class="cfse-tab-dot ${dotCls}"></span>
               <span>${escapeHtml(label)}</span>
               ${pillHtml}
             </div>
             <div class="cfse-cph-card-actions">
-              <button class="cfse-cph-run-icon" data-cph-run="${escapeHtml(t.id)}" title="Run ${escapeHtml(label)}">${ICONS.play}</button>
-              <button class="cfse-cph-del-icon" data-cph-del="${escapeHtml(t.id)}" title="Delete ${escapeHtml(label)}">${ICONS.trash}</button>
+              <button class="cfse-btn cfse-btn-ghost cfse-btn-sm cfse-btn-icon" data-cph-run="${escapeHtml(t.id)}" title="Run ${escapeHtml(label)}">${ICONS.play}</button>
+              <button class="cfse-btn cfse-btn-ghost cfse-btn-sm cfse-btn-icon cfse-btn-danger" data-cph-del="${escapeHtml(t.id)}" title="Delete ${escapeHtml(label)}">${ICONS.trash}</button>
             </div>
           </div>
           ${bodyHtml}
@@ -1639,10 +1629,10 @@ export class SideEditorPanel {
         );
       }).join('');
       cards.push(`
-        <div class="cfse-cph-card ${logOpen ? 'open' : ''}">
+        <div class="cfse-cph-card ${logOpen ? 'open' : ''} ${this.justOpened === 'log' ? 'just-opened' : ''}">
           <div class="cfse-cph-card-head" data-cph-toggle="log">
             <div class="cfse-cph-card-title">
-              <span class="cfse-cph-chev">${logOpen ? '▾' : '▸'}</span>
+              <span class="cfse-cph-chev">${ICONS.chevronRight}</span>
               <span class="cfse-tab-dot ${logDot}"></span>
               <span>${log.status === 'error' ? 'Compile Error' : log.status === 'warning' ? 'Warnings' : 'Compiler Log'}</span>
             </div>
@@ -1659,13 +1649,13 @@ export class SideEditorPanel {
 
     this.el.testBody.innerHTML = cards.length > 0
       ? cards.join('')
-      : `<div class="cfse-empty">No test cases yet. Click <strong>+ New Testcase</strong> below.</div>`;
+      : `<div class="cfse-empty">No test cases yet. Use <strong>Add test</strong> below to create one.</div>`;
 
     // Wire CPH card events
     const autoSize = (ta, maxH = 460) => {
       if (!ta) return;
       ta.style.height = 'auto';
-      const nextH = Math.min(maxH, Math.max(44, ta.scrollHeight + 2));
+      const nextH = Math.min(maxH, Math.max(36, ta.scrollHeight + 2));
       ta.style.height = `${nextH}px`;
     };
 
@@ -1674,8 +1664,12 @@ export class SideEditorPanel {
         if (e.target.closest('[data-cph-run], [data-cph-del]')) return;
         const id = head.getAttribute('data-cph-toggle');
         if (this.openCards.has(id)) this.openCards.delete(id);
-        else this.openCards.add(id);
+        else {
+          this.openCards.add(id);
+          this.justOpened = id;
+        }
         this.renderCphSideCards();
+        this.justOpened = null;
       });
     });
 
@@ -1816,7 +1810,7 @@ export class SideEditorPanel {
       outputSectionHtml += `
         <div class="cfse-field">
           <div class="cfse-field-head">
-            <span class="cfse-label">${showDiff && test.expected ? 'Diff (Expected vs Actual)' : 'Actual Output'}</span>
+            <span class="cfse-label">${showDiff && test.expected ? 'Diff' : 'Output'}</span>
             <div class="cfse-row">
               ${toggleDiffBtn}
               <button class="cfse-btn cfse-btn-ghost cfse-btn-sm cfse-btn-icon" id="cfse-copy-actual" title="Copy actual output">${ICONS.copy}</button>
@@ -1830,7 +1824,7 @@ export class SideEditorPanel {
         outputSectionHtml += `
           <div class="cfse-field">
             <div class="cfse-field-head">
-              <span class="cfse-label">Stderr / Debug</span>
+              <span class="cfse-label">stderr</span>
               <button class="cfse-btn cfse-btn-ghost cfse-btn-sm cfse-btn-icon" id="cfse-copy-stderr" title="Copy stderr">${ICONS.copy}</button>
             </div>
             <pre class="cfse-pre stderr">${escapeHtml(res.stderr)}</pre>
@@ -1858,7 +1852,7 @@ export class SideEditorPanel {
         </div>
         <div class="cfse-field">
           <div class="cfse-field-head">
-            <span class="cfse-label">Expected Output</span>
+            <span class="cfse-label">Expected output</span>
             <button class="cfse-btn cfse-btn-ghost cfse-btn-sm cfse-btn-icon" id="cfse-copy-expected" title="Copy expected output">${ICONS.copy}</button>
           </div>
           <textarea class="cfse-textarea" id="cfse-expected-edit" spellcheck="false" placeholder="optional expected stdout…">${escapeHtml(test.expected)}</textarea>
@@ -2066,7 +2060,7 @@ export class SideEditorPanel {
           <div class="cfse-row" style="flex-wrap:nowrap;">
             <input class="cfse-input" id="cfse-snip-draft-name" value="${escapeHtml(this.snippetDraftName || 'cpp.json')}" placeholder="cpp.json" />
             <select class="cfse-select" id="cfse-snip-draft-lang" style="height:30px;flex-shrink:0;">${editorLangOpts}</select>
-            <button class="cfse-btn cfse-btn-run cfse-btn-sm" id="cfse-snip-draft-save">${ICONS.save}<span>Save</span></button>
+            <button class="cfse-btn cfse-btn-submit cfse-btn-sm" id="cfse-snip-draft-save">${ICONS.save}<span>Save</span></button>
             <button class="cfse-btn cfse-btn-ghost cfse-btn-sm" id="cfse-snip-draft-cancel">Cancel</button>
           </div>
           <textarea class="cfse-textarea cfse-tpl-code" id="cfse-snip-draft-code" spellcheck="false" placeholder='{\n  "Disjoint Set Union": {\n    "prefix": "disjointSet",\n    "body": [\n      "struct DSU {",\n      "    $0",\n      "};"\n    ],\n    "description": "DSU"\n  }\n}'>${escapeHtml(this.snippetDraftJson)}</textarea>
@@ -2091,7 +2085,7 @@ export class SideEditorPanel {
     this.el.tplBody.innerHTML = `
       <div class="cfse-tpl-layout">
         <div class="cfse-tpl-sidebar">
-          <button class="cfse-btn cfse-btn-submit cfse-btn-sm" id="cfse-snip-upload" style="width:100%;">
+          <button class="cfse-btn cfse-btn-sm" id="cfse-snip-upload" style="width:100%;">
             ${ICONS.upload}<span>Upload VS Code .json</span>
           </button>
           <button class="cfse-btn cfse-btn-sm" id="cfse-snip-new" style="width:100%;">
@@ -2274,7 +2268,7 @@ export class SideEditorPanel {
     this.el.tplBody.innerHTML = `
       <div class="cfse-tpl-layout">
         <div class="cfse-tpl-sidebar">
-          <button class="cfse-btn cfse-btn-submit cfse-btn-sm" id="cfse-hdr-upload" style="width:100%;">
+          <button class="cfse-btn cfse-btn-sm" id="cfse-hdr-upload" style="width:100%;">
             ${ICONS.upload}<span>Upload .h File</span>
           </button>
           <input type="file" id="cfse-hdr-file" accept=".h,.hpp,.hh,.hxx" style="display:none;" />
@@ -2291,7 +2285,7 @@ export class SideEditorPanel {
         <div class="cfse-tpl-editor">
           <div class="cfse-row" style="flex-wrap:nowrap;">
             <input class="cfse-input" id="cfse-hdr-name" value="${escapeHtml(this.selectedHeaderName || 'debug.h')}" placeholder="debug.h" />
-            <button class="cfse-btn cfse-btn-run cfse-btn-sm" id="cfse-hdr-save">${ICONS.save}<span>Save</span></button>
+            <button class="cfse-btn cfse-btn-submit cfse-btn-sm" id="cfse-hdr-save">${ICONS.save}<span>Save</span></button>
             ${this.headersList.some((h) => h.name === this.selectedHeaderName) ? `<button class="cfse-btn cfse-btn-ghost cfse-btn-sm cfse-btn-icon cfse-btn-danger" id="cfse-hdr-delete" title="Delete header">${ICONS.trash}</button>` : ''}
           </div>
           <textarea class="cfse-textarea cfse-tpl-code" id="cfse-hdr-code" spellcheck="false" placeholder="Paste your debug.h content here…">${escapeHtml(this.headerDraftContent)}</textarea>
@@ -2399,7 +2393,7 @@ export class SideEditorPanel {
     this.el.tplBody.innerHTML = `
       <div class="cfse-tpl-layout">
         <div class="cfse-tpl-sidebar">
-          <button class="cfse-btn cfse-btn-submit cfse-btn-sm" id="cfse-tpl-new-from-editor" style="width:100%;">
+          <button class="cfse-btn cfse-btn-sm" id="cfse-tpl-new-from-editor" style="width:100%;">
             ${ICONS.plus}<span>Save Current Code</span>
           </button>
           <select class="cfse-select" id="cfse-tpl-filter" style="width:100%;height:26px;font-size:11.5px;">
@@ -2426,7 +2420,7 @@ export class SideEditorPanel {
             </div>
             <div class="cfse-row" style="justify-content:space-between;">
               <div class="cfse-row">
-                <button class="cfse-btn cfse-btn-run cfse-btn-sm" id="cfse-tpl-apply">Apply</button>
+                <button class="cfse-btn cfse-btn-sm" id="cfse-tpl-apply">Apply</button>
                 <button class="cfse-btn cfse-btn-sm" id="cfse-tpl-insert">Insert at Cursor</button>
                 <button class="cfse-btn cfse-btn-sm" id="cfse-tpl-from-editor" title="Overwrite this template with editor contents">Load from Editor</button>
               </div>
@@ -2616,7 +2610,7 @@ export class SideEditorPanel {
     this.el.settingsBody.innerHTML = `
       <div class="cfse-settings-grid">
         <div class="cfse-settings-section">
-          <h4 class="cfse-settings-title">Editor &amp; Layout</h4>
+          <h4 class="cfse-settings-title">Editor and layout</h4>
           <div class="cfse-setting-row">
             <div class="cfse-setting-label">Auto-open on Codeforces problems<span class="cfse-setting-sub">Opens split editor by default on problem pages</span></div>
             <div class="cfse-setting-ctrl"><input type="checkbox" class="cfse-toggle" id="st-autoOpen" ${s.autoOpen ? 'checked' : ''} /></div>
@@ -2624,6 +2618,10 @@ export class SideEditorPanel {
           <div class="cfse-setting-row">
             <div class="cfse-setting-label">Hide Codeforces right sidebar<span class="cfse-setting-sub">Gives more room for the problem statement on the left</span></div>
             <div class="cfse-setting-ctrl"><input type="checkbox" class="cfse-toggle" id="st-hideSidebar" ${s.hideSidebar ? 'checked' : ''} /></div>
+          </div>
+          <div class="cfse-setting-row">
+            <div class="cfse-setting-label">Match Codeforces page to editor<span class="cfse-setting-sub">Restyles the problem page while the editor is open</span></div>
+            <div class="cfse-setting-ctrl"><input type="checkbox" class="cfse-toggle" id="st-restylePage" ${s.restylePage !== false ? 'checked' : ''} /></div>
           </div>
           <div class="cfse-setting-row">
             <div class="cfse-setting-label">Test results layout<span class="cfse-setting-sub">Sideways matches CPH Judge (Question | Results | Code)</span></div>
@@ -2690,8 +2688,8 @@ export class SideEditorPanel {
 
         <div class="cfse-settings-section">
           <div class="cfse-row" style="justify-content:space-between;">
-            <h4 class="cfse-settings-title">Local Mac Runner</h4>
-            <span class="cfse-pill ${this.hostReady ? 'ac' : 'ce'}">${this.hostReady ? 'Connected' : 'Not Installed'}</span>
+            <h4 class="cfse-settings-title">Local runner</h4>
+            <span class="cfse-pill ${this.hostReady ? 'ac' : 'ce'}">${this.hostReady ? 'Connected' : 'Not connected'}</span>
           </div>
           ${!this.hostReady ? `<div class="cfse-hint">Run once in Terminal: <code>${escapeHtml(INSTALL_CMD)}</code></div>` : ''}
           <div class="cfse-setting-row">
@@ -2754,7 +2752,7 @@ export class SideEditorPanel {
         </div>
 
         <div class="cfse-settings-section">
-          <h4 class="cfse-settings-title">Codeforces Auto-Submit</h4>
+          <h4 class="cfse-settings-title">Submitting</h4>
           <div class="cfse-setting-row">
             <div class="cfse-setting-label">Submit behavior</div>
             <div class="cfse-setting-ctrl">
@@ -2797,6 +2795,10 @@ export class SideEditorPanel {
     bind('#st-autoOpen', async (el) => { this.settings = await saveSettings({ autoOpen: el.checked }); });
     bind('#st-hideSidebar', async (el) => {
       this.settings = await saveSettings({ hideSidebar: el.checked });
+      this.applyOpenState();
+    });
+    bind('#st-restylePage', async (el) => {
+      this.settings = await saveSettings({ restylePage: el.checked });
       this.applyOpenState();
     });
     bind('#st-testsPosition', async (el) => {
