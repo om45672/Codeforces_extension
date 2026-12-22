@@ -203,7 +203,7 @@ export const DEFAULT_SETTINGS = {
   testsPosition: 'side',
   sidePaneWidthPx: 268,
   theme: 'dark',
-  fontSize: 13.5,
+  fontSize: 14,
   fontFamily: 'auto',
   fontLigatures: true,
   tabSize: 4,

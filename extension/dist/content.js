@@ -443,7 +443,7 @@ const DEFAULT_SETTINGS = {
   testsPosition: 'side',
   sidePaneWidthPx: 268,
   theme: 'dark',
-  fontSize: 13.5,
+  fontSize: 14,
   fontFamily: 'auto',
   fontLigatures: true,
   tabSize: 4,
@@ -765,6 +765,7 @@ function highlightCode(code, language, matchPositions = null) {
 
   let i = 0;
   let lineStart = true;
+  let bracketDepth = 0;
 
   while (i < n) {
     const ch = src[i];
@@ -954,11 +955,16 @@ function highlightCode(code, language, matchPositions = null) {
       continue;
     }
 
-    // Operators / punctuation / brackets
-    const isBracket = '()[]{}'.includes(ch);
-    if (isBracket) {
-      emitRaw(i, i + 1, 'punc');
-    } else if ('+-*/%=<>!&|^~?:;,.' .includes(ch)) {
+    // Operators / punctuation / colorized bracket pairs
+    if ('([{'.includes(ch)) {
+      const cls = `br-${bracketDepth % 3}`;
+      bracketDepth++;
+      emitRaw(i, i + 1, cls);
+    } else if (')]}'.includes(ch)) {
+      bracketDepth = Math.max(0, bracketDepth - 1);
+      const cls = `br-${bracketDepth % 3}`;
+      emitRaw(i, i + 1, cls);
+    } else if ('+-*/%=<>!&|^~?:;,.'.includes(ch)) {
       out.push(span('op', ch));
     } else {
       out.push(esc(ch));
@@ -1749,6 +1755,9 @@ const { getCompletionContext, getLocalSuggestions, mergeSuggestions } = __mod_4;
 const { expandSnippetBody } = __mod_5;
 const CLOSE_PAIRS = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'" };
 const CLOSING_CHARS = new Set([')', ']', '}', '"', "'"]);
+const EDITOR_PAD_TOP = 12;
+const EDITOR_PAD_LEFT = 14;
+const SURROUNDING_LINES = 4;
 
 class CodeEditor {
   constructor({
@@ -1799,8 +1808,20 @@ class CodeEditor {
     this.findIndex = 0;
     this.lastMatchPair = null;
     this.renderQueued = false;
+    this.isFocused = false;
+    this._blinkIdleTimer = null;
+    this._mqlReduced = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)')
+      : null;
+    this.reducedMotion = Boolean(this._mqlReduced?.matches);
+    this._onReducedMotionChange = (ev) => {
+      this.reducedMotion = Boolean(ev.matches);
+      this.applyMotionPreference();
+    };
+    this._mqlReduced?.addEventListener?.('change', this._onReducedMotionChange);
 
     this.buildDom();
+    this.applyMotionPreference();
     this.applyOptions();
     this.setValue(initialCode, { cursorOffset: 0, recordHistory: false });
     this.pushHistorySnapshot(true);
@@ -1837,6 +1858,7 @@ class CodeEditor {
               autocapitalize="off"
               aria-label="Code editor"
             ></textarea>
+            <div class="cfed-caret" id="cfed-caret" aria-hidden="true"></div>
             <div class="cfed-multi-pill" id="cfed-multi-pill" hidden></div>
             <div class="cfed-ac-popup" id="cfed-ac-popup" hidden role="listbox"></div>
             <div class="cfed-gotobar" id="cfed-gotobar" hidden>
@@ -1879,9 +1901,16 @@ class CodeEditor {
       gotoInput: q('#cfed-goto-input'),
       gotoClose: q('#cfed-goto-close'),
       textarea: q('#cfed-textarea'),
+      caret: q('#cfed-caret'),
       acPopup: q('#cfed-ac-popup'),
       mirror: q('#cfed-mirror'),
     };
+  }
+
+  applyMotionPreference() {
+    if (!this.el?.shell) return;
+    this.el.shell.classList.toggle('cfed-reduced-motion', this.reducedMotion);
+    if (!this.reducedMotion) this.updateCaret(true);
   }
 
   applyOptions() {
@@ -1914,9 +1943,16 @@ class CodeEditor {
       if (this.acOpen) this.closeAutocomplete();
       this.hideDiagTooltip();
     });
+    ta.addEventListener('focus', () => {
+      this.isFocused = true;
+      this.updateCaret(true);
+      this.bumpCaretBlink();
+    });
     ta.addEventListener('mousemove', (e) => this.handleHoverDiagnostic(e));
     ta.addEventListener('mouseleave', () => this.hideDiagTooltip());
     ta.addEventListener('blur', () => {
+      this.isFocused = false;
+      this.updateCaret(true);
       setTimeout(() => this.closeAutocomplete(), 120);
       this.exitMultiEdit();
       this.hideDiagTooltip();
@@ -1926,14 +1962,22 @@ class CodeEditor {
         this.exitMultiEdit();
       }
       this.scheduleRender();
+      this.updateCaret(false);
+      this.bumpCaretBlink();
       if (this.acOpen) this.closeAutocomplete();
     });
     ta.addEventListener('keyup', (e) => {
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown'].includes(e.key)) {
+        this.ensureCaretSurroundingLines(e.key === 'PageUp' || e.key === 'PageDown');
         this.scheduleRender();
+        this.updateCaret(false);
+        this.bumpCaretBlink();
       }
     });
-    ta.addEventListener('select', () => this.scheduleRender());
+    ta.addEventListener('select', () => {
+      this.scheduleRender();
+      this.updateCaret(false);
+    });
     ta.addEventListener('keydown', (e) => this.handleKeyDown(e));
 
     // Find bar events
@@ -2026,6 +2070,17 @@ class CodeEditor {
       if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'Tab') {
         this.exitMultiEdit();
       }
+    }
+
+    // Live smooth caret & surrounding-lines tracking while holding navigation keys
+    if (!mod && !e.altKey && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown'].includes(e.key)) {
+      const isPage = e.key === 'PageUp' || e.key === 'PageDown';
+      requestAnimationFrame(() => {
+        if (!this.el?.textarea) return;
+        this.ensureCaretSurroundingLines(isPage);
+        this.updateCaret(false);
+        this.bumpCaretBlink();
+      });
     }
 
     // Manual trigger for autocomplete: Ctrl+Space or Alt+Escape
@@ -2896,13 +2951,122 @@ class CodeEditor {
     this.updateFindMatches(false);
   }
 
-  scrollPositionIntoView(charPos) {
+  scrollPositionIntoView(charPos, smooth = true) {
     const ta = this.el.textarea;
     const lineIdx = ta.value.slice(0, charPos).split('\n').length - 1;
     const lh = this.getLineHeight();
-    const targetTop = lineIdx * lh - ta.clientHeight / 3;
-    ta.scrollTop = Math.max(0, targetTop);
+    const targetTop = Math.max(0, lineIdx * lh - ta.clientHeight / 3);
+    if (smooth && !this.reducedMotion && typeof ta.scrollTo === 'function') {
+      ta.scrollTo({ top: targetTop, behavior: 'smooth' });
+    } else {
+      ta.scrollTop = targetTop;
+    }
     this.syncScroll();
+  }
+
+  ensureCaretSurroundingLines(smoothJump = false) {
+    const ta = this.el.textarea;
+    const lineIdx = ta.value.slice(0, ta.selectionStart).split('\n').length - 1;
+    const lh = this.getLineHeight();
+    const caretTop = EDITOR_PAD_TOP + lineIdx * lh;
+    const caretBottom = caretTop + lh;
+    const margin = SURROUNDING_LINES * lh;
+    const viewTop = ta.scrollTop;
+    const viewBottom = viewTop + ta.clientHeight;
+
+    let targetTop = null;
+    if (caretTop - margin < viewTop) {
+      targetTop = Math.max(0, caretTop - margin);
+    } else if (caretBottom + margin > viewBottom) {
+      targetTop = Math.max(0, caretBottom + margin - ta.clientHeight);
+    }
+    if (targetTop !== null) {
+      if (smoothJump && !this.reducedMotion && typeof ta.scrollTo === 'function') {
+        ta.scrollTo({ top: targetTop, behavior: 'smooth' });
+      } else {
+        ta.scrollTop = targetTop;
+      }
+      this.syncScroll();
+    }
+  }
+
+  computeFastCaretXY(pos) {
+    const ta = this.el.textarea;
+    const val = ta.value;
+    const clamped = Math.max(0, Math.min(val.length, pos));
+    let lineIdx = 0;
+    let lineStart = 0;
+    for (let i = 0; i < clamped; i++) {
+      if (val.charCodeAt(i) === 10) {
+        lineIdx++;
+        lineStart = i + 1;
+      }
+    }
+    let visualCol = 0;
+    for (let i = lineStart; i < clamped; i++) {
+      if (val.charCodeAt(i) === 9) {
+        visualCol += this.tabSize - (visualCol % this.tabSize);
+      } else {
+        visualCol++;
+      }
+    }
+    const charW = this.getCharWidth();
+    const lh = this.getLineHeight();
+    return {
+      x: EDITOR_PAD_LEFT + visualCol * charW - ta.scrollLeft,
+      y: EDITOR_PAD_TOP + lineIdx * lh - ta.scrollTop,
+      lh,
+    };
+  }
+
+  updateCaret(instant = false) {
+    const caretEl = this.el?.caret;
+    const ta = this.el?.textarea;
+    if (!caretEl || !ta) return;
+
+    if (this.reducedMotion || !this.isFocused || ta.selectionStart !== ta.selectionEnd) {
+      caretEl.classList.remove('visible');
+      return;
+    }
+
+    const pos = ta.selectionStart;
+    let coords;
+    if (this.wordWrap) {
+      const m = this.getCaretCoords();
+      coords = { x: m.left, y: m.top, lh: m.lh };
+    } else {
+      coords = this.computeFastCaretXY(pos);
+    }
+
+    const caretH = Math.max(12, Math.round(coords.lh * 0.88));
+    const yOffset = coords.y + Math.round((coords.lh - caretH) / 2);
+
+    if (instant) {
+      caretEl.classList.add('instant');
+    } else {
+      caretEl.classList.remove('instant');
+    }
+
+    caretEl.style.height = `${caretH}px`;
+    caretEl.style.transform = `translate3d(${coords.x}px, ${yOffset}px, 0)`;
+    caretEl.classList.add('visible');
+
+    if (instant) {
+      // Force transition bypass only for this frame (used during scroll/focus)
+      void caretEl.offsetWidth;
+      caretEl.classList.remove('instant');
+    }
+  }
+
+  bumpCaretBlink() {
+    const caretEl = this.el?.caret;
+    if (!caretEl || this.reducedMotion) return;
+    caretEl.classList.add('moving');
+    if (this._blinkIdleTimer) clearTimeout(this._blinkIdleTimer);
+    this._blinkIdleTimer = setTimeout(() => {
+      this._blinkIdleTimer = null;
+      this.el?.caret?.classList.remove('moving');
+    }, 420);
   }
 
   // -------------------- Rendering --------------------
@@ -2943,7 +3107,7 @@ class CodeEditor {
 
     // Update active line band
     this.el.activeLine.style.height = `${lh}px`;
-    this.el.activeLine.style.transform = `translateY(${12 + (activeLineNum - 1) * lh - ta.scrollTop}px)`;
+    this.el.activeLine.style.transform = `translate3d(0, ${EDITOR_PAD_TOP + (activeLineNum - 1) * lh - ta.scrollTop}px, 0)`;
 
     // Render subtle error/warning background bands (not for unused variables so it stays calm like VS Code)
     const diagBands = [];
@@ -2952,8 +3116,8 @@ class CodeEditor {
       const hasWarn = items.some((d) => d.severity === 'warning');
       if (!hasErr && !hasWarn) continue;
       const cls = hasErr ? 'cfed-diag-band error' : 'cfed-diag-band warning';
-      const y = 12 + (lineNum - 1) * lh - ta.scrollTop;
-      diagBands.push(`<div class="${cls}" style="height:${lh}px;transform:translateY(${y}px);"></div>`);
+      const y = EDITOR_PAD_TOP + (lineNum - 1) * lh - ta.scrollTop;
+      diagBands.push(`<div class="${cls}" style="height:${lh}px;transform:translate3d(0, ${y}px, 0);"></div>`);
     }
     this.el.diagLayer.innerHTML = diagBands.join('');
 
@@ -2973,10 +3137,12 @@ class CodeEditor {
       gutterParts.push(`<div class="${cls}" style="height:${lh}px;line-height:${lh}px;"${title ? ` title="${title}"` : ''}>${ln}</div>`);
     }
     this.el.gutter.innerHTML = gutterParts.join('');
-    this.syncScroll();
+    this.syncScroll(false);
+    this.updateCaret(false);
+    this.bumpCaretBlink();
   }
 
-  syncScroll() {
+  syncScroll(isScrolling = true) {
     const ta = this.el.textarea;
     this.el.highlight.scrollTop = ta.scrollTop;
     this.el.highlight.scrollLeft = ta.scrollLeft;
@@ -2988,7 +3154,13 @@ class CodeEditor {
 
     const lh = this.getLineHeight();
     const activeLineNum = ta.value.slice(0, ta.selectionStart).split('\n').length;
-    this.el.activeLine.style.transform = `translateY(${12 + (activeLineNum - 1) * lh - ta.scrollTop}px)`;
+    if (isScrolling) this.el.activeLine.classList.add('instant');
+    this.el.activeLine.style.transform = `translate3d(0, ${EDITOR_PAD_TOP + (activeLineNum - 1) * lh - ta.scrollTop}px, 0)`;
+    if (isScrolling) {
+      this.updateCaret(true);
+      void this.el.activeLine.offsetWidth;
+      this.el.activeLine.classList.remove('instant');
+    }
 
     const bands = this.el.diagLayer.children;
     let idx = 0;
@@ -2998,7 +3170,7 @@ class CodeEditor {
       if (!hasErr && !hasWarn) continue;
       if (bands[idx]) {
         const lineNum = items[0].line;
-        bands[idx].style.transform = `translateY(${12 + (lineNum - 1) * lh - ta.scrollTop}px)`;
+        bands[idx].style.transform = `translate3d(0, ${EDITOR_PAD_TOP + (lineNum - 1) * lh - ta.scrollTop}px, 0)`;
       }
       idx++;
     }
@@ -3009,10 +3181,10 @@ class CodeEditor {
       this._measureCtx = document.createElement('canvas').getContext('2d');
     }
     const cs = getComputedStyle(this.el.textarea);
-    const key = `${cs.fontSize}|${cs.fontFamily}`;
+    const key = `${cs.fontSize}|${cs.fontFamily}|${cs.fontWeight}|${cs.fontVariantLigatures}`;
     if (this._charWKey !== key) {
       this._measureCtx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-      this._charW = this._measureCtx.measureText('M').width || 8;
+      this._charW = (this._measureCtx.measureText('0000000000').width / 10) || 8;
       this._charWKey = key;
     }
     return this._charW;
@@ -3415,6 +3587,10 @@ class CodeEditor {
 
   destroy() {
     this.resizeObs?.disconnect();
+    this._mqlReduced?.removeEventListener?.('change', this._onReducedMotionChange);
+    if (this._blinkIdleTimer) clearTimeout(this._blinkIdleTimer);
+    if (this._diagHideTimer) clearTimeout(this._diagHideTimer);
+    if (this.acTimer) clearTimeout(this.acTimer);
   }
 }
 return { CodeEditor };
@@ -3893,10 +4069,10 @@ const PANEL_CSS = `
   --orange-soft: rgba(251, 146, 60, 0.15);
   --shadow: -8px 0 32px rgba(0, 0, 0, 0.42);
   --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
-  --font-mono: "Fira Code", "JetBrains Mono", "SF Mono", Menlo, Monaco, Consolas, monospace;
+  --font-mono: "JetBrains Mono", "Fira Code", "SF Mono", Menlo, Monaco, Consolas, monospace;
   --cfed-ligatures: contextual;
   --cfed-features: "liga" 1, "calt" 1;
-  --cfse-font-size: 13.5px;
+  --cfse-font-size: 14px;
   font-family: var(--font-ui);
   font-size: 13px;
   color: var(--text);
@@ -5181,6 +5357,9 @@ button, input, select, textarea {
   --tok-com: #5c6b82;
   --tok-op: #94a3b8;
   --tok-punc: #cbd5e1;
+  --tok-br-0: #e5c07b;
+  --tok-br-1: #c678dd;
+  --tok-br-2: #61afef;
   --ed-active-line: rgba(148, 163, 184, 0.075);
   --ed-selection: rgba(59, 130, 246, 0.3);
   --ed-caret: #60a5fa;
@@ -5201,6 +5380,9 @@ button, input, select, textarea {
   --tok-com: #64748b;
   --tok-op: #475569;
   --tok-punc: #334155;
+  --tok-br-0: #b45309;
+  --tok-br-1: #7c3aed;
+  --tok-br-2: #0284c7;
   --ed-active-line: rgba(15, 23, 42, 0.045);
   --ed-selection: rgba(37, 99, 235, 0.2);
   --ed-caret: #2563eb;
@@ -5387,6 +5569,44 @@ button, input, select, textarea {
   background: var(--ed-active-line);
   pointer-events: none;
   z-index: 1;
+  will-change: transform;
+  transition: transform 70ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.cfed-active-line.instant,
+.cfed-reduced-motion .cfed-active-line {
+  transition: none;
+}
+
+.cfed-caret {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--ed-caret);
+  pointer-events: none;
+  z-index: 4;
+  opacity: 0;
+  will-change: transform, opacity;
+  transition: transform 75ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.cfed-caret.visible {
+  opacity: 1;
+  animation: cfed-smooth-blink 1.05s cubic-bezier(0.45, 0, 0.55, 1) 0.4s infinite;
+}
+.cfed-caret.visible.moving {
+  opacity: 1;
+  animation: none;
+}
+.cfed-caret.instant {
+  transition: none;
+}
+.cfed-reduced-motion .cfed-caret {
+  display: none !important;
+}
+@keyframes cfed-smooth-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.14; }
 }
 
 .cfed-diag-layer {
@@ -5586,10 +5806,13 @@ button, input, select, textarea {
 .cfed-textarea {
   color: transparent;
   background: transparent;
-  caret-color: var(--ed-caret);
+  caret-color: transparent;
   resize: none;
   z-index: 3;
   -webkit-text-fill-color: transparent;
+}
+.cfed-reduced-motion .cfed-textarea {
+  caret-color: var(--ed-caret);
 }
 .cfed-textarea::selection {
   background: var(--ed-selection);
@@ -5606,6 +5829,9 @@ button, input, select, textarea {
 .tok-com { color: var(--tok-com); font-style: italic; }
 .tok-op { color: var(--tok-op); }
 .tok-punc { color: var(--tok-punc); }
+.tok-br-0 { color: var(--tok-br-0); }
+.tok-br-1 { color: var(--tok-br-1); }
+.tok-br-2 { color: var(--tok-br-2); }
 .tok-bracket-match {
   background: var(--ed-bracket-bg);
   outline: 1px solid var(--ed-bracket-border);
@@ -6390,11 +6616,11 @@ class SideEditorPanel {
     const sw = Math.max(200, Math.min(480, Number(this.settings.sidePaneWidthPx) || 268));
     this.hostEl.style.setProperty('--cfse-side-w', `${sw}px`);
 
-    const fs = Math.max(10.5, Math.min(20, Number(this.settings.fontSize) || 13.5));
+    const fs = Math.max(10.5, Math.min(20, Number(this.settings.fontSize) || 14));
     this.hostEl.style.setProperty('--cfse-font-size', `${fs}px`);
 
     const fontMap = {
-      auto: '"Fira Code", "JetBrains Mono", "SF Mono", Menlo, Monaco, Consolas, monospace',
+      auto: '"JetBrains Mono", "Fira Code", "SF Mono", Menlo, Monaco, Consolas, monospace',
       fira: '"Fira Code", "JetBrains Mono", "SF Mono", Menlo, monospace',
       jetbrains: '"JetBrains Mono", "Fira Code", "SF Mono", Menlo, monospace',
       sfmono: '"SF Mono", Menlo, Monaco, Consolas, monospace',
