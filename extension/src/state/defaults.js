@@ -198,6 +198,7 @@ public class Main {
 export const DEFAULT_SETTINGS = {
   autoOpen: true,
   hideSidebar: true,
+  restylePage: true,
   panelWidthPct: 60,
   bottomHeightPx: 270,
   testsPosition: 'side',
