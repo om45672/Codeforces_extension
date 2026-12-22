@@ -24,11 +24,13 @@ export function renderDiffHtml(expectedRaw, actualRaw) {
 
   const maxLines = Math.min(Math.max(expLines.length, actLines.length), 200);
   const rows = [];
+  let allMatch = expLines.length === actLines.length;
 
   for (let i = 0; i < maxLines; i++) {
     const e = expLines[i];
     const a = actLines[i];
     const same = (e ?? null) === (a ?? null);
+    if (!same) allMatch = false;
     rows.push(
       `<tr class="${same ? 'diff-eq' : 'diff-neq'}">` +
       `<td class="diff-ln">${i + 1}</td>` +
@@ -44,7 +46,7 @@ export function renderDiffHtml(expectedRaw, actualRaw) {
     : '';
 
   return (
-    `<div class="diff-wrap">` +
+    `<div class="diff-wrap${allMatch ? ' diff-all-match' : ''}">` +
     `<table class="diff-table">` +
     `<thead><tr><th class="diff-ln">#</th><th>Expected</th><th>Actual</th></tr></thead>` +
     `<tbody>${rows.join('')}</tbody>` +

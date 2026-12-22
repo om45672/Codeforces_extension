@@ -3906,11 +3906,13 @@ function renderDiffHtml(expectedRaw, actualRaw) {
 
   const maxLines = Math.min(Math.max(expLines.length, actLines.length), 200);
   const rows = [];
+  let allMatch = expLines.length === actLines.length;
 
   for (let i = 0; i < maxLines; i++) {
     const e = expLines[i];
     const a = actLines[i];
     const same = (e ?? null) === (a ?? null);
+    if (!same) allMatch = false;
     rows.push(
       `<tr class="${same ? 'diff-eq' : 'diff-neq'}">` +
       `<td class="diff-ln">${i + 1}</td>` +
@@ -3926,7 +3928,7 @@ function renderDiffHtml(expectedRaw, actualRaw) {
     : '';
 
   return (
-    `<div class="diff-wrap">` +
+    `<div class="diff-wrap${allMatch ? ' diff-all-match' : ''}">` +
     `<table class="diff-table">` +
     `<thead><tr><th class="diff-ln">#</th><th>Expected</th><th>Actual</th></tr></thead>` +
     `<tbody>${rows.join('')}</tbody>` +
@@ -4797,6 +4799,26 @@ button, input, select, textarea {
   text-align: right;
   user-select: none;
   border-right: 1px solid var(--border);
+}
+.diff-wrap.diff-all-match {
+  border-color: rgba(16, 185, 129, 0.48);
+  background: rgba(16, 185, 129, 0.06);
+}
+.diff-wrap.diff-all-match th {
+  background: rgba(16, 185, 129, 0.14);
+  color: var(--green);
+  border-bottom-color: rgba(16, 185, 129, 0.3);
+}
+.diff-wrap.diff-all-match .diff-eq td {
+  background: rgba(16, 185, 129, 0.1);
+  color: #6ee7b7;
+}
+.diff-wrap.diff-all-match .diff-eq .diff-ln {
+  color: rgba(16, 185, 129, 0.85);
+  border-right-color: rgba(16, 185, 129, 0.25);
+}
+:host([data-theme="light"]) .diff-wrap.diff-all-match .diff-eq td {
+  color: #047857;
 }
 .diff-neq .diff-exp { background: rgba(16, 185, 129, 0.09); }
 .diff-neq .diff-act { background: rgba(244, 63, 94, 0.11); }
