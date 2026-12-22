@@ -444,6 +444,8 @@ const DEFAULT_SETTINGS = {
   sidePaneWidthPx: 268,
   theme: 'dark',
   fontSize: 13.5,
+  fontFamily: 'auto',
+  fontLigatures: true,
   tabSize: 4,
   wordWrap: false,
   autoSuggest: true,
@@ -2091,12 +2093,12 @@ class CodeEditor {
     }
     if (mod && !e.shiftKey && !e.altKey && (e.code === 'BracketRight' || e.key === ']')) {
       e.preventDefault();
-      this.handleTab(false);
+      this.handleTab(false, true);
       return;
     }
     if (mod && !e.shiftKey && !e.altKey && (e.code === 'BracketLeft' || e.key === '[')) {
       e.preventDefault();
-      this.handleTab(true);
+      this.handleTab(true, true);
       return;
     }
     if (mod && e.shiftKey && !e.altKey && (e.code === 'Backslash' || e.key === '\\' || e.key === '|')) {
@@ -2175,7 +2177,7 @@ class CodeEditor {
 
     if (e.key === 'Tab' && !mod && !e.altKey) {
       e.preventDefault();
-      this.handleTab(e.shiftKey);
+      this.handleTab(e.shiftKey, false);
       return;
     }
 
@@ -2189,11 +2191,22 @@ class CodeEditor {
       const start = ta.selectionStart;
       const end = ta.selectionEnd;
       if (start === end && start > 0) {
-        const prev = ta.value[start - 1];
-        const next = ta.value[start];
+        const val = ta.value;
+        const prev = val[start - 1];
+        const next = val[start];
         if (CLOSE_PAIRS[prev] && CLOSE_PAIRS[prev] === next) {
           e.preventDefault();
           this.applyEdit(start - 1, start + 1, '', start - 1, start - 1);
+          return;
+        }
+        // Smart outdent backspace: remove up to one full tab stop of spaces in one keystroke
+        const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+        const before = val.slice(lineStart, start);
+        if (before.length > 0 && /^[ ]+$/.test(before)) {
+          const rem = before.length % this.tabSize || this.tabSize;
+          const delLen = Math.min(rem, before.length);
+          e.preventDefault();
+          this.applyEdit(start - delLen, start, '', start - delLen, start - delLen);
           return;
         }
       }
@@ -2615,14 +2628,14 @@ class CodeEditor {
     this.el.textarea.focus();
   }
 
-  handleTab(dedent) {
+  handleTab(dedent, forceWholeLine = false) {
     const ta = this.el.textarea;
     const val = ta.value;
     const start = ta.selectionStart;
     const end = ta.selectionEnd;
     const unit = this.indentUnitStr();
 
-    if (!dedent && start === end) {
+    if (!dedent && !forceWholeLine && start === end) {
       this.applyEdit(start, end, unit, start + unit.length, start + unit.length);
       return;
     }
@@ -3880,7 +3893,9 @@ const PANEL_CSS = `
   --orange-soft: rgba(251, 146, 60, 0.15);
   --shadow: -8px 0 32px rgba(0, 0, 0, 0.42);
   --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", "SF Mono", Menlo, Monaco, Consolas, monospace;
+  --font-mono: "Fira Code", "JetBrains Mono", "SF Mono", Menlo, Monaco, Consolas, monospace;
+  --cfed-ligatures: contextual;
+  --cfed-features: "liga" 1, "calt" 1;
   --cfse-font-size: 13.5px;
   font-family: var(--font-ui);
   font-size: 13px;
@@ -5410,10 +5425,11 @@ button, input, select, textarea {
   box-sizing: border-box;
   font-family: var(--font-mono);
   font-size: var(--cfse-font-size, 13.5px);
-  line-height: 1.58;
+  line-height: 1.62;
   letter-spacing: 0px;
   font-weight: 400;
-  font-variant-ligatures: none;
+  font-variant-ligatures: var(--cfed-ligatures, contextual);
+  font-feature-settings: var(--cfed-features, "liga" 1, "calt" 1);
   tab-size: var(--cfed-tab-size, 4);
   -moz-tab-size: var(--cfed-tab-size, 4);
   white-space: pre;
@@ -6376,6 +6392,21 @@ class SideEditorPanel {
 
     const fs = Math.max(10.5, Math.min(20, Number(this.settings.fontSize) || 13.5));
     this.hostEl.style.setProperty('--cfse-font-size', `${fs}px`);
+
+    const fontMap = {
+      auto: '"Fira Code", "JetBrains Mono", "SF Mono", Menlo, Monaco, Consolas, monospace',
+      fira: '"Fira Code", "JetBrains Mono", "SF Mono", Menlo, monospace',
+      jetbrains: '"JetBrains Mono", "Fira Code", "SF Mono", Menlo, monospace',
+      sfmono: '"SF Mono", Menlo, Monaco, Consolas, monospace',
+      menlo: 'Menlo, Monaco, Consolas, monospace',
+    };
+    const chosenFont = fontMap[this.settings.fontFamily || 'auto'] || fontMap.auto;
+    this.hostEl.style.setProperty('--font-mono', chosenFont);
+
+    const ligOn = this.settings.fontLigatures !== false;
+    this.hostEl.style.setProperty('--cfed-ligatures', ligOn ? 'contextual' : 'none');
+    this.hostEl.style.setProperty('--cfed-features', ligOn ? '"liga" 1, "calt" 1' : '"liga" 0, "calt" 0');
+
     this.hostEl.setAttribute('data-theme', this.settings.theme || 'dark');
   }
 
@@ -8471,6 +8502,22 @@ class SideEditorPanel {
             </div>
           </div>
           <div class="cfse-setting-row">
+            <div class="cfse-setting-label">Font family<span class="cfse-setting-sub">Uses Fira Code / JetBrains Mono if installed on Mac</span></div>
+            <div class="cfse-setting-ctrl">
+              <select class="cfse-select" id="st-fontFamily" style="width:100%;">
+                <option value="auto" ${(s.fontFamily || 'auto') === 'auto' ? 'selected' : ''}>Fira Code / JetBrains Mono</option>
+                <option value="fira" ${s.fontFamily === 'fira' ? 'selected' : ''}>Fira Code</option>
+                <option value="jetbrains" ${s.fontFamily === 'jetbrains' ? 'selected' : ''}>JetBrains Mono</option>
+                <option value="sfmono" ${s.fontFamily === 'sfmono' ? 'selected' : ''}>SF Mono</option>
+                <option value="menlo" ${s.fontFamily === 'menlo' ? 'selected' : ''}>Menlo</option>
+              </select>
+            </div>
+          </div>
+          <div class="cfse-setting-row">
+            <div class="cfse-setting-label">Programming ligatures<span class="cfse-setting-sub">Renders <code>&lt;=</code>, <code>&gt;=</code>, <code>!=</code>, <code>-&gt;</code>, <code>==</code> with Fira/JetBrains Mono</span></div>
+            <div class="cfse-setting-ctrl"><input type="checkbox" class="cfse-toggle" id="st-fontLigatures" ${s.fontLigatures !== false ? 'checked' : ''} /></div>
+          </div>
+          <div class="cfse-setting-row">
             <div class="cfse-setting-label">Font size (px)</div>
             <div class="cfse-setting-ctrl"><input type="number" step="0.5" min="10.5" max="20" class="cfse-input" id="st-fontSize" style="width:90px;" value="${escapeHtml(s.fontSize)}" /></div>
           </div>
@@ -8628,9 +8675,20 @@ class SideEditorPanel {
       this.el.settingsModal.classList.remove('open');
       this.openHubModal('headers');
     });
+    bind('#st-fontFamily', async (el) => {
+      this.settings = await saveSettings({ fontFamily: el.value });
+      this.applyDimensions();
+      this.editor?.scheduleRender();
+    });
+    bind('#st-fontLigatures', async (el) => {
+      this.settings = await saveSettings({ fontLigatures: el.checked });
+      this.applyDimensions();
+      this.editor?.scheduleRender();
+    });
     bind('#st-fontSize', async (el) => {
       this.settings = await saveSettings({ fontSize: Number(el.value) || 13.5 });
       this.applyDimensions();
+      this.editor?.scheduleRender();
     });
     bind('#st-cppCompiler', async (el) => { this.settings = await saveSettings({ cppCompiler: el.value }); });
     bind('#st-cppStd', async (el) => { this.settings = await saveSettings({ cppStd: el.value }); });

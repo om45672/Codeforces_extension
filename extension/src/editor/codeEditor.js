@@ -348,12 +348,12 @@ export class CodeEditor {
     }
     if (mod && !e.shiftKey && !e.altKey && (e.code === 'BracketRight' || e.key === ']')) {
       e.preventDefault();
-      this.handleTab(false);
+      this.handleTab(false, true);
       return;
     }
     if (mod && !e.shiftKey && !e.altKey && (e.code === 'BracketLeft' || e.key === '[')) {
       e.preventDefault();
-      this.handleTab(true);
+      this.handleTab(true, true);
       return;
     }
     if (mod && e.shiftKey && !e.altKey && (e.code === 'Backslash' || e.key === '\\' || e.key === '|')) {
@@ -432,7 +432,7 @@ export class CodeEditor {
 
     if (e.key === 'Tab' && !mod && !e.altKey) {
       e.preventDefault();
-      this.handleTab(e.shiftKey);
+      this.handleTab(e.shiftKey, false);
       return;
     }
 
@@ -446,11 +446,22 @@ export class CodeEditor {
       const start = ta.selectionStart;
       const end = ta.selectionEnd;
       if (start === end && start > 0) {
-        const prev = ta.value[start - 1];
-        const next = ta.value[start];
+        const val = ta.value;
+        const prev = val[start - 1];
+        const next = val[start];
         if (CLOSE_PAIRS[prev] && CLOSE_PAIRS[prev] === next) {
           e.preventDefault();
           this.applyEdit(start - 1, start + 1, '', start - 1, start - 1);
+          return;
+        }
+        // Smart outdent backspace: remove up to one full tab stop of spaces in one keystroke
+        const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+        const before = val.slice(lineStart, start);
+        if (before.length > 0 && /^[ ]+$/.test(before)) {
+          const rem = before.length % this.tabSize || this.tabSize;
+          const delLen = Math.min(rem, before.length);
+          e.preventDefault();
+          this.applyEdit(start - delLen, start, '', start - delLen, start - delLen);
           return;
         }
       }
@@ -872,14 +883,14 @@ export class CodeEditor {
     this.el.textarea.focus();
   }
 
-  handleTab(dedent) {
+  handleTab(dedent, forceWholeLine = false) {
     const ta = this.el.textarea;
     const val = ta.value;
     const start = ta.selectionStart;
     const end = ta.selectionEnd;
     const unit = this.indentUnitStr();
 
-    if (!dedent && start === end) {
+    if (!dedent && !forceWholeLine && start === end) {
       this.applyEdit(start, end, unit, start + unit.length, start + unit.length);
       return;
     }

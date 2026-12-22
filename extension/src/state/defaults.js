@@ -204,6 +204,8 @@ export const DEFAULT_SETTINGS = {
   sidePaneWidthPx: 268,
   theme: 'dark',
   fontSize: 13.5,
+  fontFamily: 'auto',
+  fontLigatures: true,
   tabSize: 4,
   wordWrap: false,
   autoSuggest: true,
