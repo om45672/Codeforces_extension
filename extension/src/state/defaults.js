@@ -1,3 +1,7 @@
+export const INSTALL_CMD = 'bash /Users/apple/Code/C_Cpp_shit/Codeforces_extension/install.sh';
+export const HEADERS_DIR = '~/.cf-side-editor/headers';
+export const VSCODE_SNIPPETS_DIR = '~/Library/Application Support/Code/User/snippets/';
+
 export const LANGUAGES = {
   cpp: {
     id: 'cpp',
@@ -204,6 +208,13 @@ export const DEFAULT_SETTINGS = {
   testsPosition: 'side',
   sidePaneWidthPx: 268,
   theme: 'dark',
+  darkTheme: 'tokyo-night',
+  lightTheme: 'github-light-default',
+  statementZoom: 1,
+  variableHints: true,
+  confetti: true,
+  autoTimer: false,
+  minimap: false,
   fontSize: 14,
   fontFamily: 'auto',
   fontLigatures: true,

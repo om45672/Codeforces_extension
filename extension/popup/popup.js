@@ -1,74 +1,89 @@
-const KEY_SETTINGS = 'cfse:settings';
-const INSTALL_CMD = 'bash /Users/apple/Code/C_Cpp_shit/Codeforces_extension/install.sh';
+import { BASECOAT_CSS } from '../src/vendor/basecoat.js';
+import { INSTALL_CMD } from '../src/state/defaults.js';
+import { loadSettings, saveSettings } from '../src/state/storage.js';
+import { lookButtons } from '../src/ui/appearance.js';
+import { copyFrom, html, icon, raw } from '../src/ui/dom.js';
+import { PANEL_CSS } from '../src/ui/panelStyles.js';
+import { LOOKS, panelThemeCss, themeFor } from '../src/ui/theme.js';
 
-const hostBadge = document.getElementById('host-badge');
-const toggleBtn = document.getElementById('toggle-btn');
-const autoOpenEl = document.getElementById('auto-open');
-const hideSidebarEl = document.getElementById('hide-sidebar');
-const toolchainInfo = document.getElementById('toolchain-info');
-const installBox = document.getElementById('install-box');
-const copyCmdBtn = document.getElementById('copy-cmd');
+const PROBLEM_SET = 'https://codeforces.com/problemset';
+const root = document.getElementById('popup').attachShadow({ mode: 'open' });
+const $ = (id) => root.getElementById(id);
 
-chrome.storage.local.get([KEY_SETTINGS], (res) => {
-  const s = res?.[KEY_SETTINGS] || {};
-  document.documentElement.dataset.theme = s.theme === 'light' ? 'light' : 'dark';
-  autoOpenEl.checked = s.autoOpen !== false;
-  hideSidebarEl.checked = s.hideSidebar !== false;
-});
+const settings = await loadSettings();
+const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+const onProblem = /^https:\/\/([\w-]+\.)?codeforces\.com\/.*\/problem\//.test(tab?.url || '');
 
-function updateSetting(patch) {
-  chrome.storage.local.get([KEY_SETTINGS], (res) => {
-    const next = { ...(res?.[KEY_SETTINGS] || {}), ...patch };
-    chrome.storage.local.set({ [KEY_SETTINGS]: next });
-  });
+const toggle = (key, label) => html`
+  <div class="field" data-orientation="horizontal"><section><label for="${key}">${label}</label></section>
+    <input type="checkbox" role="switch" class="input" data-size="sm" id="${key}" ${settings[key] !== false ? 'checked' : ''} /></div>`;
+
+root.innerHTML = html`<style>${raw(BASECOAT_CSS)}</style><style id="theme"></style><style>${raw(PANEL_CSS)}</style><link rel="stylesheet" href="popup.css" />
+  <div class="cfse-app" id="app"><main class="cfse-popup">
+    <header><div class="cfse-bars" aria-hidden="true"><i></i><i></i><i></i></div><b>CF Side Editor</b><span class="badge" data-variant="secondary" id="runner" role="status"><i class="cfse-dot"></i><span>Checking…</span></span></header>
+    <button type="button" class="btn" data-variant="primary" id="main">${onProblem ? html`Show or hide the editor<kbd class="kbd">⌘⇧E</kbd>` : html`Pick a problem on Codeforces${icon('external')}`}</button>
+    <div id="looks"></div>
+    <div class="cfse-pane cfse-rows">${toggle('autoOpen', 'Open on every problem')}${toggle('hideSidebar', 'Hide the Codeforces sidebar')}</div>
+    <div class="cfse-pane" id="tools" hidden></div>
+  </main></div>`;
+
+function paint() {
+  const theme = themeFor(settings);
+  $('theme').textContent = panelThemeCss(theme);
+  $('app').classList.toggle('dark', theme.type === 'dark');
+  document.documentElement.style.background = theme.vars.background;
+  $('looks').innerHTML = lookButtons(settings);
 }
 
-autoOpenEl.addEventListener('change', () => updateSetting({ autoOpen: autoOpenEl.checked }));
-hideSidebarEl.addEventListener('change', () => updateSetting({ hideSidebar: hideSidebarEl.checked }));
+/** Open problem pages hear about the change and follow. */
+function change(patch) {
+  Object.assign(settings, patch);
+  saveSettings(patch);
+  paint();
+}
 
-toggleBtn.addEventListener('click', () => {
-  chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-    const tab = tabs?.[0];
-    if (!tab?.id) return;
-    chrome.tabs.sendMessage(tab.id, { type: 'cfse:toggle-panel' }, () => {
-      if (chrome.runtime.lastError) {
-        toggleBtn.textContent = 'Open a Codeforces problem first';
-        setTimeout(() => {
-          toggleBtn.textContent = 'Toggle editor on this tab';
-        }, 1800);
-      } else {
-        window.close();
-      }
-    });
-  });
-});
-
-copyCmdBtn.addEventListener('click', async () => {
-  await navigator.clipboard.writeText(INSTALL_CMD).catch(() => {});
-  copyCmdBtn.textContent = 'Copied!';
-  setTimeout(() => {
-    copyCmdBtn.textContent = 'Copy install command';
-  }, 1500);
-});
-
-chrome.runtime.sendMessage({ type: 'cfse:native-ping', refresh: true }, (res) => {
-  if (chrome.runtime.lastError || !res?.ok) {
-    hostBadge.textContent = 'Offline';
-    hostBadge.className = 'badge err';
-    toolchainInfo.textContent = res?.error || chrome.runtime.lastError?.message || 'Local runner daemon not installed.';
-    installBox.hidden = false;
+function showRunner(res) {
+  const [dot, label] = $('runner').children;
+  dot.className = `cfse-dot ${res?.ok ? 'ok' : 'err'}`;
+  label.textContent = res?.ok ? 'Runner connected' : 'Runner off';
+  $('tools').hidden = false;
+  if (!res?.ok) {
+    $('tools').innerHTML = html`<div class="cfse-install"><p>Tests need the local runner. Start it once in Terminal:</p><code>${INSTALL_CMD}</code><button type="button" class="btn" data-variant="outline" data-size="sm" id="copy">${icon('copy')}Copy command</button></div>`;
+    $('copy').addEventListener('click', () => copyFrom($('copy'), INSTALL_CMD));
     return;
   }
-  hostBadge.textContent = 'Connected';
-  hostBadge.className = 'badge ok';
-  installBox.hidden = true;
-  const tc = res.toolchains || {};
-  const lines = [
-    `C++    : ${tc.cpp?.options?.[0]?.label || 'missing'}`,
-    `C      : ${tc.c?.options?.[0]?.label || 'missing'}`,
-    `Python : ${tc.python?.options?.[0]?.version || 'missing'}`,
-    `Java   : ${tc.java?.available ? tc.java.version : 'not installed'}`,
-    `Node   : ${res.nodeVersion}`,
+  const { cpp, c, python, java } = res.toolchains || {};
+  const tools = [
+    ['C++', cpp?.options?.[0]?.label],
+    ['C', c?.options?.[0]?.label],
+    ['Python', python?.options?.[0]?.version],
+    ['Java', java?.available && (java.version || 'installed')],
+    ['Node', res.nodeVersion],
   ];
-  toolchainInfo.textContent = lines.join('\n');
+  $('tools').innerHTML = html`<dl class="cfse-tools">${tools.map(([name, version]) => html`<dt>${name}</dt><dd title="${version || ''}">${version || 'not installed'}</dd>`)}</dl>`;
+}
+
+paint();
+$('looks').addEventListener('click', (e) => {
+  const look = LOOKS.find((l) => l.id === e.target.closest('[data-look]')?.dataset.look);
+  if (look) change({ theme: look.theme, restylePage: look.restylePage });
 });
+for (const key of ['autoOpen', 'hideSidebar']) $(key).addEventListener('change', (e) => change({ [key]: e.target.checked }));
+$('main').addEventListener('click', async () => {
+  if (!onProblem) {
+    await chrome.tabs.create({ url: PROBLEM_SET });
+  } else if ($('main').dataset.reload) {
+    await chrome.tabs.reload(tab.id);
+  } else {
+    try {
+      await chrome.tabs.sendMessage(tab.id, { type: 'cfse:toggle-panel' });
+    } catch {
+      // The page was opened before the extension was installed or updated.
+      $('main').dataset.reload = 'true';
+      $('main').textContent = 'Reload the page to start the editor';
+      return;
+    }
+  }
+  window.close();
+});
+showRunner(await chrome.runtime.sendMessage({ type: 'cfse:native-ping', refresh: true }).catch(() => null));

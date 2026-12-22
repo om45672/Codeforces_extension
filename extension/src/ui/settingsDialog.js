@@ -1,0 +1,184 @@
+import { HEADERS_DIR, INSTALL_CMD, LANGUAGES, pickBestCfProgramType } from '../state/defaults.js';
+import { saveCachedCfCompilers, saveProblemMeta } from '../state/storage.js';
+import { fetchCfCompilers } from '../cf/submitter.js';
+import { copyFrom, html, icon, iconButton } from './dom.js';
+
+const SECTIONS = [
+  ['appearance', 'Appearance', 'palette'],
+  ['editor', 'Editor', 'code'],
+  ['runner', 'Running tests', 'terminal'],
+  ['submit', 'Submitting', 'send'],
+  ['keys', 'Shortcuts', 'keyboard'],
+];
+
+const toggle = (key, label, hint) => ({ key, label, hint, type: 'switch' });
+const choice = (key, label, options, hint) => ({ key, label, hint, type: 'select', options });
+
+const PAGE_FIELDS = [
+  toggle('autoOpen', 'Open on every problem', 'The editor appears as soon as a problem page loads.'),
+  toggle('hideSidebar', 'Hide the Codeforces sidebar', 'Leaves more room for the problem.'),
+  toggle('variableHints', 'Explain variables on hover', 'Point at a variable in the problem to see its limits and everywhere it is used.'),
+  choice('testsPosition', 'Tests', [['side', 'Beside the editor'], ['bottom', 'Below the editor']], 'A narrow editor always shows them below the code.'),
+];
+const EDITOR_FIELDS = [
+  choice('fontFamily', 'Font', [['auto', 'Best installed'], ['fira', 'Fira Code'], ['jetbrains', 'JetBrains Mono'], ['sfmono', 'SF Mono'], ['menlo', 'Menlo']], 'Fira Code and JetBrains Mono are used when they are installed on this Mac.'),
+  { key: 'fontSize', label: 'Font size', type: 'number', min: 10.5, max: 20, step: 0.5, hint: '⌘= and ⌘- change it while you type.' },
+  toggle('fontLigatures', 'Ligatures', 'Draws <=, !=, -> and == as single symbols, if the font has them.'),
+  choice('tabSize', 'Indentation', [['2', '2 spaces'], ['4', '4 spaces']]),
+  toggle('wordWrap', 'Wrap long lines'),
+  toggle('minimap', 'Minimap', 'A small overview of the code at the right edge.'),
+  toggle('autoSuggest', 'Suggestions while typing', 'Snippets, macros, names from your code and the standard library. ⌃Space opens them any time.'),
+  toggle('clangdEnabled', 'Smarter C++ suggestions', 'Adds results from clangd. Slower, but it knows the types of your variables.'),
+  toggle('liveDiagnostics', 'Check the code while typing', 'Underlines errors, warnings and unused variables.'),
+];
+const RUNNER_FIELDS = [
+  choice('cppStd', 'C++ standard', [['c++23', 'C++23'], ['c++20', 'C++20'], ['c++17', 'C++17']]),
+  toggle('defineLocal', 'Define LOCAL', 'Lets #ifdef LOCAL code run here but not on Codeforces.'),
+  { key: 'compileFlags', label: 'Compiler flags', type: 'text', placeholder: '-O2 -Wall -Wextra', hint: 'Leave empty for the usual ones.' },
+  choice('compareMode', 'Compare output', [['tokens', 'By token, like Codeforces'], ['lines', 'By line, ignoring edges'], ['float', 'Numbers within 1e-6'], ['exact', 'Exactly']]),
+];
+const DISK_FIELDS = [
+  toggle('syncTemplatesToDisk', 'Keep a copy of the templates', '~/.cf-side-editor/templates.json'),
+  toggle('autoSaveToDisk', 'Save the solution when running or pressing ⌘S'),
+  { key: 'solutionsDir', label: 'Folder for solutions', type: 'text', placeholder: '~/.cf-side-editor/solutions' },
+];
+const SUBMIT_FIELDS = [
+  choice('submitMode', 'When you submit', [['background', 'Send it, show the verdict here'], ['background_open', 'Send it, open the submission'], ['open', 'Only fill in the form']]),
+  toggle('openSubmissionOnFail', 'Open the submission if it fails', 'In a new tab, when the verdict is anything but Accepted.'),
+  toggle('confetti', 'Confetti for Accepted'),
+  toggle('autoTimer', 'Start the stopwatch with each new problem', 'It stops by itself when the solution is accepted.'),
+];
+const KEYS = [
+  ['Run tests', "⌘'"], ['Submit', '⌘↵'], ['Do anything', '⌘K'], ['Show or hide the editor', '⌘⇧E'], ['Save', '⌘S'], ['Go to line', '⌃G'],
+  ['Find, replace', '⌘F  ⌥⌘F'], ['Next, previous match', '⌘G  ⌘⇧G'], ['Select word, then the next one', '⌘D'], ['Edit every occurrence', '⌘⇧L'], ['Select line', '⌘L'], ['Toggle comment', '⌘/'],
+  ['Block comment', '⌥⇧A'], ['Move line', '⌥↑  ⌥↓'], ['Copy line', '⌥⇧↑  ⌥⇧↓'], ['Delete line', '⌘⇧K'], ['New line below, above', '⌥⌘↵  ⇧⌘↵'], ['Indent, outdent', '⌘]  ⌘['],
+  ['Matching bracket', '⇧⌘\\'], ['Suggestions', '⌃Space'], ['Next problem in the code', 'F8'], ['Text size', '⌘=  ⌘-'],
+];
+
+function field({ key, label, hint, type, options, ...attributes }, value) {
+  const id = `cfse-set-${key}`;
+  const control = {
+    switch: () => html`<input type="checkbox" role="switch" class="input" data-size="sm" id="${id}" data-setting="${key}" ${value ? 'checked' : ''} />`,
+    select: () => html`<select class="select" id="${id}" data-setting="${key}">${options.map(([v, text]) => html`<option value="${v}" ${String(value ?? '') === v ? 'selected' : ''}>${text}</option>`)}</select>`,
+    number: () => html`<input type="number" class="input" id="${id}" data-setting="${key}" value="${value}" min="${attributes.min}" max="${attributes.max}" step="${attributes.step}" />`,
+    text: () => html`<input type="text" class="input" id="${id}" data-setting="${key}" value="${value || ''}" placeholder="${attributes.placeholder}" spellcheck="false" autocomplete="off" />`,
+  }[type]();
+  return row(label, hint, control, id);
+}
+
+const row = (label, hint, control, id = '') => html`<div class="field" data-orientation="horizontal"><section>${id ? html`<label for="${id}">${label}</label>` : html`<label>${label}</label>`}${hint && html`<p>${hint}</p>`}</section>${control}</div>`;
+
+/** All options in one place. Everything applies at once, so there is nothing to confirm. */
+export class SettingsDialog {
+  constructor(panel, dialog) {
+    this.panel = panel;
+    this.dialog = dialog;
+    dialog.innerHTML = html`<div>
+      <header><h2>Settings</h2></header>
+      <div class="tabs cfse-settings-tabs">
+        <nav role="tablist" aria-orientation="vertical" aria-label="Settings">${SECTIONS.map(([id, label, name], i) => html`<button type="button" role="tab" id="cfse-tab-${id}" aria-controls="cfse-section-${id}" aria-selected="${i === 0}">${icon(name)}${label}</button>`)}</nav>
+        ${SECTIONS.map(([id], i) => html`<div role="tabpanel" id="cfse-section-${id}" aria-labelledby="cfse-tab-${id}" class="cfse-rows" tabindex="-1" ${i === 0 ? '' : 'hidden'}></div>`)}
+      </div>
+      <button type="button" class="btn cfse-close" data-variant="ghost" data-size="icon-sm" data-close aria-label="Close">${icon('close')}</button>
+    </div>`;
+    dialog.addEventListener('change', (e) => this.onChange(e));
+    dialog.addEventListener('click', (e) => this.onClick(e));
+    this.part('appearance').innerHTML = html`<div class="cfse-appearance-body" id="cfse-appearance-settings"></div><div class="cfse-rows" data-part="page"></div>`;
+    this.part('keys').innerHTML = html`<div class="cfse-keys">${KEYS.map(([label, key]) => html`<div><span>${label}</span><kbd class="kbd">${key}</kbd></div>`)}</div><p class="cfse-note" style="margin-top:14px">⌃ also works in place of ⌘, except in ⌘K.</p>`;
+  }
+
+  part(id) {
+    return this.dialog.querySelector(`#cfse-section-${id}`);
+  }
+
+  open(section = null) {
+    this.render();
+    if (!this.dialog.open) this.dialog.showModal();
+    if (section) this.dialog.querySelector('.tabs').select(this.dialog.querySelector(`#cfse-tab-${section}`));
+    this.dialog.querySelector('[role="tab"][aria-selected="true"]').focus({ preventScroll: true });
+  }
+
+  render() {
+    const { settings, problem, toolchains, hostReady, cfCompilers } = this.panel;
+    const fields = (list) => list.map((f) => field(f, settings[f.key]));
+    this.dialog.querySelector('[data-part="page"]').innerHTML = html`${fields(PAGE_FIELDS)}`;
+    this.part('editor').innerHTML = html`${fields(EDITOR_FIELDS)}
+      ${row('Snippets and headers', `Your VS Code snippets, and files like debug.h from ${HEADERS_DIR}.`, html`<div class="cfse-pair"><button type="button" class="btn" data-variant="outline" data-library="snippets">Snippets</button><button type="button" class="btn" data-variant="outline" data-library="headers">Headers</button></div>`)}`;
+
+    const compilerRow = (key, label, tools) => {
+      const options = tools?.options?.map((o) => [o.path, o.label]) || [];
+      return field(choice(key, label, options.length ? options : [['', 'None found']]), settings[key] || tools?.default || '');
+    };
+    this.part('runner').innerHTML = html`
+      ${row(
+        'Local runner',
+        hostReady ? `Connected. ${toolchains?.python?.options?.[0]?.version || 'Python not found'}, Java ${toolchains?.java?.available ? 'found' : 'not installed'}.` : html`Not running. Start it once in Terminal:<br /><code>${INSTALL_CMD}</code>`,
+        html`<div class="cfse-pair">${!hostReady && html`<button type="button" class="btn" data-variant="outline" data-copy-install>${icon('copy')}Copy command</button>`}<button type="button" class="btn" data-variant="outline" data-ping>${icon('reset')}${hostReady ? 'Check again' : 'Retry'}</button></div>`
+      )}
+      ${row('Limits for this problem', 'Milliseconds and megabytes. Taken from the page unless you change them.', html`<div class="cfse-pair">
+        <input type="number" class="input" data-limit="timeLimitMs" aria-label="Time limit in milliseconds" min="100" max="30000" step="100" value="${problem.timeLimitMsOverride || problem.timeLimitMs}" />
+        <input type="number" class="input" data-limit="memoryLimitMb" aria-label="Memory limit in megabytes" min="16" max="2048" value="${problem.memoryLimitMbOverride || problem.memoryLimitMb}" /></div>`)}
+      ${compilerRow('cppCompiler', 'C++ compiler', toolchains?.cpp)}
+      ${compilerRow('cCompiler', 'C compiler', toolchains?.c)}
+      ${fields(RUNNER_FIELDS)}
+      <h3>Files on this Mac</h3>
+      ${fields(DISK_FIELDS)}`;
+
+    const { language } = settings;
+    const saved = settings.programTypeByLang?.[language] || '';
+    const best = cfCompilers.find((c) => c.value === pickBestCfProgramType(cfCompilers, language, ''))?.label;
+    this.part('submit').innerHTML = html`${fields(SUBMIT_FIELDS)}
+      ${row(`Codeforces compiler for ${LANGUAGES[language].label}`, best && `Automatic picks ${best}.`, html`<div class="cfse-pair">
+        <select class="select" data-program-type aria-label="Codeforces compiler">
+          <option value="">Automatic</option>
+          ${cfCompilers.map((c) => html`<option value="${c.value}" ${String(c.value) === String(saved) ? 'selected' : ''}>${c.label}</option>`)}
+        </select>
+        ${iconButton('reset', 'Get the current list from Codeforces', 'data-refresh-compilers')}</div>`)}
+      ${row('Your submissions to this contest', '', html`<a class="btn" data-variant="outline" href="${problem.mySubmissionsUrl}" target="_blank" rel="noopener noreferrer">Open${icon('external')}</a>`)}`;
+  }
+
+  onChange({ target }) {
+    const { panel } = this;
+    const { setting, limit } = target.dataset;
+    if (setting) {
+      const value = target.type === 'checkbox' ? target.checked
+        : target.type === 'number' ? Math.min(Number(target.max), Math.max(Number(target.min), Number(target.value) || panel.settings[setting]))
+          : setting === 'tabSize' ? Number(target.value) : target.value;
+      if (target.type === 'number') target.value = value;
+      panel.update({ [setting]: value });
+    } else if (limit) {
+      const value = Math.min(Number(target.max), Math.max(Number(target.min), Number(target.value) || panel.problem[limit]));
+      target.value = value;
+      panel.problem[`${limit}Override`] = value === panel.problem[limit] ? 0 : value;
+      saveProblemMeta(panel.problem.key, { [limit]: panel.problem[`${limit}Override`] });
+      panel.renderLimits();
+    } else if ('programType' in target.dataset) {
+      panel.update({ programTypeByLang: { ...panel.settings.programTypeByLang, [panel.settings.language]: target.value } });
+    }
+  }
+
+  async onClick(e) {
+    const button = e.target.closest('button');
+    if (!button) return;
+    const { panel } = this;
+    if (button.dataset.library) {
+      this.dialog.close();
+      panel.library.open(button.dataset.library);
+    } else if ('copyInstall' in button.dataset) {
+      copyFrom(button, INSTALL_CMD);
+    } else if ('ping' in button.dataset) {
+      button.disabled = true;
+      await panel.pingHost(true);
+      this.render();
+    } else if ('refreshCompilers' in button.dataset) {
+      button.disabled = true;
+      const list = await fetchCfCompilers(panel.problem.submitUrl);
+      if (list.length) {
+        panel.cfCompilers = list;
+        saveCachedCfCompilers(list);
+      }
+      panel.toast(list.length ? { title: `Found ${list.length} compilers`, category: 'success' } : { title: 'No list from Codeforces', description: 'Are you logged in there?', category: 'warning' });
+      this.render();
+    }
+  }
+}

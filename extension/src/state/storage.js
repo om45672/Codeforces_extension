@@ -25,11 +25,24 @@ export async function loadSettings() {
   return { ...DEFAULT_SETTINGS, ...(res[KEY_SETTINGS] || {}) };
 }
 
-export async function saveSettings(partial) {
-  const current = await loadSettings();
-  const next = { ...current, ...partial };
-  await setLocal({ [KEY_SETTINGS]: next });
-  return next;
+let settingsQueue = Promise.resolve();
+
+/** Merges a change into the stored settings. Saves run one after another, so none can undo another. */
+export function saveSettings(partial) {
+  settingsQueue = settingsQueue.then(async () => {
+    const next = { ...(await loadSettings()), ...partial };
+    await setLocal({ [KEY_SETTINGS]: next });
+    return next;
+  });
+  return settingsQueue;
+}
+
+/** Calls back when the popup or another tab changes the settings (and for this tab's own saves). */
+export function onSettingsChanged(callback) {
+  chrome.storage.onChanged.addListener((changes, area) => {
+    const next = changes[KEY_SETTINGS]?.newValue;
+    if (area === 'local' && next) callback({ ...DEFAULT_SETTINGS, ...next });
+  });
 }
 
 export async function loadTemplates() {
@@ -83,9 +96,11 @@ export async function loadProblemMeta(problemKey) {
   return res[key] || {};
 }
 
-export async function saveProblemMeta(problemKey, meta) {
-  const current = await loadProblemMeta(problemKey);
-  await setLocal({ [metaKey(problemKey)]: { ...current, ...meta } });
+let metaQueue = Promise.resolve();
+
+export function saveProblemMeta(problemKey, meta) {
+  metaQueue = metaQueue.then(async () => setLocal({ [metaKey(problemKey)]: { ...(await loadProblemMeta(problemKey)), ...meta } }));
+  return metaQueue;
 }
 
 export async function loadCachedCfCompilers() {

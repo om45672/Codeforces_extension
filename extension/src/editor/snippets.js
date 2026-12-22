@@ -136,89 +136,57 @@ export function parseVscodeSnippets(rawText, fileName = 'snippets.json', default
 }
 
 /**
- * Expands VS Code snippet body placeholders ($0, $1, ${1:default}, escaped chars)
- * and indents multi-line snippets to match the current line's leading whitespace.
+ * Converts a VS Code snippet body to CodeMirror's template syntax: `$1` and `${1:text}` become numbered
+ * fields, `$0` becomes the last one, variables fall back to their default, literal braces are escaped.
  */
-export function expandSnippetBody(rawBody, lineIndent = '') {
-  const src = String(rawBody ?? '').replace(/\r\n/g, '\n');
-  let out = '';
-  let cursorZeroOffset = null;
-  let firstTabstopOffset = null;
+export function toSnippetTemplate(rawBody) {
+  const src = String(rawBody ?? '').replace(/\r\n?/g, '\n');
+  const finalStop = 1 + Math.max(0, ...[...src.matchAll(/\$\{?(\d+)/g)].map((m) => Number(m[1])));
+  const escape = (text) => text.replace(/[{}]/g, '\\$&');
+  // `$1` repeats whatever `${1:text}` says elsewhere, so both start out the same.
+  const defaults = Object.fromEntries([...src.matchAll(/\$\{(\d+):([^{}$\n]*)\}/g)].map((m) => [m[1], m[2]]));
+  let hasFinalStop = false;
 
-  let i = 0;
-  while (i < src.length) {
-    const ch = src[i];
+  const field = (number, content = defaults[number] || '') => {
+    if (number === 0) hasFinalStop = true;
+    const n = number || finalStop;
+    if (/^[^{}\n]*$/.test(content)) return `\${${n}${content ? `:${content}` : ''}}`;
+    // CodeMirror fields cannot hold braces, line breaks or other fields: keep the text, stop before it.
+    return /\$\{\d/.test(content) ? content : `\${${n}}${content}`;
+  };
 
-    // Escaped characters in VS Code snippets
-    if (ch === '\\' && i + 1 < src.length && '$}\\'.includes(src[i + 1])) {
-      out += src[i + 1];
-      i += 2;
-      continue;
-    }
-
-    if (ch === '$') {
-      // ${n:default} or ${n}
-      if (src[i + 1] === '{') {
-        let depth = 1;
-        let j = i + 2;
-        while (j < src.length && depth > 0) {
-          if (src[j] === '\\') { j += 2; continue; }
-          if (src[j] === '{') depth++;
-          else if (src[j] === '}') depth--;
-          j++;
-        }
-        if (depth === 0) {
-          const inner = src.slice(i + 2, j - 1);
-          const tabMatch = inner.match(/^(\d+)(?::([\s\S]*))?$/);
-          if (tabMatch) {
-            const num = Number(tabMatch[1]);
-            const defText = tabMatch[2] || '';
-            if (num === 0) {
-              cursorZeroOffset = out.length;
-            } else if (firstTabstopOffset === null) {
-              firstTabstopOffset = out.length;
-            }
-            out += defText;
-            i = j;
-            continue;
-          }
-          // Skip unknown ${VAR} gracefully
-          i = j;
-          continue;
-        }
-      }
-
-      // $0, $1, $2...
-      const numMatch = src.slice(i + 1).match(/^(\d+)/);
-      if (numMatch) {
-        const num = Number(numMatch[1]);
-        if (num === 0) {
-          cursorZeroOffset = out.length;
-        } else if (firstTabstopOffset === null) {
-          firstTabstopOffset = out.length;
-        }
-        i += 1 + numMatch[1].length;
-        continue;
+  /** Reads from `i` to the end, or to the `}` that closes a placeholder. Returns [template, next index]. */
+  const read = (i, nested) => {
+    let out = '';
+    while (i < src.length) {
+      const rest = src.slice(i);
+      let m;
+      if (nested && src[i] === '}') return [out, i + 1];
+      if ((m = /^\\([$}\\])/.exec(rest))) {
+        out += escape(m[1]);
+        i += 2;
+      } else if ((m = /^\$(\d+)/.exec(rest))) {
+        out += field(Number(m[1]));
+        i += m[0].length;
+      } else if ((m = /^\$\{(\d+)\|((?:\\.|[^|\\])*)\|\}/.exec(rest))) {
+        out += field(Number(m[1]), escape(m[2].split(',')[0])); // a choice: offer the first one
+        i += m[0].length;
+      } else if ((m = /^\$\{(\w+)(:|\})/.exec(rest))) {
+        const [content, next] = m[2] === ':' ? read(i + m[0].length, true) : [undefined, i + m[0].length];
+        out += /^\d+$/.test(m[1]) ? field(Number(m[1]), content) : content || '';
+        i = next;
+      } else if ((m = /^\$[A-Z][A-Z_]+/.exec(rest))) {
+        i += m[0].length; // $TM_FILENAME and friends mean nothing here
+      } else {
+        out += escape(src[i]);
+        i += 1;
       }
     }
+    return [out, i];
+  };
 
-    if (ch === '\n') {
-      out += '\n' + lineIndent;
-      i++;
-      continue;
-    }
-
-    out += ch;
-    i++;
-  }
-
-  const cursorOffset = cursorZeroOffset !== null
-    ? cursorZeroOffset
-    : firstTabstopOffset !== null
-      ? firstTabstopOffset
-      : out.length;
-
-  return { text: out, cursorOffset };
+  const [template] = read(0, false);
+  return hasFinalStop ? template : `${template}\${${finalStop}}`;
 }
 
 /**

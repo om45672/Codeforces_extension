@@ -17,7 +17,7 @@ import {
 } from '../extension/src/editor/autocomplete.js';
 import {
   parseVscodeSnippets,
-  expandSnippetBody,
+  toSnippetTemplate,
   getActiveSnippetItems,
 } from '../extension/src/editor/snippets.js';
 import {
@@ -25,11 +25,11 @@ import {
   parseTimeLimitMs,
   parseMemoryLimitMb,
 } from '../extension/src/cf/parser.js';
-import {
-  highlightCode,
-  findMatchingBracket,
-  buildSquiggleHtml,
-} from '../extension/src/editor/highlighter.js';
+import { CM } from '../extension/src/vendor/codemirror.js';
+import { THEMES } from '../extension/src/ui/themes.js';
+import { LOOKS, lookOf, themeFor } from '../extension/src/ui/theme.js';
+import { contrast, hexToRgb, readableColor } from '../extension/src/ui/readability.js';
+import { soleVariable, variablesIn } from '../extension/src/ui/variableHints.js';
 import { expandTemplatePlaceholders, pickBestCfProgramType } from '../extension/src/state/defaults.js';
 
 const ROOT = path.dirname(new URL(import.meta.url).pathname);
@@ -192,26 +192,51 @@ async function main() {
     assert.equal(pickBestCfProgramType(opts, 'python', ''), '70');
   });
 
-  await test('Highlighter & bracket matcher ignore strings/comments', () => {
-    const sample = '#include <bits/stdc++.h>\nint main() { return 0; // }\n}';
-    const pair0 = findMatchingBracket(sample, sample.indexOf('{') + 1, 'cpp');
-    assert.deepEqual(pair0, [sample.indexOf('{'), sample.lastIndexOf('}')]);
-    const html = highlightCode(sample, 'cpp', pair0);
-    assert.ok(html.includes('tok-prep'));
-    assert.ok(html.includes('tok-kw'));
-    assert.ok(html.includes('tok-com'));
-    assert.ok(html.includes('tok-bracket-match'));
+  await test('Editor grammar and bracket matching ignore strings/comments', () => {
+    const doc = '#include <bits/stdc++.h>\nint main() { string s = "}"; return 0; // }\n}';
+    let state = CM.EditorState.create({ doc, selection: { anchor: doc.indexOf('{') }, extensions: [CM.cpp()] });
+    const nodeAt = (text) => CM.syntaxTree(state).resolveInner(doc.indexOf(text) + 1, 1).name;
+    assert.equal(nodeAt('"}"'), 'String');
+    assert.equal(nodeAt('// }'), 'LineComment');
+    CM.cursorMatchingBracket({ state, dispatch: (tr) => { state = tr.state; } });
+    assert.equal(state.selection.main.head, doc.length);
+  });
 
-    const code = 'int f() { string s = "}"; return 1; }';
-    const pair = findMatchingBracket(code, code.indexOf('{') + 1, 'cpp');
-    assert.deepEqual(pair, [code.indexOf('{'), code.lastIndexOf('}')]);
+  await test('Every text colour of every theme is readable on every surface', () => {
+    const ratio = (vars, text, surface) => contrast(hexToRgb(vars[text]), hexToRgb(vars[surface]));
+    const surfaces = ['background', 'card', 'popover', 'well', 'muted', 'accent'];
+    const texts = ['foreground', 'muted-foreground', 'primary-text', 'success', 'destructive', 'warning', 'orange', 'info', 'purple', 'cyan'];
+    for (const { id, vars } of THEMES) {
+      const check = (text, surface, min) => assert.ok(ratio(vars, text, surface) >= min, `${id}: ${text} on ${surface} is ${ratio(vars, text, surface).toFixed(2)}`);
+      for (const surface of surfaces) for (const text of texts) check(text, surface, text === 'foreground' ? 7 : 4.5);
+      for (const name of Object.keys(vars).filter((n) => /^(tok|br)-/.test(n))) check(name, 'card', 4.5);
+      check('primary-foreground', 'primary', 4.5);
+      check('line-no', 'card', 3);
+    }
+  });
 
-    const sq = buildSquiggleHtml('int unusedVar = 1;\nint x = yyy;', [
-      { line: 1, col: 5, endLine: 1, endCol: 14, severity: 'unused', message: 'unused' },
-      { line: 2, col: 9, endLine: 2, endCol: 12, severity: 'error', message: 'undeclared' },
-    ]);
-    assert.ok(sq.includes('<span class="sq-unused">unusedVar</span>'));
-    assert.ok(sq.includes('<span class="sq-error">yyy</span>'));
+  await test('Looks: page and editor can be light and dark independently', () => {
+    for (const look of LOOKS) assert.equal(lookOf(look), look);
+    const split = LOOKS.find((l) => l.id === 'split');
+    assert.equal(split.restylePage, false, 'Codeforces keeps its own light look');
+    assert.equal(themeFor(split).type, 'dark', 'the editor is dark');
+    assert.equal(themeFor({ theme: 'light', lightTheme: 'no-such-theme' }).type, 'light');
+  });
+
+  await test('Readability guard lifts dark text from a dark page and leaves the rest alone', () => {
+    const [page, text] = [[26, 27, 38], [205, 210, 234]];
+    assert.deepEqual(readableColor([0, 0, 0], page, text), text);
+    assert.equal(readableColor([255, 200, 80], page, text), null);
+    const navy = readableColor([0, 0, 128], page, text);
+    assert.ok(contrast(navy, page) >= 4.5 && navy[2] > navy[0], 'navy stays blue but becomes readable');
+  });
+
+  await test('Variable hints find variables in TeX', () => {
+    assert.deepEqual([...variablesIn('1 \\le n, m \\le 10^5')], ['n', 'm']);
+    assert.deepEqual([...variablesIn('h_1, h_2, \\ldots, h_n')], ['h_']);
+    assert.equal(soleVariable('n'), 'n');
+    assert.equal(soleVariable('r_{i}'), 'r_');
+    assert.equal(soleVariable('n \\le 10^5'), null);
   });
 
   await test('Autocomplete context, instant STL/doc suggestions, and merge', () => {
@@ -249,7 +274,7 @@ async function main() {
     assert.equal(merged.filter((m) => m.matchText === 'push_back').length, 1);
   });
 
-  await test('VS Code JSONC snippet parser & expander (comments, trailing commas, indent, $0)', () => {
+  await test('VS Code JSONC snippet parser & insertion (comments, trailing commas, indent, $0)', () => {
     const jsonc = `{
       // Disjoint Set Union
       "DSU": {
@@ -280,9 +305,12 @@ async function main() {
     const pyItems = getActiveSnippetItems([pack], 'python');
     assert.ok(pyItems.some((i) => i.label === 'pyfast'));
 
-    const expanded = expandSnippetBody(pack.snippets[0].body, '    ');
-    assert.equal(expanded.text, 'struct DSU {\n        int n;\n        \n    };');
-    assert.equal(expanded.text.slice(expanded.cursorOffset), '\n    };');
+    const template = toSnippetTemplate(pack.snippets[0].body);
+    assert.equal(template, 'struct ${1:DSU} \\{\n    int n;\n    ${2}\n\\};');
+    let state = CM.EditorState.create({ doc: '    ', extensions: [CM.indentUnit.of('    ')] });
+    CM.snippet(template)({ state, dispatch: (tr) => { state = tr.state; } }, null, 4, 4);
+    assert.equal(state.doc.toString(), '    struct DSU {\n        int n;\n        \n    };');
+    assert.equal(state.sliceDoc(state.selection.main.from, state.selection.main.to), 'DSU');
   });
 
   // ---- End-to-End Native Messaging Host Protocol Tests ----
