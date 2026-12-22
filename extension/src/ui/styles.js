@@ -832,6 +832,26 @@ button, input, select, textarea {
   user-select: none;
   border-right: 1px solid var(--border);
 }
+.diff-wrap.diff-all-match {
+  border-color: rgba(16, 185, 129, 0.48);
+  background: rgba(16, 185, 129, 0.06);
+}
+.diff-wrap.diff-all-match th {
+  background: rgba(16, 185, 129, 0.14);
+  color: var(--green);
+  border-bottom-color: rgba(16, 185, 129, 0.3);
+}
+.diff-wrap.diff-all-match .diff-eq td {
+  background: rgba(16, 185, 129, 0.1);
+  color: #6ee7b7;
+}
+.diff-wrap.diff-all-match .diff-eq .diff-ln {
+  color: rgba(16, 185, 129, 0.85);
+  border-right-color: rgba(16, 185, 129, 0.25);
+}
+:host([data-theme="light"]) .diff-wrap.diff-all-match .diff-eq td {
+  color: #047857;
+}
 .diff-neq .diff-exp { background: rgba(16, 185, 129, 0.09); }
 .diff-neq .diff-act { background: rgba(244, 63, 94, 0.11); }
 .diff-mark {
