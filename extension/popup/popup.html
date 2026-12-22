@@ -2,56 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CF Side Editor</title>
-  <link rel="stylesheet" href="tokens.css" />
   <link rel="stylesheet" href="popup.css" />
 </head>
 <body>
-  <div class="header">
-    <div class="brand">
-      <div class="logo" aria-hidden="true"><i></i><i></i><i></i></div>
-      <div>
-        <div class="title">CF Side Editor</div>
-        <div class="subtitle">Local runner and auto-submit</div>
-      </div>
-    </div>
-    <span class="badge" id="host-badge">Checking…</span>
-  </div>
-
-  <div class="card">
-    <button class="btn primary" id="toggle-btn">Toggle editor on this tab</button>
-    <div class="row">
-      <div>
-        <div class="label">Open editor by default</div>
-        <div class="hint">Auto-opens on Codeforces problems</div>
-      </div>
-      <input type="checkbox" class="toggle" id="auto-open" />
-    </div>
-    <div class="row">
-      <div>
-        <div class="label">Hide CF right sidebar</div>
-        <div class="hint">More room for the problem text</div>
-      </div>
-      <input type="checkbox" class="toggle" id="hide-sidebar" />
-    </div>
-  </div>
-
-  <div class="card" id="toolchain-card">
-    <div class="section-title">Local toolchains</div>
-    <div class="mono-info" id="toolchain-info">Connecting to local runner daemon…</div>
-    <div class="install-box" id="install-box" hidden>
-      <div class="hint">Run once in Terminal, then reload this extension:</div>
-      <code id="install-cmd">bash /Users/apple/Code/C_Cpp_shit/Codeforces_extension/install.sh</code>
-      <button class="btn small" id="copy-cmd">Copy install command</button>
-    </div>
-  </div>
-
-  <div class="footer">
-    <span>Toggle shortcut: <code>⌘⇧E</code></span>
-    <a href="https://codeforces.com/problemset" target="_blank" rel="noopener">Problemset</a>
-  </div>
-
-  <script src="popup.js"></script>
+  <div id="popup"></div>
+  <script type="module" src="popup.js"></script>
 </body>
 </html>

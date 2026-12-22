@@ -98,6 +98,9 @@ function bundle(entryPath) {
 function runBuild() {
   fs.mkdirSync(DIST_DIR, { recursive: true });
   const output = bundle(ENTRY);
+  // Chrome rejects the whole script as "not UTF-8" when it holds an unescaped non-character like U+FFFF.
+  const refused = output.match(/[\p{Noncharacter_Code_Point}\p{Surrogate}]/u);
+  if (refused) throw new Error(`Character U+${refused[0].codePointAt(0).toString(16).toUpperCase()} must be escaped, or Chrome will not load the script`);
   fs.writeFileSync(OUT_FILE, output, 'utf8');
   // Verify syntax with Node
   execFileSync(process.execPath, ['--check', OUT_FILE]);

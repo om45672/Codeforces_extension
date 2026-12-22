@@ -11,8 +11,29 @@
     "test": "node tests/test-runner.mjs"
   },
   "devDependencies": {
-    "@radix-ui/colors": "^3.0.0",
-    "lucide-static": "^1.95.0",
-    "open-props": "^1.7.23"
+    "@codemirror/autocomplete": "6.20.4",
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/lang-cpp": "6.0.3",
+    "@codemirror/lang-java": "6.0.3",
+    "@codemirror/lang-json": "6.0.2",
+    "@codemirror/lang-python": "6.2.1",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/lint": "6.9.8",
+    "@codemirror/search": "6.7.3",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.4",
+    "@lezer/highlight": "1.2.5",
+    "@radix-ui/colors": "3.0.0",
+    "@replit/codemirror-indentation-markers": "6.5.3",
+    "@replit/codemirror-minimap": "0.5.2",
+    "basecoat-css": "1.5.0",
+    "canvas-confetti": "1.9.4",
+    "command-score": "0.1.2",
+    "culori": "4.0.2",
+    "esbuild": "0.28.2",
+    "lucide-static": "1.95.0",
+    "open-props": "1.7.23",
+    "postcss": "8.5.35",
+    "tm-themes": "1.12.13"
   }
 }
