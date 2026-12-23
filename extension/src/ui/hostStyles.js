@@ -109,22 +109,32 @@ html.cfse-split-open.cfse-focus #pageContent {
   padding-top: 16px !important;
 }
 
-/* Hovering a variable lights up every place it is used and shows its limits */
-.problem-statement .cfse-var {
-  border-radius: 3px;
-  background: rgba(245, 190, 60, 0.32) !important;
-  box-shadow: 0 0 0 2px rgba(245, 190, 60, 0.32);
-}
-.problem-statement .cfse-var-limit {
-  border-radius: 3px;
-  box-shadow: 0 2px 0 0 rgba(245, 190, 60, 0.9);
-}
-#cfse-var-card {
-  position: fixed;
+/* Hovering a variable lights up every place it is used and shows its limits. The marks are drawn over
+   the page, as MathJax clips what is inside a formula. */
+#cfse-var-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
   z-index: 2147482000;
+  width: 0;
+  height: 0;
+}
+#cfse-var-layer .cfse-var {
+  position: absolute;
+  box-sizing: content-box;
+  margin: -1px -2px;
+  padding: 1px 2px;
+  border-radius: 3px;
+  background: rgba(245, 190, 60, 0.34);
+  pointer-events: none;
+}
+@keyframes cfse-var-in { from { opacity: 0; } }
+#cfse-var-card {
+  position: absolute;
   display: flex;
   flex-direction: column;
   gap: 4px;
+  width: max-content;
   max-width: 420px;
   padding: 7px 11px;
   border-radius: 8px;
@@ -132,16 +142,10 @@ html.cfse-split-open.cfse-focus #pageContent {
   color: #f3f4f8;
   font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 8px 24px rgba(0, 0, 0, 0.35);
-  pointer-events: none;
-  opacity: 0;
-  translate: 0 4px;
-  transition: opacity 0.12s, translate 0.12s;
+  user-select: text;
+  animation: cfse-var-in 0.12s;
 }
-#cfse-var-card.show {
-  opacity: 1;
-  translate: 0 0;
-}
-#cfse-var-card :is(.MathJax, .MathJax *):not([style*="color"]) {
+#cfse-var-card :is(.MathJax, .MathJax *, .tex-span, .tex-span *):not([style*="color"]) {
   color: inherit !important;
 }
 
