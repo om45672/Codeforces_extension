@@ -29,7 +29,7 @@ import { CM } from '../extension/src/vendor/codemirror.js';
 import { THEMES } from '../extension/src/ui/themes.js';
 import { LOOKS, lookOf, themeFor } from '../extension/src/ui/theme.js';
 import { contrast, hexToRgb, readableColor } from '../extension/src/ui/readability.js';
-import { soleVariable, variablesIn } from '../extension/src/ui/variableHints.js';
+import { isLimited } from '../extension/src/ui/variableHints.js';
 import { expandTemplatePlaceholders, pickBestCfProgramType } from '../extension/src/state/defaults.js';
 
 const ROOT = path.dirname(new URL(import.meta.url).pathname);
@@ -231,12 +231,11 @@ async function main() {
     assert.ok(contrast(navy, page) >= 4.5 && navy[2] > navy[0], 'navy stays blue but becomes readable');
   });
 
-  await test('Variable hints find variables in TeX', () => {
-    assert.deepEqual([...variablesIn('1 \\le n, m \\le 10^5')], ['n', 'm']);
-    assert.deepEqual([...variablesIn('h_1, h_2, \\ldots, h_n')], ['h_']);
-    assert.equal(soleVariable('n'), 'n');
-    assert.equal(soleVariable('r_{i}'), 'r_');
-    assert.equal(soleVariable('n \\le 10^5'), null);
+  await test('Variable hints tell limited variables from the bounds', () => {
+    assert.deepEqual([0, 1, 2].map((at) => isLimited(at, 3)), [false, true, false], '1 <= n <= m limits n');
+    assert.deepEqual([0, 1, 2, 3].map((at) => isLimited(at, 4)), [false, true, true, false], '1 <= l <= r <= n limits l and r');
+    assert.deepEqual([0, 1].map((at) => isLimited(at, 2)), [true, false], 'n >= 2 limits n');
+    assert.equal(isLimited(0, 1), false);
   });
 
   await test('Autocomplete context, instant STL/doc suggestions, and merge', () => {

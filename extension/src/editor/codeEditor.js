@@ -9,7 +9,6 @@ const { EditorState, EditorSelection, EditorView, Decoration } = CM;
 
 const SURROUNDING_LINES = 4;
 const MAX_OCCURRENCES = 500;
-const TIP_VISIBLE_MS = 1000;
 const KIND_LETTER = { fn: 'f', ty: 'T', snip: 'S', macro: 'M', kw: 'K', var: 'x', word: 'w' };
 const SEVERITY_LABEL = { error: 'Error', warning: 'Warning', info: 'Info', hint: 'Unused' };
 
@@ -339,49 +338,31 @@ export class CodeEditor {
 
   // ---- Problems ----
 
-  /** A small tooltip that leaves by itself after a second and stays away until the pointer moves off. */
+  /** As in VS Code, the tooltip stays while the pointer is on the problem or on the tooltip, and closes on typing. */
   problemTip() {
-    let dismissed = null;
-    return [
-      CM.hoverTooltip((view, pos) => {
-        const found = [];
-        CM.forEachDiagnostic(view.state, (d, from, to) => { if (pos >= from && pos <= to) found.push({ d, from, to }); });
-        if (!found.length || (dismissed && pos >= dismissed.from && pos <= dismissed.to)) return null;
-        const from = Math.min(...found.map((f) => f.from));
-        const to = Math.max(...found.map((f) => f.to));
-        return {
-          pos: from,
-          end: to,
-          above: true,
-          create: () => {
-            setTimeout(() => {
-              if (!dom.isConnected) return;
-              dismissed = { from, to };
-              view.dispatch({ effects: CM.closeHoverTooltips });
-            }, TIP_VISIBLE_MS);
-            const dom = document.createElement('div');
-            dom.className = 'cm-problems';
-            for (const { d } of found.slice(0, 3)) {
-              const row = document.createElement('div');
-              row.className = d.severity;
-              const label = document.createElement('b');
-              label.textContent = SEVERITY_LABEL[d.severity];
-              row.append(label, d.message);
-              dom.append(row);
-            }
-            return { dom };
-          },
-        };
-      }, { hoverTime: 120 }),
-      EditorView.domEventHandlers({
-        mousemove(e, view) {
-          if (!dismissed) return;
-          const pos = view.posAtCoords({ x: e.clientX, y: e.clientY });
-          if (pos === null || pos < dismissed.from || pos > dismissed.to) dismissed = null;
+    return CM.hoverTooltip((view, pos) => {
+      const found = [];
+      CM.forEachDiagnostic(view.state, (d, from, to) => { if (pos >= from && pos <= to) found.push({ d, from, to }); });
+      if (!found.length) return null;
+      return {
+        pos: Math.min(...found.map((f) => f.from)),
+        end: Math.max(...found.map((f) => f.to)),
+        above: true,
+        create: () => {
+          const dom = document.createElement('div');
+          dom.className = 'cm-problems';
+          for (const { d } of found) {
+            const row = document.createElement('div');
+            row.className = d.severity;
+            const label = document.createElement('b');
+            label.textContent = SEVERITY_LABEL[d.severity];
+            row.append(label, d.message);
+            dom.append(row);
+          }
+          return { dom };
         },
-        mouseleave() { dismissed = null; },
-      }),
-    ];
+      };
+    }, { hoverTime: 300, hideOnChange: true });
   }
 
   setDiagnostics(items) {

@@ -105,7 +105,7 @@ export const EDITOR_THEME = EditorView.theme({
     color: 'var(--foreground)',
     boxShadow: '0 10px 30px rgb(0 0 0 / .28)',
   },
-  '.cm-problems': { maxWidth: '340px', maxHeight: '120px', padding: '6px 10px', font: '12px/1.45 var(--font-ui)' },
+  '.cm-problems': { maxWidth: '420px', maxHeight: '160px', overflow: 'auto', padding: '6px 10px', font: '12px/1.45 var(--font-ui)', userSelect: 'text' },
   '.cm-problems > div + div': { marginTop: '4px' },
   '.cm-problems b': { marginRight: '6px', fontWeight: '600' },
   '.cm-problems .error b': { color: 'var(--destructive)' },
