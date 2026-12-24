@@ -12,7 +12,7 @@ const $ = (id) => root.getElementById(id);
 
 const settings = await loadSettings();
 const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-const onProblem = /^https:\/\/([\w-]+\.)?codeforces\.com\/.*\/problem\//.test(tab?.url || '');
+const onProblem = /^https:\/\/(([\w-]+\.)?codeforces\.com\/.*\/problem\/|atcoder\.jp\/contests\/[^/]+\/tasks\/[^/?#]+\/?(?:[?#]|$))/.test(tab?.url || '');
 
 const toggle = (key, label) => html`
   <div class="field" data-orientation="horizontal"><section><label for="${key}">${label}</label></section>

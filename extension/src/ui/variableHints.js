@@ -4,9 +4,11 @@
  * after a short rest and stay for as long as the pointer is on the variable or on the card.
  *
  * Reads what is on the page rather than the TeX: MathJax 2 gives each symbol its own `.mi` element, and
- * older problems write their formulas as `.tex-span` with <i>, <sub> and <sup>.
+ * older problems write their formulas as `.tex-span` with <i>, <sub> and <sup>. AtCoder uses KaTeX, where
+ * each symbol is a `.mathnormal` and its scripts follow in a `.msupsub`.
  */
-const FORMULA = ':is(.MathJax, .tex-span)';
+const STATEMENT = ':is(.problem-statement, #task-statement)';
+const FORMULA = ':is(.MathJax, .tex-span, .katex)';
 const RELATION = /[<>≤≥⩽⩾≦≧∈]/;
 const ENDS_SENTENCE = /[;.]/;
 const SHOW_MS = 300;
@@ -15,8 +17,10 @@ const MAX_LIMITS = 2;
 
 const lettersIn = (el) => el.textContent.normalize('NFKC').replace(/\s+/g, '');
 const isMathJax = (formula) => formula.classList.contains('MathJax');
-const sourceOf = (el) => document.getElementById(el.id.replace(/-Frame$/, ''))?.textContent || '';
-const formulasOnPage = () => [...document.querySelectorAll(`.problem-statement ${FORMULA}`)];
+const isKatex = (formula) => formula.classList.contains('katex');
+const sourceOf = (el) => isKatex(el) ? el.querySelector('annotation')?.textContent || '' : document.getElementById(el.id.replace(/-Frame$/, ''))?.textContent || '';
+/** Without those of a translation that is not shown. */
+const formulasOnPage = () => [...document.querySelectorAll(`${STATEMENT} ${FORMULA}`)].filter((f) => f.getClientRects().length);
 /** The symbols inside part of a MathJax formula. What wraps them holds tall, invisible spacers. */
 const symbolsIn = (el) => [...el.querySelectorAll('.mi, .mn, .mo, .mtext')];
 const middle = (rect) => rect.top + rect.height / 2;
@@ -52,6 +56,33 @@ function readMathJax(formula) {
   return { variables, segments: segment + 1 };
 }
 
+function readKatex(formula) {
+  const variables = [];
+  let segment = 0;
+  for (const el of formula.querySelectorAll('.katex-html :is(.mathnormal, .mrel)')) {
+    if (el.matches('.mrel')) {
+      if (RELATION.test(lettersIn(el))) segment += 1;
+      continue;
+    }
+    const letter = lettersIn(el);
+    if (!/^\p{L}$/u.test(letter)) continue;
+    const nested = Boolean(el.closest('.msupsub'));
+    const next = el.nextElementSibling;
+    const scripts = next?.matches('.msupsub') ? [...next.querySelector('.vlist').children].map((s) => s.querySelector('.sizing')).filter(Boolean) : [];
+    variables.push({ formula, segment, nested, ...describeKatex(letter, el, scripts) });
+  }
+  return { variables, segments: segment + 1 };
+}
+
+function describeKatex(letter, base, scripts) {
+  const glyphs = (script) => [...script.querySelectorAll('*')].filter((el) => !el.children.length && el.textContent.trim());
+  const at = middle(textRect(base));
+  const prime = scripts.find((s) => /^[′']+$/.test(lettersIn(s)));
+  if (prime) return { name: `${letter}'`, parts: [base, ...glyphs(prime)] };
+  const index = scripts.find((s) => glyphs(s).length && middle(textRect(glyphs(s)[0])) > at);
+  return index ? { name: `${letter}_`, parts: [base, ...glyphs(index)], index } : { name: letter, parts: [base] };
+}
+
 function readTexSpan(formula) {
   const variables = [];
   let segment = 0;
@@ -79,7 +110,8 @@ export function isLimited(segment, segments) {
 }
 
 function readFormula(formula) {
-  const { variables, segments } = isMathJax(formula) ? readMathJax(formula) : readTexSpan(formula);
+  const read = isKatex(formula) ? readKatex : isMathJax(formula) ? readMathJax : readTexSpan;
+  const { variables, segments } = read(formula);
   for (const v of variables) v.limited = !v.nested && isLimited(v.segment, segments); // "1 ≤ a_i ≤ n" says nothing about i
   return { formula, variables, compares: segments > 1 };
 }
@@ -171,7 +203,7 @@ export class VariableHints {
       this.plan(this.shown);
       return;
     }
-    const formula = e.target.closest?.(`.problem-statement ${FORMULA}`);
+    const formula = e.target.closest?.(`${STATEMENT} ${FORMULA}`);
     if (!formula) {
       this.plan(null);
       return;
@@ -219,10 +251,10 @@ export class VariableHints {
   limitsOf(name) {
     const comparing = this.statement.formulas.filter((f) => f.compares && f.variables.some((v) => v.name === name && !v.nested));
     const strict = comparing.filter((f) => f.variables.some((v) => v.name === name && v.limited));
-    const inInput = (f) => (f.formula.closest('.input-specification') ? 0 : 1);
+    const inInput = (f) => (f.formula.closest('.input-specification') || /^(Constraints|制約)/.test(f.formula.closest('section')?.querySelector('h3')?.textContent || '') ? 0 : 1);
     const seen = new Map();
     for (const { formula } of (strict.length ? strict : comparing).sort((a, b) => inInput(a) - inInput(b))) {
-      const text = isMathJax(formula) ? sourceOf(formula) : formula.textContent;
+      const text = isMathJax(formula) || isKatex(formula) ? sourceOf(formula) : formula.textContent;
       if (!seen.has(text)) seen.set(text, formula);
     }
     return [...seen.values()].slice(0, MAX_LIMITS);
@@ -274,7 +306,7 @@ function meaningAfter(el) {
   for (let node = el.nextSibling; node && text.length < 160; node = node.nextSibling) {
     if (node.nodeType === 3) text += node.nodeValue;
     else if (node.localName === 'script') continue;
-    else if (node.matches?.('.MathJax')) text += sourceOf(node).replace(/[\\{}]/g, '');
+    else if (node.matches?.('.MathJax, .katex')) text += sourceOf(node).replace(/[\\{}]/g, '');
     else if (!node.matches?.('.MathJax_Preview')) text += node.textContent;
     const end = text.search(ENDS_SENTENCE);
     if (end !== -1) {

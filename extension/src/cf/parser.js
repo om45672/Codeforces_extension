@@ -127,7 +127,7 @@ export function extractPreText(preEl) {
 export function parseTimeLimitMs(text) {
   if (!text) return 2000;
   const s = String(text).toLowerCase();
-  const msMatch = s.match(/(\d+(?:\.\d+)?)\s*(?:milliseconds?|ms)\b/);
+  const msMatch = s.match(/(\d+(?:\.\d+)?)\s*(?:milliseconds?|msec|ms)\b/);
   if (msMatch) return Math.round(Number(msMatch[1]));
   const secMatch = s.match(/(\d+(?:\.\d+)?)\s*(?:seconds?|secs?|s)\b/);
   if (secMatch) return Math.round(Number(secMatch[1]) * 1000);
@@ -137,11 +137,11 @@ export function parseTimeLimitMs(text) {
 export function parseMemoryLimitMb(text) {
   if (!text) return 256;
   const s = String(text).toLowerCase();
-  const gbMatch = s.match(/(\d+(?:\.\d+)?)\s*(?:gigabytes?|gb)\b/);
+  const gbMatch = s.match(/(\d+(?:\.\d+)?)\s*(?:gigabytes?|gi?b)\b/);
   if (gbMatch) return Math.round(Number(gbMatch[1]) * 1024);
-  const mbMatch = s.match(/(\d+(?:\.\d+)?)\s*(?:megabytes?|mb)\b/);
+  const mbMatch = s.match(/(\d+(?:\.\d+)?)\s*(?:megabytes?|mi?b)\b/);
   if (mbMatch) return Math.round(Number(mbMatch[1]));
-  const kbMatch = s.match(/(\d+(?:\.\d+)?)\s*(?:kilobytes?|kb)\b/);
+  const kbMatch = s.match(/(\d+(?:\.\d+)?)\s*(?:kilobytes?|ki?b)\b/);
   if (kbMatch) return Math.max(1, Math.round(Number(kbMatch[1]) / 1024));
   return 256;
 }

@@ -1,4 +1,4 @@
-import { HOST_PAGE_CSS, PAGE_FILTERS } from './hostStyles.js';
+import { PAGE_FILTERS } from './hostStyles.js';
 import { ReadabilityGuard } from './readability.js';
 import { VariableHints } from './variableHints.js';
 import { pageThemeCss } from './theme.js';
@@ -15,13 +15,13 @@ function addStyle(id, css = '') {
   return style;
 }
 
-/** Everything the extension does to the Codeforces page itself. Closing the panel undoes all of it. */
-export class CodeforcesPage {
-  constructor() {
-    addStyle('cfse-host-style', HOST_PAGE_CSS);
+/** Everything the extension does to the problem page itself. Closing the panel undoes all of it. */
+export class ProblemPage {
+  constructor(site) {
+    addStyle('cfse-host-style', site.pageCss);
     this.themeStyle = addStyle('cfse-page-theme');
     if (!document.getElementById('cfse-filters')) document.body.insertAdjacentHTML('beforeend', PAGE_FILTERS);
-    this.guard = new ReadabilityGuard();
+    this.guard = new ReadabilityGuard(site.readableScope);
     this.hints = new VariableHints();
   }
 

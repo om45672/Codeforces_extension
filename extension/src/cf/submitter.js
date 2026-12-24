@@ -155,7 +155,12 @@ async function pollViaHtml(problem, submissionId) {
   }
 }
 
-export function startVerdictPolling({ problem, submissionId, onUpdate, signal }) {
+export async function pollCodeforces(problem, submissionId) {
+  return (await pollViaApi(problem, submissionId)) || pollViaHtml(problem, submissionId);
+}
+
+/** Asks `poll` for the state of a submission until it is judged, waiting `minDelay` ms or more in between. */
+export function startVerdictPolling({ poll, minDelay = 0, problem, submissionId, onUpdate, signal }) {
   let attempt = 0;
   let stopped = false;
 
@@ -169,7 +174,7 @@ export function startVerdictPolling({ problem, submissionId, onUpdate, signal })
   const tick = async () => {
     if (stopped) return;
     attempt++;
-    const status = (await pollViaApi(problem, submissionId)) || (await pollViaHtml(problem, submissionId));
+    const status = await poll(problem, submissionId, attempt);
     if (stopped) return;
 
     if (status) {
@@ -190,7 +195,7 @@ export function startVerdictPolling({ problem, submissionId, onUpdate, signal })
     }
 
     const delay = attempt <= 12 ? 1800 : attempt <= 30 ? 2800 : 4200;
-    setTimeout(tick, delay);
+    setTimeout(tick, Math.max(delay, minDelay));
   };
 
   // Start quickly so "Running on test X" appears almost immediately

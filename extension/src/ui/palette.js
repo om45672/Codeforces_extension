@@ -53,7 +53,7 @@ export class CommandPalette {
     const looks = LOOKS.map((look) => ({
       group: 'Look',
       title: look.label,
-      words: 'theme mode codeforces page editor appearance',
+      words: 'theme mode codeforces atcoder page editor appearance',
       art: html`<span class="cfse-glyph">${lookGlyph({ ...settings, theme: look.theme, restylePage: look.restylePage })}</span>`,
       current: look === lookOf(settings),
       run: (at) => panel.appearance.setLook(look, at),

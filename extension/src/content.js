@@ -1,12 +1,13 @@
-import { parseProblemPage } from './cf/parser.js';
+import { readPage } from './sites.js';
 import { loadSettings, loadTemplates, loadCustomTests, loadSnippetPacks } from './state/storage.js';
 import { SideEditorPanel } from './ui/panel.js';
 
 async function init() {
   if (window.__cfseInitialized) return;
 
-  const problem = parseProblemPage(document, location.href);
-  if (!problem) return;
+  const page = readPage(document, location.href);
+  if (!page) return;
+  const { site, problem } = page;
 
   window.__cfseInitialized = true;
 
@@ -21,7 +22,7 @@ async function init() {
     ? savedTests
     : problem.samples.map((s) => ({ ...s }));
 
-  new SideEditorPanel({ problem, settings, templates, tests, snippetPacks });
+  new SideEditorPanel({ site, problem, settings, templates, tests, snippetPacks });
 }
 
 if (document.readyState === 'loading') {

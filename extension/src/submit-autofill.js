@@ -1,12 +1,19 @@
 /**
- * Runs inside Codeforces /submit, /my, and /status tabs opened by the background
+ * Runs inside the submit and status tabs of Codeforces and AtCoder, opened by the background
  * worker solely when the user clicks Submit inside the side editor.
  */
 (() => {
   if (window.__cfseSubmitHelperActive) return;
   window.__cfseSubmitHelperActive = true;
 
+  const onAtCoder = location.hostname === 'atcoder.jp';
+  const siteName = onAtCoder ? 'AtCoder' : 'Codeforces';
+  const LANGUAGE_SELECT = onAtCoder ? '#select-lang select.current, #select-lang select[name="data.LanguageId"]' : 'select[name="programTypeId"]';
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
   function detectVerificationChallenge() {
+    // AtCoder's form always has a Turnstile widget. The background worker waits for it to pass before submitting.
+    if (onAtCoder && document.querySelector('.form-code-submit')) return { required: false, reason: '' };
     const widget = document.querySelector('.cf-turnstile, #challenge-form, #cf-challenge-running');
     if (widget) {
       return { required: true, reason: widget.className || widget.id || 'challenge_widget' };
@@ -27,6 +34,7 @@
   }
 
   function findSubmitForm() {
+    if (onAtCoder) return document.querySelector('.form-code-submit');
     const forms = Array.from(document.querySelectorAll('form'));
     // Prefer the form that actually contains the source textarea
     const withSource = forms.find((f) => f.querySelector('#sourceCodeTextarea, textarea[name="source"]'));
@@ -39,10 +47,10 @@
   }
 
   function collectErrors() {
-    const els = document.querySelectorAll('form.submit-form .error, span.error, .field-error, .for__source .error');
+    const els = document.querySelectorAll(onAtCoder ? '#main-container .alert-danger' : 'form.submit-form .error, span.error, .field-error, .for__source .error');
     const msgs = [];
     for (const el of els) {
-      const t = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      const t = (el.textContent || '').replace(/\s+/g, ' ').replace(/^\s*×\s*/, '').trim();
       if (t && !msgs.includes(t)) msgs.push(t);
     }
     return msgs;
@@ -75,19 +83,24 @@
   function isStatusPage(urlStr) {
     try {
       const p = new URL(urlStr).pathname;
-      return /\/(my|status)\/?$/.test(p);
+      return (onAtCoder ? /\/submissions\/me\/?$/ : /\/(my|status)\/?$/).test(p);
     } catch {
       return false;
     }
   }
 
   function extractLatestSubmissionId() {
+    if (onAtCoder) {
+      // The language of a row can link to "/submissions/me?…" as well, so only a link with a number counts.
+      const links = [...document.querySelectorAll('table tbody a[href*="/submissions/"]')];
+      return links.map((a) => a.getAttribute('href').match(/\/submissions\/(\d+)/)?.[1]).find(Boolean) || null;
+    }
     const row = document.querySelector('table.status-frame-datatable tr[data-submission-id]');
     return row ? row.getAttribute('data-submission-id') : null;
   }
 
   function extractCompilerOptions() {
-    const select = document.querySelector('select[name="programTypeId"]');
+    const select = document.querySelector(LANGUAGE_SELECT);
     if (!select) return [];
     return Array.from(select.options)
       .map((o) => ({ value: String(o.value), label: (o.textContent || '').trim() }))
@@ -100,7 +113,7 @@
     const handle = async () => {
       const url = location.href;
 
-      if (/\/enter\/?(\?|$)/.test(url)) {
+      if (/\/(enter|login)\/?(\?|$)/.test(url)) {
         return { status: 'login_required', url };
       }
 
@@ -145,7 +158,17 @@
         if (challenge.required) {
           return { status: 'verification_required', reason: challenge.reason, url };
         }
-        return { status: 'error', error: 'Submit form not found on Codeforces page. Make sure you are logged in.', url };
+        return { status: 'error', error: collectErrors().join(' · ') || `Submit form not found on the ${siteName} page. Make sure you are logged in${onAtCoder ? ' and registered for the contest' : ''}.`, url };
+      }
+
+      const taskSelect = onAtCoder && form.querySelector('#select-task');
+      if (taskSelect && taskSelect.value !== msg.taskId) {
+        if (![...taskSelect.options].some((o) => o.value === msg.taskId)) {
+          return { status: 'error', error: `AtCoder does not offer ${msg.taskId} on its submit page.`, url };
+        }
+        taskSelect.value = msg.taskId;
+        taskSelect.dispatchEvent(new Event('change', { bubbles: true }));
+        await sleep(200); // the site swaps in the languages of this task
       }
 
       const compilers = extractCompilerOptions();
@@ -174,11 +197,14 @@
       }
 
       // Select compiler
-      const langSelect = form.querySelector('select[name="programTypeId"]');
+      const langSelect = form.querySelector(LANGUAGE_SELECT);
       const chosenCompiler = setSelectValue(langSelect, msg.programTypeId, msg.matchPatterns);
+      if (onAtCoder && !chosenCompiler) {
+        return { status: 'error', error: 'AtCoder has no matching language for this task. Pick one in Settings, Submitting.', url };
+      }
 
       // Fill source textarea
-      const textarea = form.querySelector('#sourceCodeTextarea, textarea[name="source"]');
+      const textarea = form.querySelector('#sourceCodeTextarea, textarea[name="source"], #plain-textarea');
       if (textarea) {
         textarea.value = msg.code;
         textarea.dispatchEvent(new Event('input', { bubbles: true }));

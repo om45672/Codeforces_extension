@@ -155,6 +155,10 @@ class ClangdService {
     if (this.proc && (this.activeStd !== cppStd || this.activeLang !== language)) {
       this.shutdown();
     }
+    // macOS empties temporary folders after about three days. Without its flags clangd finds no header at all.
+    if (this.proc && !fs.existsSync(path.join(this.dir, 'compile_flags.txt'))) {
+      this.shutdown();
+    }
     if (this.proc && this.readyPromise) return this.readyPromise;
 
     this.activeStd = cppStd || 'c++23';

@@ -1,6 +1,5 @@
 import { HEADERS_DIR, INSTALL_CMD, LANGUAGES, pickBestCfProgramType } from '../state/defaults.js';
-import { saveCachedCfCompilers, saveProblemMeta } from '../state/storage.js';
-import { fetchCfCompilers } from '../cf/submitter.js';
+import { saveCachedCompilers, saveProblemMeta } from '../state/storage.js';
 import { copyFrom, html, icon, iconButton } from './dom.js';
 
 const SECTIONS = [
@@ -33,7 +32,7 @@ const EDITOR_FIELDS = [
 ];
 const RUNNER_FIELDS = [
   choice('cppStd', 'C++ standard', [['c++23', 'C++23'], ['c++20', 'C++20'], ['c++17', 'C++17']]),
-  toggle('defineLocal', 'Define LOCAL', 'Lets #ifdef LOCAL code run here but not on Codeforces.'),
+  toggle('defineLocal', 'Define LOCAL', 'Lets #ifdef LOCAL code run here but not on the judge.'),
   { key: 'compileFlags', label: 'Compiler flags', type: 'text', placeholder: '-O2 -Wall -Wextra', hint: 'Leave empty for the usual ones.' },
   choice('compareMode', 'Compare output', [['tokens', 'By token, like Codeforces'], ['lines', 'By line, ignoring edges'], ['float', 'Numbers within 1e-6'], ['exact', 'Exactly']]),
 ];
@@ -99,7 +98,7 @@ export class SettingsDialog {
   }
 
   render() {
-    const { settings, problem, toolchains, hostReady, cfCompilers } = this.panel;
+    const { settings, problem, toolchains, hostReady, compilers, site } = this.panel;
     const fields = (list) => list.map((f) => field(f, settings[f.key]));
     this.dialog.querySelector('[data-part="page"]').innerHTML = html`${fields(PAGE_FIELDS)}`;
     this.part('editor').innerHTML = html`${fields(EDITOR_FIELDS)}
@@ -125,15 +124,15 @@ export class SettingsDialog {
       ${fields(DISK_FIELDS)}`;
 
     const { language } = settings;
-    const saved = settings.programTypeByLang?.[language] || '';
-    const best = cfCompilers.find((c) => c.value === pickBestCfProgramType(cfCompilers, language, ''))?.label;
+    const saved = settings[site.languageSetting]?.[language] || '';
+    const best = compilers.find((c) => c.value === pickBestCfProgramType(compilers, language, '', site.languagePatterns))?.label;
     this.part('submit').innerHTML = html`${fields(SUBMIT_FIELDS)}
-      ${row(`Codeforces compiler for ${LANGUAGES[language].label}`, best && `Automatic picks ${best}.`, html`<div class="cfse-pair">
-        <select class="select" data-program-type aria-label="Codeforces compiler">
+      ${row(`${site.name} compiler for ${LANGUAGES[language].label}`, best && `Automatic picks ${best}.`, html`<div class="cfse-pair">
+        <select class="select" data-program-type aria-label="${site.name} compiler">
           <option value="">Automatic</option>
-          ${cfCompilers.map((c) => html`<option value="${c.value}" ${String(c.value) === String(saved) ? 'selected' : ''}>${c.label}</option>`)}
+          ${compilers.map((c) => html`<option value="${c.value}" ${String(c.value) === String(saved) ? 'selected' : ''}>${c.label}</option>`)}
         </select>
-        ${iconButton('reset', 'Get the current list from Codeforces', 'data-refresh-compilers')}</div>`)}
+        ${iconButton('reset', `Get the current list from ${site.name}`, 'data-refresh-compilers')}</div>`)}
       ${row('Your submissions to this contest', '', html`<a class="btn" data-variant="outline" href="${problem.mySubmissionsUrl}" target="_blank" rel="noopener noreferrer">Open${icon('external')}</a>`)}`;
   }
 
@@ -153,7 +152,8 @@ export class SettingsDialog {
       saveProblemMeta(panel.problem.key, { [limit]: panel.problem[`${limit}Override`] });
       panel.renderLimits();
     } else if ('programType' in target.dataset) {
-      panel.update({ programTypeByLang: { ...panel.settings.programTypeByLang, [panel.settings.language]: target.value } });
+      const key = panel.site.languageSetting;
+      panel.update({ [key]: { ...panel.settings[key], [panel.settings.language]: target.value } });
     }
   }
 
@@ -172,12 +172,12 @@ export class SettingsDialog {
       this.render();
     } else if ('refreshCompilers' in button.dataset) {
       button.disabled = true;
-      const list = await fetchCfCompilers(panel.problem.submitUrl);
+      const list = await panel.site.fetchCompilers(panel.problem);
       if (list.length) {
-        panel.cfCompilers = list;
-        saveCachedCfCompilers(list);
+        panel.compilers = list;
+        saveCachedCompilers(panel.site.id, list);
       }
-      panel.toast(list.length ? { title: `Found ${list.length} compilers`, category: 'success' } : { title: 'No list from Codeforces', description: 'Are you logged in there?', category: 'warning' });
+      panel.toast(list.length ? { title: `Found ${list.length} compilers`, category: 'success' } : { title: `No list from ${panel.site.name}`, description: 'Are you logged in there?', category: 'warning' });
       this.render();
     }
   }

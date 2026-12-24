@@ -420,7 +420,7 @@ class HeaderShelf extends Shelf {
       this.id ? html`
         <header><input type="text" class="input" data-field="name" value="${this.id}" aria-label="File name" spellcheck="false" />${iconButton('trash', 'Delete header', 'data-do="remove" data-danger')}</header>
         <div class="cfse-field-editor"></div>
-        <footer><span class="cfse-note"><code>#include "${this.id}"</code> works when you run tests here. Codeforces does not have the file, so guard it with <code>#ifdef LOCAL</code>.</span><span class="cfse-spacer"></span><span class="cfse-note" data-status role="status"></span></footer>`
+        <footer><span class="cfse-note"><code>#include "${this.id}"</code> works when you run tests here. The judge does not have the file, so guard it with <code>#ifdef LOCAL</code>.</span><span class="cfse-spacer"></span><span class="cfse-note" data-status role="status"></span></footer>`
         : html`<div class="cfse-empty">${icon('hash')}<b>Your own headers</b><p>Add a file like <code>debug.h</code> and include it from any solution you run here.</p></div>`
     );
     if (this.id) this.mountEditor(content, 'cpp');

@@ -3,6 +3,8 @@ const DAEMON_BASE = 'http://127.0.0.1:27125';
 let cachedToken = null;
 let activeRunAbort = null;
 const pendingSubmits = new Map();
+/** Submit tabs left to the user, by tab id. Stored, as the worker may stop before they are done. */
+const handedOverKey = (tabId) => `cfse:handedOver:${tabId}`;
 
 async function loadRunnerToken() {
   if (cachedToken) return cachedToken;
@@ -192,7 +194,7 @@ function waitForTabComplete(tabId, timeoutMs = 20000) {
     const timer = setTimeout(() => {
       chrome.tabs.onUpdated.removeListener(onUpdated);
       chrome.tabs.onRemoved.removeListener(onRemoved);
-      reject(new Error('Timed out waiting for Codeforces submit page.'));
+      reject(new Error('Timed out waiting for the submit page.'));
     }, timeoutMs);
 
     const onUpdated = (updatedId, changeInfo, tab) => {
@@ -218,22 +220,28 @@ function waitForTabComplete(tabId, timeoutMs = 20000) {
   });
 }
 
-async function syncAceAndOptionallyClick(tabId, code, shouldClick, useRequestSubmitFallback = false) {
+/** `languageId` is chosen once more before the click, as AtCoder's page may restore the language used last. */
+async function syncAceAndOptionallyClick(tabId, code, shouldClick, useRequestSubmitFallback = false, languageId = '') {
   try {
     const results = await chrome.scripting.executeScript({
       target: { tabId },
       world: 'MAIN',
-      func: async (src, clickSubmit, useFallback) => {
+      func: async (src, clickSubmit, useFallback, language) => {
         const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         const forms = Array.from(document.querySelectorAll('form'));
         const form =
-          forms.find((f) => f.querySelector('#sourceCodeTextarea, textarea[name="source"]')) ||
+          forms.find((f) => f.querySelector('#sourceCodeTextarea, textarea[name="source"], #plain-textarea')) ||
           document.querySelector('form.submit-form') ||
           document.querySelector('form[action*="submit"]');
         if (!form) return { ok: false, reason: 'no_form' };
 
-        const ta = form.querySelector('#sourceCodeTextarea, textarea[name="source"]');
+        const ta = form.querySelector('#sourceCodeTextarea, textarea[name="source"], #plain-textarea');
         const syncEditor = () => {
+          const languages = language && form.querySelector('#select-lang select.current, #select-lang select[name="data.LanguageId"]');
+          if (languages && languages.value !== language) {
+            languages.value = language;
+            languages.dispatchEvent(new Event('change', { bubbles: true }));
+          }
           if (ta) {
             ta.value = src;
             ta.dispatchEvent(new Event('input', { bubbles: true }));
@@ -260,12 +268,14 @@ async function syncAceAndOptionallyClick(tabId, code, shouldClick, useRequestSub
         if (!clickSubmit) return { ok: true, reason: 'synced' };
 
         // Do not auto-submit if a challenge widget appeared after load
-        if (document.querySelector('.cf-turnstile, #challenge-form, #cf-challenge-running')) {
+        const passed = form.querySelector('[name="cf-turnstile-response"]')?.value;
+        if (!passed && document.querySelector('.cf-turnstile, .cf-challenge, #challenge-form, #cf-challenge-running')) {
           return { ok: false, reason: 'verification_required' };
         }
 
         const findBtn = () =>
           document.getElementById('singlePageSubmitButton') ||
+          form.querySelector('#submit') ||
           form.querySelector('input[type="submit"][value="Submit"]') ||
           form.querySelector('input.submit[type="submit"]') ||
           form.querySelector('button[type="submit"]') ||
@@ -295,7 +305,7 @@ async function syncAceAndOptionallyClick(tabId, code, shouldClick, useRequestSub
         btn.click();
         return { ok: true, reason: 'clicked', buttonId: btn.id || btn.value || 'submit' };
       },
-      args: [code, shouldClick, useRequestSubmitFallback],
+      args: [code, shouldClick, useRequestSubmitFallback, languageId],
     });
     return results?.[0]?.result || { ok: true, reason: 'navigated' };
   } catch {
@@ -303,6 +313,46 @@ async function syncAceAndOptionallyClick(tabId, code, shouldClick, useRequestSub
     return { ok: true, reason: 'navigated' };
   }
 }
+
+/**
+ * AtCoder's submit form carries a Turnstile widget that usually passes by itself. This only waits for it:
+ * when it asks for the user, or takes too long, the answer is false and the tab is theirs to finish.
+ */
+async function waitForTurnstile(tabId, timeoutMs = 12000) {
+  const results = await chrome.scripting.executeScript({
+    target: { tabId },
+    func: async (timeout) => {
+      const until = Date.now() + timeout;
+      const widget = () => document.querySelector('.form-code-submit :is(.cf-turnstile, .cf-challenge)');
+      const passed = () => Boolean(document.querySelector('.form-code-submit [name="cf-turnstile-response"]')?.value);
+      while (widget() && !passed() && Date.now() < until) await new Promise((r) => setTimeout(r, 250));
+      return !widget() || passed();
+    },
+    args: [timeoutMs],
+  });
+  return Boolean(results?.[0]?.result);
+}
+
+/** Leaves the tab to the user, and still picks up the submission once they send it. */
+async function handOver(tabId, originTabId, job) {
+  await chrome.tabs.update(tabId, { active: true });
+  if (job.site === 'atcoder') await chrome.storage.session.set({ [handedOverKey(tabId)]: originTabId });
+}
+
+chrome.tabs.onRemoved.addListener((tabId) => { void chrome.storage.session.remove(handedOverKey(tabId)); });
+chrome.tabs.onUpdated.addListener(async (tabId, change, tab) => {
+  if (change.status !== 'complete' || !/^https:\/\/atcoder\.jp\/contests\/[^/]+\/submissions\/me/.test(tab.url || '')) return;
+  const key = handedOverKey(tabId);
+  const originTabId = (await chrome.storage.session.get(key))[key];
+  if (!originTabId) return;
+  await chrome.storage.session.remove(key);
+  const step = await sendSubmitStep(tabId, { phase: 'after_submit' }).catch(() => null);
+  if (step?.status !== 'submitted') return;
+  sendToTab(originTabId, {
+    type: 'cfse:submit-event',
+    event: { status: 'submitted', submissionId: step.submissionId || null, message: 'Submitted! Waiting for verdict…' },
+  });
+});
 
 async function sendSubmitStep(tabId, payload) {
   await chrome.scripting.executeScript({
@@ -322,12 +372,13 @@ async function sendSubmitStep(tabId, payload) {
 
 async function handleAutoSubmit(originTabId, job) {
   const openOnly = job.submitMode === 'open';
+  const siteName = job.siteName || 'Codeforces';
   let submitTab = null;
 
   try {
     sendToTab(originTabId, {
       type: 'cfse:submit-event',
-      event: { status: 'opening', message: 'Opening Codeforces submit form…' },
+      event: { status: 'opening', message: `Opening the ${siteName} submit form…` },
     });
 
     submitTab = await chrome.tabs.create({
@@ -344,34 +395,39 @@ async function handleAutoSubmit(originTabId, job) {
       phase: 'fill',
       contestId: job.contestId,
       index: job.index,
+      taskId: job.taskId,
       code: job.code,
       programTypeId: job.programTypeId,
       matchPatterns: job.matchPatterns,
       autoClick: !openOnly,
     });
 
-    if (!step1) throw new Error('No response from Codeforces submit page.');
+    if (!step1) throw new Error(`No response from the ${siteName} submit page.`);
 
     if (step1.status === 'login_required') {
       await chrome.tabs.update(tabId, { active: true });
       pendingSubmits.delete(tabId);
       sendToTab(originTabId, {
         type: 'cfse:submit-event',
-        event: { status: 'login_required', message: 'Please log in to Codeforces in the opened tab.' },
+        event: { status: 'login_required', message: `Please log in to ${siteName} in the opened tab.` },
       });
       return;
     }
 
+    if (step1.status === 'ready_to_click' && job.site === 'atcoder' && !(await waitForTurnstile(tabId))) {
+      step1.status = 'verification_required';
+    }
+
     if (step1.status === 'verification_required') {
       await syncAceAndOptionallyClick(tabId, job.code, false);
-      await chrome.tabs.update(tabId, { active: true });
+      await handOver(tabId, originTabId, job);
       pendingSubmits.delete(tabId);
       sendToTab(originTabId, {
         type: 'cfse:submit-event',
         event: {
           status: 'verification_required',
           compilers: step1.compilers || [],
-          message: 'Codeforces verification required — code is filled in the opened tab, complete it & click Submit.',
+          message: `${siteName} verification required — code is filled in the opened tab, complete it & click Submit.`,
         },
       });
       return;
@@ -379,6 +435,7 @@ async function handleAutoSubmit(originTabId, job) {
 
     if (step1.status === 'prefilled') {
       await syncAceAndOptionallyClick(tabId, job.code, false);
+      await handOver(tabId, originTabId, job);
       pendingSubmits.delete(tabId);
       sendToTab(originTabId, {
         type: 'cfse:submit-event',
@@ -412,18 +469,19 @@ async function handleAutoSubmit(originTabId, job) {
       },
     });
 
+    const languageId = job.site === 'atcoder' ? step1.chosenCompiler?.value || '' : '';
     let navigated = false;
     const navPromise = waitForTabComplete(tabId, 20000).then((t) => {
       navigated = true;
       return t;
     });
 
-    const clickRes = await syncAceAndOptionallyClick(tabId, job.code, true, false);
+    const clickRes = await syncAceAndOptionallyClick(tabId, job.code, true, false, languageId);
     if (!clickRes?.ok) {
       pendingSubmits.delete(tabId);
-      await chrome.tabs.update(tabId, { active: true });
+      await handOver(tabId, originTabId, job);
       const reasonMsg = clickRes?.reason === 'verification_required'
-        ? 'Codeforces verification required — code is filled in the opened tab.'
+        ? `${siteName} verification required — code is filled in the opened tab.`
         : clickRes?.reason === 'button_disabled'
           ? 'Submit button stayed disabled — please click Submit in the opened tab.'
           : clickRes?.reason === 'no_button'
@@ -466,7 +524,7 @@ async function handleAutoSubmit(originTabId, job) {
           type: 'cfse:submit-event',
           event: {
             status: 'verification_required',
-            message: 'Codeforces verification required — complete it & click Submit in the opened tab.',
+            message: `${siteName} verification required — complete it & click Submit in the opened tab.`,
           },
         });
         return;
@@ -476,12 +534,12 @@ async function handleAutoSubmit(originTabId, job) {
         await chrome.tabs.remove(tabId).catch(() => {});
         sendToTab(originTabId, {
           type: 'cfse:submit-event',
-          event: { status: 'error', message: check.error || 'Codeforces rejected the submission.' },
+          event: { status: 'error', message: check.error || `${siteName} rejected the submission.` },
         });
         return;
       }
       // Retry once using native form.requestSubmit(btn)
-      await syncAceAndOptionallyClick(tabId, job.code, true, true);
+      await syncAceAndOptionallyClick(tabId, job.code, true, true, languageId);
       await navPromise;
     }
 
@@ -534,7 +592,7 @@ async function handleAutoSubmit(originTabId, job) {
         type: 'cfse:submit-event',
         event: {
           status: 'error',
-          message: step2.error || 'Codeforces rejected the submission.',
+          message: step2.error || `${siteName} rejected the submission.`,
         },
       });
       return;

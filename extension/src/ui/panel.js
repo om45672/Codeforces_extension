@@ -3,25 +3,24 @@ import { getActiveSnippetItems } from '../editor/snippets.js';
 import { DEFAULT_SETTINGS, INSTALL_CMD, LANGUAGES, LANGUAGE_ORDER, expandTemplatePlaceholders } from '../state/defaults.js';
 import {
   getDefaultTemplateForLang,
-  loadCachedCfCompilers,
+  loadCachedCompilers,
   loadDraft,
   loadProblemMeta,
   onSettingsChanged,
-  saveCachedCfCompilers,
+  saveCachedCompilers,
   saveDraft,
   saveSettings,
   saveSnippetPacks,
   saveTemplates,
   slugifyFilename,
 } from '../state/storage.js';
-import { fetchCfCompilers } from '../cf/submitter.js';
 import { BASECOAT_CSS } from '../vendor/basecoat.js';
 import { Appearance } from './appearance.js';
 import { mountBasecoat } from './basecoat.js';
 import { celebrate } from './celebrate.js';
 import { copyFrom, formatDuration, formatLimit, html, icon, iconButton, raw, replay } from './dom.js';
 import { Library } from './library.js';
-import { CodeforcesPage, reveal } from './page.js';
+import { ProblemPage, reveal } from './page.js';
 import { CommandPalette } from './palette.js';
 import { PANEL_CSS } from './panelStyles.js';
 import { makeResizer } from './resizer.js';
@@ -57,15 +56,15 @@ function runnerTrouble(error) {
   return { text: 'Tests cannot run: the local runner is off. Start it once in Terminal:', command: INSTALL_CMD };
 }
 
-function shell({ problem, settings }) {
-  const name = problem.title.replace(/^[A-Z]\d*\.\s*/, '');
+function shell({ site, problem, settings }) {
+  const name = problem.name || problem.title.replace(/^(?:[A-Z]\d*|Ex)\.\s*/, '');
   return html`
     <button type="button" class="cfse-reopen" id="cfse-reopen" data-action="open" data-tip="Open the editor" data-key="⌘⇧E">${BARS}<span>Editor</span></button>
-    <aside class="cfse-root" id="cfse-root" aria-label="Codeforces side editor">
+    <aside class="cfse-root" id="cfse-root" aria-label="${site.name} side editor">
       <div class="cfse-resize cfse-resize-panel" id="cfse-resize-panel" role="separator" aria-orientation="vertical" aria-label="Width of the editor" tabindex="0" data-tip="Drag to resize. Double-click to reset."></div>
       <header class="cfse-header"><div class="cfse-bar">
         ${BARS}
-        <div class="cfse-problem"><b>${problem.contestId}${problem.index}</b><span title="${name}">${name}</span></div>
+        <div class="cfse-problem"><b>${problem.label || `${problem.contestId}${problem.index}`}</b><span title="${name}">${name}</span></div>
         <button type="button" class="btn cfse-timer" id="cfse-timer" data-variant="ghost" data-action="timer">${icon('timer')}<span>0:00</span></button>
         ${iconButton('reset', 'Reset the stopwatch', 'id="cfse-timer-reset" data-action="resetTimer" hidden')}
         <button type="button" class="btn cfse-search" data-variant="ghost" data-action="palette" data-tip="Find any action, theme or snippet" data-key="⌘K" aria-label="Command palette">${icon('command')}</button>
@@ -133,7 +132,7 @@ function shell({ problem, settings }) {
     <dialog class="dialog cfse-sheet" id="cfse-settings" aria-label="Settings"></dialog>
     <dialog class="dialog cfse-sheet" id="cfse-library" aria-label="Library"></dialog>
     <dialog class="dialog cfse-sheet" id="cfse-details" aria-label="Submission"><div>
-      <header><h2></h2><span class="badge cfse-verdict" data-variant="secondary"></span><span class="cfse-spacer"></span><a class="btn" data-variant="outline" data-size="sm" target="_blank" rel="noopener noreferrer">Open on Codeforces${icon('external')}</a></header>
+      <header><h2></h2><span class="badge cfse-verdict" data-variant="secondary"></span><span class="cfse-spacer"></span><a class="btn" data-variant="outline" data-size="sm" target="_blank" rel="noopener noreferrer">Open on ${site.name}${icon('external')}</a></header>
       <div class="cfse-details-body"></div>
       <button type="button" class="btn cfse-close" data-variant="ghost" data-size="icon-sm" data-close aria-label="Close">${icon('close')}</button>
     </div></dialog>
@@ -141,12 +140,13 @@ function shell({ problem, settings }) {
 }
 
 export class SideEditorPanel {
-  constructor({ problem, settings, templates, tests, snippetPacks = [] }) {
+  constructor({ site, problem, settings, templates, tests, snippetPacks = [] }) {
+    this.site = site;
     this.problem = problem;
     this.settings = settings;
     this.templates = templates;
     this.snippetPacks = snippetPacks;
-    this.cfCompilers = problem.sidebarCompilers || [];
+    this.compilers = problem.sidebarCompilers || [];
     this.toolchains = null;
     this.hostReady = false;
     this.isOpen = Boolean(settings.autoOpen);
@@ -156,7 +156,7 @@ export class SideEditorPanel {
     this.lintSeq = 0;
 
     this.mount();
-    this.page = new CodeforcesPage();
+    this.page = new ProblemPage(site);
     this.tests = new TestsPane(this, this.$('tests'), tests);
     this.submission = new Submission(this, this.$('submission'), this.$('details'));
     this.settingsDialog = new SettingsDialog(this, this.$('settings'));
@@ -224,14 +224,14 @@ export class SideEditorPanel {
     this.problem.timeLimitMsOverride = timeLimitMs || 0;
     this.problem.memoryLimitMbOverride = memoryLimitMb || 0;
     this.renderLimits();
-    if (this.cfCompilers.length) {
-      saveCachedCfCompilers(this.cfCompilers);
+    if (this.compilers.length) {
+      saveCachedCompilers(this.site.id, this.compilers);
       return;
     }
-    this.cfCompilers = await loadCachedCfCompilers();
-    if (this.cfCompilers.length) return;
-    this.cfCompilers = await fetchCfCompilers(this.problem.submitUrl);
-    saveCachedCfCompilers(this.cfCompilers);
+    this.compilers = await loadCachedCompilers(this.site.id);
+    if (this.compilers.length) return;
+    this.compilers = await this.site.fetchCompilers(this.problem);
+    saveCachedCompilers(this.site.id, this.compilers);
   }
 
   // ---- Events ----
@@ -348,7 +348,7 @@ export class SideEditorPanel {
     const toggle = (key, label) => ({ title: `${settings[key] ? 'Turn off' : 'Turn on'} ${label}`, icon: 'sliders', words: 'setting', run: () => this.update({ [key]: !settings[key] }) });
     return [
       tests.runId ? { title: 'Stop running', icon: 'stop', key: "⌘'", run: () => tests.cancel() } : { title: 'Run all tests', icon: 'play', key: "⌘'", run: () => tests.run() },
-      { title: 'Submit to Codeforces', icon: 'send', key: '⌘↵', run: () => this.submission.submit() },
+      { title: `Submit to ${this.site.name}`, icon: 'send', key: '⌘↵', run: () => this.submission.submit() },
       { title: 'Add a test', icon: 'flask', run: () => tests.add() },
       { title: 'Find and replace', icon: 'search', key: '⌘F', run: () => this.editor.run('replace') },
       { title: 'Go to line', icon: 'hash', key: '⌃G', run: () => this.palette.open(':') },
@@ -358,7 +358,7 @@ export class SideEditorPanel {
       { title: 'Start over from your template', icon: 'eraser', words: 'reset clear code', run: () => this.resetCode() },
       { title: 'Save my current code as a template', icon: 'filePlus', run: () => this.library.saveCurrentCode() },
       { title: 'Library: templates, snippets, headers', icon: 'library', words: 'debug.h vscode', run: () => this.library.open() },
-      { title: this.focusMode ? 'Show the whole Codeforces page' : 'Show only the problem on the page', icon: 'focus', words: 'focus mode zen', run: () => this.setFocusMode(!this.focusMode) },
+      { title: this.focusMode ? `Show the whole ${this.site.name} page` : 'Show only the problem on the page', icon: 'focus', words: 'focus mode zen', run: () => this.setFocusMode(!this.focusMode) },
       { title: 'Bigger problem text', icon: 'zoomIn', words: 'statement zoom', run: () => this.appearance.zoomStatement(1) },
       { title: 'Smaller problem text', icon: 'zoomOut', words: 'statement zoom', run: () => this.appearance.zoomStatement(-1) },
       { title: stopwatch.running ? 'Pause the stopwatch' : 'Start the stopwatch', icon: 'timer', words: 'timer clock', run: () => stopwatch.toggle() },
@@ -367,7 +367,7 @@ export class SideEditorPanel {
       toggle('wordWrap', 'line wrapping'),
       { title: 'Settings', icon: 'settings', words: 'preferences options', run: () => this.settingsDialog.open() },
       { title: 'Keyboard shortcuts', icon: 'keyboard', words: 'keys help', run: () => this.settingsDialog.open('keys') },
-      { title: 'My submissions', icon: 'history', words: 'open codeforces', run: () => window.open(this.problem.mySubmissionsUrl, '_blank', 'noopener') },
+      { title: 'My submissions', icon: 'history', words: 'open codeforces atcoder', run: () => window.open(this.problem.mySubmissionsUrl, '_blank', 'noopener') },
       { title: 'Hide the editor', icon: 'collapse', key: '⌘⇧E', run: () => this.toggleOpen(false) },
     ];
   }

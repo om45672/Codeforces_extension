@@ -1,16 +1,16 @@
 # CF Side Editor (macOS)
 
-A custom Chrome extension, built specifically for this Mac, that opens a **resizable side-by-side code editor** by default on every Codeforces problem page — keeping the question clearly visible on the left while giving you an IDE-grade editor, template manager, local test case runner (`g++-16` / `clang++` / `gcc-16` / `python3`), and one-click auto-submit on the right.
+A custom Chrome extension, built specifically for this Mac, that opens a **resizable side-by-side code editor** by default on every Codeforces and AtCoder problem page — keeping the question clearly visible on the left while giving you an IDE-grade editor, template manager, local test case runner (`g++-16` / `clang++` / `gcc-16` / `python3`), and one-click auto-submit on the right.
 
 ## Features
 
-- **Opens by default on Codeforces problem pages** (`problemset`, `contest`, `gym`, `group`, `edu`):
+- **Opens by default on Codeforces problem pages** (`problemset`, `contest`, `gym`, `group`, `edu`) **and AtCoder tasks** (`atcoder.jp/contests/*/tasks/*`):
   - Question cleanly reflows on the left (optionally hides Codeforces' right `#sidebar` for extra reading room).
   - Resizable Shadow-DOM editor pane on the right (width & bottom pane height persist automatically).
   - Tests sit beside the code or below it. In a narrow panel they always go below.
   - Collapse to a slim edge tab anytime or toggle with `Cmd+Shift+E`.
 - **Four looks, 20 themes** (palette button in the header, Settings → *Appearance*, or the toolbar popup):
-  - *Dark*, *Light page, dark editor* (Codeforces keeps its own light design, only the editor is dark), *Light*, and *Original light*.
+  - *Dark*, *Light page, dark editor* (the site keeps its own light design, only the editor is dark), *Light*, and *Original light*.
   - Themes such as Tokyo Night, Catppuccin, GitHub, Dracula, Nord and Gruvbox colour the page, the panel and the code together. Point at one to preview it.
   - Text that a problem colours itself (formulas, `<font>` tags, tinted tables) is lightened or darkened where it would vanish into the background.
 - **Help with reading the problem**:
@@ -27,7 +27,7 @@ A custom Chrome extension, built specifically for this Mac, that opens a **resiz
   - Supports placeholders: `{{CURSOR}}`, `{{PROBLEM_NAME}}`, `{{CONTEST_ID}}`, `{{INDEX}}`, `{{URL}}`, `{{DATE}}`, `{{TIME_LIMIT}}`, `{{MEMORY_LIMIT}}`.
   - Syncs templates to `~/.cf-side-editor/templates.json` when the local runner is connected.
 - **Local Test Case Runner (Authenticated Mac Loopback Daemon)**:
-  - Automatically scrapes all sample tests from the Codeforces page (supports both multi-line `<div class="test-example-line">` and classic `<br>` formats).
+  - Automatically scrapes all sample tests from the page (on Codeforces both the multi-line `<div class="test-example-line">` and classic `<br>` formats, on AtCoder both current and old contests).
   - Add, edit, delete, reset, and run individual or all test cases. A strip shows the result of every test at a glance.
   - Displays `AC`, `WA` (with inline character diff), `TLE` (auto-initialized from problem TL, kills process group cleanly), `MLE`, `OLE`, `RE`, and `CE` (with clickable line jump links).
   - Shows runtime (ms), peak RSS memory (via `/usr/bin/time -l`), and separate `stderr` debug output (compiles with `-DLOCAL` by default).
@@ -37,7 +37,10 @@ A custom Chrome extension, built specifically for this Mac, that opens a **resiz
   - Click **Submit** (`Cmd+Enter`) to submit through Codeforces' own logged-in form in a background tab (automatically selects the matching compiler such as `GNU G++23`, closes the helper tab after submit, and polls the live verdict right inside the editor with a clickable submission link).
   - Look at the judge's tests without leaving the page and add the failing one to your own tests.
   - A stopwatch per problem that stops when the solution is accepted.
-  - If Codeforces requires login or verification, it pre-fills your code and focuses the submit tab so you can finish it directly.
+  - If the site requires login or verification, it pre-fills your code and focuses the submit tab so you can finish it directly.
+  - On AtCoder it works the same way through AtCoder's submit form. That form has a Cloudflare check which usually passes by itself. When it does not, the tab comes forward for you to finish, and the verdict still shows up in the editor.
+  - If AtCoder has no verdict after 30 seconds, the submission also opens in a new tab.
+  - AtCoder shows the result of each test case but not its data, so there are no failing tests to copy from there.
 
 ## One-Time Setup on This Mac
 
@@ -53,14 +56,16 @@ A custom Chrome extension, built specifically for this Mac, that opens a **resiz
    - Click **Load unpacked** and select:
      `/Users/apple/Code/C_Cpp_shit/Codeforces_extension/extension`
 
-3. Open any Codeforces problem (e.g. `https://codeforces.com/problemset/problem/4/A`). The side editor opens automatically!
+3. Open any Codeforces problem (e.g. `https://codeforces.com/problemset/problem/4/A`). The side editor opens automatically! It does the same on AtCoder tasks (e.g. `https://atcoder.jp/contests/abc300/tasks/abc300_a`).
+
+After updating from a version without AtCoder, press the reload button of the extension in `chrome://extensions`.
 
 ## Shortcuts
 
 | Shortcut | Action |
 | --- | --- |
 | `Cmd+'` | Run the tests, or stop them |
-| `Cmd+Enter` | Submit to Codeforces |
+| `Cmd+Enter` | Submit |
 | `Cmd+K` | Command palette |
 | `Cmd+Shift+E` | Show / hide the side editor |
 | `Cmd+S` | Save draft (and copy to disk if enabled) |
@@ -97,6 +102,8 @@ The interface is put together from existing open-source work:
 Licence texts are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Everything is vendored as generated files, so building needs no `node_modules`.
 
 ## Development & Tests
+
+What differs between the judges is listed in `extension/src/sites.js`: reading a page (`cf/`, `ac/`), compilers, verdicts and page styles. The rest of the panel does not know which site it is on.
 
 ```bash
 # Rebuild extension/dist/content.js and syntax-check all files
