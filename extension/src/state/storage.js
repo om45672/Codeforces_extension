@@ -3,7 +3,7 @@ import { DEFAULT_SETTINGS, DEFAULT_TEMPLATES } from './defaults.js';
 const KEY_SETTINGS = 'cfse:settings';
 const KEY_TEMPLATES = 'cfse:templates';
 const KEY_SNIPPETS = 'cfse:snippetPacks';
-const KEY_CF_COMPILERS = 'cfse:cfCompilers';
+const KEY_COMPILERS = { codeforces: 'cfse:cfCompilers', atcoder: 'cfse:acCompilers' };
 const draftKey = (problemKey, language) => `cfse:draft:${problemKey}:${language}`;
 const testsKey = (problemKey) => `cfse:tests:${problemKey}`;
 const metaKey = (problemKey) => `cfse:meta:${problemKey}`;
@@ -103,14 +103,15 @@ export function saveProblemMeta(problemKey, meta) {
   return metaQueue;
 }
 
-export async function loadCachedCfCompilers() {
-  const res = await getLocal([KEY_CF_COMPILERS]);
-  return Array.isArray(res[KEY_CF_COMPILERS]) ? res[KEY_CF_COMPILERS] : [];
+export async function loadCachedCompilers(siteId) {
+  const key = KEY_COMPILERS[siteId];
+  const res = await getLocal([key]);
+  return Array.isArray(res[key]) ? res[key] : [];
 }
 
-export async function saveCachedCfCompilers(options) {
+export async function saveCachedCompilers(siteId, options) {
   if (!Array.isArray(options) || options.length === 0) return;
-  await setLocal({ [KEY_CF_COMPILERS]: options });
+  await setLocal({ [KEY_COMPILERS[siteId]]: options });
 }
 
 export function getDefaultTemplateForLang(templates, language) {
@@ -124,7 +125,7 @@ export function getDefaultTemplateForLang(templates, language) {
 export function slugifyFilename(problem, ext) {
   const rawId = `${problem?.contestId || ''}${problem?.index || ''}`.trim() || 'problem';
   const rawTitle = (problem?.title || '')
-    .replace(/^[A-Z0-9]+\.\s*/, '')
+    .replace(/^[A-Z0-9]+\.\s*|^Ex\.\s*/, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '_')
     .replace(/^_+|_+$/g, '')

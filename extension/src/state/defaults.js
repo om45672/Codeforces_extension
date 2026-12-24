@@ -16,6 +16,12 @@ export const LANGUAGES = {
       /clang\+\+/i,
       /g\+\+/i,
     ],
+    acMatchPatterns: [
+      /^c\+\+\s*23.*gcc/i,
+      /^c\+\+\s*\d+.*gcc/i,
+      /^c\+\+.*gcc/i,
+      /^c\+\+/i,
+    ],
   },
   c: {
     id: 'c',
@@ -27,6 +33,10 @@ export const LANGUAGES = {
       /gnu\s+gcc/i,
       /\bgcc\b.*\bc\b/i,
     ],
+    acMatchPatterns: [
+      /^c\s*\d*\s*\(gcc/i,
+      /^c\s*\d*\s*\(/i,
+    ],
   },
   python: {
     id: 'python',
@@ -36,6 +46,12 @@ export const LANGUAGES = {
     cfMatchPatterns: [
       /pypy\s*3/i,
       /python\s*3/i,
+    ],
+    acMatchPatterns: [
+      /^python.*pypy/i,
+      /^pypy/i,
+      /^python.*cpython/i,
+      /^python/i,
     ],
   },
   java: {
@@ -48,6 +64,9 @@ export const LANGUAGES = {
       /java\s*17/i,
       /java\s*11/i,
       /\bjava\b/i,
+    ],
+    acMatchPatterns: [
+      /^java\s*\d*\s*\(/i,
     ],
   },
 };
@@ -234,6 +253,7 @@ export const DEFAULT_SETTINGS = {
   compareMode: 'tokens',
   floatEps: 1e-6,
   programTypeByLang: {},
+  atcoderLanguageByLang: {},
   submitMode: 'background',
   openSubmissionOnFail: false,
   autoSaveToDisk: false,
@@ -268,14 +288,15 @@ export function expandTemplatePlaceholders(code, problem) {
   return { code: out, cursorOffset: null };
 }
 
-export function pickBestCfProgramType(options, language, savedId) {
+/** `patterns` names the list in LANGUAGES to go by: each site calls its compilers something else. */
+export function pickBestCfProgramType(options, language, savedId, patterns = 'cfMatchPatterns') {
   if (!Array.isArray(options) || options.length === 0) return '';
   if (savedId && options.some((o) => String(o.value) === String(savedId))) {
     return String(savedId);
   }
   const lang = LANGUAGES[language];
   if (!lang) return String(options[0].value);
-  for (const pattern of lang.cfMatchPatterns) {
+  for (const pattern of lang[patterns]) {
     const match = options.find((o) => pattern.test(o.label));
     if (match) return String(match.value);
   }

@@ -1,5 +1,5 @@
 /**
- * Readability guard for the restyled Codeforces page.
+ * Readability guard for the restyled problem page.
  *
  * Statements can carry their own colours: `<font color="navy">`, yellow table cells, `\color{blue}`
  * maths. Those are written for a white page and can vanish on a dark one. The guard measures the
@@ -8,10 +8,9 @@
  *
  * The approach follows CF Themer (MIT, https://github.com/rigvedrajput/cf-themer).
  */
-const MIN_CONTRAST = 4;
+const MIN_CONTRAST = 4.5;
 const TARGET_CONTRAST = 4.6;
-const SCOPE = '#body';
-const MATH = '.MathJax, .MathJax_CHTML, .MathJax_SVG, mjx-container';
+const MATH = '.MathJax, .MathJax_CHTML, .MathJax_SVG, mjx-container, .katex';
 const SKIP = `script, style, noscript, option, svg, img, button, .MathJax_Preview, .MJX_Assistive_MathML, #MathJax_Message, ${MATH}`;
 /** Everything except the above. Plain maths follows the text around it through CSS... */
 const ORDINARY = `:not(:is(${SKIP}), :is(${SKIP}) *)`;
@@ -85,7 +84,9 @@ const hasOwnText = (el) => {
 };
 
 export class ReadabilityGuard {
-  constructor() {
+  /** `scope` is a selector for the part of the page to look after. */
+  constructor(scope) {
+    this.scope = scope;
     this.palette = null;
     this.touched = new Map(); // element -> { property: [value, priority] }
     this.observer = new MutationObserver(() => this.schedule(140));
@@ -96,7 +97,7 @@ export class ReadabilityGuard {
   start({ background, card, foreground, dark }) {
     this.undo();
     this.palette = { page: hexToRgb(background), card: hexToRgb(card), foreground: hexToRgb(foreground), dark };
-    const scope = document.querySelector(SCOPE);
+    const scope = document.querySelector(this.scope);
     if (!scope) return;
     // MathJax typesets long after load, so keep watching for new nodes.
     this.observer.observe(scope, { childList: true, subtree: true });
@@ -148,7 +149,7 @@ export class ReadabilityGuard {
   }
 
   scan() {
-    const scope = document.querySelector(SCOPE);
+    const scope = document.querySelector(this.scope);
     if (!this.palette || !scope) return;
     if (this.palette.dark) this.darkenSurfaces(scope);
     const fixes = [];

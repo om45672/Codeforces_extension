@@ -25,12 +25,15 @@ import {
   parseTimeLimitMs,
   parseMemoryLimitMb,
 } from '../extension/src/cf/parser.js';
+import { matchTaskUrl, splitTaskTitle } from '../extension/src/ac/parser.js';
+import { describeSubmission, readStatus } from '../extension/src/ac/submitter.js';
 import { CM } from '../extension/src/vendor/codemirror.js';
 import { THEMES } from '../extension/src/ui/themes.js';
 import { LOOKS, lookOf, themeFor } from '../extension/src/ui/theme.js';
 import { contrast, hexToRgb, readableColor } from '../extension/src/ui/readability.js';
 import { isLimited } from '../extension/src/ui/variableHints.js';
 import { expandTemplatePlaceholders, pickBestCfProgramType } from '../extension/src/state/defaults.js';
+import { slugifyFilename } from '../extension/src/state/storage.js';
 
 const ROOT = path.dirname(new URL(import.meta.url).pathname);
 const HOST_JS = path.resolve(ROOT, '../native-host/host.js');
@@ -170,6 +173,47 @@ async function main() {
     assert.equal(parseTimeLimitMs('500 milliseconds'), 500);
     assert.equal(parseMemoryLimitMb('256 megabytes'), 256);
     assert.equal(parseMemoryLimitMb('1 gigabyte'), 1024);
+  });
+
+  await test('AtCoder tasks: URL, title, limits and file name', () => {
+    const task = matchTaskUrl('https://atcoder.jp/contests/abc300/tasks/abc300_a?lang=en');
+    assert.equal(task.key, 'atcoder:abc300:abc300_a');
+    assert.equal(task.problemUrl, 'https://atcoder.jp/contests/abc300/tasks/abc300_a');
+    assert.equal(task.submitUrl, 'https://atcoder.jp/contests/abc300/submit?taskScreenName=abc300_a');
+    for (const other of ['/contests/abc300/tasks', '/contests/abc300/tasks/abc300_a/editorial', '/contests/abc300/submit']) assert.equal(matchTaskUrl(`https://atcoder.jp${other}`), null);
+    assert.equal(matchTaskUrl('https://codeforces.com/contest/4/problem/A'), null);
+    assert.equal(matchProblemUrl('https://atcoder.jp/contests/abc300/tasks/abc300_a'), null);
+
+    assert.deepEqual(splitTaskTitle('\n\tA - N-choice question\n\t'), { index: 'A', name: 'N-choice question' });
+    assert.deepEqual(splitTaskTitle('Ex - Fibonacci: Revisited'), { index: 'Ex', name: 'Fibonacci: Revisited' });
+    assert.equal(slugifyFilename({ contestId: 'abc300', index: 'Ex', title: 'Ex. Fibonacci: Revisited' }, '.cpp'), 'abc300Ex_fibonacci_revisited.cpp');
+
+    assert.equal(parseTimeLimitMs('2 sec'), 2000);
+    assert.equal(parseTimeLimitMs('2.5 sec'), 2500);
+    assert.equal(parseTimeLimitMs('1500 msec'), 1500);
+    assert.equal(parseMemoryLimitMb('1024 MiB'), 1024);
+    assert.equal(parseMemoryLimitMb('64 MB'), 64);
+  });
+
+  await test('AtCoder languages: the right one is picked for each language', () => {
+    const names = ['C++23 (Clang 21.1.0)', 'C# 13.0 (.NET 9.0.8)', 'C++ IOI-Style(GNU++20) (GCC 14.2.0)', 'C++23 (GCC 15.2.0)', 'C23 (Clang 21.1.0)', 'C23 (GCC 14.2.0)', 'Java24 (OpenJDK 24.0.2)', 'JavaScript (Node.js 22.19.0)', 'Python (CPython 3.13.7)', 'Python (PyPy 3.11-v7.3.20)'];
+    const options = names.map((label, i) => ({ value: String(6000 + i), label }));
+    const pick = (language) => names[pickBestCfProgramType(options, language, '', 'acMatchPatterns') - 6000];
+    assert.equal(pick('cpp'), 'C++23 (GCC 15.2.0)');
+    assert.equal(pick('c'), 'C23 (GCC 14.2.0)');
+    assert.equal(pick('python'), 'Python (PyPy 3.11-v7.3.20)');
+    assert.equal(pick('java'), 'Java24 (OpenJDK 24.0.2)');
+  });
+
+  await test('AtCoder verdicts: waiting, judging and judged', () => {
+    assert.equal(readStatus('WJ').terminal, false);
+    assert.deepEqual([readStatus('3/20').terminal, readStatus('3/20').label], [false, 'Judged 3 of 20']);
+    assert.deepEqual([readStatus(' 3/20 WA').terminal, readStatus('3/20 WA').label], [false, 'Judged 3 of 20, wrong answer so far']);
+    assert.deepEqual([readStatus('AC').terminal, readStatus('AC').cls], [true, 'ac']);
+    assert.equal(readStatus('TLE').cls, 'tle');
+    const cells = ['AC', '12 ms', '3592 KiB'].map((textContent) => ({ textContent }));
+    const done = describeSubmission(cells, 42, { submissionBaseUrl: 'https://atcoder.jp/contests/abc300/submissions' });
+    assert.deepEqual([done.timeMs, done.memoryBytes, done.url], [12, 3592 * 1024, 'https://atcoder.jp/contests/abc300/submissions/42']);
   });
 
   await test('Template placeholder expansion & CF compiler matcher', () => {
@@ -566,6 +610,20 @@ int main() {
       assert.ok(u, 'Expected unused variable diagnostic on line 4');
       assert.equal(u.col, 7);
       assert.equal(u.endCol, 15);
+    });
+
+    await test('Daemon /lint recovers after macOS empties its temporary folder', async () => {
+      const lint = async () => {
+        const res = await fetch(`${baseUrl}/lint`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CFSE-Token': testToken, Origin: testOrigin },
+          body: JSON.stringify({ language: 'cpp', cppStd: 'c++23', code: '#include <bits/stdc++.h>\nint main() { std::cout << 1; }\n' }),
+        });
+        return (await res.json()).diagnostics.map((d) => d.message);
+      };
+      assert.deepEqual(await lint(), []);
+      for (const name of fs.readdirSync(clangdService.dir)) fs.rmSync(path.join(clangdService.dir, name));
+      assert.deepEqual(await lint(), []);
     });
 
     await test('Daemon custom header save/list/include/delete works for debug.h pattern', async () => {

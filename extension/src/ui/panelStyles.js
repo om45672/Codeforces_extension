@@ -546,11 +546,14 @@ textarea.cfse-well::placeholder { color: var(--faint); }
 .cfse-verdict { border-radius: 999px; background: color-mix(in srgb, var(--tone, var(--muted-foreground)) 16%, transparent); color: color-mix(in srgb, var(--tone, var(--muted-foreground)) 78%, var(--foreground)); }
 .cfse-judge { border: 1px solid var(--border); border-radius: 11px; }
 .cfse-judge + .cfse-judge { margin-top: 9px; }
-.cfse-judge summary { display: flex; align-items: center; gap: 9px; min-height: 38px; padding: 0 7px 0 12px; list-style: none; cursor: pointer; }
-.cfse-judge summary b { font-weight: 500; }
-.cfse-judge summary small { color: var(--muted-foreground); font-size: 11.5px; }
+:is(.cfse-judge summary, .cfse-judge-row) { display: flex; align-items: center; gap: 9px; min-height: 38px; padding: 0 7px 0 12px; list-style: none; cursor: pointer; }
+.cfse-judge b { font-weight: 500; }
+.cfse-judge small { color: var(--muted-foreground); font-size: 11.5px; }
 .cfse-judge summary .btn { margin-left: auto; }
 .cfse-judge .cfse-ios { padding: 0 12px 12px; }
+.cfse-judge-row { min-height: 32px; cursor: default; }
+.cfse-judge-row + .cfse-judge-row { margin-top: 5px; }
+.cfse-judge-row small { margin-left: auto; padding-right: 6px; }
 
 /* Command palette */
 .command-dialog > .command { top: 14vh; width: min(580px, 92vw); max-height: min(520px, 72vh); translate: -50% 0; border: 1px solid var(--input); box-shadow: 0 30px 90px rgb(0 0 0 / .5); }

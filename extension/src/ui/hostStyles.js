@@ -22,8 +22,8 @@ export const PAGE_FILTERS = `<svg id="cfse-filters" aria-hidden="true" width="0"
 <feComposite in="sum" in2="SourceAlpha" operator="in"/>
 </filter></svg>`;
 
-/** Keeps the problem page usable next to the panel. Applies in every appearance. */
-const REFLOW_CSS = `
+/** Makes room for the panel, on every site and in every appearance. */
+export const SHARED_PAGE_CSS = `
 html.cfse-split-open {
   overflow-x: hidden !important;
 }
@@ -34,6 +34,67 @@ html.cfse-split-open body {
   max-width: none !important;
   box-sizing: border-box !important;
 }
+
+/* Hovering a variable lights up every place it is used and shows its limits. The marks are drawn over
+   the page, as MathJax clips what is inside a formula. */
+#cfse-var-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2147482000;
+  width: 0;
+  height: 0;
+}
+#cfse-var-layer .cfse-var {
+  position: absolute;
+  box-sizing: content-box;
+  margin: -1px -2px;
+  padding: 1px 2px;
+  border-radius: 3px;
+  background: rgba(245, 190, 60, 0.34);
+  pointer-events: none;
+}
+@keyframes cfse-var-in { from { opacity: 0; } }
+#cfse-var-card {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: max-content;
+  max-width: 420px;
+  padding: 7px 11px;
+  border-radius: 8px;
+  background: #1c1f2b;
+  color: #f3f4f8;
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 8px 24px rgba(0, 0, 0, 0.35);
+  user-select: text;
+  animation: cfse-var-in 0.12s;
+}
+#cfse-var-card :is(.MathJax, .MathJax *, .tex-span, .tex-span *):not([style*="color"]) {
+  color: inherit !important;
+}
+
+/* Circular reveal when the appearance changes */
+html.cfse-reveal::view-transition-old(root),
+html.cfse-reveal::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+#cfse-shadow-host {
+  all: initial;
+  position: fixed !important;
+  top: 0 !important;
+  right: 0 !important;
+  height: 100vh !important;
+  z-index: 2147483000 !important;
+  pointer-events: none !important;
+}
+`;
+
+/** Keeps Codeforces usable next to the panel. Applies in every appearance. */
+const REFLOW_CSS = `
 html.cfse-split-open :is(#body, #header, #footer, .second-level-menu, .menu-box, #pageContent) {
   min-width: 0 !important;
   max-width: 100% !important;
@@ -107,63 +168,6 @@ html.cfse-split-open.cfse-focus #pageContent {
   margin-right: 0 !important;
   width: 100% !important;
   padding-top: 16px !important;
-}
-
-/* Hovering a variable lights up every place it is used and shows its limits. The marks are drawn over
-   the page, as MathJax clips what is inside a formula. */
-#cfse-var-layer {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 2147482000;
-  width: 0;
-  height: 0;
-}
-#cfse-var-layer .cfse-var {
-  position: absolute;
-  box-sizing: content-box;
-  margin: -1px -2px;
-  padding: 1px 2px;
-  border-radius: 3px;
-  background: rgba(245, 190, 60, 0.34);
-  pointer-events: none;
-}
-@keyframes cfse-var-in { from { opacity: 0; } }
-#cfse-var-card {
-  position: absolute;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  width: max-content;
-  max-width: 420px;
-  padding: 7px 11px;
-  border-radius: 8px;
-  background: #1c1f2b;
-  color: #f3f4f8;
-  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 8px 24px rgba(0, 0, 0, 0.35);
-  user-select: text;
-  animation: cfse-var-in 0.12s;
-}
-#cfse-var-card :is(.MathJax, .MathJax *, .tex-span, .tex-span *):not([style*="color"]) {
-  color: inherit !important;
-}
-
-/* Circular reveal when the appearance changes */
-html.cfse-reveal::view-transition-old(root),
-html.cfse-reveal::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
-}
-
-#cfse-shadow-host {
-  all: initial;
-  position: fixed !important;
-  top: 0 !important;
-  right: 0 !important;
-  height: 100vh !important;
-  z-index: 2147483000 !important;
-  pointer-events: none !important;
 }
 `;
 
@@ -559,4 +563,4 @@ html.cfse-restyle #footer {
 }
 `;
 
-export const HOST_PAGE_CSS = REFLOW_CSS + RESTYLE_CSS;
+export const CODEFORCES_PAGE_CSS = SHARED_PAGE_CSS + REFLOW_CSS + RESTYLE_CSS;

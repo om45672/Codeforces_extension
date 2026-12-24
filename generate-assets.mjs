@@ -171,7 +171,7 @@ const manifest = {
   manifest_version: 3,
   name: 'CF Side Editor',
   version: '1.1.0',
-  description: 'Side-by-side Codeforces editor with custom templates, local Mac test runner (g++-16/clang++/python3), and auto-submit.',
+  description: 'Side-by-side Codeforces and AtCoder editor with custom templates, local Mac test runner (g++-16/clang++/python3), and auto-submit.',
   key: manifestKey,
   permissions: [
     'storage',
@@ -181,6 +181,7 @@ const manifest = {
   host_permissions: [
     'https://codeforces.com/*',
     'https://*.codeforces.com/*',
+    'https://atcoder.jp/*',
     'http://127.0.0.1:27125/*',
   ],
   background: {
@@ -213,6 +214,7 @@ const manifest = {
         'https://*.codeforces.com/gym/*/problem/*',
         'https://*.codeforces.com/group/*/contest/*/problem/*',
         'https://*.codeforces.com/edu/course/*/lesson/*/*/practice/contest/*/problem/*',
+        'https://atcoder.jp/contests/*/tasks/*',
       ],
       js: ['dist/content.js'],
       run_at: 'document_end',
@@ -224,7 +226,7 @@ const manifest = {
         default: 'Alt+Shift+E',
         mac: 'Command+Shift+E',
       },
-      description: 'Show or hide the Codeforces side editor',
+      description: 'Show or hide the side editor',
     },
   },
 };

@@ -1,17 +1,17 @@
 import { CodeEditor } from '../editor/codeEditor.js';
 import { LANGUAGES, pickBestCfProgramType } from '../state/defaults.js';
-import { saveCachedCfCompilers } from '../state/storage.js';
-import { fetchSubmissionDetails, startVerdictPolling } from '../cf/submitter.js';
+import { saveCachedCompilers } from '../state/storage.js';
+import { startVerdictPolling } from '../cf/submitter.js';
 import { renderDiffHtml } from './diffView.js';
 import { copyFrom, formatBytes, formatDuration, html, icon, iconButton, raw } from './dom.js';
 import { mark } from './testsPane.js';
 
 /** What the extension could not finish by itself, and what the user should do about it. */
-const NEEDS_USER = {
+const needsUser = (site) => ({
   prefilled: { title: 'Ready in the submit tab', detail: 'Your code is filled in. Press Submit there.' },
-  login_required: { title: 'Log in to Codeforces', detail: 'Use the tab that just opened, then submit again.' },
-  verification_required: { title: 'Codeforces wants to verify you', detail: 'Finish it in the tab that just opened. Your code is already filled in.' },
-};
+  login_required: { title: `Log in to ${site}`, detail: 'Use the tab that just opened, then submit again.' },
+  verification_required: { title: `${site} wants to verify you`, detail: 'Finish it in the tab that just opened. Your code is already filled in.' },
+});
 
 function verdictOf(text) {
   const t = (text || '').toLowerCase();
@@ -20,9 +20,15 @@ function verdictOf(text) {
 }
 
 const section = (title, content) => html`<div class="cfse-io"><header><span>${title}</span></header>${content}</div>`;
+/** Some judges only tell how a test went. */
+const hasContents = (t) => Boolean(t.input || t.output || t.answer || t.checker);
+const verdictMark = ({ verdict }) => {
+  const shown = verdict === 'OK' ? 'AC' : verdict ? 'WA' : '';
+  return html`<span class="cfse-mark" data-verdict="${shown}">${mark(shown)}</span>`;
+};
 const pre = (text, className = '') => html`<pre class="cfse-well ${className}">${text}</pre>`;
 
-/** Sends the code to Codeforces, follows the verdict and shows what the judge says about it. */
+/** Sends the code to the judge, follows the verdict and shows what the judge says about it. */
 export class Submission {
   constructor(panel, slot, dialog) {
     this.panel = panel;
@@ -60,7 +66,7 @@ export class Submission {
     this.slot.querySelector('small').textContent = detail || '';
     this.slot.querySelector('.cfse-sub > div').innerHTML = html`
       ${id && !running && iconButton('eye', 'See tests and code', 'data-do="details"')}
-      ${url && html`<a class="btn" data-variant="ghost" data-size="icon-sm" href="${url}" target="_blank" rel="noopener noreferrer" data-tip="Open on Codeforces" aria-label="Open on Codeforces">${icon('external')}</a>`}
+      ${url && html`<a class="btn" data-variant="ghost" data-size="icon-sm" href="${url}" target="_blank" rel="noopener noreferrer" data-tip="Open on ${this.panel.site.name}" aria-label="Open on ${this.panel.site.name}">${icon('external')}</a>`}
       ${!running && iconButton('close', 'Dismiss', 'data-do="dismiss"')}`;
   }
 
@@ -71,30 +77,33 @@ export class Submission {
 
   async submit() {
     const { panel } = this;
-    const { settings, problem } = panel;
+    const { settings, problem, site } = panel;
     if (this.sending) return;
     const code = panel.editor.getValue();
     if (!code.trim()) {
       panel.toast({ title: 'There is no code to submit yet' });
       return;
     }
-    this.polling?.abort();
+    this.stopFollowing();
     this.setSending(true);
     panel.setMinimized(false);
-    this.set({ running: true, title: 'Submitting…', detail: 'Using your Codeforces login' });
+    this.set({ running: true, title: 'Submitting…', detail: `Using your ${panel.site.name} login` });
     await panel.saveDraftNow();
 
     const { language } = settings;
     const res = await panel.send({
       type: 'cfse:submit',
       job: {
+        site: site.id,
+        siteName: site.name,
+        taskId: problem.taskId,
         submitUrl: problem.submitUrl,
         submissionBaseUrl: problem.submissionBaseUrl,
         contestId: problem.contestId,
         index: problem.index,
         code,
-        programTypeId: pickBestCfProgramType(panel.cfCompilers, language, settings.programTypeByLang?.[language] || ''),
-        matchPatterns: (LANGUAGES[language] || LANGUAGES.cpp).cfMatchPatterns.map((r) => r.source),
+        programTypeId: pickBestCfProgramType(panel.compilers, language, settings[site.languageSetting]?.[language] || '', site.languagePatterns),
+        matchPatterns: (LANGUAGES[language] || LANGUAGES.cpp)[site.languagePatterns].map((r) => r.source),
         submitMode: settings.submitMode || 'background',
       },
     });
@@ -110,8 +119,8 @@ export class Submission {
   onEvent(ev) {
     if (!ev) return;
     if (ev.compilers?.length) {
-      this.panel.cfCompilers = ev.compilers;
-      saveCachedCfCompilers(ev.compilers);
+      this.panel.compilers = ev.compilers;
+      saveCachedCompilers(this.panel.site.id, ev.compilers);
     }
     if (ev.status === 'opening' || ev.status === 'submitting') {
       this.set({ running: true, title: 'Submitting…', detail: ev.message });
@@ -122,21 +131,36 @@ export class Submission {
       return;
     }
     this.setSending(false);
-    if (NEEDS_USER[ev.status]) this.set({ verdict: ev.status === 'prefilled' ? 'RAN' : 'TLE', ...NEEDS_USER[ev.status] });
+    const request = needsUser(this.panel.site.name)[ev.status];
+    if (request) this.set({ verdict: ev.status === 'prefilled' ? 'RAN' : 'TLE', ...request });
     if (ev.status === 'submitted') this.follow(ev.submissionId || null);
+  }
+
+  stopFollowing() {
+    this.polling?.abort();
+    clearTimeout(this.slowTimer);
   }
 
   follow(id) {
     const { panel } = this;
-    const { problem } = panel;
+    const { problem, site } = panel;
+    this.stopFollowing();
     const url = id ? `${problem.submissionBaseUrl}/${id}` : problem.mySubmissionsUrl;
     this.set({ running: true, title: 'In queue', detail: id ? `Submission ${id}` : 'Waiting for the judge', url });
     this.polling = new AbortController();
+    if (site.openIfUnjudgedAfterMs && panel.settings.submitMode !== 'background_open') {
+      this.slowTimer = setTimeout(() => {
+        if (this.state?.running) panel.send({ type: 'cfse:open-url', url: this.state.url || url });
+      }, site.openIfUnjudgedAfterMs);
+    }
     startVerdictPolling({
+      poll: site.poll,
+      minDelay: site.pollDelayMs,
       problem,
       submissionId: id,
       signal: this.polling.signal,
       onUpdate: (status) => {
+        if (status.terminal) clearTimeout(this.slowTimer);
         const verdict = status.terminal && !['idle', 'running'].includes(status.cls) ? status.cls.toUpperCase() : '';
         const cost = [status.timeMs !== null && status.timeMs !== undefined && `${status.timeMs} ms`, formatBytes(status.memoryBytes)];
         const accepted = verdict === 'AC';
@@ -145,7 +169,7 @@ export class Submission {
           running: !status.terminal,
           verdict,
           title: status.label,
-          detail: [...cost, solvedIn > 0 && `solved in ${formatDuration(solvedIn)}`].filter(Boolean).join(' · ') || (status.submissionId ? `Submission ${status.submissionId}` : ''),
+          detail: [...cost, solvedIn > 0 && `solved in ${formatDuration(solvedIn)}`].filter(Boolean).join(' · ') || status.note || (status.submissionId ? `Submission ${status.submissionId}` : ''),
           url: status.url || url,
           id: status.submissionId || id,
         });
@@ -164,13 +188,13 @@ export class Submission {
     this.dialog.querySelector('a.btn').href = url;
     this.dialog.querySelector('.cfse-verdict').textContent = title;
     this.dialog.querySelector('.cfse-verdict').dataset.verdict = this.state.verdict || '';
-    body.innerHTML = html`<div class="cfse-empty"><span class="cfse-mark">${mark('RUNNING')}</span><p>Loading it from Codeforces…</p></div>`;
+    body.innerHTML = html`<div class="cfse-empty"><span class="cfse-mark">${mark('RUNNING')}</span><p>Loading it from ${this.panel.site.name}…</p></div>`;
     this.dialog.showModal();
     try {
-      this.details = await fetchSubmissionDetails(url);
+      this.details = await this.panel.site.fetchSubmission(url);
       this.renderDetails(body);
     } catch (err) {
-      body.innerHTML = html`<div class="cfse-empty">${icon('cloud')}<b>Codeforces did not show this submission</b><p>${err.message}. You can still open it in a tab.</p></div>`;
+      body.innerHTML = html`<div class="cfse-empty">${icon('cloud')}<b>${this.panel.site.name} did not show this submission</b><p>${err.message}. You can still open it in a tab.</p></div>`;
     }
   }
 
@@ -189,21 +213,22 @@ export class Submission {
     ].filter(([, , shown]) => shown);
     const selected = tests.length ? 'tests' : compilerMessage ? 'compiler' : 'code';
     const panels = {
-      tests: html`${tests.map((t, i) => html`
+      tests: html`${tests.map((t, i) => (!hasContents(t) ? html`
+        <div class="cfse-judge cfse-judge-row">${verdictMark(t)}<b>${t.name || `Test ${t.index}`}</b><small>${[t.verdict !== 'OK' && t.verdict, t.cost].filter(Boolean).join(' · ')}</small></div>` : html`
         <details class="cfse-judge" ${i === Math.max(0, firstBad) ? 'open' : ''}>
-          <summary><span class="cfse-mark" data-verdict="${t.verdict === 'OK' ? 'AC' : t.verdict ? 'WA' : ''}">${mark(t.verdict === 'OK' ? 'AC' : t.verdict ? 'WA' : '')}</span><b>Test ${t.index}</b><small>${t.verdict && t.verdict !== 'OK' ? t.verdict.replaceAll('_', ' ').toLowerCase() : ''}</small>
+          <summary>${verdictMark(t)}<b>Test ${t.index}</b><small>${t.verdict && t.verdict !== 'OK' ? t.verdict.replaceAll('_', ' ').toLowerCase() : ''}</small>
             ${t.input && html`<button type="button" class="btn" data-variant="outline" data-size="sm" data-add="${i}">${icon('plus')}Add to my tests</button>`}</summary>
           <div class="cfse-ios">
             ${t.input && section('Input', pre(t.input))}
             ${t.answer && t.output ? section('Difference', raw(renderDiffHtml(t.answer, t.output))) : [t.output && section('Your output', pre(t.output)), t.answer && section('Expected output', pre(t.answer))]}
             ${t.checker && section('Checker', pre(t.checker, 'log'))}
           </div>
-        </details>`)}`,
+        </details>`))}`,
       compiler: pre(compilerMessage || '', 'log'),
-      code: source ? html`<div class="cfse-field-editor"></div>` : html`<div class="cfse-empty">${icon('code')}<b>The code is not visible here</b><p>Open the submission on Codeforces to see it.</p></div>`,
+      code: source ? html`<div class="cfse-field-editor"></div>` : html`<div class="cfse-empty">${icon('code')}<b>The code is not visible here</b><p>Open the submission on ${this.panel.site.name} to see it.</p></div>`,
     };
     body.innerHTML = html`
-      ${!tests.length && html`<p class="cfse-note" style="padding:12px 18px 0">Codeforces hides the tests of this submission, which it does during contests and in some gyms.</p>`}
+      ${!tests.some(hasContents) && html`<p class="cfse-note" style="padding:12px 18px 0">${this.panel.site.hiddenTestsNote}</p>`}
       <div class="tabs cfse-details-tabs">
         <nav role="tablist" data-variant="line" aria-orientation="horizontal">${tabs.map(([id, label]) => html`<button type="button" role="tab" id="cfse-details-${id}" aria-controls="cfse-details-${id}-panel" aria-selected="${id === selected}">${label}</button>`)}</nav>
         ${tabs.map(([id]) => html`<div role="tabpanel" id="cfse-details-${id}-panel" aria-labelledby="cfse-details-${id}" ${id === selected ? '' : 'hidden'}>${panels[id]}</div>`)}
