@@ -33,7 +33,7 @@ a { color: #1f5fa8; }
 .tex-span { white-space: nowrap; font-family: "Times New Roman", Times, serif; font-size: 1.1em; }
 .tex-span :is(sub, sup) { font-size: .72em; line-height: 0; }
 .tex-font-style-tt { font-family: Menlo, Consolas, monospace; font-size: .92em; }
-.sample-test { margin-bottom: 16px; border: 1px solid #a9b1bc; }
+.sample-test { overflow: hidden; margin-bottom: 16px; border: 1px solid #a9b1bc; border-radius: 6px; }
 .sample-test .title { padding: 4px 9px; border-bottom: 1px solid #a9b1bc; font-weight: 600; }
 .sample-test .output .title { border-top: 1px solid #a9b1bc; }
 .sample-test pre { margin: 0; padding: 7px 9px; font: 13.5px/1.5 Menlo, Consolas, monospace; }

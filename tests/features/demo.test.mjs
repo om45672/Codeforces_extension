@@ -28,16 +28,21 @@ test('demo: it builds, and publishes nothing private', () => {
 });
 
 test('demo: the recordings belong to the programs and samples it shows', () => {
-  for (const name of ['buggy', 'fixed', 'crash', 'overflow', 'brute', 'generator', 'lift']) assert.equal(recordings.codes[name], read('content', `${name}.cpp`), `${name}.cpp changed: run site/demo/record.mjs`);
-  const lines = [...read('index.html').matchAll(/<div class="test-example-line[^>]*>([^<]*)<\/div>/g)].map((m) => m[1]);
-  assert.deepEqual(lines, recordings.tests.slice(0, 2).flatMap((t) => t.input.trimEnd().split('\n')), 'the samples changed: run site/demo/record.mjs');
+  for (const name of ['buggy', 'fixed', 'crash', 'skips', 'brute', 'generator', 'guess']) assert.equal(recordings.codes[name], read('content', `${name}.cpp`), `${name}.cpp changed: run site/demo/record.mjs`);
+  const page = read('index.html');
+  const samples = [...page.slice(page.indexOf('id="problem-C"'), page.indexOf('id="problem-E"')).matchAll(/<pre>([^<]*)<\/pre>/g)].map((m) => m[1]);
+  assert.deepEqual(samples, recordings.tests.slice(0, 2).flatMap((t) => [t.input, t.expected]), 'the samples changed: run site/demo/record.mjs');
+  const limit = /time limit per test<\/div>(\d+) second/.exec(page.slice(page.indexOf('id="problem-C"')));
+  assert.equal(Number(limit[1]) * 1000, recordings.timeLimitMs, 'the time limit is not the one of the recordings');
 });
 
 test('demo: the recordings tell the story of the scenes', () => {
   assert.deepEqual(verdicts('buggy'), ['AC', 'WA']);
   assert.deepEqual(verdicts('fixed'), ['AC', 'AC']);
   assert.deepEqual(verdicts('crash'), ['RE', 'RE']);
-  assert.match(recordings.runs['crash:debug'].results[0].reason, /outside the vector.*\(line 20\)/);
+  assert.match(recordings.runs['crash:debug'].results[0].reason, /outside the vector.*\(line 9\)/);
+  assert.equal(recordings.judge.codes.skips.verdict, 'WA');
+  assert.ok(recordings.judge.codes.skips.test > 2, 'it passes the samples and fails later');
   assert.equal(recordings.judge.codes.fixed.verdict, 'AC');
   const events = recordings.stress.buggy.map(([, e]) => e);
   assert.deepEqual([...new Set(events.map((e) => e.type))].sort(), ['stress_compiled', 'stress_found', 'stress_progress', 'stress_start']);
@@ -47,17 +52,17 @@ test('demo: the recordings tell the story of the scenes', () => {
   for (const run of Object.values(recordings.runs)) assert.equal(run.results.length, recordings.tests.length);
 });
 
-test('demo: the lift finds every floor', () => {
-  for (let floor = 1; floor <= 100; floor += 1) {
+test('demo: the guessing program finds every number', () => {
+  for (let number = 1; number <= 100; number += 1) {
     const said = [];
     for (;;) {
-      const [text, waits] = recordings.console.lift[said.join(' ')];
+      const [text, waits] = recordings.console.guess[said.join(' ')];
       if (!waits) {
-        assert.equal(text, `! ${floor}\n`);
+        assert.equal(text, `! ${number}\n`);
         break;
       }
       const asked = Number(text.slice(2));
-      said.push(asked < floor ? 'up' : asked > floor ? 'down' : 'here');
+      said.push(asked < number ? 'higher' : asked > number ? 'lower' : 'yes');
     }
     assert.ok(said.length <= 7);
   }
@@ -70,4 +75,53 @@ test('demo: it answers every message of the panel', () => {
   const missing = [...sent].filter((type) => !app.includes(`'${type}'`));
   assert.ok(sent.size > 10);
   assert.deepEqual(missing, []);
+});
+
+test('demo: the arrow knows what comes next, whoever does it', async () => {
+  globalThis.RECORDINGS = recordings; // the build puts them in
+  globalThis.addEventListener ||= () => {};
+  const { Steps } = await import('../../site/demo/src/steps.js');
+  const { buggy, fixed } = recordings.codes;
+  let code = buggy;
+  let dialog = null;
+  const tests = { runId: '', tests: [{ id: 1 }, { id: 2 }], results: new Map() };
+  const submission = {};
+  const panel = { hostReady: true, isOpen: true, tests, submission, settings: { language: 'cpp' }, editor: { getValue: () => code }, root: { querySelector: () => dialog } };
+  const app = { panel, index: 'C' };
+  let playing = false;
+  const steps = new Steps(app, () => playing);
+  const run = (...said) => {
+    tests.results.clear();
+    tests.runId = 'r';
+    assert.equal(steps.read(), 'busy');
+    tests.runId = '';
+    said.forEach((verdict, i) => tests.results.set(i + 1, { verdict }));
+    return steps.read();
+  };
+
+  assert.equal(steps.read(), 'run');
+  assert.equal(run('AC', 'WA'), 'fix');
+  code = buggy.replace('int best = 0;', 'int best = a[;');
+  assert.equal(steps.read(), 'typing');
+  code = fixed;
+  assert.equal(steps.read(), 'again', 'the old results are not those of the fixed code');
+  assert.equal(run('AC', 'AC'), 'submit');
+  submission.state = { running: true };
+  assert.equal(steps.read(), 'busy');
+  Object.assign(submission, { job: { code }, state: { running: false, title: 'Accepted' } });
+  assert.equal(steps.read(), 'done');
+
+  code = `${fixed}// mine`;
+  assert.equal(steps.read(), 'typing');
+  assert.equal(run(), 'lost', 'there is no recording of it');
+  code = buggy;
+  assert.equal(steps.read(), 'run');
+  dialog = {};
+  assert.equal(steps.read(), 'busy');
+  dialog = null;
+  playing = true;
+  assert.equal(steps.read(), 'busy');
+  playing = false;
+  app.index = 'D';
+  assert.equal(steps.read(), 'busy', 'it is about problem C only');
 });

@@ -375,6 +375,7 @@ export class SideEditorPanel {
       nextProblem: () => this.editor.nextProblem(),
       goToLine: () => this.palette.open(':'),
       indent: () => this.update({ tabSize: this.settings.tabSize === 2 ? 4 : 2 }),
+      tour: () => this.features.get('tour').begin(),
     };
   }
 
@@ -533,6 +534,7 @@ export class SideEditorPanel {
     this.isOpen = open;
     this.paint();
     if (open) setTimeout(() => this.editor.focus(), 60);
+    this.features.emit('onToggle', open);
   }
 
   zoomCode(delta) {

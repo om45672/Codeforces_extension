@@ -5,17 +5,17 @@
 <!-- Everything the page needs is in this folder. This makes sure it runs and asks for nothing else. Style attributes are allowed, style elements are not. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; font-src 'self'; frame-src 'self'; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CF Side Editor: read the problem and solve it on the same page</title>
-<meta name="description" content="A free code editor beside every Codeforces and AtCoder problem, for Chrome and other Chromium browsers. Write, test and submit without leaving the page. Try it live.">
+<title>CF Side Editor: a code editor beside every Codeforces problem</title>
+<meta name="description" content="A free browser extension that puts a code editor beside every Codeforces and AtCoder problem. Write, test and submit on the page you are reading.">
 <meta name="theme-color" content="#000000">
 <meta property="og:type" content="website">
 <meta property="og:title" content="CF Side Editor">
-<meta property="og:description" content="Read it here. Solve it here. A free code editor beside every Codeforces and AtCoder problem.">
+<meta property="og:description" content="A free browser extension that puts a code editor beside every Codeforces and AtCoder problem. Write, test and submit on the page you are reading.">
 <meta property="og:url" content="https://om45672.github.io/Codeforces_extension/">
 <meta property="og:image" content="https://om45672.github.io/Codeforces_extension/img/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A problem on the white left half, the code editor on the black right half">
+<meta property="og:image:alt" content="A code editor beside every Codeforces problem. The editor with an accepted solution.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://om45672.github.io/Codeforces_extension/">
 <link rel="icon" type="image/svg+xml" href="img/logo.svg">
@@ -24,127 +24,143 @@
 <link rel="preload" href="fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/basecoat.css">
 <link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/home.css">
+<link rel="stylesheet" href="css/features.css">
+<link rel="stylesheet" href="css/install.css">
 <script src="js/early.js"></script>
+<script src="js/address.js"></script>
 <script defer src="vendor/gsap.min.js"></script>
 <script defer src="vendor/ScrollTrigger.min.js"></script>
-<script type="module" src="js/main.js"></script>
+<script type="module" src="js/page.js"></script>
 </head>
-<body>
+<body class="home">
 <a class="skip" href="#main">Skip to the page</a>
 
 <header class="nav"><div class="wrap">
-  <a class="brand" href="#top"><img src="img/logo.svg" width="28" height="28" alt="">CF Side Editor</a>
+  <a class="brand" href="./" aria-current="page"><img src="img/logo.svg" width="28" height="28" alt="">CF Side Editor</a>
   <nav class="dark" aria-label="Page">
-    <a href="#try">Try it</a><a href="#tools">Tools</a><a href="#more">Features</a><a href="https://github.com/om45672/Codeforces_extension">GitHub</a>
-    <button type="button" class="btn" data-variant="ghost" data-size="icon-sm" id="motion" aria-pressed="false" aria-label="Pause all motion"><svg class="i" aria-hidden="true"><use href="img/icons.svg#pause"/></svg><svg class="i" aria-hidden="true"><use href="img/icons.svg#play"/></svg></button>
+    <a href="#tools">Features</a><a href="https://github.com/om45672/Codeforces_extension">GitHub</a>
     <a class="btn" data-size="sm" href="#install">Install</a>
   </nav>
 </div></header>
 
-<main id="main">
-<section class="hero" id="top" aria-labelledby="h-top">
-  <div class="half dark" id="half"><canvas class="grid" data-grid="hero" aria-hidden="true"></canvas></div>
+<main id="main" tabindex="-1">
+<div class="first" id="first">
+<div class="half dark"><canvas class="grid" data-grid="hero" aria-hidden="true"></canvas></div>
+<section class="front" id="front" aria-labelledby="h-front"><div class="wrap">
+  <h1 id="h-front">A code editor <br>beside every <br>Codeforces <br>problem.</h1>
+  <div class="front-side dark">
+    <p class="lead">CF Side Editor is a free browser extension. Write, test and submit on the page you are reading, and see the verdict as it comes in.</p>
+    <div class="front-go"><a class="btn" href="#install">Install</a><a class="btn" data-variant="outline" href="#demo" id="open-demo"><svg class="i" aria-hidden="true"><use href="img/icons.svg#play"/></svg>Demo</a></div>
+    <p class="fine">Codeforces and AtCoder, in Chrome, Edge, Brave and Arc. Running tests needs a Mac.</p>
+  </div>
+  <p class="legal">Not affiliated with Codeforces or AtCoder.</p>
+  <a class="down" href="#tools" aria-label="Scroll to the features"><svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></a>
+</div></section>
+<section class="show" id="demo" aria-labelledby="h-demo"><h1 class="sr" id="h-demo">Demo: C. Biggest Number</h1><p class="sr" role="status" id="guide-heard"></p><div class="wrap">
+  <div class="show-bar"><a class="btn" data-variant="outline" href="./" id="close-demo"><svg class="i" aria-hidden="true"><use href="img/icons.svg#arrow-left"/></svg>Back</a></div>
+  <div class="demo" data-demo="hero" data-skip-to="#tools">
+    <img src="img/demo-solve.webp" width="1320" height="738" alt="The extension on a problem page. The statement is on the left, the code and the sample tests are on the right.">
+    <div class="guide" id="guide" hidden><svg class="squiggle" viewBox="11 28 151 44" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M15 50Q45 32 65 50Q85 68 105 50Q125 32 145 50Q152 54 158 50"/><path pathLength="1" d="M143 38Q149 45 158 50Q150 56 145 63"/></svg><div class="tip"><p id="guide-say"></p><p class="tip-go"><a class="btn" data-size="sm" id="guide-install" href="#install" hidden>Install</a><button type="button" class="btn" data-variant="outline" data-size="sm" id="guide-do" hidden></button></p></div></div>
+  </div>
+</div></section>
+</div>
+
+<section class="tools dark" id="tools" tabindex="-1" aria-labelledby="h-tools">
   <div class="wrap">
-    <h1 id="h-top"><span>Read it here.</span> <span class="dark">Solve it here.</span></h1>
-    <p class="lead">A code editor beside every Codeforces and AtCoder problem. Write, test and submit on the page you are reading.</p>
-    <div class="hero-go dark">
-      <a class="btn" data-size="lg" href="#install">Install for free</a>
-      <a class="btn" data-variant="outline" data-size="lg" href="#try">Run some code first</a>
+    <header class="head"><h2 id="h-tools">Test, debug and submit beside the problem.</h2><p>The extension itself, not a video. Pick a tool, or click in and use it.</p></header>
+    <div class="theatre" id="theatre">
+      <div class="reel" role="tablist" aria-label="Tools" aria-orientation="vertical" id="reel">
+        <button type="button" role="tab" id="tool-stress" aria-controls="stage" data-scene-go="stress" aria-selected="true"><b>Stress test</b><span>Random inputs find the one that breaks your code, then it is made shorter.</span></button>
+        <button type="button" role="tab" id="tool-debug" aria-controls="stage" data-scene-go="debug" aria-selected="false" tabindex="-1"><b>Debug mode</b><span>Why it crashed, in plain words, and on which line.</span></button>
+        <button type="button" role="tab" id="tool-console" aria-controls="stage" data-scene-go="console" aria-selected="false" tabindex="-1"><b>Console</b><span>Interactive problems: you type the replies, your program asks.</span></button>
+        <button type="button" role="tab" id="tool-palette" aria-controls="stage" data-scene-go="palette" aria-selected="false" tabindex="-1"><b>Command palette</b><span>Every action, theme and snippet is one search away.</span></button>
+        <button type="button" role="tab" id="tool-history" aria-controls="stage" data-scene-go="history" aria-selected="false" tabindex="-1"><b>History</b><span>The code of every submission with its verdict, and what changed since.</span></button>
+        <button type="button" role="tab" id="tool-library" aria-controls="stage" data-scene-go="library" aria-selected="false" tabindex="-1"><b>Library</b><span>Templates, snippets and headers. VS Code snippet files can be imported.</span></button>
+        <button type="button" role="tab" id="tool-insight" aria-controls="stage" data-scene-go="insight" aria-selected="false" tabindex="-1"><b>Rating and tags</b><span>Only when you ask, one tag at a time.</span></button>
+        <button type="button" role="tab" id="tool-editorial" aria-controls="stage" data-scene-go="editorial" aria-selected="false" tabindex="-1"><b>Editorial</b><span>One paragraph at a time. The solution code comes last.</span></button>
+        <button type="button" role="tab" id="tool-notes" aria-controls="stage" data-scene-go="notes" aria-selected="false" tabindex="-1"><b>Notes</b><span>What went wrong and why, kept with the problem.</span></button>
+      </div>
+      <p class="reel-what" id="reel-what">Random inputs find the one that breaks your code, then it is made shorter.</p>
+      <div class="stage" id="stage" role="tabpanel" aria-labelledby="tool-stress"><div class="hint waiting"><svg class="squiggle" viewBox="11 28 151 44" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M15 50Q45 32 65 50Q85 68 105 50Q125 32 145 50Q152 54 158 50"/><path pathLength="1" d="M143 38Q149 45 158 50Q150 56 145 63"/></svg><p class="caption" id="caption">Pick a tool to see it work.</p></div>
+      <div class="demo" data-demo="tools" data-skip-to="#try" data-scene="stress">
+      <img src="img/demo-tools.webp" width="998" height="760" alt="The stress test of the extension with the shortest failing input it found.">
+    </div></div>
     </div>
-    <div class="stage">
-    <div class="demo" data-demo="hero" data-scene="solve">
-      <img src="img/demo-solve.webp" width="1280" height="760" alt="The extension on a problem page. The statement is on the left, the code and the sample tests are on the right.">
-    </div>
-    <div class="play dark">
-      <button type="button" class="btn" data-variant="secondary" data-size="sm" id="play"><svg class="i" aria-hidden="true"><use href="img/icons.svg#play"/></svg><span>Play</span></button>
-      <ol id="phases"><li>Run</li><li>Wrong answer</li><li>Fix</li><li>Run again</li><li>Submit</li><li>Accepted</li></ol>
-      <p id="play-say" role="status">The extension itself, playing live. Click into it to take over.</p>
-    </div>
-    </div>
-    <p class="fine">The problem is made up, and the test results are recordings of real runs. Nothing is sent anywhere.</p>
   </div>
 </section>
 
-<section class="try" id="try" aria-labelledby="h-try">
-  <div class="wrap">
-    <header class="head"><h2 id="h-try">This code has a bug. Fix it.</h2><p>Real C++, run in your browser when you press the button. One character is wrong.</p></header>
-    <div class="lab">
-      <article class="statement">
-        <h3>Warm Streak</h3>
-        <p class="limits">Time limit 0.5 seconds</p>
-        <p>Mira wrote down the temperature of <i>n</i> days. A warm streak is a run of days in which each day is warmer than the one before.</p>
-        <p>How many days does the longest warm streak have? A single day is a streak of 1.</p>
-        <h4>Input</h4><p>The number <i>n</i>, then <i>n</i> temperatures.</p>
-        <h4>Output</h4><p>The length of the longest warm streak.</p>
-        <div class="kinds" role="group" aria-label="Load other code"><span>Or load code that</span>
-          <button type="button" class="btn" data-variant="outline" data-size="sm" data-kind="wrong" aria-pressed="true">is wrong</button><button type="button" class="btn" data-variant="outline" data-size="sm" data-kind="slow" aria-pressed="false">never ends</button><button type="button" class="btn" data-variant="outline" data-size="sm" data-kind="crash" aria-pressed="false">crashes</button><button type="button" class="btn" data-variant="outline" data-size="sm" data-kind="typo" aria-pressed="false">has a typo</button><button type="button" class="btn" data-variant="outline" data-size="sm" data-kind="right" aria-pressed="false">is right</button></div>
-      </article>
-      <div class="ide dark">
-        <div class="ide-bar"><b>main.cpp</b><span id="ide-line"></span>
-          <button type="button" class="btn" data-variant="ghost" data-size="sm" id="show-me" hidden><svg class="i" aria-hidden="true"><use href="img/icons.svg#wand-sparkles"/></svg>Fix it for me</button>
-          <button type="button" class="btn" data-variant="secondary" data-size="sm" id="run"><svg class="i" aria-hidden="true"><use href="img/icons.svg#play"/></svg><span>Run</span><kbd class="kbd" data-mod>⌘'</kbd></button>
-          <button type="button" class="btn" data-size="sm" id="submit">Submit<kbd class="kbd" data-mod>⌘↵</kbd></button></div>
-        <div class="ide-code" id="code"></div>
-        <div class="ide-tests"><p id="run-say" role="status">Press Run to compile it and try three samples.</p><ul id="tests"></ul><div class="cells" id="cells" aria-hidden="true"></div></div>
-      </div>
+<section class="try" id="try" tabindex="-1" aria-labelledby="h-try">
+  <div class="wrap lab">
+    <div class="statement">
+      <h2 id="h-try">This code has a bug. Fix it.</h2>
+      <p class="lede">One character is wrong. Your C++ really runs, in your browser.</p>
+      <h3>Biggest Number</h3>
+      <p>You are given <i>n</i> numbers. Print the biggest one.</p>
+      <dl class="example"><div><dt>Input</dt><dd>3<br>4 9 2</dd></div><div><dt>Output</dt><dd>9</dd></div></dl>
+      <div class="kinds"><span id="kinds-say">Or load code that</span>
+        <div class="button-group pick" role="group" aria-labelledby="kinds-say"><button type="button" class="btn" data-variant="outline" data-kind="wrong" aria-pressed="true">is wrong</button><button type="button" class="btn" data-variant="outline" data-kind="slow" aria-pressed="false">never ends</button><button type="button" class="btn" data-variant="outline" data-kind="crash" aria-pressed="false">crashes</button><button type="button" class="btn" data-variant="outline" data-kind="typo" aria-pressed="false">has a typo</button><button type="button" class="btn" data-variant="outline" data-kind="right" aria-pressed="false">is right</button></div></div>
+    </div>
+    <div class="ide dark">
+      <div class="ide-bar"><b>main.cpp</b><span id="ide-line"></span>
+        <button type="button" class="btn" data-variant="ghost" data-size="sm" id="show-me" data-away><svg class="i" aria-hidden="true"><use href="img/icons.svg#wand-sparkles"/></svg><span>Fix it<span class="more-words"> for me</span></span></button>
+        <button type="button" class="btn" data-variant="secondary" data-size="sm" id="run"><svg class="i" aria-hidden="true"><use href="img/icons.svg#play"/></svg><span>Run</span><kbd class="kbd" data-mod>⌘'</kbd></button>
+        <button type="button" class="btn" data-size="sm" id="submit">Submit<kbd class="kbd" data-mod>⌘↵</kbd></button></div>
+      <div class="ide-code" id="code"><pre>#include &lt;iostream&gt;
+using namespace std;
+
+int main() {
+    int n;
+    cin &gt;&gt; n;
+
+    int best;
+    cin &gt;&gt; best;
+
+    for (int i = 1; i &lt; n; i++) {
+        int x;
+        cin &gt;&gt; x;
+        if (x &lt; best) best = x;
+    }
+    cout &lt;&lt; best &lt;&lt; endl;
+    return 0;
+}
+</pre></div>
+      <div class="ide-tests"><p class="sr" role="status" id="run-heard"></p><p id="run-say"><b>Not run yet</b>Press Run to compile it and try the three samples.</p>
+        <ul id="tests"></ul>
+        <dl id="case"></dl>
+        <div class="hidden-tests"><p>24 more tests when you submit</p><div class="cells" id="cells" aria-hidden="true"></div></div></div>
     </div>
     <p class="fine">A small interpreter runs it here, so keep to simple C++ without vectors. The extension uses the compiler on your own Mac.</p>
   </div>
 </section>
 
-<section class="flow dark" id="flow" aria-labelledby="h-flow">
+<section class="flow dark" id="flow" aria-labelledby="h-flow"><div class="flow-hold">
   <canvas class="grid" data-grid="flow" aria-hidden="true"></canvas>
   <div class="wrap">
     <header class="head"><h2 id="h-flow">You press one shortcut. This happens.</h2><p>From your code to the verdict, without a single copy and paste.</p></header>
     <div class="wires" id="wires"><svg aria-hidden="true"></svg>
       <div class="node key" data-n="key"><kbd data-mod>⌘↵</kbd><b>You submit</b></div>
-      <div class="node" data-n="check"><b>Checks your tests</b><span data-done="Both samples pass">Did they pass?</span></div>
-      <div class="node" data-n="heads"><b>Adds your headers</b><span data-done="dsu.h is in">Any of your own files?</span></div>
-      <div class="node" data-n="form"><b>Fills in the judge’s form</b><span data-done="Sent as you">In a background tab</span></div>
-      <div class="node verdict" data-n="verdict"><b data-done="Accepted">In queue</b><span data-done="46 ms, 3.4 MB">Test 1</span></div>
+      <div class="node step" data-n="check"><b>Checks your tests</b><span data-done="Both samples pass">Did they pass?</span></div>
+      <div class="node step" data-n="heads"><b>Adds your headers</b><span data-done="dsu.h is in">Any of your own files?</span></div>
+      <div class="node step" data-n="form"><b>Fills in the judge’s form</b><span data-done="Sent as you">In a background tab</span></div>
+      <div class="node verdict" data-n="verdict"><b data-done="Accepted">In queue</b><span data-done="46 ms, 3.4 MB">Test 1</span><div class="judged" id="judged" aria-hidden="true"></div></div>
       <div class="node out" data-n="watch"><svg class="i" aria-hidden="true"><use href="img/icons.svg#timer"/></svg><b>Stopwatch stops</b></div>
       <div class="node out" data-n="bell"><svg class="i" aria-hidden="true"><use href="img/icons.svg#bell"/></svg><b>Notification, if you left</b></div>
       <div class="node out" data-n="save"><svg class="i" aria-hidden="true"><use href="img/icons.svg#history"/></svg><b>Saved in your history</b></div>
       <div class="node out" data-n="push"><svg class="i" aria-hidden="true"><use href="img/icons.svg#git-commit-horizontal"/></svg><b>Git commit, if you like</b></div>
     </div>
   </div>
-</section>
-
-<section class="tools dark" id="tools" aria-labelledby="h-tools">
-  <div class="wrap">
-    <header class="head"><h2 id="h-tools">Pick a tool. Watch it work.</h2><p>This is the extension again, not a video. Click into it at any moment and carry on yourself.</p></header>
-    <div class="theatre">
-      <div class="reel" role="group" aria-label="Tools" id="reel">
-        <button type="button" data-scene-go="stress" aria-pressed="true"><b>Stress test</b><span>Random inputs find the one that breaks your code, then it is made shorter.</span></button>
-        <button type="button" data-scene-go="debug" aria-pressed="false"><b>Debug mode</b><span>Why it crashed, in plain words, and on which line.</span></button>
-        <button type="button" data-scene-go="console" aria-pressed="false"><b>Console</b><span>Interactive problems: you type the replies, your program asks.</span></button>
-        <button type="button" data-scene-go="palette" aria-pressed="false"><b>Command palette</b><span>Every action, theme and snippet is one search away.</span></button>
-        <button type="button" data-scene-go="history" aria-pressed="false"><b>History</b><span>The code of every submission with its verdict, and what changed since.</span></button>
-        <button type="button" data-scene-go="library" aria-pressed="false"><b>Library</b><span>Templates, snippets and headers. VS Code snippet files can be imported.</span></button>
-        <button type="button" data-scene-go="insight" aria-pressed="false"><b>Rating and tags</b><span>Only when you ask, one tag at a time.</span></button>
-        <button type="button" data-scene-go="editorial" aria-pressed="false"><b>Editorial</b><span>One paragraph at a time. The solution code comes last.</span></button>
-        <button type="button" data-scene-go="notes" aria-pressed="false"><b>Notes</b><span>What went wrong and why, kept with the problem.</span></button>
-      </div>
-      <div><div class="demo" data-demo="tools" data-scene="stress">
-      <img src="img/demo-tools.webp" width="1280" height="760" alt="The stress test of the extension with the shortest failing input it found." loading="lazy">
-    </div>
-      <p class="caption" id="caption" role="status"></p></div>
-    </div>
-  </div>
-</section>
+</div></section>
 
 <section class="stress" id="stress" aria-labelledby="h-stress">
   <div class="wrap">
-    <header class="head"><h2 id="h-stress">Throw random inputs at it until it breaks.</h2><p>Your solution against a slow one that is surely right. When they disagree, everything that is not needed falls away.</p></header>
+    <header class="head"><h2 id="h-stress">Throw random inputs at it until it breaks.</h2><p>Your solution and a slow but sure one both look for the biggest number. When they disagree, everything that is not needed falls away.</p></header>
     <div class="st" id="st">
-      <div class="st-row"><fieldset><legend>Your solution</legend>
-        <label class="btn" data-variant="outline" data-size="sm"><input type="radio" name="bug" value="zero" checked>starts at 0</label>
-        <label class="btn" data-variant="outline" data-size="sm"><input type="radio" name="bug" value="short">takes too short a stretch</label>
-        <label class="btn" data-variant="outline" data-size="sm"><input type="radio" name="bug" value="none">is right</label></fieldset>
+      <div class="st-row"><fieldset><legend>Your solution</legend><div class="button-group pick"><label class="btn" data-variant="outline"><input type="radio" name="bug" value="zero" checked>starts at 0</label><label class="btn" data-variant="outline"><input type="radio" name="bug" value="last">skips the last number</label><label class="btn" data-variant="outline"><input type="radio" name="bug" value="none">is right</label></div></fieldset>
         <button type="button" class="btn" data-size="lg" id="st-go"><svg class="i" aria-hidden="true"><use href="img/icons.svg#dices"/></svg><span>Start</span></button></div>
-      <div class="st-nums" id="st-nums" aria-hidden="true"><i>6</i><i>−2</i><i>4</i><i>−7</i><i>1</i><i>3</i><i>−5</i><i>8</i></div>
-      <dl><div><dt>Input</dt><dd id="st-n">0</dd></div><div><dt>In a row, at least</dt><dd id="st-k">2</dd></div><div><dt>Yours</dt><dd id="st-yours">?</dd></div><div><dt>Right answer</dt><dd id="st-right">?</dd></div></dl>
-      <p id="st-say" role="status">Which stretch of numbers has the largest sum?</p>
+      <div class="st-nums" id="st-nums" aria-hidden="true"><i><b>6</b></i><i class="neg"><b>2</b></i><i><b>4</b></i><i class="neg"><b>7</b></i><i><b>1</b></i><i><b>3</b></i><i class="neg"><b>5</b></i></div>
+      <div class="st-out"><dl><div><dt>Inputs tried</dt><dd id="st-n">0</dd></div><div><dt>Your answer</dt><dd id="st-yours">?</dd></div><div><dt>Right answer</dt><dd id="st-right">?</dd></div></dl>
+      <p id="st-say" role="status">Press Start to try random inputs.</p></div>
     </div>
     <p class="fine">Both solutions really run here, in JavaScript. In the extension it is your own program, on your Mac.</p>
   </div>
@@ -154,33 +170,40 @@
   <div class="wrap">
     <header class="head"><h2 id="h-more">And all the small things you do a hundred times.</h2></header>
     <div class="tiles">
-    <article class="tile w7" id="t-themes"><div class="tile-show"><pre class="code" id="th-code"></pre><div class="dots" id="th-dots" role="group" aria-label="Themes"></div><b id="th-name">Vesper</b></div><h3>20 themes</h3><p>For the page, the panel and the code. Pick one, and the live demos on this page wear it too.</p></article>
-    <article class="tile w5" id="t-vars"><div class="tile-show"><div class="paper" id="vars"><p>Nora’s train passes <v>n</v> sections. She stays awake for at least <v>k</v> of them in a row. Section <v>i</v> has a view worth <v>a_i</v>.</p><p>Of all stretches of <v>k</v> or more among the <v>n</v>, which is worth the most?</p><output id="var-card"></output></div></div><h3>Point at a variable</h3><p>Its limits appear, and every other place it is used lights up.</p></article>
-    <article class="tile w4" id="t-bar"><div class="tile-show"><div class="round"><b id="clock">0:10:20</b><div id="round-tabs"></div></div></div><h3>The contest stays in view</h3><p>Solved, tried and the time left, in a row above your code.</p></article>
-    <article class="tile w4" id="t-ask"><div class="tile-show"><div class="ask"><b>Submit this code?</b><p id="ask-say"></p><span class="ask-row"><i>Submit anyway</i><i class="on">Cancel</i></span></div></div><h3>It asks before a mistake</h3><p>A failing test, code you already sent, tests you did not run.</p></article>
-    <article class="tile w4" id="t-again"><div class="tile-show"><div class="again" id="again"></div></div><h3>Problems come back</h3><p>Solve it again in days or months, depending on how it went.</p></article>
-    <article class="tile w5" id="t-git"><div class="tile-show"><div class="git" id="git"><div><b>Your Mac</b><ul></ul></div><div><b>GitHub</b><ul></ul></div><p id="git-say"></p></div></div><h3>Solutions on your GitHub</h3><p>Each accepted solution is a commit. Pushing waits until the contest is over. Off until you turn it on.</p></article>
-    <article class="tile w7" id="t-keys"><div class="tile-show"><div class="kb" id="kb" aria-hidden="true"></div><b id="kb-say"></b></div><h3>Hands on the keyboard</h3><p>Run, submit, search and move between problems without the mouse. Try a key.</p></article>
-    <article class="tile w4" id="t-heads"><div class="tile-show"><pre class="code" id="heads"></pre></div><h3>Your headers, sent along</h3><p>The judge gets their code. Your editor keeps the one line.</p></article>
-    <article class="tile w4" id="t-fill"><div class="tile-show"><pre class="code" id="fill"></pre></div><h3>Templates fill themselves in</h3><p>Name, limits and date of the problem you opened.</p></article>
-    <article class="tile w4" id="t-check"><div class="tile-show"><div class="check" id="check"></div></div><h3>More than one right answer</h3><p>Compare any order, any case or close numbers, or write a checker.</p></article>
+    <article class="tile w7" id="t-themes"><div class="tile-show"><pre class="code" id="th-code" aria-hidden="true"></pre><div class="dots-bar"><p><b id="th-name">Vesper</b><span id="th-at"></span></p><div class="dots" id="th-dots" role="radiogroup" aria-label="Theme"></div></div></div><h3>20 themes</h3><p>For the page, the panel and the code. Pick one, and the live demos on this page wear it too.</p></article>
+    <article class="tile w5" id="t-vars"><div class="tile-show paper" id="vars"><p>You are given <v>n</v> numbers. Number <v>i</v> is <span class="nb">called <v>a_i</v>.</span></p><p>Print the biggest of the <v>n</v> numbers.</p><p id="var-card"><b></b><span></span></p></div><h3>Point at a variable</h3><p>Its limits appear, and every other place it is used lights up.</p></article>
+    <article class="tile w4" id="t-bar"><div class="tile-show" aria-hidden="true"><div class="round"><b id="clock">10:09</b><div id="round-tabs"></div></div></div><h3>The contest stays in view</h3><p>Solved, tried and the time left, in a row above your code.</p></article>
+    <article class="tile w4" id="t-ask"><div class="tile-show" aria-hidden="true"><div class="ask"><b>Submit this code?</b><p id="ask-say"></p><span class="ask-row"><i>Submit anyway</i><i class="on">Cancel</i></span></div></div><h3>It asks before a mistake</h3><p>A failing test, code you already sent, tests you did not run.</p></article>
+    <article class="tile w4" id="t-again"><div class="tile-show" aria-hidden="true"><div class="again" id="again"></div></div><h3>Problems come back</h3><p>Solve it again in days or months, depending on how it went.</p></article>
+    <article class="tile w5" id="t-git"><div class="tile-show" aria-hidden="true"><div class="git" id="git"><div><b>Your Mac</b><ul></ul></div><div><b>GitHub</b><ul></ul></div><p id="git-say"></p></div></div><h3>Solutions on your GitHub</h3><p>Each accepted solution is a commit. Pushing waits until the contest is over. Off until you turn it on.</p></article>
+    <article class="tile w7" id="t-keys"><div class="tile-show"><div class="kb" id="kb" aria-hidden="true"></div><div class="combos" id="combos" role="group" aria-label="Shortcuts"></div></div><h3>Hands on the keyboard</h3><p>Run, submit, search and move between problems without the mouse. Try one here, or on your own keyboard.</p></article>
+    <article class="tile w4" id="t-heads"><div class="tile-show" aria-hidden="true"><pre class="code" id="heads"></pre></div><h3>Your headers, sent along</h3><p>The judge gets their code. Your editor keeps the one line.</p></article>
+    <article class="tile w4" id="t-fill"><div class="tile-show" aria-hidden="true"><pre class="code" id="fill"></pre></div><h3>Templates fill themselves in</h3><p>Name, limits and date of the problem you opened.</p></article>
+    <article class="tile w4" id="t-check"><div class="tile-show" aria-hidden="true"><div class="check" id="check"></div></div><h3>More than one right answer</h3><p>Compare any order, any case or close numbers, or write a checker.</p></article>
     </div>
     <div class="accordion full">
       <details><summary>Every shortcut<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div>
-        <p id="keys-note" hidden>On Windows and Linux, press Ctrl where the table shows ⌘. The palette opens with its button there, and Alt+Shift+E hides the editor.</p>
-        <table><caption class="sr">Keyboard shortcuts on a Mac</caption><thead><tr><th scope="col">Shortcut</th><th scope="col">What it does</th></tr></thead><tbody>
+        <p id="keys-note" hidden>On Windows and Linux, press Ctrl for ⌘ and Alt for ⌥. The palette and the next problem have their buttons there, and Alt+Shift+E hides the editor.</p>
+        <div class="keys">
+        <table><caption>Solving</caption><thead class="sr"><tr><th scope="col">Shortcut</th><th scope="col">What it does</th></tr></thead><tbody>
 <tr><td><kbd class="kbd">⌘'</kbd></td><td>Run the tests, or stop them</td></tr>
 <tr><td><kbd class="kbd">⌘↵</kbd></td><td>Submit</td></tr>
 <tr><td><kbd class="kbd">⌘K</kbd></td><td>Command palette</td></tr>
 <tr><td><kbd class="kbd">⌃⌘→</kbd> <kbd class="kbd">⌃⌘←</kbd></td><td>Next / previous problem of the contest</td></tr>
 <tr><td><kbd class="kbd">⌘⇧E</kbd></td><td>Show / hide the side editor</td></tr>
 <tr><td><kbd class="kbd">⌘S</kbd></td><td>Save draft (and copy to disk if enabled)</td></tr>
-<tr><td><kbd class="kbd">⌘F</kbd> <kbd class="kbd">⌘⌥F</kbd></td><td>Find / replace (<kbd class="kbd">⌘G</kbd> / <kbd class="kbd">⌘⇧G</kbd> for next / previous)</td></tr>
+<tr><td><kbd class="kbd">⌘F</kbd> <kbd class="kbd">⌘⌥F</kbd></td><td>Find / replace</td></tr>
+<tr><td><kbd class="kbd">⌘G</kbd> <kbd class="kbd">⌘⇧G</kbd></td><td>Next / previous match</td></tr>
 <tr><td><kbd class="kbd">⌃G</kbd></td><td>Go to line</td></tr>
+<tr><td><kbd class="kbd">⌃Space</kbd></td><td>Suggestions</td></tr>
+<tr><td><kbd class="kbd">F8</kbd></td><td>Next error or warning</td></tr>
+<tr><td><kbd class="kbd">⌘=</kbd> <kbd class="kbd">⌘-</kbd></td><td>Code size</td></tr>
+        </tbody></table>
+        <table><caption>Editing lines and words</caption><thead class="sr"><tr><th scope="col">Shortcut</th><th scope="col">What it does</th></tr></thead><tbody>
 <tr><td><kbd class="kbd">⌘D</kbd></td><td>Select word, then its next occurrence</td></tr>
 <tr><td><kbd class="kbd">⌘⇧L</kbd></td><td>Edit every occurrence of the word</td></tr>
 <tr><td><kbd class="kbd">⌘L</kbd></td><td>Select line (press again to extend)</td></tr>
-<tr><td><kbd class="kbd">⌘X</kbd> <kbd class="kbd">⌘C</kbd> (no selection)</td><td>Cut / copy the whole line</td></tr>
+<tr><td><kbd class="kbd">⌘X</kbd> <kbd class="kbd">⌘C</kbd></td><td>Cut / copy the whole line, with nothing selected</td></tr>
 <tr><td><kbd class="kbd">⌥↑</kbd> <kbd class="kbd">⌥↓</kbd></td><td>Move line(s) up / down</td></tr>
 <tr><td><kbd class="kbd">⌥⇧↑</kbd> <kbd class="kbd">⌥⇧↓</kbd></td><td>Copy line(s) up / down</td></tr>
 <tr><td><kbd class="kbd">⌘⇧K</kbd></td><td>Delete line(s)</td></tr>
@@ -189,10 +212,8 @@
 <tr><td><kbd class="kbd">⌘/</kbd></td><td>Toggle line comment</td></tr>
 <tr><td><kbd class="kbd">⌥⇧A</kbd></td><td>Toggle block comment (<code>/* ... */</code>)</td></tr>
 <tr><td><kbd class="kbd">⌘⇧\</kbd></td><td>Jump to the matching bracket</td></tr>
-<tr><td><kbd class="kbd">⌃Space</kbd></td><td>Suggestions</td></tr>
-<tr><td><kbd class="kbd">F8</kbd></td><td>Next error or warning</td></tr>
-<tr><td><kbd class="kbd">⌘=</kbd> <kbd class="kbd">⌘-</kbd></td><td>Code size</td></tr>
-        </tbody></table></div></details>
+        </tbody></table>
+        </div></div></details>
       <details><summary>Everything else it does<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div class="rest">
         <div><h3>Editor</h3><ul><li>CodeMirror 6 with bracket colours, folding, several cursors and an optional minimap</li><li>Suggestions from your snippets, macros, code and the standard library</li><li>clangd on a Mac: types, errors and unused variables</li><li>Open in VS Code, Cursor or VSCodium, and both stay the same</li></ul></div>
         <div><h3>Tests</h3><ul><li>C++, C and Python run on your Mac. Java has highlighting and templates</li><li>Processor time and memory of every test, with the time limit of the problem</li><li>256 MB of stack, so deep recursion works</li><li>Split a sample into its cases to see which one fails</li><li><code>LOCAL</code> is defined, and <code>stderr</code> is shown apart</li><li>Checkers in C++ with <code>testlib.h</code>, or in Python</li></ul></div>
@@ -209,48 +230,76 @@
     <div><dt>Samples</dt><dd>Read from the page, in current and old contests</dd></div><div><dt>Submitting</dt><dd>AtCoder’s own form too. The tab comes forward if Cloudflare asks</dd></div><div><dt>After the verdict</dt><dd>The result of each test case. AtCoder does not show the data</dd></div><div><dt>Difficulty</dt><dd>The estimate of AtCoder Problems, when you ask</dd></div></dl></div></div>
 </section>
 
-<section class="install" id="install" aria-labelledby="h-install">
-  <div class="wrap"><header class="head"><h2 id="h-install">Install it in a minute or two.</h2><p>It is not in the Chrome Web Store, so you add it to your browser by hand.</p></header></div>
-  <div class="split">
-    <div class="side"><div><h3>On a Mac</h3><p>Paste this into Terminal.</p>
-      <div class="cmd dark"><code id="cmd">curl -fsSL https://om45672.github.io/Codeforces_extension/install.sh | bash</code><button type="button" class="btn" data-size="sm" data-copy="#cmd"><svg class="i" aria-hidden="true"><use href="img/icons.svg#copy"/></svg><span>Copy</span></button></div>
-      <p>It downloads the extension to <code>~/cf-side-editor</code>, sets up the small program that runs your tests, and opens <code>chrome://extensions</code>. You can <a href="install.sh">read the script</a> first.</p>
-      <p>Tests need <a href="https://nodejs.org">Node.js</a> 18 or newer and a C++ compiler. <code>xcode-select --install</code> gets you Apple’s.</p>
-      <p>Rather not use Terminal? <a href="https://github.com/om45672/Codeforces_extension/releases/latest/download/cf-side-editor.zip">Download the zip</a> and unpack it in your home folder. macOS keeps the test runner out of Desktop, Documents, Downloads and iCloud Drive. To run tests later, use <code>bash ~/cf-side-editor/install.sh</code>.</p></div></div>
-    <div class="side dark"><div><h3>On Windows and Linux</h3><p>Download, unzip, and put the folder where it can stay.</p>
-      <p><a class="btn" data-size="lg" href="https://github.com/om45672/Codeforces_extension/releases/latest/download/cf-side-editor.zip"><svg class="i" aria-hidden="true"><use href="img/icons.svg#download"/></svg>Download the zip</a> <span class="size">about 1 MB</span></p>
-      <p><b>Running tests on your computer needs a Mac.</b> So do stress tests, debug mode, the console, clangd, VS Code and GitHub.</p>
-      <p>The editor, templates, submitting, verdicts, themes, history, notes and editorials work everywhere.</p></div></div>
-  </div>
-  <div class="wrap load">
-    <ol id="steps"><li><b>Open <code id="url">chrome://extensions</code></b> <button type="button" class="btn" data-variant="outline" data-size="xs" data-copy="#url"><svg class="i" aria-hidden="true"><use href="img/icons.svg#copy"/></svg><span>Copy</span></button><span>A web page cannot link there, so paste it into the address bar.</span></li>
-      <li><b>Turn on Developer mode</b><span>Top right corner. Leave it on, or the extension is switched off.</span></li>
-      <li><b>Click Load unpacked</b><span>Pick the folder <code>extension</code> inside <code>cf-side-editor</code>.</span></li>
-      <li><b>Open any problem</b><span>The editor is there. Refresh pages that were already open.</span></li></ol>
-    <div class="chrome dark" id="chrome" aria-hidden="true"><div class="ch-url"><i></i><i></i><i></i><span id="ch-url"></span></div><div class="ch-top"><b>Extensions</b><span>Developer mode<em></em></span></div><div class="ch-btns"><span id="ch-load">Load unpacked</span><span>Pack extension</span><span>Update</span></div><div class="ch-body"><div class="ch-pick"><span>cf-side-editor</span><b id="ch-folder"><svg class="i" aria-hidden="true"><use href="img/icons.svg#folder"/></svg>extension</b><b><svg class="i" aria-hidden="true"><use href="img/icons.svg#folder"/></svg>native-host</b><b><svg class="i" aria-hidden="true"><use href="img/icons.svg#file-text"/></svg>install.sh</b></div><div class="ch-card"><img src="img/logo.svg" width="44" height="44" alt=""><div><b>CF Side Editor</b><span>Side-by-side Codeforces and AtCoder editor</span></div></div></div><svg class="cursor" viewBox="0 0 24 24"><path d="M5 3l14 8-6.2 1.6L9.6 19z"/></svg></div>
-  </div>
+<section class="split install" id="install" aria-labelledby="h-install">
+  <div class="side top"><div><h2 id="h-install">Install it in a minute or two.</h2></div></div>
+  <div class="side dark top say"><div><p>On a Mac, paste one command into Terminal. On Windows or Linux, download a zip. Then load the folder in your browser.</p>
+    <p class="on-phone" id="on-phone" hidden><b>You are on a phone or tablet.</b> The extension needs a browser on a computer, so open this page there.</p></div></div>
+  <div class="side way" id="on-mac"><div><h2>On a Mac <span class="badge" hidden>Your computer</span></h2><p>Paste this into Terminal and press Return.</p>
+    <div class="act"><code id="cmd"><span>curl -fsSL https://om45672.github.io/</span><wbr><span>Codeforces_extension/install.sh | bash</span></code><button type="button" class="btn" data-size="lg" data-copy="#cmd" data-what="command"><svg class="i" aria-hidden="true"><use href="img/icons.svg#copy"/></svg><span>Copy</span></button></div>
+    <dl><div><dt>What it does</dt><dd>Downloads the extension to <code>~/cf-side-editor</code>, sets up the small program that runs your tests, and opens <code>chrome://extensions</code>. You can <a href="install.sh">read the script</a> first.</dd></div>
+      <div><dt>For tests</dt><dd><a href="https://nodejs.org">Node.js</a> 18 or newer and a C++ compiler. <code>xcode-select --install</code> gets you Apple’s.</dd></div>
+      <div><dt>No Terminal</dt><dd><a href="https://github.com/om45672/Codeforces_extension/releases/latest/download/cf-side-editor.zip">Download the zip</a> and unpack it in your home folder: macOS keeps the test runner out of Desktop, Documents, Downloads and iCloud Drive. For tests, run <code>bash ~/cf-side-editor/install.sh</code>.</dd></div></dl></div></div>
+  <div class="side dark way" id="on-other"><div><h2>On Windows or Linux <span class="badge" hidden>Your computer</span></h2><p>Download this, unzip it, and put the folder where it can stay.</p>
+    <div class="act"><p><code>cf-side-editor.zip</code><span>about 1 MB</span></p><a class="btn" data-size="lg" href="https://github.com/om45672/Codeforces_extension/releases/latest/download/cf-side-editor.zip"><svg class="i" aria-hidden="true"><use href="img/icons.svg#download"/></svg>Download the zip</a></div>
+    <dl><div><dt>What works</dt><dd>The editor, templates, submitting, verdicts, themes, history, notes and editorials.</dd></div>
+      <div><dt>Needs a Mac</dt><dd>Running tests on your computer, stress tests, debug mode, the console, clangd, VS Code and GitHub.</dd></div>
+      <div><dt>The folder</dt><dd>The browser reads the extension from there every time it starts, so do not move or delete it.</dd></div></dl></div></div>
 </section>
+<script src="js/system.js"></script>
 
-<section class="faq" id="questions" aria-labelledby="h-faq">
-  <div class="wrap"><h2 id="h-faq">Questions</h2><div class="accordion">
-    <details><summary>Is it allowed in contests?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>It is an editor: you write the code and press Submit. Ratings, tags and editorials are closed while a contest runs, and solutions are pushed to GitHub only after it ends. The rules are the judge’s to make, so check them if you are unsure.</p></div></details>
-    <details><summary>Does it see my password?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>It does not ask for one. You sign in to the judge as always, and the extension uses the judge’s own form in your browser.</p></div></details>
-    <details><summary>What may it do in my browser?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>It asks Chrome for as little as it can.</p><dl><div><dt>codeforces.com, atcoder.jp</dt><dd>Show the editor, read the samples, fill in the submit form.</dd></div><div><dt>kenkoooo.com</dt><dd>Get the difficulty of an AtCoder problem, when you ask for it.</dd></div><div><dt>127.0.0.1:27125</dt><dd>The program on your own Mac that runs the tests. It only listens on that Mac and needs a private key made during installation, so websites cannot use it.</dd></div><div><dt>Scripting</dt><dd>Open the submit page in the background, fill it in and close it again.</dd></div><div><dt>Notifications, alarms</dt><dd>Verdicts while you are elsewhere, and the daily reminder.</dd></div><div><dt>Storage without a limit</dt><dd>Your code, tests, templates, notes and history.</dd></div></dl></div></details>
-    <details><summary>Where is my code kept?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>In your browser, on your computer. With the Mac runner, templates and saved solutions are also in <code>~/.cf-side-editor</code>. There is no account, no server of ours and no tracking, on this page either. Your code goes to the judge when you press Submit, and to your own GitHub if you turn that on.</p></div></details>
-    <details><summary>Which browsers work?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>Chrome and others built on Chromium, such as Edge, Brave and Arc. Firefox and Safari do not.</p></div></details>
-    <details><summary>Why do the tests need a Mac?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>They run on your own compiler, through a small program that is written for macOS. On Windows and Linux everything that needs only the browser works.</p></div></details>
-    <details><summary>Why is it not in the Chrome Web Store?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>For now it is shared straight from GitHub. That is why you load it by hand, and why updates do not come by themselves.</p></div></details>
-    <details><summary>How do I update it?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>It does not update by itself. On a Mac, run the same line in Terminal again. Elsewhere, download the new zip and replace the folder. Then press the reload button of the extension in <code>chrome://extensions</code>.</p></div></details>
-    <details><summary>How do I remove it?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>On a Mac with the test runner, first run <code>bash ~/cf-side-editor/uninstall.sh</code>. Then click Remove in <code>chrome://extensions</code> and delete the folder. Your saved files stay in <code>~/.cf-side-editor</code> until you delete that too.</p></div></details>
-    <details><summary>The editor does not appear. What now?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>Refresh the problem page. Check that you picked the folder <code>extension</code> and not the one around it, and that the panel is not just hidden: <kbd class="kbd" data-mod>⌘⇧E</kbd> shows it. If it still does not appear, <a href="https://github.com/om45672/Codeforces_extension/issues">tell us on GitHub</a>.</p></div></details>
-  </div></div>
+<section class="load" id="load" aria-labelledby="h-load"><div class="wrap">
+  <header class="head"><h2 id="h-load">Then load it in your browser.</h2><p>Chrome lets no installer do this part for you. The extension is not in the Chrome Web Store, so you add it by hand.</p></header>
+  <ol id="steps">
+    <li><div><b>Open <code id="url">chrome://extensions</code></b><span>A web page cannot link there, so paste it into the address bar.</span></div><button type="button" class="btn" data-variant="outline" data-size="sm" data-copy="#url" data-what="address"><svg class="i" aria-hidden="true"><use href="img/icons.svg#copy"/></svg><span>Copy</span></button></li>
+    <li><div><b>Turn on Developer mode</b><span>Top right corner. Leave it on, or the extension is switched off.</span></div></li>
+    <li><div><b>Click Load unpacked</b><span>Pick the folder <code>extension</code> inside <code>cf-side-editor</code>.</span></div></li>
+    <li><div><b>Open any problem</b><span>The editor is there, and shows you around the first time. Refresh pages that were already open.</span></div></li>
+  </ol>
+  <div class="chrome dark dev folder chosen card" id="chrome" aria-hidden="true">
+    <div class="ch-url"><i></i><i></i><i></i><p><b class="n">1</b><span id="ch-url">chrome://extensions</span></p></div>
+    <div class="ch-ext"><div class="ch-top"><b>Extensions</b><p><b class="n">2</b>Developer mode<em></em></p></div>
+      <div class="ch-btns"><p id="ch-load"><b class="n">3</b>Load unpacked</p><p>Pack extension</p><p>Update</p></div>
+      <div class="ch-body"><div class="slot"><div class="ch-pick"><p>cf-side-editor</p><p id="ch-folder"><svg class="i" aria-hidden="true"><use href="img/icons.svg#folder"/></svg>extension</p><p><svg class="i" aria-hidden="true"><use href="img/icons.svg#folder"/></svg>native-host</p><p><svg class="i" aria-hidden="true"><use href="img/icons.svg#file-text"/></svg>install.sh</p><p><svg class="i" aria-hidden="true"><use href="img/icons.svg#file-text"/></svg>uninstall.sh</p></div></div>
+        <div class="slot"><div class="ch-card"><img src="img/logo.svg" width="40" height="40" alt=""><p><b>CF Side Editor</b>Side-by-side Codeforces and AtCoder editor</p></div></div></div></div>
+    <div class="ch-page"><div><b>C. Biggest Number</b><i></i><i></i><i></i><i></i><i></i></div><div class="dark"><pre>int main() {
+  int n;
+  cin &gt;&gt; n;
+  …
+}</pre><p><span>Run</span><b>Submit</b></p></div></div>
+    <svg class="cursor" viewBox="0 0 24 24"><path d="M5 3l14 8-6.2 1.6L9.6 19z"/></svg>
+  </div>
+</div></section>
+
+<section class="faq" id="questions" aria-labelledby="h-faq"><div class="wrap">
+    <h2 id="h-faq">Questions</h2>
+    <div class="topics">
+      <section class="topic" aria-labelledby="q-before"><h3 id="q-before">Before you install</h3><div class="accordion">
+        <details id="q-contests"><summary>Is it allowed in contests?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>It is an editor: you write the code and press Submit. Ratings, tags and editorials are closed while a contest runs, and solutions are pushed to GitHub only after it ends. The rules are the judge’s to make, so check them if you are unsure.</p></div></details>
+        <details id="q-password"><summary>Does it see my password?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>It does not ask for one. You sign in to the judge as always, and the extension uses the judge’s own form in your browser.</p></div></details>
+        <details id="q-permissions"><summary>What may it do in my browser?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>It asks Chrome for as little as it can.</p><dl><div><dt>codeforces.com, atcoder.jp</dt><dd>Show the editor, read the samples, fill in the submit form.</dd></div><div><dt>kenkoooo.com</dt><dd>Get the difficulty of an AtCoder problem, when you ask for it.</dd></div><div><dt>127.0.0.1:27125</dt><dd>The program on your own Mac that runs the tests. It only listens on that Mac and needs a private key made during installation, so websites cannot use it.</dd></div><div><dt>Scripting</dt><dd>Open the submit page in the background, fill it in and close it again.</dd></div><div><dt>Notifications, alarms</dt><dd>Verdicts while you are elsewhere, and the daily reminder.</dd></div><div><dt>Storage without a limit</dt><dd>Your code, tests, templates, notes and history.</dd></div></dl></div></details>
+        <details id="q-code"><summary>Where is my code kept?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>In your browser, on your computer. With the Mac runner, templates and saved solutions are also in <code>~/.cf-side-editor</code>. There is no account, no server of ours and no tracking, on this page either. Your code goes to the judge when you press Submit, and to your own GitHub if you turn that on.</p></div></details>
+        <details id="q-browsers"><summary>Which browsers work?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>Chrome and others built on Chromium, such as Edge, Brave and Arc. Firefox and Safari do not.</p></div></details>
+      </div></section>
+      <section class="topic" aria-labelledby="q-after"><h3 id="q-after">Once it is installed</h3><div class="accordion">
+        <details id="q-missing"><summary>The editor does not appear. What now?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>Refresh the problem page. Check that you picked the folder <code>extension</code> and not the one around it, and that the panel is not just hidden: <kbd class="kbd" data-mod>⌘⇧E</kbd> shows it. If it still does not appear, <a href="https://github.com/om45672/Codeforces_extension/issues">tell us on GitHub</a>.</p></div></details>
+        <details id="q-mac"><summary>Why do the tests need a Mac?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>They run on your own compiler, through a small program that is written for macOS. On Windows and Linux everything that needs only the browser works.</p></div></details>
+        <details id="q-update"><summary>How do I update it?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>It does not update by itself. On a Mac, run the same line in Terminal again. Elsewhere, download the new zip and replace the folder. Then press the reload button of the extension in <code>chrome://extensions</code>.</p></div></details>
+        <details id="q-store"><summary>Why is it not in the Chrome Web Store?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>For now it is shared straight from GitHub. That is why you load it by hand, and why updates do not come by themselves.</p></div></details>
+        <details id="q-remove"><summary>How do I remove it?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>On a Mac with the test runner, first run <code>bash ~/cf-side-editor/uninstall.sh</code>. Then click Remove in <code>chrome://extensions</code> and delete the folder. Your saved files stay in <code>~/.cf-side-editor</code> until you delete that too.</p></div></details>
+      </div></section>
+    </div>
+</div></section>
+<section class="split end" id="end" aria-labelledby="h-end">
+  <h2 id="h-end"><span class="side"><span>Open a problem.</span></span> <span class="side dark"><span>Start solving.</span></span></h2>
+  <p class="end-go dark"><a class="btn" data-size="lg" href="#install">Install</a></p>
 </section>
 </main>
 
 <footer class="dark"><div class="wrap">
   <p class="foot-links"><a href="https://github.com/om45672/Codeforces_extension">Source code</a><a href="https://github.com/om45672/Codeforces_extension/issues">Report a problem</a><a href="https://github.com/om45672/Codeforces_extension/releases">All versions</a><a href="https://github.com/om45672/Codeforces_extension/blob/master/THIRD_PARTY_NOTICES.md">Third-party licences</a></p>
-  <p>The extension is built with CodeMirror, Basecoat, Lucide, Radix Colors, Open Props, testlib and the themes of tm-themes. This page also uses GSAP, Magic UI, JSCPP and Geist.</p>
+  <p>The extension is built with CodeMirror, Basecoat, Lucide, Radix Colors, Open Props, testlib, driver.js, Cult UI and the themes of tm-themes. This website also uses GSAP, Magic UI, JSCPP and Geist.</p>
   <p>Not affiliated with Codeforces or AtCoder. Their names belong to them.</p>
 </div></footer>
+<p class="sr" id="copy-say" role="status"></p>
 </body>
 </html>

@@ -3,6 +3,8 @@ import { DEFAULT_SETTINGS, DEFAULT_TEMPLATES } from './defaults.js';
 const KEY_SETTINGS = 'cfse:settings';
 const KEY_TEMPLATES = 'cfse:templates';
 const KEY_SNIPPETS = 'cfse:snippetPacks';
+/** The tour: 'due' from the first run until it was shown once, then 'done'. Who had the extension before it has nothing here. */
+const KEY_TOUR = 'cfse:tour';
 const KEY_COMPILERS = { codeforces: 'cfse:cfCompilers', atcoder: 'cfse:acCompilers' };
 const draftKey = (problemKey, language) => `cfse:draft:${problemKey}:${language}`;
 const testsKey = (problemKey) => `cfse:tests:${problemKey}`;
@@ -54,17 +56,27 @@ export function onSettingsChanged(callback) {
 }
 
 export async function loadTemplates() {
-  const res = await getLocal([KEY_TEMPLATES]);
+  const res = await getLocal([KEY_TEMPLATES, KEY_TOUR]);
   const stored = res[KEY_TEMPLATES];
   if (Array.isArray(stored) && stored.length > 0) return stored;
-  // Seed defaults on first run
-  await setLocal({ [KEY_TEMPLATES]: DEFAULT_TEMPLATES });
+  // Seed defaults on first run. Only then the tour is due: an empty list means that somebody deleted theirs.
+  await setLocal({ [KEY_TEMPLATES]: DEFAULT_TEMPLATES, ...(stored === undefined && !res[KEY_TOUR] && { [KEY_TOUR]: 'due' }) });
   return DEFAULT_TEMPLATES.map((t) => ({ ...t }));
 }
 
 export async function saveTemplates(templates) {
   await setLocal({ [KEY_TEMPLATES]: templates });
   return templates;
+}
+
+export const isTourDue = async () => (await getLocal([KEY_TOUR]))[KEY_TOUR] === 'due';
+export const finishTour = () => setLocal({ [KEY_TOUR]: 'done' });
+
+/** Calls back when the tour was shown in this or another tab. */
+export function onTourFinished(callback) {
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && changes[KEY_TOUR]?.newValue === 'done') callback();
+  });
 }
 
 export async function loadSnippetPacks() {

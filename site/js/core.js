@@ -11,37 +11,42 @@ export function press(buttons, chosen) {
   for (const b of buttons) b.setAttribute('aria-pressed', String(b === chosen));
 }
 
-// ---- Motion: off with the system's setting or the button in the menu ----
+// ---- Motion: off with the system's setting ----
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const watchers = new Set();
 export const motion = {
-  paused: false,
-  get on() { return !calm.matches && !this.paused; },
-  pause(paused) { this.paused = paused; for (const tell of watchers) tell(); },
+  get on() { return !calm.matches; },
+  /** The system asks for less motion. */
+  get calm() { return calm.matches; },
   watch(tell) { watchers.add(tell); },
 };
 calm.addEventListener('change', () => { for (const tell of watchers) tell(); });
 
 const STOP = Symbol('stop');
 /**
- * Plays `scene(step)` again and again while `el` is on the screen. `step(ms)` waits, and ends the scene when it is no
- * longer wanted, so every scene begins by drawing its start.
+ * Plays `scene(step)` while `el` is on the screen. `step(ms)` waits, and ends the scene when it is no longer wanted, so
+ * every scene begins by drawing its start. After `rounds` times it stays on its last picture, so that is the one that has to
+ * tell the most. Pointing at `again`, tapping it or focusing something in it then plays it once more.
+ * `stop()` ends it for good, because the visitor has taken over.
  */
-export function loop(el, scene, rest = 1400) {
+export function loop(el, scene, rest = 1400, { rounds = Infinity, again } = {}) {
   let turn = 0;
+  let left = rounds;
   let seen = false;
-  let held = false;
+  let over = false;
   const play = async () => {
     turn += 1;
     const mine = turn;
     const step = async (ms) => { await wait(ms); if (mine !== turn) throw STOP; };
-    try { for (;;) { await scene(step); await step(rest); } } catch (error) { if (error !== STOP) throw error; }
+    try { while (left > 0) { await scene(step); left -= 1; if (left > 0) await step(rest); } } catch (error) { if (error !== STOP) throw error; }
   };
-  const update = () => { if (seen && !held && motion.on) play(); else turn += 1; };
+  const update = () => { if (seen && motion.on && left > 0) play(); else turn += 1; };
   new IntersectionObserver(([entry]) => { if (entry.isIntersecting !== seen) { seen = entry.isIntersecting; update(); } }, { threshold: 0.25 }).observe(el);
   motion.watch(update);
-  return { hold(on) { if (on !== held) { held = on; update(); } } };
+  const replay = () => { if (!over && left <= 0) { left = 1; update(); } };
+  for (const type of again ? ['pointerenter', 'click', 'focusin'] : []) again.addEventListener(type, replay);
+  return { stop() { over = true; left = 0; turn += 1; } };
 }
 
 // ---- Colours for short C++ examples. The extension itself highlights with CodeMirror ----

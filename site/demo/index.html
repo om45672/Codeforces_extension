@@ -61,59 +61,55 @@
   <div id="footer">A demo of CF Side Editor, which is not affiliated with any judge.</div>
 </div>
 
-<template id="problem-C" data-tags="dp|prefix sums|two pointers" data-rating="1500">
+<template id="problem-C" data-tags="implementation|brute force|sortings" data-rating="800">
 <div class="ttypography"><div class="problem-statement">
   <div class="header">
-    <div class="title">C. Window Seat</div>
+    <div class="title">C. Biggest Number</div>
     <div class="time-limit"><div class="property-title">time limit per test</div>2 seconds</div>
     <div class="memory-limit"><div class="property-title">memory limit per test</div>256 megabytes</div>
     <div class="input-file input-standard"><div class="property-title">input</div>standard input</div>
     <div class="output-file output-standard"><div class="property-title">output</div>standard output</div>
   </div>
   <div>
-    <p>Nora takes the night train across the mountains. The track has <span class="tex-span"><i>n</i></span> sections, numbered in the order the train passes them. Section <span class="tex-span"><i>i</i></span> has a view of <span class="tex-span"><i>a</i><sub class="lower-index"><i>i</i></sub></span>: positive along lakes and valleys, negative in tunnels, where there is only her own reflection to look at.</p>
-    <p>She stays awake for one unbroken stretch of at least <span class="tex-span"><i>k</i></span> sections and sleeps through the others. A stretch is worth the sum of its views.</p>
-    <p>What is the most a stretch can be worth? Nora has promised to stay awake for one, even if every view is bad.</p>
+    <p>You are given <span class="tex-span"><i>n</i></span> numbers. Print the biggest one.</p>
   </div>
   <div class="input-specification">
     <div class="section-title">Input</div>
-    <p>The first line contains the number of test cases <span class="tex-span"><i>t</i></span> (<span class="tex-span">1 ≤ <i>t</i> ≤ 10<sup class="upper-index">4</sup></span>).</p>
-    <p>The first line of each test case contains <span class="tex-span"><i>n</i></span> and <span class="tex-span"><i>k</i></span> (<span class="tex-span">1 ≤ <i>k</i> ≤ <i>n</i> ≤ 2·10<sup class="upper-index">5</sup></span>) — the number of sections and the shortest stretch.</p>
-    <p>The second line contains <span class="tex-span"><i>n</i></span> integers <span class="tex-span"><i>a</i><sub class="lower-index">1</sub>, <i>a</i><sub class="lower-index">2</sub>, …, <i>a</i><sub class="lower-index"><i>n</i></sub></span> (<span class="tex-span"> - 10<sup class="upper-index">9</sup> ≤ <i>a</i><sub class="lower-index"><i>i</i></sub> ≤ 10<sup class="upper-index">9</sup></span>) — the views.</p>
-    <p>The sum of <span class="tex-span"><i>n</i></span> over all test cases is at most <span class="tex-span">2·10<sup class="upper-index">5</sup></span>.</p>
+    <p>The first line contains <span class="tex-span"><i>n</i></span> (<span class="tex-span">1 ≤ <i>n</i> ≤ 100</span>) — how many numbers there are.</p>
+    <p>The second line contains the numbers <span class="tex-span"><i>a</i><sub class="lower-index">1</sub>, <i>a</i><sub class="lower-index">2</sub>, …, <i>a</i><sub class="lower-index"><i>n</i></sub></span> (<span class="tex-span"> - 100 ≤ <i>a</i><sub class="lower-index"><i>i</i></sub> ≤ 100</span>).</p>
   </div>
   <div class="output-specification">
     <div class="section-title">Output</div>
-    <p>For each test case, print one integer: the most a stretch of at least <span class="tex-span"><i>k</i></span> sections can be worth.</p>
+    <p>Print the biggest number.</p>
   </div>
   <div class="sample-tests">
     <div class="section-title">Examples</div>
     <div class="sample-test">
-      <div class="input"><div class="title">Input</div><pre><div class="test-example-line test-example-line-even test-example-line-0">2</div><div class="test-example-line test-example-line-odd test-example-line-1">5 2</div><div class="test-example-line test-example-line-odd test-example-line-1">3 -4 6 1 -2</div><div class="test-example-line test-example-line-even test-example-line-2">4 3</div><div class="test-example-line test-example-line-even test-example-line-2">2 -1 2 5</div></pre></div>
-      <div class="output"><div class="title">Output</div><pre>7
-8
+      <div class="input"><div class="title">Input</div><pre>3
+4 9 2
+</pre></div>
+      <div class="output"><div class="title">Output</div><pre>9
 </pre></div>
     </div>
     <div class="sample-test">
-      <div class="input"><div class="title">Input</div><pre><div class="test-example-line test-example-line-even test-example-line-0">3</div><div class="test-example-line test-example-line-odd test-example-line-1">6 3</div><div class="test-example-line test-example-line-odd test-example-line-1">-5 4 -1 -1 3 -6</div><div class="test-example-line test-example-line-even test-example-line-2">3 2</div><div class="test-example-line test-example-line-even test-example-line-2">-4 -1 -3</div><div class="test-example-line test-example-line-odd test-example-line-3">3 1</div><div class="test-example-line test-example-line-odd test-example-line-3">1000000000 1000000000 1000000000</div></pre></div>
-      <div class="output"><div class="title">Output</div><pre>5
--4
-3000000000
+      <div class="input"><div class="title">Input</div><pre>3
+-5 -2 -8
+</pre></div>
+      <div class="output"><div class="title">Output</div><pre>-2
 </pre></div>
     </div>
   </div>
   <div class="note">
     <div class="section-title">Note</div>
-    <p>In the first test case of the first example, Nora stays awake for sections 3 and 4, which are worth <span class="tex-span">6 + 1 = 7</span>.</p>
-    <p>In the second test case of the second example every section is a tunnel. Sections 2 and 3 are the least bad stretch of two.</p>
+    <p>In the second example every number is below zero. The biggest one is <span class="tex-span"> - 2</span>.</p>
   </div>
 </div></div>
 </template>
 
-<template id="problem-E" data-tags="binary search|interactive" data-rating="1100">
+<template id="problem-E" data-tags="binary search|interactive" data-rating="900">
 <div class="ttypography"><div class="problem-statement">
   <div class="header">
-    <div class="title">E. Stuck Lift</div>
+    <div class="title">E. Guess the Number</div>
     <div class="time-limit"><div class="property-title">time limit per test</div>1 second</div>
     <div class="memory-limit"><div class="property-title">memory limit per test</div>256 megabytes</div>
     <div class="input-file input-standard"><div class="property-title">input</div>standard input</div>
@@ -121,24 +117,23 @@
   </div>
   <div>
     <p>This is an interactive problem: your program and the judge talk to each other.</p>
-    <p>A lift is stuck at one of the floors <span class="tex-span">1</span> to <span class="tex-span">100</span> of a tower, and nobody knows which. You can phone the porter and name a floor. The porter walks there, looks into the shaft and tells you where the lift is.</p>
-    <p>Find the floor with at most <span class="tex-span">7</span> questions.</p>
+    <p>The judge thinks of a number from <span class="tex-span">1</span> to <span class="tex-span">100</span>. Find it with at most <span class="tex-span">7</span> guesses.</p>
   </div>
   <div>
     <div class="section-title">Interaction</div>
-    <p>To ask about floor <span class="tex-span"><i>x</i></span> (<span class="tex-span">1 ≤ <i>x</i> ≤ 100</span>), print <span class="tex-font-style-tt">? x</span>. The answer is one word:</p>
+    <p>To guess <span class="tex-span"><i>x</i></span> (<span class="tex-span">1 ≤ <i>x</i> ≤ 100</span>), print <span class="tex-font-style-tt">? x</span>. The answer is one word:</p>
     <ul>
-      <li><span class="tex-font-style-tt">up</span> if the lift is above floor <span class="tex-span"><i>x</i></span>,</li>
-      <li><span class="tex-font-style-tt">down</span> if it is below,</li>
-      <li><span class="tex-font-style-tt">here</span> if you have found it.</li>
+      <li><span class="tex-font-style-tt">higher</span> if the number is bigger than <span class="tex-span"><i>x</i></span>,</li>
+      <li><span class="tex-font-style-tt">lower</span> if it is smaller,</li>
+      <li><span class="tex-font-style-tt">yes</span> if you have found it.</li>
     </ul>
     <p>Then print <span class="tex-font-style-tt">! x</span> and stop. Flush the output after every line.</p>
   </div>
   <div class="sample-tests">
     <div class="section-title">Example</div>
     <div class="sample-test">
-      <div class="input"><div class="title">Input</div><pre>up
-here
+      <div class="input"><div class="title">Input</div><pre>higher
+yes
 </pre></div>
       <div class="output"><div class="title">Output</div><pre>? 50
 ? 75
@@ -148,19 +143,18 @@ here
   </div>
   <div class="note">
     <div class="section-title">Note</div>
-    <p>To try it in the editor, be the porter: think of a floor, run the program and answer its questions.</p>
+    <p>To try it in the editor, be the judge: think of a number, run the program and answer its guesses.</p>
   </div>
 </div></div>
 </template>
 
 <template id="editorial">
 <div class="topic"><div class="content"><div class="ttypography">
-<h3><a href="/contest/0/problem/C">C. Window Seat</a></h3>
-<p>Start with an easier question: what if Nora could stay awake for a stretch of any length? Write $$$p_i$$$ for the sum of the first $$$i$$$ views, with $$$p_0 = 0$$$. The stretch from section $$$l + 1$$$ to section $$$r$$$ is then worth $$$p_r - p_l$$$, a single subtraction.</p>
-<p>So for a fixed end $$$r$$$ the best start is the smallest $$$p_l$$$ to the left of it. There is no need to look back every time: walk from left to right and keep the smallest one seen so far.</p>
-<p>Now bring back the shortest length. A stretch that ends at $$$r$$$ and has at least $$$k$$$ sections must have $$$l \le r - k$$$. When $$$r$$$ moves one step to the right, exactly one new start becomes possible, $$$p_{r-k}$$$. Add it to the smallest value just before you use it.</p>
-<p>Mind the start value of the answer. When every section is a tunnel the answer is negative, so an answer that starts at $$$0$$$ is never beaten and comes out wrong. Start with something smaller than any sum. Sums reach $$$2 \cdot 10^{14}$$$, which needs 64 bits.</p>
-<p>Every section is looked at once, so all test cases together take $$$O(n)$$$ time.</p>
+<h3><a href="/contest/0/problem/C">C. Biggest Number</a></h3>
+<p>Go through the numbers one by one, and always remember the biggest one so far.</p>
+<p>When the next number is bigger than the one you remember, remember that one instead.</p>
+<p>What do you remember before you start? Not $$$0$$$: when every number is below zero, $$$0$$$ would win, and it is not even in the list. Start with the first number.</p>
+<p>Every number is looked at once, so this takes $$$O(n)$$$ time.</p>
 <p>Code:</p>
 <pre class="prettyprint" id="editorial-code"></pre>
 </div></div></div>

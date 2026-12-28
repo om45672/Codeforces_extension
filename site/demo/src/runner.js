@@ -10,7 +10,7 @@ const NOT_THESE_TESTS = `${NEEDS_INSTALL} It has recordings of real runs for the
 const NOT_THIS_WAY = `${NEEDS_INSTALL} Its recordings were made with the settings the extension starts with, and one of them is different now, so there is no result to show.`;
 const NOT_THESE_INPUTS = `${NEEDS_INSTALL} It has one recorded stress test for this code, and it has already played. The real one would go on with new inputs now.`;
 const NOT_THESE_PROGRAMS = `${NEEDS_INSTALL} It has recordings of stress tests for its own example, with this brute force and this generator only. Install CF Side Editor to use your own.`;
-const NOT_THIS_ANSWER = 'This is a demo without a compiler. It has recordings of every conversation in which the porter answers up, down or here, but not of this one.';
+const NOT_THIS_ANSWER = 'This is a demo without a compiler. It has recordings of every conversation with the answers higher, lower and yes, but not of this one.';
 
 const essence = (code) => String(code).replace(/[ \t]+$/gm, '').trimEnd();
 const names = new Map(Object.entries(codes).map(([name, code]) => [essence(code), name]));
@@ -68,7 +68,7 @@ export function createRunner(send) {
     const own = begin(request.runId);
     const name = request.language === 'cpp' ? nameOf(request.code) : undefined;
     if (request.console) {
-      if (name !== 'lift') return refuse(own, NOT_THIS_CODE);
+      if (name !== 'guess') return refuse(own, NOT_THIS_CODE);
       if (!isUsual(request.settings) || request.settings?.debugMode) return refuse(own, NOT_THIS_WAY);
       await compile(own, talks.compile);
       Object.assign(own, { said: [], rest: '' });
@@ -107,7 +107,7 @@ export function createRunner(send) {
 
   /** What the program printed after the answers so far, and its end if that came. */
   function answer(own) {
-    const [text, waits, elapsedMs, memoryBytes, verdict] = talks.lift[own.said.join(' ')];
+    const [text, waits, elapsedMs, memoryBytes, verdict] = talks.guess[own.said.join(' ')];
     if (text) own.emit({ type: 'console_output', parts: [{ from: 'out', text }] });
     if (!waits) end(own, { verdict, elapsedMs, memoryBytes });
     return !waits;
@@ -129,7 +129,7 @@ export function createRunner(send) {
       for (const word of words.filter(Boolean)) {
         await own.wait(70);
         own.said.push(word);
-        if (!talks.lift[own.said.join(' ')]) {
+        if (!talks.guess[own.said.join(' ')]) {
           own.emit({ type: 'run_error', error: NOT_THIS_ANSWER });
           own.end();
           return;
@@ -138,7 +138,7 @@ export function createRunner(send) {
       }
       if (!closes) return;
       await own.wait(70);
-      const [, , elapsedMs, memoryBytes, verdict] = talks.lift[own.said.join(' ')];
+      const [, , elapsedMs, memoryBytes, verdict] = talks.guess[own.said.join(' ')];
       end(own, { verdict, elapsedMs, memoryBytes });
     });
     return { ok: true };

@@ -13,6 +13,7 @@ import { insight } from './insight.js';
 import { editorial } from './editorial.js';
 import { notes } from './notes.js';
 import { revisit } from './revisit.js';
+import { tour } from './tour.js';
 
 /** The order is the order of menu entries, and of `beforeSubmit` and `transformSubmit`. What the hooks mean is in registry.js. */
 export const FEATURES = [
@@ -31,4 +32,5 @@ export const FEATURES = [
   editorial,
   notes,
   revisit,
+  tour,
 ];

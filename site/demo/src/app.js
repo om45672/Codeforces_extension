@@ -81,10 +81,11 @@ export class App {
       'cfse:settings': { ...this.baseSettings, ...(theme && { theme, darkTheme, lightTheme, restylePage }) },
       // Shown once, over the very result that a scene is about.
       'cfse:debug:explained': true,
+      'cfse:tour': 'done',
       'cfse:draft:contest:0:C:cpp': codeOf('buggy'),
-      'cfse:draft:contest:0:E:cpp': codeOf('lift'),
+      'cfse:draft:contest:0:E:cpp': codeOf('guess'),
       'cfse:stress:contest:0:C': { brute: helper('brute'), generator: helper('generator') },
-      'cfse:history:contest:0:C': { versions: this.judge.earlier([['brute', 52], ['overflow', 31]]) },
+      'cfse:history:contest:0:C': { versions: this.judge.earlier([['brute', 52], ['skips', 31]]) },
     });
     this.fresh = true;
     await this.show('C');

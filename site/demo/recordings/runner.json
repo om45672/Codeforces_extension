@@ -42,48 +42,32 @@
  "timeLimitMs": 2000,
  "tests": [
   {
-   "input": "2\n5 2\n3 -4 6 1 -2\n4 3\n2 -1 2 5\n",
-   "expected": "7\n8\n"
-  },
-  {
-   "input": "3\n6 3\n-5 4 -1 -1 3 -6\n3 2\n-4 -1 -3\n3 1\n1000000000 1000000000 1000000000\n",
-   "expected": "5\n-4\n3000000000\n"
-  },
-  {
-   "input": "1\n5 2\n3 -4 6 1 -2\n",
-   "expected": "7\n"
-  },
-  {
-   "input": "1\n4 3\n2 -1 2 5\n",
-   "expected": "8\n"
-  },
-  {
-   "input": "1\n6 3\n-5 4 -1 -1 3 -6\n",
-   "expected": "5\n"
-  },
-  {
-   "input": "1\n3 2\n-4 -1 -3\n",
-   "expected": "-4\n"
-  },
-  {
-   "input": "1\n3 1\n1000000000 1000000000 1000000000\n",
-   "expected": "3000000000\n"
-  },
-  {
-   "input": "1\n1 1\n-1\n",
-   "expected": "-1\n"
-  },
-  {
-   "input": "1\n2 2\n3 6\n",
+   "input": "3\n4 9 2\n",
    "expected": "9\n"
   },
   {
-   "input": "4\n5 3\n2 -7 4 4 -1\n2 2\n-6 9\n4 1\n-2 -8 -3 -5\n6 4\n1 1 -9 3 3 2\n",
-   "expected": "7\n3\n-2\n1\n"
+   "input": "3\n-5 -2 -8\n",
+   "expected": "-2\n"
   },
   {
-   "input": "5\n5 4\n3 2 5 0 7\n6 6\n5 -3 1 -9 5 -9\n5 2\n8 -4 -5 -3 7\n8 2\n-7 -4 8 4 7 6 4 -2\n3 3\n0 2 -1\n",
-   "expected": "17\n-10\n4\n29\n1\n"
+   "input": "1\n-1\n",
+   "expected": "-1\n"
+  },
+  {
+   "input": "1\n1\n",
+   "expected": "1\n"
+  },
+  {
+   "input": "5\n3 7 0 7 12\n",
+   "expected": "12\n"
+  },
+  {
+   "input": "1\n-100\n",
+   "expected": "-100\n"
+  },
+  {
+   "input": "8\n-83 1 32 -55 54 -90 17 41\n",
+   "expected": "54\n"
   }
  ],
  "runs": {
@@ -97,11 +81,11 @@
      }
     ],
     [
-     1071,
+     1394,
      {
       "type": "compile_done",
       "compiler": "g++-16",
-      "elapsedMs": 1070,
+      "elapsedMs": 1393,
       "diagnostics": [],
       "warnings": ""
      }
@@ -118,7 +102,7 @@
      "memoryBytes": 8716288,
      "exitCode": 0,
      "signal": null,
-     "actual": "7\n8\n",
+     "actual": "9\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -129,12 +113,12 @@
      "index": 1,
      "testId": "1",
      "verdict": "WA",
-     "reason": "Token 2: expected \"-4\", got \"0\"",
+     "reason": "Token 1: expected \"-2\", got \"0\"",
      "elapsedMs": 10,
      "memoryBytes": 8716288,
      "exitCode": 0,
      "signal": null,
-     "actual": "5\n0\n3000000000\n",
+     "actual": "0\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -144,13 +128,13 @@
      "type": "test_result",
      "index": 2,
      "testId": "2",
-     "verdict": "AC",
-     "reason": "",
+     "verdict": "WA",
+     "reason": "Token 1: expected \"-1\", got \"0\"",
      "elapsedMs": 0,
      "memoryBytes": 8716288,
      "exitCode": 0,
      "signal": null,
-     "actual": "7\n",
+     "actual": "0\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -166,7 +150,7 @@
      "memoryBytes": 8716288,
      "exitCode": 0,
      "signal": null,
-     "actual": "8\n",
+     "actual": "1\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -182,7 +166,7 @@
      "memoryBytes": 8716288,
      "exitCode": 0,
      "signal": null,
-     "actual": "5\n",
+     "actual": "12\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -193,7 +177,7 @@
      "index": 5,
      "testId": "5",
      "verdict": "WA",
-     "reason": "Token 1: expected \"-4\", got \"0\"",
+     "reason": "Token 1: expected \"-100\", got \"0\"",
      "elapsedMs": 0,
      "memoryBytes": 8716288,
      "exitCode": 0,
@@ -214,71 +198,7 @@
      "memoryBytes": 8716288,
      "exitCode": 0,
      "signal": null,
-     "actual": "3000000000\n",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 7,
-     "testId": "7",
-     "verdict": "WA",
-     "reason": "Token 1: expected \"-1\", got \"0\"",
-     "elapsedMs": 0,
-     "memoryBytes": 8716288,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "0\n",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 8,
-     "testId": "8",
-     "verdict": "AC",
-     "reason": "",
-     "elapsedMs": 0,
-     "memoryBytes": 8716288,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "9\n",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 9,
-     "testId": "9",
-     "verdict": "WA",
-     "reason": "Token 3: expected \"-2\", got \"0\"",
-     "elapsedMs": 0,
-     "memoryBytes": 8716288,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "7\n3\n0\n1\n",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 10,
-     "testId": "10",
-     "verdict": "WA",
-     "reason": "Token 2: expected \"-10\", got \"0\"",
-     "elapsedMs": 0,
-     "memoryBytes": 8716288,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "17\n0\n4\n29\n1\n",
+     "actual": "54\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -296,11 +216,11 @@
      }
     ],
     [
-     1441,
+     1559,
      {
       "type": "compile_done",
       "compiler": "g++-16",
-      "elapsedMs": 1439,
+      "elapsedMs": 1558,
       "diagnostics": [],
       "warnings": ""
      }
@@ -313,11 +233,11 @@
      "testId": "0",
      "verdict": "AC",
      "reason": "",
-     "elapsedMs": 50,
-     "memoryBytes": 9011200,
+     "elapsedMs": 70,
+     "memoryBytes": 8929280,
      "exitCode": 0,
      "signal": null,
-     "actual": "7\n8\n",
+     "actual": "9\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -328,12 +248,12 @@
      "index": 1,
      "testId": "1",
      "verdict": "WA",
-     "reason": "Token 2: expected \"-4\", got \"0\"",
+     "reason": "Token 1: expected \"-2\", got \"0\"",
      "elapsedMs": 40,
-     "memoryBytes": 8994816,
+     "memoryBytes": 8929280,
      "exitCode": 0,
      "signal": null,
-     "actual": "5\n0\n3000000000\n",
+     "actual": "0\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -343,13 +263,13 @@
      "type": "test_result",
      "index": 2,
      "testId": "2",
-     "verdict": "AC",
-     "reason": "",
+     "verdict": "WA",
+     "reason": "Token 1: expected \"-1\", got \"0\"",
      "elapsedMs": 40,
-     "memoryBytes": 9027584,
+     "memoryBytes": 8929280,
      "exitCode": 0,
      "signal": null,
-     "actual": "7\n",
+     "actual": "0\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -362,10 +282,10 @@
      "verdict": "AC",
      "reason": "",
      "elapsedMs": 40,
-     "memoryBytes": 8978432,
+     "memoryBytes": 8929280,
      "exitCode": 0,
      "signal": null,
-     "actual": "8\n",
+     "actual": "1\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -381,7 +301,7 @@
      "memoryBytes": 8929280,
      "exitCode": 0,
      "signal": null,
-     "actual": "5\n",
+     "actual": "12\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -392,9 +312,9 @@
      "index": 5,
      "testId": "5",
      "verdict": "WA",
-     "reason": "Token 1: expected \"-4\", got \"0\"",
+     "reason": "Token 1: expected \"-100\", got \"0\"",
      "elapsedMs": 40,
-     "memoryBytes": 9043968,
+     "memoryBytes": 8929280,
      "exitCode": 0,
      "signal": null,
      "actual": "0\n",
@@ -410,74 +330,10 @@
      "verdict": "AC",
      "reason": "",
      "elapsedMs": 40,
-     "memoryBytes": 8978432,
+     "memoryBytes": 8929280,
      "exitCode": 0,
      "signal": null,
-     "actual": "3000000000\n",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 7,
-     "testId": "7",
-     "verdict": "WA",
-     "reason": "Token 1: expected \"-1\", got \"0\"",
-     "elapsedMs": 50,
-     "memoryBytes": 8962048,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "0\n",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 8,
-     "testId": "8",
-     "verdict": "AC",
-     "reason": "",
-     "elapsedMs": 40,
-     "memoryBytes": 9027584,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "9\n",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 9,
-     "testId": "9",
-     "verdict": "WA",
-     "reason": "Token 3: expected \"-2\", got \"0\"",
-     "elapsedMs": 40,
-     "memoryBytes": 9043968,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "7\n3\n0\n1\n",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 10,
-     "testId": "10",
-     "verdict": "WA",
-     "reason": "Token 2: expected \"-10\", got \"0\"",
-     "elapsedMs": 40,
-     "memoryBytes": 8978432,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "17\n0\n4\n29\n1\n",
+     "actual": "54\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -495,11 +351,11 @@
      }
     ],
     [
-     1040,
+     995,
      {
       "type": "compile_done",
       "compiler": "g++-16",
-      "elapsedMs": 1039,
+      "elapsedMs": 995,
       "diagnostics": [],
       "warnings": ""
      }
@@ -512,11 +368,11 @@
      "testId": "0",
      "verdict": "AC",
      "reason": "",
-     "elapsedMs": 10,
+     "elapsedMs": 20,
      "memoryBytes": 8716288,
      "exitCode": 0,
      "signal": null,
-     "actual": "7\n8\n",
+     "actual": "9\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -532,7 +388,7 @@
      "memoryBytes": 8716288,
      "exitCode": 0,
      "signal": null,
-     "actual": "5\n-4\n3000000000\n",
+     "actual": "-2\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -548,7 +404,7 @@
      "memoryBytes": 8716288,
      "exitCode": 0,
      "signal": null,
-     "actual": "7\n",
+     "actual": "-1\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -564,7 +420,7 @@
      "memoryBytes": 8716288,
      "exitCode": 0,
      "signal": null,
-     "actual": "8\n",
+     "actual": "1\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -580,7 +436,7 @@
      "memoryBytes": 8716288,
      "exitCode": 0,
      "signal": null,
-     "actual": "5\n",
+     "actual": "12\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -596,7 +452,7 @@
      "memoryBytes": 8716288,
      "exitCode": 0,
      "signal": null,
-     "actual": "-4\n",
+     "actual": "-100\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -612,71 +468,7 @@
      "memoryBytes": 8716288,
      "exitCode": 0,
      "signal": null,
-     "actual": "3000000000\n",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 7,
-     "testId": "7",
-     "verdict": "AC",
-     "reason": "",
-     "elapsedMs": 0,
-     "memoryBytes": 8716288,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "-1\n",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 8,
-     "testId": "8",
-     "verdict": "AC",
-     "reason": "",
-     "elapsedMs": 0,
-     "memoryBytes": 8716288,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "9\n",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 9,
-     "testId": "9",
-     "verdict": "AC",
-     "reason": "",
-     "elapsedMs": 0,
-     "memoryBytes": 8716288,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "7\n3\n-2\n1\n",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 10,
-     "testId": "10",
-     "verdict": "AC",
-     "reason": "",
-     "elapsedMs": 0,
-     "memoryBytes": 8716288,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "17\n-10\n4\n29\n1\n",
+     "actual": "54\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -694,11 +486,11 @@
      }
     ],
     [
-     1379,
+     1494,
      {
       "type": "compile_done",
       "compiler": "g++-16",
-      "elapsedMs": 1379,
+      "elapsedMs": 1493,
       "diagnostics": [],
       "warnings": ""
      }
@@ -711,11 +503,11 @@
      "testId": "0",
      "verdict": "AC",
      "reason": "",
-     "elapsedMs": 60,
-     "memoryBytes": 8945664,
+     "elapsedMs": 50,
+     "memoryBytes": 8929280,
      "exitCode": 0,
      "signal": null,
-     "actual": "7\n8\n",
+     "actual": "9\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -727,11 +519,11 @@
      "testId": "1",
      "verdict": "AC",
      "reason": "",
-     "elapsedMs": 40,
-     "memoryBytes": 8994816,
+     "elapsedMs": 60,
+     "memoryBytes": 8929280,
      "exitCode": 0,
      "signal": null,
-     "actual": "5\n-4\n3000000000\n",
+     "actual": "-2\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -743,11 +535,11 @@
      "testId": "2",
      "verdict": "AC",
      "reason": "",
-     "elapsedMs": 40,
-     "memoryBytes": 9060352,
+     "elapsedMs": 50,
+     "memoryBytes": 8929280,
      "exitCode": 0,
      "signal": null,
-     "actual": "7\n",
+     "actual": "-1\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -759,11 +551,11 @@
      "testId": "3",
      "verdict": "AC",
      "reason": "",
-     "elapsedMs": 40,
-     "memoryBytes": 8945664,
+     "elapsedMs": 70,
+     "memoryBytes": 8929280,
      "exitCode": 0,
      "signal": null,
-     "actual": "8\n",
+     "actual": "1\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -775,11 +567,11 @@
      "testId": "4",
      "verdict": "AC",
      "reason": "",
-     "elapsedMs": 40,
-     "memoryBytes": 8962048,
+     "elapsedMs": 70,
+     "memoryBytes": 8929280,
      "exitCode": 0,
      "signal": null,
-     "actual": "5\n",
+     "actual": "12\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -791,11 +583,11 @@
      "testId": "5",
      "verdict": "AC",
      "reason": "",
-     "elapsedMs": 30,
-     "memoryBytes": 8945664,
+     "elapsedMs": 50,
+     "memoryBytes": 8929280,
      "exitCode": 0,
      "signal": null,
-     "actual": "-4\n",
+     "actual": "-100\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -807,75 +599,11 @@
      "testId": "6",
      "verdict": "AC",
      "reason": "",
-     "elapsedMs": 30,
-     "memoryBytes": 8978432,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "3000000000\n",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 7,
-     "testId": "7",
-     "verdict": "AC",
-     "reason": "",
      "elapsedMs": 40,
-     "memoryBytes": 9027584,
+     "memoryBytes": 8929280,
      "exitCode": 0,
      "signal": null,
-     "actual": "-1\n",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 8,
-     "testId": "8",
-     "verdict": "AC",
-     "reason": "",
-     "elapsedMs": 40,
-     "memoryBytes": 8912896,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "9\n",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 9,
-     "testId": "9",
-     "verdict": "AC",
-     "reason": "",
-     "elapsedMs": 40,
-     "memoryBytes": 8962048,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "7\n3\n-2\n1\n",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 10,
-     "testId": "10",
-     "verdict": "AC",
-     "reason": "",
-     "elapsedMs": 40,
-     "memoryBytes": 8994816,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "17\n-10\n4\n29\n1\n",
+     "actual": "54\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -893,11 +621,11 @@
      }
     ],
     [
-     1033,
+     976,
      {
       "type": "compile_done",
       "compiler": "g++-16",
-      "elapsedMs": 1033,
+      "elapsedMs": 976,
       "diagnostics": [],
       "warnings": ""
      }
@@ -925,11 +653,11 @@
      "index": 1,
      "testId": "1",
      "verdict": "RE",
-     "reason": "Terminated by signal SIGBUS",
+     "reason": "Terminated by signal SIGSEGV",
      "elapsedMs": 0,
      "memoryBytes": 8716288,
      "exitCode": null,
-     "signal": "SIGBUS",
+     "signal": "SIGSEGV",
      "actual": "",
      "actualTruncated": false,
      "stderr": "",
@@ -941,11 +669,11 @@
      "index": 2,
      "testId": "2",
      "verdict": "RE",
-     "reason": "Terminated by signal SIGBUS",
-     "elapsedMs": 0,
+     "reason": "Terminated by signal SIGSEGV",
+     "elapsedMs": 10,
      "memoryBytes": 8716288,
      "exitCode": null,
-     "signal": "SIGBUS",
+     "signal": "SIGSEGV",
      "actual": "",
      "actualTruncated": false,
      "stderr": "",
@@ -957,11 +685,11 @@
      "index": 3,
      "testId": "3",
      "verdict": "RE",
-     "reason": "Terminated by signal SIGBUS",
+     "reason": "Terminated by signal SIGSEGV",
      "elapsedMs": 0,
      "memoryBytes": 8716288,
      "exitCode": null,
-     "signal": "SIGBUS",
+     "signal": "SIGSEGV",
      "actual": "",
      "actualTruncated": false,
      "stderr": "",
@@ -973,11 +701,11 @@
      "index": 4,
      "testId": "4",
      "verdict": "RE",
-     "reason": "Terminated by signal SIGBUS",
+     "reason": "Terminated by signal SIGSEGV",
      "elapsedMs": 0,
      "memoryBytes": 8716288,
      "exitCode": null,
-     "signal": "SIGBUS",
+     "signal": "SIGSEGV",
      "actual": "",
      "actualTruncated": false,
      "stderr": "",
@@ -989,11 +717,11 @@
      "index": 5,
      "testId": "5",
      "verdict": "RE",
-     "reason": "Terminated by signal SIGBUS",
+     "reason": "Terminated by signal SIGSEGV",
      "elapsedMs": 0,
      "memoryBytes": 8716288,
      "exitCode": null,
-     "signal": "SIGBUS",
+     "signal": "SIGSEGV",
      "actual": "",
      "actualTruncated": false,
      "stderr": "",
@@ -1004,76 +732,12 @@
      "type": "test_result",
      "index": 6,
      "testId": "6",
-     "verdict": "AC",
-     "reason": "",
-     "elapsedMs": 0,
-     "memoryBytes": 8716288,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "3000000000\n",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 7,
-     "testId": "7",
-     "verdict": "AC",
-     "reason": "",
-     "elapsedMs": 0,
-     "memoryBytes": 8716288,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "-1\n",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 8,
-     "testId": "8",
      "verdict": "RE",
-     "reason": "Terminated by signal SIGBUS",
+     "reason": "Terminated by signal SIGSEGV",
      "elapsedMs": 0,
      "memoryBytes": 8716288,
      "exitCode": null,
-     "signal": "SIGBUS",
-     "actual": "",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 9,
-     "testId": "9",
-     "verdict": "RE",
-     "reason": "Terminated by signal SIGBUS",
-     "elapsedMs": 0,
-     "memoryBytes": 8716288,
-     "exitCode": null,
-     "signal": "SIGBUS",
-     "actual": "",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 10,
-     "testId": "10",
-     "verdict": "RE",
-     "reason": "Terminated by signal SIGBUS",
-     "elapsedMs": 0,
-     "memoryBytes": 8716288,
-     "exitCode": null,
-     "signal": "SIGBUS",
+     "signal": "SIGSEGV",
      "actual": "",
      "actualTruncated": false,
      "stderr": "",
@@ -1092,11 +756,11 @@
      }
     ],
     [
-     1381,
+     1361,
      {
       "type": "compile_done",
       "compiler": "g++-16",
-      "elapsedMs": 1380,
+      "elapsedMs": 1361,
       "diagnostics": [],
       "warnings": ""
      }
@@ -1108,21 +772,21 @@
      "index": 0,
      "testId": "0",
      "verdict": "RE",
-     "reason": "Index 4294967295 is outside the vector, which has 6 elements (line 20)",
-     "elapsedMs": 210,
-     "memoryBytes": 20774912,
+     "reason": "Index 0 is outside the vector, which is empty (line 9)",
+     "elapsedMs": 220,
+     "memoryBytes": 20578304,
      "exitCode": 1,
      "signal": null,
      "actual": "",
      "actualTruncated": false,
-     "stderr": "/opt/homebrew/Cellar/gcc/16.2.0/include/c++/16/debug/vector:523:\nIn function:\n    constexpr std::debug::vector<_Tp, _Allocator>::reference std::\n    debug::vector<_Tp, _Allocator>::operator[](size_type) [with _Tp = long \n    long int; _Allocator = std::allocator<long long int>; reference = long \n    long int&; size_type = long unsigned int]\n\nError: attempt to subscript container with out-of-bounds index 4294967295, \nbut container only holds 6 elements.\n\nObjects involved in the operation:\n    sequence \"this\" @ 0x16b40a3f0 {\n      type = std::debug::vector<long long, std::allocator<long long> >;\n    }\nAddressSanitizer:DEADLYSIGNAL\n=================================================================\n==54202==ERROR: AddressSanitizer: ABRT on unknown address 0x00018ccf65e8 (pc 0x00018ccf65e8 bp 0x00016b409f90 sp 0x00016b409f70 T0)\n    #0 0x00018ccf65e8 in __pthread_kill+0x8 (libsystem_kernel.dylib:arm64e+0x95e8)\n    #1 0x00018cc38640 in abort+0x90 (libsystem_c.dylib:arm64e+0x78640)\n    #2 0x000105255a68 in __gnu_debug::_Error_formatter::_M_error() const+0x450 (libstdc++.6.dylib:arm64+0x135a68)\n    #3 0x0001049f5240 in std::__debug::vector<long long, std::allocator<long long>>::operator[](unsigned long) vector:523\n    #4 0x0001049f6088 in solve() solution.cpp:20\n    #5 0x0001049f6abc in main solution.cpp:33\n    #6 0x00018c973dfc in start+0x1b4c (dyld:arm64e+0x1fdfc)\n\nAddressSanitizer can not provide additional info.\nSUMMARY: AddressSanitizer: ABRT (libsystem_kernel.dylib:arm64e+0x95e8) in __pthread_kill+0x8\n==54202==ABORTING\n",
+     "stderr": "/opt/homebrew/Cellar/gcc/16.2.0/include/c++/16/debug/vector:523:\nIn function:\n    constexpr std::debug::vector<_Tp, _Allocator>::reference std::\n    debug::vector<_Tp, _Allocator>::operator[](size_type) [with _Tp = int; \n    _Allocator = std::allocator<int>; reference = int&; size_type = long \n    unsigned int]\n\nError: attempt to subscript container with out-of-bounds index 0, but \ncontainer only holds 0 elements.\n\nObjects involved in the operation:\n    sequence \"this\" @ 0x16cf3e490 {\n      type = std::debug::vector<int, std::allocator<int> >;\n    }\nAddressSanitizer:DEADLYSIGNAL\n=================================================================\n==20843==ERROR: AddressSanitizer: ABRT on unknown address 0x00018ccf65e8 (pc 0x00018ccf65e8 bp 0x00016cf3e100 sp 0x00016cf3e0e0 T0)\n    #0 0x00018ccf65e8 in __pthread_kill+0x8 (libsystem_kernel.dylib:arm64e+0x95e8)\n    #1 0x00018cc38640 in abort+0x90 (libsystem_c.dylib:arm64e+0x78640)\n    #2 0x0001036bda68 in __gnu_debug::_Error_formatter::_M_error() const+0x450 (libstdc++.6.dylib:arm64+0x135a68)\n    #3 0x000102ec1240 in std::__debug::vector<int, std::allocator<int>>::operator[](unsigned long) vector:523\n    #4 0x000102ec1a20 in main solution.cpp:9\n    #5 0x00018c973dfc in start+0x1b4c (dyld:arm64e+0x1fdfc)\n\nAddressSanitizer can not provide additional info.\nSUMMARY: AddressSanitizer: ABRT (libsystem_kernel.dylib:arm64e+0x95e8) in __pthread_kill+0x8\n==20843==ABORTING\n",
      "stderrTruncated": false,
      "diagnostics": [
       {
-       "line": 20,
+       "line": 9,
        "col": 1,
        "severity": "error",
-       "message": "Index 4294967295 is outside the vector, which has 6 elements"
+       "message": "Index 0 is outside the vector, which is empty"
       }
      ]
     },
@@ -1131,21 +795,21 @@
      "index": 1,
      "testId": "1",
      "verdict": "RE",
-     "reason": "Index 4294967294 is outside the vector, which has 7 elements (line 20)",
-     "elapsedMs": 50,
-     "memoryBytes": 20791296,
+     "reason": "Index 0 is outside the vector, which is empty (line 9)",
+     "elapsedMs": 40,
+     "memoryBytes": 20529152,
      "exitCode": 1,
      "signal": null,
      "actual": "",
      "actualTruncated": false,
-     "stderr": "/opt/homebrew/Cellar/gcc/16.2.0/include/c++/16/debug/vector:523:\nIn function:\n    constexpr std::debug::vector<_Tp, _Allocator>::reference std::\n    debug::vector<_Tp, _Allocator>::operator[](size_type) [with _Tp = long \n    long int; _Allocator = std::allocator<long long int>; reference = long \n    long int&; size_type = long unsigned int]\n\nError: attempt to subscript container with out-of-bounds index 4294967294, \nbut container only holds 7 elements.\n\nObjects involved in the operation:\n    sequence \"this\" @ 0x16d16e3f0 {\n      type = std::debug::vector<long long, std::allocator<long long> >;\n    }\nAddressSanitizer:DEADLYSIGNAL\n=================================================================\n==54217==ERROR: AddressSanitizer: ABRT on unknown address 0x00018ccf65e8 (pc 0x00018ccf65e8 bp 0x00016d16df90 sp 0x00016d16df70 T0)\n    #0 0x00018ccf65e8 in __pthread_kill+0x8 (libsystem_kernel.dylib:arm64e+0x95e8)\n    #1 0x00018cc38640 in abort+0x90 (libsystem_c.dylib:arm64e+0x78640)\n    #2 0x000103249a68 in __gnu_debug::_Error_formatter::_M_error() const+0x450 (libstdc++.6.dylib:arm64+0x135a68)\n    #3 0x000102c91240 in std::__debug::vector<long long, std::allocator<long long>>::operator[](unsigned long) vector:523\n    #4 0x000102c92088 in solve() solution.cpp:20\n    #5 0x000102c92abc in main solution.cpp:33\n    #6 0x00018c973dfc in start+0x1b4c (dyld:arm64e+0x1fdfc)\n\nAddressSanitizer can not provide additional info.\nSUMMARY: AddressSanitizer: ABRT (libsystem_kernel.dylib:arm64e+0x95e8) in __pthread_kill+0x8\n==54217==ABORTING\n",
+     "stderr": "/opt/homebrew/Cellar/gcc/16.2.0/include/c++/16/debug/vector:523:\nIn function:\n    constexpr std::debug::vector<_Tp, _Allocator>::reference std::\n    debug::vector<_Tp, _Allocator>::operator[](size_type) [with _Tp = int; \n    _Allocator = std::allocator<int>; reference = int&; size_type = long \n    unsigned int]\n\nError: attempt to subscript container with out-of-bounds index 0, but \ncontainer only holds 0 elements.\n\nObjects involved in the operation:\n    sequence \"this\" @ 0x16b6ae490 {\n      type = std::debug::vector<int, std::allocator<int> >;\n    }\nAddressSanitizer:DEADLYSIGNAL\n=================================================================\n==20848==ERROR: AddressSanitizer: ABRT on unknown address 0x00018ccf65e8 (pc 0x00018ccf65e8 bp 0x00016b6ae100 sp 0x00016b6ae0e0 T0)\n    #0 0x00018ccf65e8 in __pthread_kill+0x8 (libsystem_kernel.dylib:arm64e+0x95e8)\n    #1 0x00018cc38640 in abort+0x90 (libsystem_c.dylib:arm64e+0x78640)\n    #2 0x000104cc1a68 in __gnu_debug::_Error_formatter::_M_error() const+0x450 (libstdc++.6.dylib:arm64+0x135a68)\n    #3 0x000104751240 in std::__debug::vector<int, std::allocator<int>>::operator[](unsigned long) vector:523\n    #4 0x000104751a20 in main solution.cpp:9\n    #5 0x00018c973dfc in start+0x1b4c (dyld:arm64e+0x1fdfc)\n\nAddressSanitizer can not provide additional info.\nSUMMARY: AddressSanitizer: ABRT (libsystem_kernel.dylib:arm64e+0x95e8) in __pthread_kill+0x8\n==20848==ABORTING\n",
      "stderrTruncated": false,
      "diagnostics": [
       {
-       "line": 20,
+       "line": 9,
        "col": 1,
        "severity": "error",
-       "message": "Index 4294967294 is outside the vector, which has 7 elements"
+       "message": "Index 0 is outside the vector, which is empty"
       }
      ]
     },
@@ -1154,21 +818,21 @@
      "index": 2,
      "testId": "2",
      "verdict": "RE",
-     "reason": "Index 4294967295 is outside the vector, which has 6 elements (line 20)",
+     "reason": "Index 0 is outside the vector, which is empty (line 9)",
      "elapsedMs": 50,
-     "memoryBytes": 20791296,
+     "memoryBytes": 20611072,
      "exitCode": 1,
      "signal": null,
      "actual": "",
      "actualTruncated": false,
-     "stderr": "/opt/homebrew/Cellar/gcc/16.2.0/include/c++/16/debug/vector:523:\nIn function:\n    constexpr std::debug::vector<_Tp, _Allocator>::reference std::\n    debug::vector<_Tp, _Allocator>::operator[](size_type) [with _Tp = long \n    long int; _Allocator = std::allocator<long long int>; reference = long \n    long int&; size_type = long unsigned int]\n\nError: attempt to subscript container with out-of-bounds index 4294967295, \nbut container only holds 6 elements.\n\nObjects involved in the operation:\n    sequence \"this\" @ 0x16bbee3f0 {\n      type = std::debug::vector<long long, std::allocator<long long> >;\n    }\nAddressSanitizer:DEADLYSIGNAL\n=================================================================\n==54220==ERROR: AddressSanitizer: ABRT on unknown address 0x00018ccf65e8 (pc 0x00018ccf65e8 bp 0x00016bbedf90 sp 0x00016bbedf70 T0)\n    #0 0x00018ccf65e8 in __pthread_kill+0x8 (libsystem_kernel.dylib:arm64e+0x95e8)\n    #1 0x00018cc38640 in abort+0x90 (libsystem_c.dylib:arm64e+0x78640)\n    #2 0x000104841a68 in __gnu_debug::_Error_formatter::_M_error() const+0x450 (libstdc++.6.dylib:arm64+0x135a68)\n    #3 0x000104211240 in std::__debug::vector<long long, std::allocator<long long>>::operator[](unsigned long) vector:523\n    #4 0x000104212088 in solve() solution.cpp:20\n    #5 0x000104212abc in main solution.cpp:33\n    #6 0x00018c973dfc in start+0x1b4c (dyld:arm64e+0x1fdfc)\n\nAddressSanitizer can not provide additional info.\nSUMMARY: AddressSanitizer: ABRT (libsystem_kernel.dylib:arm64e+0x95e8) in __pthread_kill+0x8\n==54220==ABORTING\n",
+     "stderr": "/opt/homebrew/Cellar/gcc/16.2.0/include/c++/16/debug/vector:523:\nIn function:\n    constexpr std::debug::vector<_Tp, _Allocator>::reference std::\n    debug::vector<_Tp, _Allocator>::operator[](size_type) [with _Tp = int; \n    _Allocator = std::allocator<int>; reference = int&; size_type = long \n    unsigned int]\n\nError: attempt to subscript container with out-of-bounds index 0, but \ncontainer only holds 0 elements.\n\nObjects involved in the operation:\n    sequence \"this\" @ 0x16af26490 {\n      type = std::debug::vector<int, std::allocator<int> >;\n    }\nAddressSanitizer:DEADLYSIGNAL\n=================================================================\n==20851==ERROR: AddressSanitizer: ABRT on unknown address 0x00018ccf65e8 (pc 0x00018ccf65e8 bp 0x00016af26100 sp 0x00016af260e0 T0)\n    #0 0x00018ccf65e8 in __pthread_kill+0x8 (libsystem_kernel.dylib:arm64e+0x95e8)\n    #1 0x00018cc38640 in abort+0x90 (libsystem_c.dylib:arm64e+0x78640)\n    #2 0x000105621a68 in __gnu_debug::_Error_formatter::_M_error() const+0x450 (libstdc++.6.dylib:arm64+0x135a68)\n    #3 0x000104ed9240 in std::__debug::vector<int, std::allocator<int>>::operator[](unsigned long) vector:523\n    #4 0x000104ed9a20 in main solution.cpp:9\n    #5 0x00018c973dfc in start+0x1b4c (dyld:arm64e+0x1fdfc)\n\nAddressSanitizer can not provide additional info.\nSUMMARY: AddressSanitizer: ABRT (libsystem_kernel.dylib:arm64e+0x95e8) in __pthread_kill+0x8\n==20851==ABORTING\n",
      "stderrTruncated": false,
      "diagnostics": [
       {
-       "line": 20,
+       "line": 9,
        "col": 1,
        "severity": "error",
-       "message": "Index 4294967295 is outside the vector, which has 6 elements"
+       "message": "Index 0 is outside the vector, which is empty"
       }
      ]
     },
@@ -1177,21 +841,21 @@
      "index": 3,
      "testId": "3",
      "verdict": "RE",
-     "reason": "Index 4294967294 is outside the vector, which has 5 elements (line 20)",
+     "reason": "Index 0 is outside the vector, which is empty (line 9)",
      "elapsedMs": 50,
-     "memoryBytes": 20791296,
+     "memoryBytes": 20561920,
      "exitCode": 1,
      "signal": null,
      "actual": "",
      "actualTruncated": false,
-     "stderr": "/opt/homebrew/Cellar/gcc/16.2.0/include/c++/16/debug/vector:523:\nIn function:\n    constexpr std::debug::vector<_Tp, _Allocator>::reference std::\n    debug::vector<_Tp, _Allocator>::operator[](size_type) [with _Tp = long \n    long int; _Allocator = std::allocator<long long int>; reference = long \n    long int&; size_type = long unsigned int]\n\nError: attempt to subscript container with out-of-bounds index 4294967294, \nbut container only holds 5 elements.\n\nObjects involved in the operation:\n    sequence \"this\" @ 0x16f7be3f0 {\n      type = std::debug::vector<long long, std::allocator<long long> >;\n    }\nAddressSanitizer:DEADLYSIGNAL\n=================================================================\n==54223==ERROR: AddressSanitizer: ABRT on unknown address 0x00018ccf65e8 (pc 0x00018ccf65e8 bp 0x00016f7bdf90 sp 0x00016f7bdf70 T0)\n    #0 0x00018ccf65e8 in __pthread_kill+0x8 (libsystem_kernel.dylib:arm64e+0x95e8)\n    #1 0x00018cc38640 in abort+0x90 (libsystem_c.dylib:arm64e+0x78640)\n    #2 0x000100bf1a68 in __gnu_debug::_Error_formatter::_M_error() const+0x450 (libstdc++.6.dylib:arm64+0x135a68)\n    #3 0x000100641240 in std::__debug::vector<long long, std::allocator<long long>>::operator[](unsigned long) vector:523\n    #4 0x000100642088 in solve() solution.cpp:20\n    #5 0x000100642abc in main solution.cpp:33\n    #6 0x00018c973dfc in start+0x1b4c (dyld:arm64e+0x1fdfc)\n\nAddressSanitizer can not provide additional info.\nSUMMARY: AddressSanitizer: ABRT (libsystem_kernel.dylib:arm64e+0x95e8) in __pthread_kill+0x8\n==54223==ABORTING\n",
+     "stderr": "/opt/homebrew/Cellar/gcc/16.2.0/include/c++/16/debug/vector:523:\nIn function:\n    constexpr std::debug::vector<_Tp, _Allocator>::reference std::\n    debug::vector<_Tp, _Allocator>::operator[](size_type) [with _Tp = int; \n    _Allocator = std::allocator<int>; reference = int&; size_type = long \n    unsigned int]\n\nError: attempt to subscript container with out-of-bounds index 0, but \ncontainer only holds 0 elements.\n\nObjects involved in the operation:\n    sequence \"this\" @ 0x16f2f6490 {\n      type = std::debug::vector<int, std::allocator<int> >;\n    }\nAddressSanitizer:DEADLYSIGNAL\n=================================================================\n==20854==ERROR: AddressSanitizer: ABRT on unknown address 0x00018ccf65e8 (pc 0x00018ccf65e8 bp 0x00016f2f6100 sp 0x00016f2f60e0 T0)\n    #0 0x00018ccf65e8 in __pthread_kill+0x8 (libsystem_kernel.dylib:arm64e+0x95e8)\n    #1 0x00018cc38640 in abort+0x90 (libsystem_c.dylib:arm64e+0x78640)\n    #2 0x000101155a68 in __gnu_debug::_Error_formatter::_M_error() const+0x450 (libstdc++.6.dylib:arm64+0x135a68)\n    #3 0x000100b09240 in std::__debug::vector<int, std::allocator<int>>::operator[](unsigned long) vector:523\n    #4 0x000100b09a20 in main solution.cpp:9\n    #5 0x00018c973dfc in start+0x1b4c (dyld:arm64e+0x1fdfc)\n\nAddressSanitizer can not provide additional info.\nSUMMARY: AddressSanitizer: ABRT (libsystem_kernel.dylib:arm64e+0x95e8) in __pthread_kill+0x8\n==20854==ABORTING\n",
      "stderrTruncated": false,
      "diagnostics": [
       {
-       "line": 20,
+       "line": 9,
        "col": 1,
        "severity": "error",
-       "message": "Index 4294967294 is outside the vector, which has 5 elements"
+       "message": "Index 0 is outside the vector, which is empty"
       }
      ]
     },
@@ -1200,21 +864,21 @@
      "index": 4,
      "testId": "4",
      "verdict": "RE",
-     "reason": "Index 4294967294 is outside the vector, which has 7 elements (line 20)",
+     "reason": "Index 0 is outside the vector, which is empty (line 9)",
      "elapsedMs": 50,
-     "memoryBytes": 20856832,
+     "memoryBytes": 20496384,
      "exitCode": 1,
      "signal": null,
      "actual": "",
      "actualTruncated": false,
-     "stderr": "/opt/homebrew/Cellar/gcc/16.2.0/include/c++/16/debug/vector:523:\nIn function:\n    constexpr std::debug::vector<_Tp, _Allocator>::reference std::\n    debug::vector<_Tp, _Allocator>::operator[](size_type) [with _Tp = long \n    long int; _Allocator = std::allocator<long long int>; reference = long \n    long int&; size_type = long unsigned int]\n\nError: attempt to subscript container with out-of-bounds index 4294967294, \nbut container only holds 7 elements.\n\nObjects involved in the operation:\n    sequence \"this\" @ 0x16b6423f0 {\n      type = std::debug::vector<long long, std::allocator<long long> >;\n    }\nAddressSanitizer:DEADLYSIGNAL\n=================================================================\n==54226==ERROR: AddressSanitizer: ABRT on unknown address 0x00018ccf65e8 (pc 0x00018ccf65e8 bp 0x00016b641f90 sp 0x00016b641f70 T0)\n    #0 0x00018ccf65e8 in __pthread_kill+0x8 (libsystem_kernel.dylib:arm64e+0x95e8)\n    #1 0x00018cc38640 in abort+0x90 (libsystem_c.dylib:arm64e+0x78640)\n    #2 0x000104f49a68 in __gnu_debug::_Error_formatter::_M_error() const+0x450 (libstdc++.6.dylib:arm64+0x135a68)\n    #3 0x0001047bd240 in std::__debug::vector<long long, std::allocator<long long>>::operator[](unsigned long) vector:523\n    #4 0x0001047be088 in solve() solution.cpp:20\n    #5 0x0001047beabc in main solution.cpp:33\n    #6 0x00018c973dfc in start+0x1b4c (dyld:arm64e+0x1fdfc)\n\nAddressSanitizer can not provide additional info.\nSUMMARY: AddressSanitizer: ABRT (libsystem_kernel.dylib:arm64e+0x95e8) in __pthread_kill+0x8\n==54226==ABORTING\n",
+     "stderr": "/opt/homebrew/Cellar/gcc/16.2.0/include/c++/16/debug/vector:523:\nIn function:\n    constexpr std::debug::vector<_Tp, _Allocator>::reference std::\n    debug::vector<_Tp, _Allocator>::operator[](size_type) [with _Tp = int; \n    _Allocator = std::allocator<int>; reference = int&; size_type = long \n    unsigned int]\n\nError: attempt to subscript container with out-of-bounds index 0, but \ncontainer only holds 0 elements.\n\nObjects involved in the operation:\n    sequence \"this\" @ 0x16bbfa490 {\n      type = std::debug::vector<int, std::allocator<int> >;\n    }\nAddressSanitizer:DEADLYSIGNAL\n=================================================================\n==20857==ERROR: AddressSanitizer: ABRT on unknown address 0x00018ccf65e8 (pc 0x00018ccf65e8 bp 0x00016bbfa100 sp 0x00016bbfa0e0 T0)\n    #0 0x00018ccf65e8 in __pthread_kill+0x8 (libsystem_kernel.dylib:arm64e+0x95e8)\n    #1 0x00018cc38640 in abort+0x90 (libsystem_c.dylib:arm64e+0x78640)\n    #2 0x000104815a68 in __gnu_debug::_Error_formatter::_M_error() const+0x450 (libstdc++.6.dylib:arm64+0x135a68)\n    #3 0x000104205240 in std::__debug::vector<int, std::allocator<int>>::operator[](unsigned long) vector:523\n    #4 0x000104205a20 in main solution.cpp:9\n    #5 0x00018c973dfc in start+0x1b4c (dyld:arm64e+0x1fdfc)\n\nAddressSanitizer can not provide additional info.\nSUMMARY: AddressSanitizer: ABRT (libsystem_kernel.dylib:arm64e+0x95e8) in __pthread_kill+0x8\n==20857==ABORTING\n",
      "stderrTruncated": false,
      "diagnostics": [
       {
-       "line": 20,
+       "line": 9,
        "col": 1,
        "severity": "error",
-       "message": "Index 4294967294 is outside the vector, which has 7 elements"
+       "message": "Index 0 is outside the vector, which is empty"
       }
      ]
     },
@@ -1223,21 +887,21 @@
      "index": 5,
      "testId": "5",
      "verdict": "RE",
-     "reason": "Index 4294967295 is outside the vector, which has 4 elements (line 20)",
+     "reason": "Index 0 is outside the vector, which is empty (line 9)",
      "elapsedMs": 50,
-     "memoryBytes": 20840448,
+     "memoryBytes": 20561920,
      "exitCode": 1,
      "signal": null,
      "actual": "",
      "actualTruncated": false,
-     "stderr": "/opt/homebrew/Cellar/gcc/16.2.0/include/c++/16/debug/vector:523:\nIn function:\n    constexpr std::debug::vector<_Tp, _Allocator>::reference std::\n    debug::vector<_Tp, _Allocator>::operator[](size_type) [with _Tp = long \n    long int; _Allocator = std::allocator<long long int>; reference = long \n    long int&; size_type = long unsigned int]\n\nError: attempt to subscript container with out-of-bounds index 4294967295, \nbut container only holds 4 elements.\n\nObjects involved in the operation:\n    sequence \"this\" @ 0x16b1023f0 {\n      type = std::debug::vector<long long, std::allocator<long long> >;\n    }\nAddressSanitizer:DEADLYSIGNAL\n=================================================================\n==54229==ERROR: AddressSanitizer: ABRT on unknown address 0x00018ccf65e8 (pc 0x00018ccf65e8 bp 0x00016b101f90 sp 0x00016b101f70 T0)\n    #0 0x00018ccf65e8 in __pthread_kill+0x8 (libsystem_kernel.dylib:arm64e+0x95e8)\n    #1 0x00018cc38640 in abort+0x90 (libsystem_c.dylib:arm64e+0x78640)\n    #2 0x00010532da68 in __gnu_debug::_Error_formatter::_M_error() const+0x450 (libstdc++.6.dylib:arm64+0x135a68)\n    #3 0x000104cfd240 in std::__debug::vector<long long, std::allocator<long long>>::operator[](unsigned long) vector:523\n    #4 0x000104cfe088 in solve() solution.cpp:20\n    #5 0x000104cfeabc in main solution.cpp:33\n    #6 0x00018c973dfc in start+0x1b4c (dyld:arm64e+0x1fdfc)\n\nAddressSanitizer can not provide additional info.\nSUMMARY: AddressSanitizer: ABRT (libsystem_kernel.dylib:arm64e+0x95e8) in __pthread_kill+0x8\n==54229==ABORTING\n",
+     "stderr": "/opt/homebrew/Cellar/gcc/16.2.0/include/c++/16/debug/vector:523:\nIn function:\n    constexpr std::debug::vector<_Tp, _Allocator>::reference std::\n    debug::vector<_Tp, _Allocator>::operator[](size_type) [with _Tp = int; \n    _Allocator = std::allocator<int>; reference = int&; size_type = long \n    unsigned int]\n\nError: attempt to subscript container with out-of-bounds index 0, but \ncontainer only holds 0 elements.\n\nObjects involved in the operation:\n    sequence \"this\" @ 0x16bb06490 {\n      type = std::debug::vector<int, std::allocator<int> >;\n    }\nAddressSanitizer:DEADLYSIGNAL\n=================================================================\n==20860==ERROR: AddressSanitizer: ABRT on unknown address 0x00018ccf65e8 (pc 0x00018ccf65e8 bp 0x00016bb06100 sp 0x00016bb060e0 T0)\n    #0 0x00018ccf65e8 in __pthread_kill+0x8 (libsystem_kernel.dylib:arm64e+0x95e8)\n    #1 0x00018cc38640 in abort+0x90 (libsystem_c.dylib:arm64e+0x78640)\n    #2 0x000104a81a68 in __gnu_debug::_Error_formatter::_M_error() const+0x450 (libstdc++.6.dylib:arm64+0x135a68)\n    #3 0x0001042f9240 in std::__debug::vector<int, std::allocator<int>>::operator[](unsigned long) vector:523\n    #4 0x0001042f9a20 in main solution.cpp:9\n    #5 0x00018c973dfc in start+0x1b4c (dyld:arm64e+0x1fdfc)\n\nAddressSanitizer can not provide additional info.\nSUMMARY: AddressSanitizer: ABRT (libsystem_kernel.dylib:arm64e+0x95e8) in __pthread_kill+0x8\n==20860==ABORTING\n",
      "stderrTruncated": false,
      "diagnostics": [
       {
-       "line": 20,
+       "line": 9,
        "col": 1,
        "severity": "error",
-       "message": "Index 4294967295 is outside the vector, which has 4 elements"
+       "message": "Index 0 is outside the vector, which is empty"
       }
      ]
     },
@@ -1245,106 +909,28 @@
      "type": "test_result",
      "index": 6,
      "testId": "6",
-     "verdict": "AC",
-     "reason": "",
-     "elapsedMs": 40,
-     "memoryBytes": 9043968,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "3000000000\n",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 7,
-     "testId": "7",
-     "verdict": "AC",
-     "reason": "",
-     "elapsedMs": 30,
-     "memoryBytes": 9011200,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "-1\n",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 8,
-     "testId": "8",
      "verdict": "RE",
-     "reason": "Index 4294967295 is outside the vector, which has 3 elements (line 20)",
+     "reason": "Index 0 is outside the vector, which is empty (line 9)",
      "elapsedMs": 50,
-     "memoryBytes": 20774912,
+     "memoryBytes": 20611072,
      "exitCode": 1,
      "signal": null,
      "actual": "",
      "actualTruncated": false,
-     "stderr": "/opt/homebrew/Cellar/gcc/16.2.0/include/c++/16/debug/vector:523:\nIn function:\n    constexpr std::debug::vector<_Tp, _Allocator>::reference std::\n    debug::vector<_Tp, _Allocator>::operator[](size_type) [with _Tp = long \n    long int; _Allocator = std::allocator<long long int>; reference = long \n    long int&; size_type = long unsigned int]\n\nError: attempt to subscript container with out-of-bounds index 4294967295, \nbut container only holds 3 elements.\n\nObjects involved in the operation:\n    sequence \"this\" @ 0x16d8de3f0 {\n      type = std::debug::vector<long long, std::allocator<long long> >;\n    }\nAddressSanitizer:DEADLYSIGNAL\n=================================================================\n==54236==ERROR: AddressSanitizer: ABRT on unknown address 0x00018ccf65e8 (pc 0x00018ccf65e8 bp 0x00016d8ddf90 sp 0x00016d8ddf70 T0)\n    #0 0x00018ccf65e8 in __pthread_kill+0x8 (libsystem_kernel.dylib:arm64e+0x95e8)\n    #1 0x00018cc38640 in abort+0x90 (libsystem_c.dylib:arm64e+0x78640)\n    #2 0x000102c8da68 in __gnu_debug::_Error_formatter::_M_error() const+0x450 (libstdc++.6.dylib:arm64+0x135a68)\n    #3 0x000102521240 in std::__debug::vector<long long, std::allocator<long long>>::operator[](unsigned long) vector:523\n    #4 0x000102522088 in solve() solution.cpp:20\n    #5 0x000102522abc in main solution.cpp:33\n    #6 0x00018c973dfc in start+0x1b4c (dyld:arm64e+0x1fdfc)\n\nAddressSanitizer can not provide additional info.\nSUMMARY: AddressSanitizer: ABRT (libsystem_kernel.dylib:arm64e+0x95e8) in __pthread_kill+0x8\n==54236==ABORTING\n",
+     "stderr": "/opt/homebrew/Cellar/gcc/16.2.0/include/c++/16/debug/vector:523:\nIn function:\n    constexpr std::debug::vector<_Tp, _Allocator>::reference std::\n    debug::vector<_Tp, _Allocator>::operator[](size_type) [with _Tp = int; \n    _Allocator = std::allocator<int>; reference = int&; size_type = long \n    unsigned int]\n\nError: attempt to subscript container with out-of-bounds index 0, but \ncontainer only holds 0 elements.\n\nObjects involved in the operation:\n    sequence \"this\" @ 0x16d3d2490 {\n      type = std::debug::vector<int, std::allocator<int> >;\n    }\nAddressSanitizer:DEADLYSIGNAL\n=================================================================\n==20863==ERROR: AddressSanitizer: ABRT on unknown address 0x00018ccf65e8 (pc 0x00018ccf65e8 bp 0x00016d3d2100 sp 0x00016d3d20e0 T0)\n    #0 0x00018ccf65e8 in __pthread_kill+0x8 (libsystem_kernel.dylib:arm64e+0x95e8)\n    #1 0x00018cc38640 in abort+0x90 (libsystem_c.dylib:arm64e+0x78640)\n    #2 0x000103079a68 in __gnu_debug::_Error_formatter::_M_error() const+0x450 (libstdc++.6.dylib:arm64+0x135a68)\n    #3 0x000102a2d240 in std::__debug::vector<int, std::allocator<int>>::operator[](unsigned long) vector:523\n    #4 0x000102a2da20 in main solution.cpp:9\n    #5 0x00018c973dfc in start+0x1b4c (dyld:arm64e+0x1fdfc)\n\nAddressSanitizer can not provide additional info.\nSUMMARY: AddressSanitizer: ABRT (libsystem_kernel.dylib:arm64e+0x95e8) in __pthread_kill+0x8\n==20863==ABORTING\n",
      "stderrTruncated": false,
      "diagnostics": [
       {
-       "line": 20,
+       "line": 9,
        "col": 1,
        "severity": "error",
-       "message": "Index 4294967295 is outside the vector, which has 3 elements"
-      }
-     ]
-    },
-    {
-     "type": "test_result",
-     "index": 9,
-     "testId": "9",
-     "verdict": "RE",
-     "reason": "Index 4294967294 is outside the vector, which has 6 elements (line 20)",
-     "elapsedMs": 50,
-     "memoryBytes": 20856832,
-     "exitCode": 1,
-     "signal": null,
-     "actual": "",
-     "actualTruncated": false,
-     "stderr": "/opt/homebrew/Cellar/gcc/16.2.0/include/c++/16/debug/vector:523:\nIn function:\n    constexpr std::debug::vector<_Tp, _Allocator>::reference std::\n    debug::vector<_Tp, _Allocator>::operator[](size_type) [with _Tp = long \n    long int; _Allocator = std::allocator<long long int>; reference = long \n    long int&; size_type = long unsigned int]\n\nError: attempt to subscript container with out-of-bounds index 4294967294, \nbut container only holds 6 elements.\n\nObjects involved in the operation:\n    sequence \"this\" @ 0x16ef423f0 {\n      type = std::debug::vector<long long, std::allocator<long long> >;\n    }\nAddressSanitizer:DEADLYSIGNAL\n=================================================================\n==54239==ERROR: AddressSanitizer: ABRT on unknown address 0x00018ccf65e8 (pc 0x00018ccf65e8 bp 0x00016ef41f90 sp 0x00016ef41f70 T0)\n    #0 0x00018ccf65e8 in __pthread_kill+0x8 (libsystem_kernel.dylib:arm64e+0x95e8)\n    #1 0x00018cc38640 in abort+0x90 (libsystem_c.dylib:arm64e+0x78640)\n    #2 0x00010155da68 in __gnu_debug::_Error_formatter::_M_error() const+0x450 (libstdc++.6.dylib:arm64+0x135a68)\n    #3 0x000100ebd240 in std::__debug::vector<long long, std::allocator<long long>>::operator[](unsigned long) vector:523\n    #4 0x000100ebe088 in solve() solution.cpp:20\n    #5 0x000100ebeabc in main solution.cpp:33\n    #6 0x00018c973dfc in start+0x1b4c (dyld:arm64e+0x1fdfc)\n\nAddressSanitizer can not provide additional info.\nSUMMARY: AddressSanitizer: ABRT (libsystem_kernel.dylib:arm64e+0x95e8) in __pthread_kill+0x8\n==54239==ABORTING\n",
-     "stderrTruncated": false,
-     "diagnostics": [
-      {
-       "line": 20,
-       "col": 1,
-       "severity": "error",
-       "message": "Index 4294967294 is outside the vector, which has 6 elements"
-      }
-     ]
-    },
-    {
-     "type": "test_result",
-     "index": 10,
-     "testId": "10",
-     "verdict": "RE",
-     "reason": "Index 4294967293 is outside the vector, which has 6 elements (line 20)",
-     "elapsedMs": 50,
-     "memoryBytes": 20791296,
-     "exitCode": 1,
-     "signal": null,
-     "actual": "",
-     "actualTruncated": false,
-     "stderr": "/opt/homebrew/Cellar/gcc/16.2.0/include/c++/16/debug/vector:523:\nIn function:\n    constexpr std::debug::vector<_Tp, _Allocator>::reference std::\n    debug::vector<_Tp, _Allocator>::operator[](size_type) [with _Tp = long \n    long int; _Allocator = std::allocator<long long int>; reference = long \n    long int&; size_type = long unsigned int]\n\nError: attempt to subscript container with out-of-bounds index 4294967293, \nbut container only holds 6 elements.\n\nObjects involved in the operation:\n    sequence \"this\" @ 0x16fd0a3f0 {\n      type = std::debug::vector<long long, std::allocator<long long> >;\n    }\nAddressSanitizer:DEADLYSIGNAL\n=================================================================\n==54245==ERROR: AddressSanitizer: ABRT on unknown address 0x00018ccf65e8 (pc 0x00018ccf65e8 bp 0x00016fd09f90 sp 0x00016fd09f70 T0)\n    #0 0x00018ccf65e8 in __pthread_kill+0x8 (libsystem_kernel.dylib:arm64e+0x95e8)\n    #1 0x00018cc38640 in abort+0x90 (libsystem_c.dylib:arm64e+0x78640)\n    #2 0x0001006b9a68 in __gnu_debug::_Error_formatter::_M_error() const+0x450 (libstdc++.6.dylib:arm64+0x135a68)\n    #3 0x0001000f5240 in std::__debug::vector<long long, std::allocator<long long>>::operator[](unsigned long) vector:523\n    #4 0x0001000f6088 in solve() solution.cpp:20\n    #5 0x0001000f6abc in main solution.cpp:33\n    #6 0x00018c973dfc in start+0x1b4c (dyld:arm64e+0x1fdfc)\n\nAddressSanitizer can not provide additional info.\nSUMMARY: AddressSanitizer: ABRT (libsystem_kernel.dylib:arm64e+0x95e8) in __pthread_kill+0x8\n==54245==ABORTING\n",
-     "stderrTruncated": false,
-     "diagnostics": [
-      {
-       "line": 20,
-       "col": 1,
-       "severity": "error",
-       "message": "Index 4294967293 is outside the vector, which has 6 elements"
+       "message": "Index 0 is outside the vector, which is empty"
       }
      ]
     }
    ]
   },
-  "overflow": {
+  "skips": {
    "compile": [
     [
      0,
@@ -1354,11 +940,11 @@
      }
     ],
     [
-     1085,
+     998,
      {
       "type": "compile_done",
       "compiler": "g++-16",
-      "elapsedMs": 1085,
+      "elapsedMs": 997,
       "diagnostics": [],
       "warnings": ""
      }
@@ -1375,7 +961,7 @@
      "memoryBytes": 8716288,
      "exitCode": 0,
      "signal": null,
-     "actual": "7\n8\n",
+     "actual": "9\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -1385,13 +971,13 @@
      "type": "test_result",
      "index": 1,
      "testId": "1",
-     "verdict": "WA",
-     "reason": "Token 3: expected \"3000000000\", got \"2000000000\"",
+     "verdict": "AC",
+     "reason": "",
      "elapsedMs": 10,
      "memoryBytes": 8716288,
      "exitCode": 0,
      "signal": null,
-     "actual": "5\n-4\n2000000000\n",
+     "actual": "-2\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -1407,7 +993,7 @@
      "memoryBytes": 8716288,
      "exitCode": 0,
      "signal": null,
-     "actual": "7\n",
+     "actual": "-1\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -1423,7 +1009,7 @@
      "memoryBytes": 8716288,
      "exitCode": 0,
      "signal": null,
-     "actual": "8\n",
+     "actual": "1\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -1433,13 +1019,13 @@
      "type": "test_result",
      "index": 4,
      "testId": "4",
-     "verdict": "AC",
-     "reason": "",
+     "verdict": "WA",
+     "reason": "Token 1: expected \"12\", got \"7\"",
      "elapsedMs": 0,
      "memoryBytes": 8716288,
      "exitCode": 0,
      "signal": null,
-     "actual": "5\n",
+     "actual": "7\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -1455,7 +1041,7 @@
      "memoryBytes": 8716288,
      "exitCode": 0,
      "signal": null,
-     "actual": "-4\n",
+     "actual": "-100\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -1465,77 +1051,13 @@
      "type": "test_result",
      "index": 6,
      "testId": "6",
-     "verdict": "WA",
-     "reason": "Token 1: expected \"3000000000\", got \"2000000000\"",
-     "elapsedMs": 0,
-     "memoryBytes": 8716288,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "2000000000\n",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 7,
-     "testId": "7",
      "verdict": "AC",
      "reason": "",
      "elapsedMs": 0,
      "memoryBytes": 8716288,
      "exitCode": 0,
      "signal": null,
-     "actual": "-1\n",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 8,
-     "testId": "8",
-     "verdict": "AC",
-     "reason": "",
-     "elapsedMs": 0,
-     "memoryBytes": 8716288,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "9\n",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 9,
-     "testId": "9",
-     "verdict": "AC",
-     "reason": "",
-     "elapsedMs": 0,
-     "memoryBytes": 8716288,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "7\n3\n-2\n1\n",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 10,
-     "testId": "10",
-     "verdict": "AC",
-     "reason": "",
-     "elapsedMs": 0,
-     "memoryBytes": 8716288,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "17\n-10\n4\n29\n1\n",
+     "actual": "54\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -1543,21 +1065,21 @@
     }
    ]
   },
-  "overflow:debug": {
+  "skips:debug": {
    "compile": [
     [
-     1,
+     0,
      {
       "type": "compile_start",
       "compiler": "g++-16"
      }
     ],
     [
-     1390,
+     1291,
      {
       "type": "compile_done",
       "compiler": "g++-16",
-      "elapsedMs": 1390,
+      "elapsedMs": 1291,
       "diagnostics": [],
       "warnings": ""
      }
@@ -1570,11 +1092,11 @@
      "testId": "0",
      "verdict": "AC",
      "reason": "",
-     "elapsedMs": 60,
-     "memoryBytes": 8962048,
+     "elapsedMs": 70,
+     "memoryBytes": 8929280,
      "exitCode": 0,
      "signal": null,
-     "actual": "7\n8\n",
+     "actual": "9\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -1584,24 +1106,17 @@
      "type": "test_result",
      "index": 1,
      "testId": "1",
-     "verdict": "RE",
-     "reason": "Integer overflow: 1000000000 + 2000000000 does not fit in int (line 14)",
-     "elapsedMs": 60,
-     "memoryBytes": 25247744,
-     "exitCode": 1,
+     "verdict": "AC",
+     "reason": "",
+     "elapsedMs": 40,
+     "memoryBytes": 8929280,
+     "exitCode": 0,
      "signal": null,
-     "actual": "",
+     "actual": "-2\n",
      "actualTruncated": false,
-     "stderr": "~/tmp/cf-side-editor-60ozLx/solution/solution.cpp:14:16: runtime error: signed integer overflow: 1000000000 + 2000000000 cannot be represented in type 'int'\n    #0 0x000100a35f4c in solve() solution.cpp:14\n    #1 0x000100a36a40 in main solution.cpp:33\n    #2 0x00018c973dfc in start+0x1b4c (dyld:arm64e+0x1fdfc)\n\n",
+     "stderr": "",
      "stderrTruncated": false,
-     "diagnostics": [
-      {
-       "line": 14,
-       "col": 16,
-       "severity": "error",
-       "message": "Integer overflow: 1000000000 + 2000000000 does not fit in int"
-      }
-     ]
+     "diagnostics": []
     },
     {
      "type": "test_result",
@@ -1609,11 +1124,11 @@
      "testId": "2",
      "verdict": "AC",
      "reason": "",
-     "elapsedMs": 70,
-     "memoryBytes": 8978432,
+     "elapsedMs": 40,
+     "memoryBytes": 8929280,
      "exitCode": 0,
      "signal": null,
-     "actual": "7\n",
+     "actual": "-1\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -1625,11 +1140,11 @@
      "testId": "3",
      "verdict": "AC",
      "reason": "",
-     "elapsedMs": 60,
+     "elapsedMs": 40,
      "memoryBytes": 8929280,
      "exitCode": 0,
      "signal": null,
-     "actual": "8\n",
+     "actual": "1\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -1639,13 +1154,13 @@
      "type": "test_result",
      "index": 4,
      "testId": "4",
-     "verdict": "AC",
-     "reason": "",
-     "elapsedMs": 70,
-     "memoryBytes": 9060352,
+     "verdict": "WA",
+     "reason": "Token 1: expected \"12\", got \"7\"",
+     "elapsedMs": 40,
+     "memoryBytes": 8929280,
      "exitCode": 0,
      "signal": null,
-     "actual": "5\n",
+     "actual": "7\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -1657,11 +1172,11 @@
      "testId": "5",
      "verdict": "AC",
      "reason": "",
-     "elapsedMs": 60,
-     "memoryBytes": 9011200,
+     "elapsedMs": 40,
+     "memoryBytes": 8929280,
      "exitCode": 0,
      "signal": null,
-     "actual": "-4\n",
+     "actual": "-100\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -1671,84 +1186,13 @@
      "type": "test_result",
      "index": 6,
      "testId": "6",
-     "verdict": "RE",
-     "reason": "Integer overflow: 1000000000 + 2000000000 does not fit in int (line 14)",
-     "elapsedMs": 60,
-     "memoryBytes": 25214976,
-     "exitCode": 1,
-     "signal": null,
-     "actual": "",
-     "actualTruncated": false,
-     "stderr": "~/tmp/cf-side-editor-60ozLx/solution/solution.cpp:14:16: runtime error: signed integer overflow: 1000000000 + 2000000000 cannot be represented in type 'int'\n    #0 0x000100659f4c in solve() solution.cpp:14\n    #1 0x00010065aa40 in main solution.cpp:33\n    #2 0x00018c973dfc in start+0x1b4c (dyld:arm64e+0x1fdfc)\n\n",
-     "stderrTruncated": false,
-     "diagnostics": [
-      {
-       "line": 14,
-       "col": 16,
-       "severity": "error",
-       "message": "Integer overflow: 1000000000 + 2000000000 does not fit in int"
-      }
-     ]
-    },
-    {
-     "type": "test_result",
-     "index": 7,
-     "testId": "7",
      "verdict": "AC",
      "reason": "",
      "elapsedMs": 40,
-     "memoryBytes": 8994816,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "-1\n",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 8,
-     "testId": "8",
-     "verdict": "AC",
-     "reason": "",
-     "elapsedMs": 40,
-     "memoryBytes": 8945664,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "9\n",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 9,
-     "testId": "9",
-     "verdict": "AC",
-     "reason": "",
-     "elapsedMs": 40,
-     "memoryBytes": 8962048,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "7\n3\n-2\n1\n",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 10,
-     "testId": "10",
-     "verdict": "AC",
-     "reason": "",
-     "elapsedMs": 50,
      "memoryBytes": 8929280,
      "exitCode": 0,
      "signal": null,
-     "actual": "17\n-10\n4\n29\n1\n",
+     "actual": "54\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -1766,11 +1210,11 @@
      }
     ],
     [
-     1024,
+     1002,
      {
       "type": "compile_done",
       "compiler": "g++-16",
-      "elapsedMs": 1023,
+      "elapsedMs": 1001,
       "diagnostics": [],
       "warnings": ""
      }
@@ -1787,7 +1231,7 @@
      "memoryBytes": 8716288,
      "exitCode": 0,
      "signal": null,
-     "actual": "7\n8\n",
+     "actual": "9\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -1799,11 +1243,11 @@
      "testId": "1",
      "verdict": "AC",
      "reason": "",
-     "elapsedMs": 0,
+     "elapsedMs": 10,
      "memoryBytes": 8716288,
      "exitCode": 0,
      "signal": null,
-     "actual": "5\n-4\n3000000000\n",
+     "actual": "-2\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -1819,7 +1263,7 @@
      "memoryBytes": 8716288,
      "exitCode": 0,
      "signal": null,
-     "actual": "7\n",
+     "actual": "-1\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -1835,7 +1279,7 @@
      "memoryBytes": 8716288,
      "exitCode": 0,
      "signal": null,
-     "actual": "8\n",
+     "actual": "1\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -1851,7 +1295,7 @@
      "memoryBytes": 8716288,
      "exitCode": 0,
      "signal": null,
-     "actual": "5\n",
+     "actual": "12\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -1867,7 +1311,7 @@
      "memoryBytes": 8716288,
      "exitCode": 0,
      "signal": null,
-     "actual": "-4\n",
+     "actual": "-100\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -1883,71 +1327,7 @@
      "memoryBytes": 8716288,
      "exitCode": 0,
      "signal": null,
-     "actual": "3000000000\n",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 7,
-     "testId": "7",
-     "verdict": "AC",
-     "reason": "",
-     "elapsedMs": 0,
-     "memoryBytes": 8716288,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "-1\n",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 8,
-     "testId": "8",
-     "verdict": "AC",
-     "reason": "",
-     "elapsedMs": 0,
-     "memoryBytes": 8716288,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "9\n",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 9,
-     "testId": "9",
-     "verdict": "AC",
-     "reason": "",
-     "elapsedMs": 0,
-     "memoryBytes": 8716288,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "7\n3\n-2\n1\n",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 10,
-     "testId": "10",
-     "verdict": "AC",
-     "reason": "",
-     "elapsedMs": 0,
-     "memoryBytes": 8716288,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "17\n-10\n4\n29\n1\n",
+     "actual": "54\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -1958,18 +1338,18 @@
   "brute:debug": {
    "compile": [
     [
-     1,
+     0,
      {
       "type": "compile_start",
       "compiler": "g++-16"
      }
     ],
     [
-     1901,
+     4809,
      {
       "type": "compile_done",
       "compiler": "g++-16",
-      "elapsedMs": 1900,
+      "elapsedMs": 4808,
       "diagnostics": [],
       "warnings": ""
      }
@@ -1983,10 +1363,10 @@
      "verdict": "AC",
      "reason": "",
      "elapsedMs": 70,
-     "memoryBytes": 8994816,
+     "memoryBytes": 9338880,
      "exitCode": 0,
      "signal": null,
-     "actual": "7\n8\n",
+     "actual": "9\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -1998,11 +1378,11 @@
      "testId": "1",
      "verdict": "AC",
      "reason": "",
-     "elapsedMs": 30,
-     "memoryBytes": 9027584,
+     "elapsedMs": 40,
+     "memoryBytes": 9486336,
      "exitCode": 0,
      "signal": null,
-     "actual": "5\n-4\n3000000000\n",
+     "actual": "-2\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -2015,10 +1395,10 @@
      "verdict": "AC",
      "reason": "",
      "elapsedMs": 40,
-     "memoryBytes": 8978432,
+     "memoryBytes": 9355264,
      "exitCode": 0,
      "signal": null,
-     "actual": "7\n",
+     "actual": "-1\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -2031,10 +1411,10 @@
      "verdict": "AC",
      "reason": "",
      "elapsedMs": 40,
-     "memoryBytes": 9027584,
+     "memoryBytes": 9355264,
      "exitCode": 0,
      "signal": null,
-     "actual": "8\n",
+     "actual": "1\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -2047,10 +1427,10 @@
      "verdict": "AC",
      "reason": "",
      "elapsedMs": 40,
-     "memoryBytes": 8978432,
+     "memoryBytes": 9420800,
      "exitCode": 0,
      "signal": null,
-     "actual": "5\n",
+     "actual": "12\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -2063,10 +1443,10 @@
      "verdict": "AC",
      "reason": "",
      "elapsedMs": 40,
-     "memoryBytes": 9011200,
+     "memoryBytes": 9322496,
      "exitCode": 0,
      "signal": null,
-     "actual": "-4\n",
+     "actual": "-100\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -2079,74 +1459,10 @@
      "verdict": "AC",
      "reason": "",
      "elapsedMs": 40,
-     "memoryBytes": 9011200,
+     "memoryBytes": 9437184,
      "exitCode": 0,
      "signal": null,
-     "actual": "3000000000\n",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 7,
-     "testId": "7",
-     "verdict": "AC",
-     "reason": "",
-     "elapsedMs": 40,
-     "memoryBytes": 9060352,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "-1\n",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 8,
-     "testId": "8",
-     "verdict": "AC",
-     "reason": "",
-     "elapsedMs": 50,
-     "memoryBytes": 8994816,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "9\n",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 9,
-     "testId": "9",
-     "verdict": "AC",
-     "reason": "",
-     "elapsedMs": 40,
-     "memoryBytes": 8929280,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "7\n3\n-2\n1\n",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 10,
-     "testId": "10",
-     "verdict": "AC",
-     "reason": "",
-     "elapsedMs": 40,
-     "memoryBytes": 9076736,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "17\n-10\n4\n29\n1\n",
+     "actual": "54\n",
      "actualTruncated": false,
      "stderr": "",
      "stderrTruncated": false,
@@ -2164,11 +1480,11 @@
      }
     ],
     [
-     1148,
+     944,
      {
       "type": "compile_done",
       "compiler": "g++-16",
-      "elapsedMs": 1147,
+      "elapsedMs": 944,
       "diagnostics": [],
       "warnings": ""
      }
@@ -2180,8 +1496,8 @@
      "index": 0,
      "testId": "0",
      "verdict": "WA",
-     "reason": "Token count mismatch: expected 2, got 0",
-     "elapsedMs": 20,
+     "reason": "Token count mismatch: expected 1, got 0",
+     "elapsedMs": 10,
      "memoryBytes": 8716288,
      "exitCode": 0,
      "signal": null,
@@ -2196,7 +1512,7 @@
      "index": 1,
      "testId": "1",
      "verdict": "WA",
-     "reason": "Token count mismatch: expected 3, got 0",
+     "reason": "Token count mismatch: expected 1, got 0",
      "elapsedMs": 10,
      "memoryBytes": 8716288,
      "exitCode": 0,
@@ -2277,70 +1593,6 @@
      "testId": "6",
      "verdict": "WA",
      "reason": "Token count mismatch: expected 1, got 0",
-     "elapsedMs": 0,
-     "memoryBytes": 8716288,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 7,
-     "testId": "7",
-     "verdict": "WA",
-     "reason": "Token count mismatch: expected 1, got 0",
-     "elapsedMs": 0,
-     "memoryBytes": 8716288,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 8,
-     "testId": "8",
-     "verdict": "WA",
-     "reason": "Token count mismatch: expected 1, got 0",
-     "elapsedMs": 0,
-     "memoryBytes": 8716288,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 9,
-     "testId": "9",
-     "verdict": "WA",
-     "reason": "Token count mismatch: expected 4, got 0",
-     "elapsedMs": 0,
-     "memoryBytes": 8716288,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 10,
-     "testId": "10",
-     "verdict": "WA",
-     "reason": "Token count mismatch: expected 5, got 0",
      "elapsedMs": 0,
      "memoryBytes": 8716288,
      "exitCode": 0,
@@ -2363,11 +1615,11 @@
      }
     ],
     [
-     1359,
+     1208,
      {
       "type": "compile_done",
       "compiler": "g++-16",
-      "elapsedMs": 1358,
+      "elapsedMs": 1207,
       "diagnostics": [],
       "warnings": ""
      }
@@ -2379,8 +1631,8 @@
      "index": 0,
      "testId": "0",
      "verdict": "WA",
-     "reason": "Token count mismatch: expected 2, got 0",
-     "elapsedMs": 70,
+     "reason": "Token count mismatch: expected 1, got 0",
+     "elapsedMs": 60,
      "memoryBytes": 8929280,
      "exitCode": 0,
      "signal": null,
@@ -2395,7 +1647,7 @@
      "index": 1,
      "testId": "1",
      "verdict": "WA",
-     "reason": "Token count mismatch: expected 3, got 0",
+     "reason": "Token count mismatch: expected 1, got 0",
      "elapsedMs": 40,
      "memoryBytes": 8929280,
      "exitCode": 0,
@@ -2429,7 +1681,7 @@
      "verdict": "WA",
      "reason": "Token count mismatch: expected 1, got 0",
      "elapsedMs": 40,
-     "memoryBytes": 8929280,
+     "memoryBytes": 8945664,
      "exitCode": 0,
      "signal": null,
      "actual": "",
@@ -2485,70 +1737,6 @@
      "stderr": "",
      "stderrTruncated": false,
      "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 7,
-     "testId": "7",
-     "verdict": "WA",
-     "reason": "Token count mismatch: expected 1, got 0",
-     "elapsedMs": 50,
-     "memoryBytes": 8929280,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 8,
-     "testId": "8",
-     "verdict": "WA",
-     "reason": "Token count mismatch: expected 1, got 0",
-     "elapsedMs": 40,
-     "memoryBytes": 8929280,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 9,
-     "testId": "9",
-     "verdict": "WA",
-     "reason": "Token count mismatch: expected 4, got 0",
-     "elapsedMs": 40,
-     "memoryBytes": 8929280,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
-    },
-    {
-     "type": "test_result",
-     "index": 10,
-     "testId": "10",
-     "verdict": "WA",
-     "reason": "Token count mismatch: expected 5, got 0",
-     "elapsedMs": 40,
-     "memoryBytes": 8929280,
-     "exitCode": 0,
-     "signal": null,
-     "actual": "",
-     "actualTruncated": false,
-     "stderr": "",
-     "stderrTruncated": false,
-     "diagnostics": []
     }
    ]
   }
@@ -2556,140 +1744,68 @@
  "stress": {
   "buggy": [
    [
-    0,
+    1,
     {
      "type": "stress_start"
     }
    ],
    [
-    1914,
+    1470,
     {
      "type": "stress_compiled"
     }
    ],
    [
-    3505,
+    2700,
     {
      "type": "stress_progress",
      "done": 1,
      "runs": 500,
-     "elapsedMs": 1591
+     "elapsedMs": 1230
     }
    ],
    [
-    3628,
+    2800,
     {
      "type": "stress_progress",
-     "done": 6,
+     "done": 5,
      "runs": 500,
-     "elapsedMs": 1715
+     "elapsedMs": 1330
     }
    ],
    [
-    3739,
-    {
-     "type": "stress_progress",
-     "done": 10,
-     "runs": 500,
-     "elapsedMs": 1825
-    }
-   ],
-   [
-    3854,
-    {
-     "type": "stress_progress",
-     "done": 14,
-     "runs": 500,
-     "elapsedMs": 1940
-    }
-   ],
-   [
-    3973,
-    {
-     "type": "stress_progress",
-     "done": 18,
-     "runs": 500,
-     "elapsedMs": 2059
-    }
-   ],
-   [
-    4089,
-    {
-     "type": "stress_progress",
-     "done": 22,
-     "runs": 500,
-     "elapsedMs": 2176
-    }
-   ],
-   [
-    4201,
-    {
-     "type": "stress_progress",
-     "done": 26,
-     "runs": 500,
-     "elapsedMs": 2288
-    }
-   ],
-   [
-    4323,
-    {
-     "type": "stress_progress",
-     "done": 30,
-     "runs": 500,
-     "elapsedMs": 2409
-    }
-   ],
-   [
-    4445,
-    {
-     "type": "stress_progress",
-     "done": 34,
-     "runs": 500,
-     "elapsedMs": 2531
-    }
-   ],
-   [
-    4545,
-    {
-     "type": "stress_progress",
-     "done": 38,
-     "runs": 500,
-     "elapsedMs": 2632
-    }
-   ],
-   [
-    4617,
+    2842,
     {
      "type": "stress_found",
-     "seed": 41,
+     "seed": 7,
      "verdict": "WA",
-     "reason": "Token 1: expected \"-2\", got \"0\"",
+     "reason": "Token 1: expected \"-1\", got \"0\"",
      "diagnostics": [],
-     "input": "1\n2 2\n-3 1\n",
-     "expected": "-2\n",
+     "input": "1\n-1\n",
+     "expected": "-1\n",
      "actual": "0\n",
      "stderr": "",
-     "size": 11,
+     "size": 5,
      "complete": true,
-     "done": 41,
+     "done": 7,
      "searching": true
     }
    ],
    [
-    6829,
+    5843,
     {
      "type": "stress_found",
-     "seed": 57,
+     "seed": 7,
      "verdict": "WA",
      "reason": "Token 1: expected \"-1\", got \"0\"",
      "diagnostics": [],
-     "input": "1\n1 1\n-1\n",
+     "input": "1\n-1\n",
      "expected": "-1\n",
      "actual": "0\n",
      "stderr": "",
-     "size": 9,
+     "size": 5,
      "complete": true,
-     "done": 41,
+     "done": 7,
      "searching": false
     }
    ]
@@ -2702,42 +1818,42 @@
     }
    ],
    [
-    1610,
+    2515,
     {
      "type": "stress_compiled"
     }
    ],
    [
-    2524,
+    3644,
     {
      "type": "stress_found",
      "seed": 1,
      "verdict": "RE",
-     "reason": "Terminated by signal SIGBUS",
+     "reason": "Terminated by signal SIGSEGV",
      "diagnostics": [],
-     "input": "1\n3 3\n6 9 -3\n",
-     "expected": "12\n",
+     "input": "3\n9 6 9\n",
+     "expected": "9\n",
      "actual": "",
      "stderr": "",
-     "size": 13,
+     "size": 8,
      "complete": true,
      "done": 1,
      "searching": true
     }
    ],
    [
-    4801,
+    5479,
     {
      "type": "stress_found",
-     "seed": 22,
+     "seed": 9,
      "verdict": "RE",
-     "reason": "Terminated by signal SIGBUS",
+     "reason": "Terminated by signal SIGSEGV",
      "diagnostics": [],
-     "input": "1\n2 2\n3 6\n",
-     "expected": "9\n",
+     "input": "1\n1\n",
+     "expected": "1\n",
      "actual": "",
      "stderr": "",
-     "size": 10,
+     "size": 4,
      "complete": true,
      "done": 1,
      "searching": false
@@ -2752,981 +1868,990 @@
     }
    ],
    [
-    1625,
+    1668,
     {
      "type": "stress_compiled"
     }
    ],
    [
-    2238,
+    2391,
     {
      "type": "stress_progress",
      "done": 1,
      "runs": 500,
-     "elapsedMs": 613
+     "elapsedMs": 723
     }
    ],
    [
-    2340,
+    2511,
     {
      "type": "stress_progress",
-     "done": 5,
+     "done": 6,
      "runs": 500,
-     "elapsedMs": 715
+     "elapsedMs": 843
     }
    ],
    [
-    2452,
+    2619,
     {
      "type": "stress_progress",
-     "done": 10,
+     "done": 11,
      "runs": 500,
-     "elapsedMs": 827
+     "elapsedMs": 951
     }
    ],
    [
-    2572,
+    2730,
     {
      "type": "stress_progress",
-     "done": 15,
+     "done": 16,
      "runs": 500,
-     "elapsedMs": 947
+     "elapsedMs": 1062
     }
    ],
    [
-    2686,
+    2843,
     {
      "type": "stress_progress",
-     "done": 20,
+     "done": 21,
      "runs": 500,
-     "elapsedMs": 1061
+     "elapsedMs": 1175
     }
    ],
    [
-    2804,
+    2968,
     {
      "type": "stress_progress",
-     "done": 25,
+     "done": 26,
      "runs": 500,
-     "elapsedMs": 1179
+     "elapsedMs": 1299
     }
    ],
    [
-    2921,
+    3084,
     {
      "type": "stress_progress",
-     "done": 30,
+     "done": 31,
      "runs": 500,
-     "elapsedMs": 1296
+     "elapsedMs": 1416
     }
    ],
    [
-    3036,
+    3196,
     {
      "type": "stress_progress",
-     "done": 35,
+     "done": 36,
      "runs": 500,
-     "elapsedMs": 1411
+     "elapsedMs": 1528
     }
    ],
    [
-    3151,
+    3309,
     {
      "type": "stress_progress",
-     "done": 40,
+     "done": 41,
      "runs": 500,
-     "elapsedMs": 1526
+     "elapsedMs": 1641
     }
    ],
    [
-    3270,
+    3442,
     {
      "type": "stress_progress",
-     "done": 45,
+     "done": 46,
      "runs": 500,
-     "elapsedMs": 1645
+     "elapsedMs": 1773
     }
    ],
    [
-    3391,
+    3560,
     {
      "type": "stress_progress",
-     "done": 50,
+     "done": 51,
      "runs": 500,
-     "elapsedMs": 1766
+     "elapsedMs": 1891
     }
    ],
    [
-    3522,
+    3673,
     {
      "type": "stress_progress",
-     "done": 54,
+     "done": 56,
      "runs": 500,
-     "elapsedMs": 1897
+     "elapsedMs": 2005
     }
    ],
    [
-    3622,
+    3787,
     {
      "type": "stress_progress",
-     "done": 57,
+     "done": 61,
      "runs": 500,
-     "elapsedMs": 1997
+     "elapsedMs": 2118
     }
    ],
    [
-    3725,
+    3901,
     {
      "type": "stress_progress",
-     "done": 60,
+     "done": 66,
      "runs": 500,
-     "elapsedMs": 2100
+     "elapsedMs": 2233
     }
    ],
    [
-    3832,
+    4016,
     {
      "type": "stress_progress",
-     "done": 64,
+     "done": 71,
      "runs": 500,
-     "elapsedMs": 2207
+     "elapsedMs": 2348
     }
    ],
    [
-    3936,
+    4125,
     {
      "type": "stress_progress",
-     "done": 68,
+     "done": 75,
      "runs": 500,
-     "elapsedMs": 2311
+     "elapsedMs": 2456
     }
    ],
    [
-    4038,
-    {
-     "type": "stress_progress",
-     "done": 72,
-     "runs": 500,
-     "elapsedMs": 2413
-    }
-   ],
-   [
-    4153,
-    {
-     "type": "stress_progress",
-     "done": 76,
-     "runs": 500,
-     "elapsedMs": 2528
-    }
-   ],
-   [
-    4262,
+    4242,
     {
      "type": "stress_progress",
      "done": 80,
      "runs": 500,
-     "elapsedMs": 2637
+     "elapsedMs": 2574
     }
    ],
    [
-    4366,
+    4355,
     {
      "type": "stress_progress",
-     "done": 84,
+     "done": 85,
      "runs": 500,
-     "elapsedMs": 2740
+     "elapsedMs": 2687
     }
    ],
    [
-    4488,
+    4466,
     {
      "type": "stress_progress",
-     "done": 89,
+     "done": 90,
      "runs": 500,
-     "elapsedMs": 2863
+     "elapsedMs": 2798
     }
    ],
    [
-    4606,
+    4578,
     {
      "type": "stress_progress",
-     "done": 93,
+     "done": 95,
      "runs": 500,
-     "elapsedMs": 2981
+     "elapsedMs": 2909
     }
    ],
    [
-    4708,
+    4691,
     {
      "type": "stress_progress",
-     "done": 97,
+     "done": 100,
      "runs": 500,
-     "elapsedMs": 3083
+     "elapsedMs": 3023
     }
    ],
    [
-    4828,
+    4804,
     {
      "type": "stress_progress",
-     "done": 102,
+     "done": 105,
      "runs": 500,
-     "elapsedMs": 3203
+     "elapsedMs": 3135
     }
    ],
    [
-    4946,
+    4917,
     {
      "type": "stress_progress",
-     "done": 107,
+     "done": 110,
      "runs": 500,
-     "elapsedMs": 3321
+     "elapsedMs": 3249
     }
    ],
    [
-    5065,
+    5031,
     {
      "type": "stress_progress",
-     "done": 112,
+     "done": 115,
      "runs": 500,
-     "elapsedMs": 3440
+     "elapsedMs": 3363
     }
    ],
    [
-    5183,
+    5148,
     {
      "type": "stress_progress",
-     "done": 117,
+     "done": 120,
      "runs": 500,
-     "elapsedMs": 3558
+     "elapsedMs": 3479
     }
    ],
    [
-    5300,
+    5261,
     {
      "type": "stress_progress",
-     "done": 122,
+     "done": 125,
      "runs": 500,
-     "elapsedMs": 3675
+     "elapsedMs": 3593
     }
    ],
    [
-    5423,
+    5379,
     {
      "type": "stress_progress",
-     "done": 127,
+     "done": 130,
      "runs": 500,
-     "elapsedMs": 3798
+     "elapsedMs": 3711
     }
    ],
    [
-    5523,
+    5492,
     {
      "type": "stress_progress",
-     "done": 131,
+     "done": 135,
      "runs": 500,
-     "elapsedMs": 3898
+     "elapsedMs": 3823
     }
    ],
    [
-    5645,
+    5605,
     {
      "type": "stress_progress",
-     "done": 136,
+     "done": 140,
      "runs": 500,
-     "elapsedMs": 4020
+     "elapsedMs": 3936
     }
    ],
    [
-    5763,
-    {
-     "type": "stress_progress",
-     "done": 141,
-     "runs": 500,
-     "elapsedMs": 4138
-    }
-   ],
-   [
-    5863,
+    5717,
     {
      "type": "stress_progress",
      "done": 145,
      "runs": 500,
-     "elapsedMs": 4238
+     "elapsedMs": 4049
     }
    ],
    [
-    5981,
+    5836,
     {
      "type": "stress_progress",
      "done": 150,
      "runs": 500,
-     "elapsedMs": 4356
+     "elapsedMs": 4167
     }
    ],
    [
-    6100,
+    5950,
     {
      "type": "stress_progress",
-     "done": 155,
+     "done": 154,
      "runs": 500,
-     "elapsedMs": 4475
+     "elapsedMs": 4282
     }
    ],
    [
-    6217,
+    6056,
     {
      "type": "stress_progress",
-     "done": 160,
+     "done": 158,
      "runs": 500,
-     "elapsedMs": 4592
+     "elapsedMs": 4388
     }
    ],
    [
-    6334,
+    6179,
     {
      "type": "stress_progress",
-     "done": 165,
+     "done": 163,
      "runs": 500,
-     "elapsedMs": 4709
+     "elapsedMs": 4511
     }
    ],
    [
-    6456,
+    6301,
     {
      "type": "stress_progress",
-     "done": 170,
+     "done": 168,
      "runs": 500,
-     "elapsedMs": 4831
+     "elapsedMs": 4633
     }
    ],
    [
-    6581,
+    6425,
     {
      "type": "stress_progress",
-     "done": 175,
+     "done": 173,
      "runs": 500,
-     "elapsedMs": 4956
+     "elapsedMs": 4756
     }
    ],
    [
-    6699,
+    6525,
     {
      "type": "stress_progress",
-     "done": 180,
+     "done": 177,
      "runs": 500,
-     "elapsedMs": 5074
+     "elapsedMs": 4857
     }
    ],
    [
-    6817,
+    6645,
     {
      "type": "stress_progress",
-     "done": 185,
+     "done": 182,
      "runs": 500,
-     "elapsedMs": 5192
+     "elapsedMs": 4977
     }
    ],
    [
-    6934,
+    6766,
     {
      "type": "stress_progress",
-     "done": 190,
+     "done": 187,
      "runs": 500,
-     "elapsedMs": 5308
+     "elapsedMs": 5097
     }
    ],
    [
-    7050,
+    6866,
+    {
+     "type": "stress_progress",
+     "done": 191,
+     "runs": 500,
+     "elapsedMs": 5198
+    }
+   ],
+   [
+    6971,
     {
      "type": "stress_progress",
      "done": 195,
      "runs": 500,
-     "elapsedMs": 5425
+     "elapsedMs": 5302
     }
    ],
    [
-    7166,
+    7092,
     {
      "type": "stress_progress",
      "done": 200,
      "runs": 500,
-     "elapsedMs": 5541
+     "elapsedMs": 5423
     }
    ],
    [
-    7273,
+    7212,
     {
      "type": "stress_progress",
-     "done": 204,
+     "done": 205,
      "runs": 500,
-     "elapsedMs": 5648
+     "elapsedMs": 5543
     }
    ],
    [
-    7391,
+    7332,
     {
      "type": "stress_progress",
-     "done": 209,
+     "done": 210,
      "runs": 500,
-     "elapsedMs": 5766
+     "elapsedMs": 5663
     }
    ],
    [
-    7515,
+    7454,
     {
      "type": "stress_progress",
-     "done": 214,
+     "done": 215,
      "runs": 500,
-     "elapsedMs": 5890
+     "elapsedMs": 5785
     }
    ],
    [
-    7624,
+    7585,
     {
      "type": "stress_progress",
-     "done": 218,
+     "done": 220,
      "runs": 500,
-     "elapsedMs": 5999
+     "elapsedMs": 5916
     }
    ],
    [
-    7743,
+    7690,
     {
      "type": "stress_progress",
-     "done": 222,
+     "done": 224,
      "runs": 500,
-     "elapsedMs": 6118
+     "elapsedMs": 6022
     }
    ],
    [
-    7858,
+    7791,
     {
      "type": "stress_progress",
-     "done": 226,
+     "done": 228,
      "runs": 500,
-     "elapsedMs": 6233
+     "elapsedMs": 6122
     }
    ],
    [
-    7977,
+    7891,
     {
      "type": "stress_progress",
-     "done": 231,
+     "done": 232,
      "runs": 500,
-     "elapsedMs": 6352
+     "elapsedMs": 6223
     }
    ],
    [
-    8099,
+    8013,
     {
      "type": "stress_progress",
-     "done": 236,
+     "done": 237,
      "runs": 500,
-     "elapsedMs": 6474
+     "elapsedMs": 6344
     }
    ],
    [
-    8217,
+    8135,
     {
      "type": "stress_progress",
-     "done": 241,
+     "done": 242,
      "runs": 500,
-     "elapsedMs": 6592
+     "elapsedMs": 6467
     }
    ],
    [
-    8317,
+    8259,
     {
      "type": "stress_progress",
-     "done": 245,
+     "done": 247,
      "runs": 500,
-     "elapsedMs": 6692
+     "elapsedMs": 6591
     }
    ],
    [
-    8436,
+    8363,
     {
      "type": "stress_progress",
-     "done": 250,
+     "done": 251,
      "runs": 500,
-     "elapsedMs": 6811
+     "elapsedMs": 6694
     }
    ],
    [
-    8538,
+    8486,
     {
      "type": "stress_progress",
-     "done": 254,
+     "done": 256,
      "runs": 500,
-     "elapsedMs": 6913
+     "elapsedMs": 6817
     }
    ],
    [
-    8655,
+    8604,
     {
      "type": "stress_progress",
-     "done": 259,
+     "done": 261,
      "runs": 500,
-     "elapsedMs": 7030
+     "elapsedMs": 6936
     }
    ],
    [
-    8774,
+    8726,
     {
      "type": "stress_progress",
-     "done": 264,
+     "done": 266,
      "runs": 500,
-     "elapsedMs": 7149
+     "elapsedMs": 7057
     }
    ],
    [
-    8883,
+    8847,
     {
      "type": "stress_progress",
-     "done": 268,
+     "done": 271,
      "runs": 500,
-     "elapsedMs": 7258
+     "elapsedMs": 7178
     }
    ],
    [
-    9003,
+    8952,
     {
      "type": "stress_progress",
-     "done": 273,
+     "done": 274,
      "runs": 500,
-     "elapsedMs": 7378
+     "elapsedMs": 7284
     }
    ],
    [
-    9121,
+    9060,
     {
      "type": "stress_progress",
      "done": 278,
      "runs": 500,
-     "elapsedMs": 7496
+     "elapsedMs": 7391
     }
    ],
    [
-    9244,
+    9186,
     {
      "type": "stress_progress",
-     "done": 283,
+     "done": 282,
      "runs": 500,
-     "elapsedMs": 7619
+     "elapsedMs": 7517
     }
    ],
    [
-    9362,
+    9296,
     {
      "type": "stress_progress",
-     "done": 288,
+     "done": 286,
      "runs": 500,
-     "elapsedMs": 7737
+     "elapsedMs": 7628
     }
    ],
    [
-    9485,
+    9404,
     {
      "type": "stress_progress",
-     "done": 293,
+     "done": 290,
      "runs": 500,
-     "elapsedMs": 7860
+     "elapsedMs": 7736
     }
    ],
    [
-    9606,
+    9524,
+    {
+     "type": "stress_progress",
+     "done": 294,
+     "runs": 500,
+     "elapsedMs": 7856
+    }
+   ],
+   [
+    9635,
     {
      "type": "stress_progress",
      "done": 298,
      "runs": 500,
-     "elapsedMs": 7981
+     "elapsedMs": 7966
     }
    ],
    [
-    9728,
+    9739,
     {
      "type": "stress_progress",
-     "done": 303,
+     "done": 302,
      "runs": 500,
-     "elapsedMs": 8103
+     "elapsedMs": 8071
     }
    ],
    [
-    9850,
+    9858,
     {
      "type": "stress_progress",
-     "done": 308,
+     "done": 306,
      "runs": 500,
-     "elapsedMs": 8225
+     "elapsedMs": 8189
     }
    ],
    [
-    9966,
+    9983,
     {
      "type": "stress_progress",
-     "done": 313,
+     "done": 310,
      "runs": 500,
-     "elapsedMs": 8341
+     "elapsedMs": 8315
     }
    ],
    [
-    10084,
+    10099,
+    {
+     "type": "stress_progress",
+     "done": 314,
+     "runs": 500,
+     "elapsedMs": 8431
+    }
+   ],
+   [
+    10209,
     {
      "type": "stress_progress",
      "done": 318,
      "runs": 500,
-     "elapsedMs": 8459
-    }
-   ],
-   [
-    10201,
-    {
-     "type": "stress_progress",
-     "done": 323,
-     "runs": 500,
-     "elapsedMs": 8576
+     "elapsedMs": 8541
     }
    ],
    [
     10318,
     {
      "type": "stress_progress",
-     "done": 328,
+     "done": 322,
      "runs": 500,
-     "elapsedMs": 8693
+     "elapsedMs": 8650
     }
    ],
    [
-    10438,
+    10426,
     {
      "type": "stress_progress",
-     "done": 333,
+     "done": 326,
      "runs": 500,
-     "elapsedMs": 8813
+     "elapsedMs": 8757
     }
    ],
    [
-    10565,
+    10547,
     {
      "type": "stress_progress",
-     "done": 338,
+     "done": 331,
      "runs": 500,
-     "elapsedMs": 8940
+     "elapsedMs": 8879
     }
    ],
    [
-    10690,
+    10671,
     {
      "type": "stress_progress",
-     "done": 343,
+     "done": 336,
      "runs": 500,
-     "elapsedMs": 9065
+     "elapsedMs": 9003
     }
    ],
    [
-    10809,
+    10793,
     {
      "type": "stress_progress",
-     "done": 348,
+     "done": 341,
      "runs": 500,
-     "elapsedMs": 9184
+     "elapsedMs": 9124
     }
    ],
    [
-    10925,
+    10901,
+    {
+     "type": "stress_progress",
+     "done": 345,
+     "runs": 500,
+     "elapsedMs": 9233
+    }
+   ],
+   [
+    11007,
+    {
+     "type": "stress_progress",
+     "done": 349,
+     "runs": 500,
+     "elapsedMs": 9338
+    }
+   ],
+   [
+    11119,
     {
      "type": "stress_progress",
      "done": 353,
      "runs": 500,
-     "elapsedMs": 9300
+     "elapsedMs": 9451
     }
    ],
    [
-    11042,
+    11242,
     {
      "type": "stress_progress",
-     "done": 358,
+     "done": 357,
      "runs": 500,
-     "elapsedMs": 9417
+     "elapsedMs": 9573
     }
    ],
    [
-    11160,
+    11611,
     {
      "type": "stress_progress",
-     "done": 363,
+     "done": 361,
      "runs": 500,
-     "elapsedMs": 9535
+     "elapsedMs": 9942
     }
    ],
    [
-    11279,
+    11711,
+    {
+     "type": "stress_progress",
+     "done": 364,
+     "runs": 500,
+     "elapsedMs": 10042
+    }
+   ],
+   [
+    11815,
     {
      "type": "stress_progress",
      "done": 368,
      "runs": 500,
-     "elapsedMs": 9654
+     "elapsedMs": 10147
     }
    ],
    [
-    11399,
+    11939,
     {
      "type": "stress_progress",
-     "done": 373,
+     "done": 371,
      "runs": 500,
-     "elapsedMs": 9774
+     "elapsedMs": 10271
     }
    ],
    [
-    11536,
+    12047,
     {
      "type": "stress_progress",
-     "done": 377,
+     "done": 375,
      "runs": 500,
-     "elapsedMs": 9911
+     "elapsedMs": 10378
     }
    ],
    [
-    11657,
+    12148,
     {
      "type": "stress_progress",
-     "done": 382,
+     "done": 379,
      "runs": 500,
-     "elapsedMs": 10032
+     "elapsedMs": 10479
     }
    ],
    [
-    11759,
+    12248,
     {
      "type": "stress_progress",
-     "done": 386,
+     "done": 383,
      "runs": 500,
-     "elapsedMs": 10134
+     "elapsedMs": 10579
     }
    ],
    [
-    11861,
+    12348,
     {
      "type": "stress_progress",
-     "done": 390,
+     "done": 387,
      "runs": 500,
-     "elapsedMs": 10236
+     "elapsedMs": 10679
     }
    ],
    [
-    11977,
+    12465,
     {
      "type": "stress_progress",
-     "done": 394,
-     "runs": 500,
-     "elapsedMs": 10352
-    }
-   ],
-   [
-    12078,
-    {
-     "type": "stress_progress",
-     "done": 398,
-     "runs": 500,
-     "elapsedMs": 10453
-    }
-   ],
-   [
-    12196,
-    {
-     "type": "stress_progress",
-     "done": 403,
-     "runs": 500,
-     "elapsedMs": 10571
-    }
-   ],
-   [
-    12300,
-    {
-     "type": "stress_progress",
-     "done": 407,
-     "runs": 500,
-     "elapsedMs": 10675
-    }
-   ],
-   [
-    12422,
-    {
-     "type": "stress_progress",
-     "done": 412,
+     "done": 392,
      "runs": 500,
      "elapsedMs": 10797
     }
    ],
    [
-    12522,
+    12581,
     {
      "type": "stress_progress",
-     "done": 416,
+     "done": 397,
      "runs": 500,
-     "elapsedMs": 10897
+     "elapsedMs": 10913
     }
    ],
    [
-    12641,
+    12698,
     {
      "type": "stress_progress",
-     "done": 421,
+     "done": 402,
      "runs": 500,
-     "elapsedMs": 11016
+     "elapsedMs": 11030
     }
    ],
    [
-    12760,
+    12816,
     {
      "type": "stress_progress",
-     "done": 426,
+     "done": 407,
      "runs": 500,
-     "elapsedMs": 11135
+     "elapsedMs": 11148
     }
    ],
    [
-    12891,
+    12937,
     {
      "type": "stress_progress",
-     "done": 431,
+     "done": 412,
      "runs": 500,
-     "elapsedMs": 11266
+     "elapsedMs": 11269
     }
    ],
    [
-    13016,
+    13052,
     {
      "type": "stress_progress",
-     "done": 436,
+     "done": 417,
      "runs": 500,
-     "elapsedMs": 11391
+     "elapsedMs": 11384
     }
    ],
    [
-    13135,
+    13170,
     {
      "type": "stress_progress",
-     "done": 441,
+     "done": 422,
      "runs": 500,
-     "elapsedMs": 11510
+     "elapsedMs": 11502
     }
    ],
    [
-    13235,
+    13286,
     {
      "type": "stress_progress",
-     "done": 445,
+     "done": 427,
      "runs": 500,
-     "elapsedMs": 11610
+     "elapsedMs": 11618
     }
    ],
    [
-    13336,
+    13400,
     {
      "type": "stress_progress",
-     "done": 449,
+     "done": 432,
      "runs": 500,
-     "elapsedMs": 11711
+     "elapsedMs": 11732
     }
    ],
    [
-    13454,
+    13516,
     {
      "type": "stress_progress",
-     "done": 454,
+     "done": 437,
      "runs": 500,
-     "elapsedMs": 11829
+     "elapsedMs": 11848
     }
    ],
    [
-    13577,
+    13631,
     {
      "type": "stress_progress",
-     "done": 459,
+     "done": 442,
      "runs": 500,
-     "elapsedMs": 11952
+     "elapsedMs": 11963
     }
    ],
    [
-    13697,
+    13749,
     {
      "type": "stress_progress",
-     "done": 464,
+     "done": 447,
      "runs": 500,
-     "elapsedMs": 12072
+     "elapsedMs": 12080
     }
    ],
    [
-    13816,
+    13865,
     {
      "type": "stress_progress",
-     "done": 469,
+     "done": 452,
      "runs": 500,
-     "elapsedMs": 12191
+     "elapsedMs": 12197
     }
    ],
    [
-    13935,
+    13980,
     {
      "type": "stress_progress",
-     "done": 474,
+     "done": 457,
      "runs": 500,
-     "elapsedMs": 12310
+     "elapsedMs": 12311
     }
    ],
    [
-    14052,
+    14108,
     {
      "type": "stress_progress",
-     "done": 479,
+     "done": 462,
      "runs": 500,
-     "elapsedMs": 12427
+     "elapsedMs": 12440
     }
    ],
    [
-    14170,
+    14223,
     {
      "type": "stress_progress",
-     "done": 484,
+     "done": 467,
      "runs": 500,
-     "elapsedMs": 12545
+     "elapsedMs": 12554
     }
    ],
    [
-    14272,
+    14337,
     {
      "type": "stress_progress",
-     "done": 488,
+     "done": 472,
      "runs": 500,
-     "elapsedMs": 12647
+     "elapsedMs": 12669
     }
    ],
    [
-    14372,
+    14451,
+    {
+     "type": "stress_progress",
+     "done": 477,
+     "runs": 500,
+     "elapsedMs": 12783
+    }
+   ],
+   [
+    14569,
+    {
+     "type": "stress_progress",
+     "done": 482,
+     "runs": 500,
+     "elapsedMs": 12901
+    }
+   ],
+   [
+    14687,
+    {
+     "type": "stress_progress",
+     "done": 487,
+     "runs": 500,
+     "elapsedMs": 13019
+    }
+   ],
+   [
+    14803,
     {
      "type": "stress_progress",
      "done": 492,
      "runs": 500,
-     "elapsedMs": 12747
+     "elapsedMs": 13135
     }
    ],
    [
-    14494,
+    14921,
     {
      "type": "stress_progress",
      "done": 497,
      "runs": 500,
-     "elapsedMs": 12869
+     "elapsedMs": 13253
     }
    ],
    [
-    14567,
+    14993,
     {
      "type": "stress_done",
      "done": 500,
-     "elapsedMs": 12942,
-     "different": 428,
+     "elapsedMs": 13324,
+     "different": 423,
      "nextSeed": 501
     }
    ]
@@ -3735,32 +2860,32 @@
  "judge": {
   "tests": [
    {
-    "input": "2\n5 2\n3 -4 6 1 -2\n4 3\n2 -1 2 5\n",
-    "answer": "7\n8\n"
+    "input": "3\n4 9 2\n",
+    "answer": "9\n"
    },
    {
-    "input": "3\n6 3\n-5 4 -1 -1 3 -6\n3 2\n-4 -1 -3\n3 1\n1000000000 1000000000 1000000000\n",
-    "answer": "5\n-4\n3000000000\n"
+    "input": "3\n-5 -2 -8\n",
+    "answer": "-2\n"
    },
    {
-    "input": "4\n5 3\n2 -7 4 4 -1\n2 2\n-6 9\n4 1\n-2 -8 -3 -5\n6 4\n1 1 -9 3 3 2\n",
-    "answer": "7\n3\n-2\n1\n"
+    "input": "5\n3 7 0 7 12\n",
+    "answer": "12\n"
    },
    {
-    "input": "5\n5 4\n3 2 5 0 7\n6 6\n5 -3 1 -9 5 -9\n5 2\n8 -4 -5 -3 7\n8 2\n-7 -4 8 4 7 6 4 -2\n3 3\n0 2 -1\n",
-    "answer": "17\n-10\n4\n29\n1\n"
+    "input": "1\n-100\n",
+    "answer": "-100\n"
    },
    {
-    "input": "200\n1000 351\n379513 889517 361273 535372 -874241 617824 -706693 247665 -628692 827521 954126 -758157 -120036 -821294 128778 617238 -577022 -59485 -687530 -265373 789584 4939 -870818 962541 984648 -283450 -644387 -937390 -165952 291713 -674853 -981681...",
-    "answer": "26070043\n16656012\n4196472\n24161634\n-2940779\n10337932\n21547299\n22814976\n13434540\n19677473\n15396482\n18901948\n49463463\n-6564275\n28326224\n18888565\n25848453\n19465505\n-13828613\n33653160\n12013631\n20507519\n13495384\n-32606807\n32006483\n9275686\n15015634\n-289937..."
+    "input": "8\n-83 1 32 -55 54 -90 17 41\n",
+    "answer": "54\n"
    },
    {
-    "input": "1\n200000 3\n961147084 156764710 467010763 -196719052 -790089324 -229605350 893318698 925305779 932950537 585876671 -496778768 -195441345 756563157 963317046 -323698291 860877092 452121216 476979456 -34276177 27134604 859511395 -899445615 -727110146 -9...",
-    "answer": "27721931054\n"
+    "input": "100\n97 -77 -93 4 84 -74 39 73 -50 23 -20 -8 84 85 37 62 -52 -27 -100 -33 8 100 -16 -89 -76 -5 63 -22 78 40 -71 -85 -98 -50 28 -5 -73 24 -42 100 -18 27 81 70 30 9 4 -88 -62 -86 23 -83 -77 0 -99 44 37 -31 -40 80 -51 -24 -67 -33 78 32 25 -17 67 -31 98 -...",
+    "answer": "100\n"
    },
    {
-    "input": "1\n200000 100000\n-715035767 -261685158 -295383783 -454007645 -322347779 -657968479 -650727945 -35262045 -454476656 -487141290 -988692206 -622322164 -101857827 -179032753 -605758154 -541865067 -145179582 -851813446 -144813642 -367392882 -629200981 -426...",
-    "answer": "-52894407484530\n"
+    "input": "100\n-63 -23 -100 -88 -68 -77 -94 -4 -1 -51 -48 -31 -20 -1 -69 -5 -29 -72 -97 -45 -31 -82 -52 -30 -5 -34 -37 -85 -73 -86 -65 -5 -17 -60 -61 -30 -65 -15 -64 -97 -12 -70 -86 -62 -45 -73 -27 -13 -8 -36 -4 -42 -6 -47 -8 -52 -36 -33 -64 -7 -72 -8 -37 -34 -...",
+    "answer": "-1\n"
    }
   ],
   "codes": {
@@ -3772,13 +2897,13 @@
     "tests": [
      {
       "verdict": "AC",
-      "output": "7\n8\n",
+      "output": "9\n",
       "reason": ""
      },
      {
       "verdict": "WA",
-      "output": "5\n0\n3000000000\n",
-      "reason": "Token 2: expected \"-4\", got \"0\""
+      "output": "0\n",
+      "reason": "Token 1: expected \"-2\", got \"0\""
      }
     ]
    },
@@ -3790,37 +2915,37 @@
     "tests": [
      {
       "verdict": "AC",
-      "output": "7\n8\n",
+      "output": "9\n",
       "reason": ""
      },
      {
       "verdict": "AC",
-      "output": "5\n-4\n3000000000\n",
+      "output": "-2\n",
       "reason": ""
      },
      {
       "verdict": "AC",
-      "output": "7\n3\n-2\n1\n",
+      "output": "12\n",
       "reason": ""
      },
      {
       "verdict": "AC",
-      "output": "17\n-10\n4\n29\n1\n",
+      "output": "-100\n",
       "reason": ""
      },
      {
       "verdict": "AC",
-      "output": "26070043\n16656012\n4196472\n24161634\n-2940779\n10337932\n21547299\n22814976\n13434540\n19677473\n15396482\n18901948\n49463463\n-6564275\n28326224\n18888565\n25848453\n19465505\n-13828613\n33653160\n12013631\n20507519\n13495384\n-32606807\n32006483\n9275686\n15015634\n-289937...",
+      "output": "54\n",
       "reason": ""
      },
      {
       "verdict": "AC",
-      "output": "27721931054\n",
+      "output": "100\n",
       "reason": ""
      },
      {
       "verdict": "AC",
-      "output": "-52894407484530\n",
+      "output": "-1\n",
       "reason": ""
      }
     ]
@@ -3834,63 +2959,73 @@
      {
       "verdict": "RE",
       "output": "",
-      "reason": "Terminated by signal SIGBUS"
+      "reason": "Terminated by signal SIGSEGV"
      }
     ]
    },
-   "overflow": {
+   "skips": {
     "verdict": "WA",
-    "test": 2,
+    "test": 3,
     "timeMs": 20,
     "memoryBytes": 8716288,
     "tests": [
      {
       "verdict": "AC",
-      "output": "7\n8\n",
+      "output": "9\n",
+      "reason": ""
+     },
+     {
+      "verdict": "AC",
+      "output": "-2\n",
       "reason": ""
      },
      {
       "verdict": "WA",
-      "output": "5\n-4\n2000000000\n",
-      "reason": "Token 3: expected \"3000000000\", got \"2000000000\""
+      "output": "7\n",
+      "reason": "Token 1: expected \"12\", got \"7\""
      }
     ]
    },
    "brute": {
-    "verdict": "TLE",
-    "test": 6,
-    "timeMs": 2000,
+    "verdict": "AC",
+    "test": 0,
+    "timeMs": 20,
     "memoryBytes": 8716288,
     "tests": [
      {
       "verdict": "AC",
-      "output": "7\n8\n",
+      "output": "9\n",
       "reason": ""
      },
      {
       "verdict": "AC",
-      "output": "5\n-4\n3000000000\n",
+      "output": "-2\n",
       "reason": ""
      },
      {
       "verdict": "AC",
-      "output": "7\n3\n-2\n1\n",
+      "output": "12\n",
       "reason": ""
      },
      {
       "verdict": "AC",
-      "output": "17\n-10\n4\n29\n1\n",
+      "output": "-100\n",
       "reason": ""
      },
      {
       "verdict": "AC",
-      "output": "26070043\n16656012\n4196472\n24161634\n-2940779\n10337932\n21547299\n22814976\n13434540\n19677473\n15396482\n18901948\n49463463\n-6564275\n28326224\n18888565\n25848453\n19465505\n-13828613\n33653160\n12013631\n20507519\n13495384\n-32606807\n32006483\n9275686\n15015634\n-289937...",
+      "output": "54\n",
       "reason": ""
      },
      {
-      "verdict": "TLE",
-      "output": "",
-      "reason": "Exceeded time limit (2000 ms)"
+      "verdict": "AC",
+      "output": "100\n",
+      "reason": ""
+     },
+     {
+      "verdict": "AC",
+      "output": "-1\n",
+      "reason": ""
      }
     ]
    },
@@ -3903,7 +3038,7 @@
      {
       "verdict": "WA",
       "output": "",
-      "reason": "Token count mismatch: expected 2, got 0"
+      "reason": "Token count mismatch: expected 1, got 0"
      }
     ]
    }
@@ -3919,17 +3054,17 @@
     }
    ],
    [
-    1107,
+    957,
     {
      "type": "compile_done",
      "compiler": "g++-16",
-     "elapsedMs": 1106,
+     "elapsedMs": 957,
      "diagnostics": [],
      "warnings": ""
     }
    ]
   ],
-  "lift": {
+  "guess": {
    "": [
     "? 50\n",
     1,
@@ -3937,2103 +3072,2103 @@
     8716288,
     "RAN"
    ],
-   "up": [
+   "higher": [
     "? 75\n",
     1,
     10,
     8716288,
     "RAN"
    ],
-   "down": [
+   "lower": [
     "? 25\n",
     1,
     10,
     8716288,
     "RAN"
    ],
-   "here": [
+   "yes": [
     "! 50\n",
     0,
     10,
     8716288,
     "RAN"
    ],
-   "up up": [
+   "higher higher": [
     "? 88\n",
     1,
     10,
     8716288,
     "RAN"
    ],
-   "up down": [
+   "higher lower": [
     "? 62\n",
     1,
     10,
     8716288,
     "RAN"
    ],
-   "up here": [
+   "higher yes": [
     "! 75\n",
     0,
     20,
     8716288,
     "RAN"
    ],
-   "down up": [
+   "lower higher": [
     "? 37\n",
     1,
     10,
     8716288,
     "RAN"
    ],
-   "down down": [
+   "lower lower": [
     "? 12\n",
     1,
-    10,
+    20,
     8716288,
     "RAN"
    ],
-   "down here": [
+   "lower yes": [
     "! 25\n",
     0,
     10,
     8716288,
     "RAN"
    ],
-   "up up up": [
+   "higher higher higher": [
     "? 94\n",
     1,
     10,
     8716288,
     "RAN"
    ],
-   "up up down": [
+   "higher higher lower": [
     "? 81\n",
     1,
     20,
     8716288,
     "RAN"
    ],
-   "up up here": [
+   "higher higher yes": [
     "! 88\n",
     0,
     20,
     8716288,
     "RAN"
    ],
-   "up down up": [
+   "higher lower higher": [
     "? 68\n",
     1,
     20,
     8716288,
     "RAN"
    ],
-   "up down down": [
+   "higher lower lower": [
     "? 56\n",
     1,
-    10,
+    20,
     8716288,
     "RAN"
    ],
-   "up down here": [
+   "higher lower yes": [
     "! 62\n",
     0,
-    10,
+    20,
     8716288,
     "RAN"
    ],
-   "down up up": [
+   "lower higher higher": [
     "? 43\n",
     1,
     10,
     8716288,
     "RAN"
    ],
-   "down up down": [
+   "lower higher lower": [
     "? 31\n",
     1,
     20,
     8716288,
     "RAN"
    ],
-   "down up here": [
+   "lower higher yes": [
     "! 37\n",
     0,
-    10,
+    20,
     8716288,
     "RAN"
    ],
-   "down down up": [
+   "lower lower higher": [
     "? 18\n",
     1,
-    10,
+    20,
     8716288,
     "RAN"
    ],
-   "down down down": [
+   "lower lower lower": [
     "? 6\n",
     1,
     20,
     8716288,
     "RAN"
    ],
-   "down down here": [
+   "lower lower yes": [
     "! 12\n",
     0,
-    0,
+    20,
     8716288,
     "RAN"
    ],
-   "up up up up": [
+   "higher higher higher higher": [
     "? 97\n",
     1,
-    10,
+    20,
     8716288,
     "RAN"
    ],
-   "up up up down": [
+   "higher higher higher lower": [
     "? 91\n",
     1,
     20,
     8716288,
     "RAN"
    ],
-   "up up up here": [
+   "higher higher higher yes": [
     "! 94\n",
     0,
     20,
     8716288,
     "RAN"
    ],
-   "up up down up": [
+   "higher higher lower higher": [
     "? 84\n",
     1,
     20,
     8716288,
     "RAN"
    ],
-   "up up down down": [
+   "higher higher lower lower": [
     "? 78\n",
     1,
-    20,
+    10,
     8716288,
     "RAN"
    ],
-   "up up down here": [
+   "higher higher lower yes": [
     "! 81\n",
-    0,
-    20,
-    8716288,
-    "RAN"
-   ],
-   "up down up up": [
-    "? 71\n",
-    1,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "up down up down": [
-    "? 65\n",
-    1,
-    20,
-    8716288,
-    "RAN"
-   ],
-   "up down up here": [
-    "! 68\n",
     0,
     10,
     8716288,
     "RAN"
    ],
-   "up down down up": [
+   "higher lower higher higher": [
+    "? 71\n",
+    1,
+    10,
+    8716288,
+    "RAN"
+   ],
+   "higher lower higher lower": [
+    "? 65\n",
+    1,
+    10,
+    8716288,
+    "RAN"
+   ],
+   "higher lower higher yes": [
+    "! 68\n",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher lower lower higher": [
     "? 59\n",
     1,
     10,
     8716288,
     "RAN"
    ],
-   "up down down down": [
+   "higher lower lower lower": [
     "? 53\n",
     1,
-    10,
+    20,
     8716288,
     "RAN"
    ],
-   "up down down here": [
+   "higher lower lower yes": [
     "! 56\n",
     0,
     20,
     8716288,
     "RAN"
    ],
-   "down up up up": [
+   "lower higher higher higher": [
     "? 46\n",
     1,
     10,
     8716288,
     "RAN"
    ],
-   "down up up down": [
+   "lower higher higher lower": [
     "? 40\n",
     1,
     20,
     8716288,
     "RAN"
    ],
-   "down up up here": [
+   "lower higher higher yes": [
     "! 43\n",
     0,
-    10,
+    20,
     8716288,
     "RAN"
    ],
-   "down up down up": [
+   "lower higher lower higher": [
     "? 34\n",
-    1,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "down up down down": [
-    "? 28\n",
     1,
     20,
     8716288,
     "RAN"
    ],
-   "down up down here": [
+   "lower higher lower lower": [
+    "? 28\n",
+    1,
+    10,
+    8716288,
+    "RAN"
+   ],
+   "lower higher lower yes": [
     "! 31\n",
     0,
     20,
     8716288,
     "RAN"
    ],
-   "down down up up": [
+   "lower lower higher higher": [
     "? 21\n",
     1,
-    10,
+    20,
     8716288,
     "RAN"
    ],
-   "down down up down": [
+   "lower lower higher lower": [
     "? 15\n",
     1,
     20,
     8716288,
     "RAN"
    ],
-   "down down up here": [
+   "lower lower higher yes": [
     "! 18\n",
     0,
     20,
     8716288,
     "RAN"
    ],
-   "down down down up": [
+   "lower lower lower higher": [
     "? 9\n",
     1,
-    0,
+    10,
     8716288,
     "RAN"
    ],
-   "down down down down": [
+   "lower lower lower lower": [
     "? 3\n",
     1,
+    10,
+    8716288,
+    "RAN"
+   ],
+   "lower lower lower yes": [
+    "! 6\n",
+    0,
     20,
     8716288,
     "RAN"
    ],
-   "down down down here": [
-    "! 6\n",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "up up up up up": [
+   "higher higher higher higher higher": [
     "? 99\n",
     1,
     20,
     8716288,
     "RAN"
    ],
-   "up up up up down": [
+   "higher higher higher higher lower": [
     "? 95\n",
     1,
     20,
     8716288,
     "RAN"
    ],
-   "up up up up here": [
+   "higher higher higher higher yes": [
     "! 97\n",
     0,
-    10,
+    20,
     8716288,
     "RAN"
    ],
-   "up up up down up": [
+   "higher higher higher lower higher": [
     "? 92\n",
     1,
     20,
     8716288,
     "RAN"
    ],
-   "up up up down down": [
+   "higher higher higher lower lower": [
     "? 89\n",
     1,
     20,
     8716288,
     "RAN"
    ],
-   "up up up down here": [
+   "higher higher higher lower yes": [
     "! 91\n",
     0,
-    20,
+    0,
     8716288,
     "RAN"
    ],
-   "up up down up up": [
+   "higher higher lower higher higher": [
     "? 86\n",
     1,
-    20,
+    10,
     8716288,
     "RAN"
    ],
-   "up up down up down": [
+   "higher higher lower higher lower": [
     "? 82\n",
     1,
     10,
     8716288,
     "RAN"
    ],
-   "up up down up here": [
+   "higher higher lower higher yes": [
     "! 84\n",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher higher lower lower higher": [
+    "? 79\n",
+    1,
+    10,
+    8716288,
+    "RAN"
+   ],
+   "higher higher lower lower lower": [
+    "? 76\n",
+    1,
+    10,
+    8716288,
+    "RAN"
+   ],
+   "higher higher lower lower yes": [
+    "! 78\n",
     0,
     10,
     8716288,
     "RAN"
    ],
-   "up up down down up": [
-    "? 79\n",
-    1,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "up up down down down": [
-    "? 76\n",
-    1,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "up up down down here": [
-    "! 78\n",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "up down up up up": [
+   "higher lower higher higher higher": [
     "? 73\n",
     1,
     10,
     8716288,
     "RAN"
    ],
-   "up down up up down": [
+   "higher lower higher higher lower": [
     "? 69\n",
     1,
-    10,
+    20,
     8716288,
     "RAN"
    ],
-   "up down up up here": [
+   "higher lower higher higher yes": [
     "! 71\n",
     0,
-    0,
+    20,
     8716288,
     "RAN"
    ],
-   "up down up down up": [
+   "higher lower higher lower higher": [
     "? 66\n",
     1,
-    10,
+    20,
     8716288,
     "RAN"
    ],
-   "up down up down down": [
+   "higher lower higher lower lower": [
     "? 63\n",
     1,
-    0,
+    20,
     8716288,
     "RAN"
    ],
-   "up down up down here": [
+   "higher lower higher lower yes": [
     "! 65\n",
     0,
     10,
     8716288,
     "RAN"
    ],
-   "up down down up up": [
+   "higher lower lower higher higher": [
     "? 60\n",
     1,
-    20,
+    10,
     8716288,
     "RAN"
    ],
-   "up down down up down": [
+   "higher lower lower higher lower": [
     "? 57\n",
     1,
-    0,
+    10,
     8716288,
     "RAN"
    ],
-   "up down down up here": [
+   "higher lower lower higher yes": [
     "! 59\n",
     0,
     10,
     8716288,
     "RAN"
    ],
-   "up down down down up": [
+   "higher lower lower lower higher": [
     "? 54\n",
     1,
     10,
     8716288,
     "RAN"
    ],
-   "up down down down down": [
+   "higher lower lower lower lower": [
     "? 51\n",
     1,
-    0,
+    10,
     8716288,
     "RAN"
    ],
-   "up down down down here": [
+   "higher lower lower lower yes": [
     "! 53\n",
     0,
     10,
     8716288,
     "RAN"
    ],
-   "down up up up up": [
+   "lower higher higher higher higher": [
     "? 48\n",
     1,
     10,
     8716288,
     "RAN"
    ],
-   "down up up up down": [
+   "lower higher higher higher lower": [
     "? 44\n",
     1,
     10,
     8716288,
     "RAN"
    ],
-   "down up up up here": [
+   "lower higher higher higher yes": [
     "! 46\n",
     0,
-    0,
+    10,
     8716288,
     "RAN"
    ],
-   "down up up down up": [
+   "lower higher higher lower higher": [
     "? 41\n",
     1,
-    0,
+    20,
     8716288,
     "RAN"
    ],
-   "down up up down down": [
+   "lower higher higher lower lower": [
     "? 38\n",
     1,
-    20,
+    10,
     8716288,
     "RAN"
    ],
-   "down up up down here": [
+   "lower higher higher lower yes": [
     "! 40\n",
     0,
-    20,
+    10,
     8716288,
     "RAN"
    ],
-   "down up down up up": [
+   "lower higher lower higher higher": [
     "? 35\n",
     1,
-    0,
+    20,
     8716288,
     "RAN"
    ],
-   "down up down up down": [
+   "lower higher lower higher lower": [
     "? 32\n",
     1,
-    20,
+    10,
     8716288,
     "RAN"
    ],
-   "down up down up here": [
+   "lower higher lower higher yes": [
     "! 34\n",
     0,
-    20,
+    10,
     8716288,
     "RAN"
    ],
-   "down up down down up": [
+   "lower higher lower lower higher": [
     "? 29\n",
     1,
-    0,
+    10,
     8716288,
     "RAN"
    ],
-   "down up down down down": [
+   "lower higher lower lower lower": [
     "? 26\n",
     1,
-    20,
+    10,
     8716288,
     "RAN"
    ],
-   "down up down down here": [
+   "lower higher lower lower yes": [
     "! 28\n",
     0,
-    20,
+    10,
     8716288,
     "RAN"
    ],
-   "down down up up up": [
+   "lower lower higher higher higher": [
     "? 23\n",
     1,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "down down up up down": [
-    "? 19\n",
-    1,
     20,
     8716288,
     "RAN"
    ],
-   "down down up up here": [
+   "lower lower higher higher lower": [
+    "? 19\n",
+    1,
+    10,
+    8716288,
+    "RAN"
+   ],
+   "lower lower higher higher yes": [
     "! 21\n",
     0,
     20,
     8716288,
     "RAN"
    ],
-   "down down up down up": [
+   "lower lower higher lower higher": [
     "? 16\n",
     1,
-    0,
+    20,
     8716288,
     "RAN"
    ],
-   "down down up down down": [
+   "lower lower higher lower lower": [
     "? 13\n",
     1,
     20,
     8716288,
     "RAN"
    ],
-   "down down up down here": [
+   "lower lower higher lower yes": [
     "! 15\n",
     0,
     20,
     8716288,
     "RAN"
    ],
-   "down down down up up": [
+   "lower lower lower higher higher": [
     "? 10\n",
     1,
-    10,
+    20,
     8716288,
     "RAN"
    ],
-   "down down down up down": [
+   "lower lower lower higher lower": [
     "? 7\n",
     1,
     20,
     8716288,
     "RAN"
    ],
-   "down down down up here": [
+   "lower lower lower higher yes": [
     "! 9\n",
     0,
-    10,
+    20,
     8716288,
     "RAN"
    ],
-   "down down down down up": [
+   "lower lower lower lower higher": [
     "? 4\n",
     1,
     20,
     8716288,
     "RAN"
    ],
-   "down down down down down": [
+   "lower lower lower lower lower": [
     "? 1\n",
     1,
     20,
     8716288,
     "RAN"
    ],
-   "down down down down here": [
+   "lower lower lower lower yes": [
     "! 3\n",
     0,
-    0,
+    20,
     8716288,
     "RAN"
    ],
-   "up up up up up up": [
+   "higher higher higher higher higher higher": [
     "? 100\n",
     1,
     10,
     8716288,
     "RAN"
    ],
-   "up up up up up down": [
+   "higher higher higher higher higher lower": [
     "? 98\n",
     1,
     10,
     8716288,
     "RAN"
    ],
-   "up up up up up here": [
+   "higher higher higher higher higher yes": [
     "! 99\n",
     0,
-    20,
+    10,
     8716288,
     "RAN"
    ],
-   "up up up up down up": [
+   "higher higher higher higher lower higher": [
     "? 96\n",
     1,
     20,
     8716288,
     "RAN"
    ],
-   "up up up up down down": [
+   "higher higher higher higher lower lower": [
     "",
     0,
     20,
     8716288,
     "RAN"
    ],
-   "up up up up down here": [
+   "higher higher higher higher lower yes": [
     "! 95\n",
     0,
     20,
     8716288,
     "RAN"
    ],
-   "up up up down up up": [
+   "higher higher higher lower higher higher": [
     "? 93\n",
     1,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher higher higher lower higher lower": [
+    "",
+    0,
     10,
     8716288,
     "RAN"
    ],
-   "up up up down up down": [
-    "",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "up up up down up here": [
+   "higher higher higher lower higher yes": [
     "! 92\n",
     0,
     20,
     8716288,
     "RAN"
    ],
-   "up up up down down up": [
+   "higher higher higher lower lower higher": [
     "? 90\n",
     1,
-    10,
+    20,
     8716288,
     "RAN"
    ],
-   "up up up down down down": [
+   "higher higher higher lower lower lower": [
     "",
     0,
-    10,
+    20,
     8716288,
     "RAN"
    ],
-   "up up up down down here": [
+   "higher higher higher lower lower yes": [
     "! 89\n",
     0,
-    10,
+    20,
     8716288,
     "RAN"
    ],
-   "up up down up up up": [
+   "higher higher lower higher higher higher": [
     "? 87\n",
     1,
     20,
     8716288,
     "RAN"
    ],
-   "up up down up up down": [
+   "higher higher lower higher higher lower": [
     "? 85\n",
     1,
     20,
     8716288,
     "RAN"
    ],
-   "up up down up up here": [
+   "higher higher lower higher higher yes": [
     "! 86\n",
     0,
     20,
     8716288,
     "RAN"
    ],
-   "up up down up down up": [
+   "higher higher lower higher lower higher": [
     "? 83\n",
     1,
     10,
     8716288,
     "RAN"
    ],
-   "up up down up down down": [
+   "higher higher lower higher lower lower": [
     "",
     0,
     20,
     8716288,
     "RAN"
    ],
-   "up up down up down here": [
+   "higher higher lower higher lower yes": [
     "! 82\n",
     0,
-    0,
+    20,
     8716288,
     "RAN"
    ],
-   "up up down down up up": [
+   "higher higher lower lower higher higher": [
     "? 80\n",
     1,
     20,
     8716288,
     "RAN"
    ],
-   "up up down down up down": [
+   "higher higher lower lower higher lower": [
     "",
-    0,
-    20,
-    8716288,
-    "RAN"
-   ],
-   "up up down down up here": [
-    "! 79\n",
     0,
     10,
     8716288,
     "RAN"
    ],
-   "up up down down down up": [
-    "? 77\n",
-    1,
+   "higher higher lower lower higher yes": [
+    "! 79\n",
     0,
+    20,
     8716288,
     "RAN"
    ],
-   "up up down down down down": [
+   "higher higher lower lower lower higher": [
+    "? 77\n",
+    1,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher higher lower lower lower lower": [
     "",
     0,
     20,
     8716288,
     "RAN"
    ],
-   "up up down down down here": [
+   "higher higher lower lower lower yes": [
     "! 76\n",
     0,
     20,
     8716288,
     "RAN"
    ],
-   "up down up up up up": [
+   "higher lower higher higher higher higher": [
     "? 74\n",
     1,
     20,
     8716288,
     "RAN"
    ],
-   "up down up up up down": [
+   "higher lower higher higher higher lower": [
     "? 72\n",
     1,
-    10,
+    20,
     8716288,
     "RAN"
    ],
-   "up down up up up here": [
+   "higher lower higher higher higher yes": [
     "! 73\n",
     0,
     20,
     8716288,
     "RAN"
    ],
-   "up down up up down up": [
+   "higher lower higher higher lower higher": [
     "? 70\n",
     1,
-    10,
+    20,
     8716288,
     "RAN"
    ],
-   "up down up up down down": [
+   "higher lower higher higher lower lower": [
     "",
     0,
-    10,
+    20,
     8716288,
     "RAN"
    ],
-   "up down up up down here": [
+   "higher lower higher higher lower yes": [
     "! 69\n",
     0,
-    10,
+    20,
     8716288,
     "RAN"
    ],
-   "up down up down up up": [
+   "higher lower higher lower higher higher": [
     "? 67\n",
     1,
     20,
     8716288,
     "RAN"
    ],
-   "up down up down up down": [
+   "higher lower higher lower higher lower": [
     "",
     0,
     20,
     8716288,
     "RAN"
    ],
-   "up down up down up here": [
+   "higher lower higher lower higher yes": [
     "! 66\n",
     0,
     20,
     8716288,
     "RAN"
    ],
-   "up down up down down up": [
+   "higher lower higher lower lower higher": [
     "? 64\n",
     1,
     20,
     8716288,
     "RAN"
    ],
-   "up down up down down down": [
+   "higher lower higher lower lower lower": [
     "",
     0,
-    10,
+    20,
     8716288,
     "RAN"
    ],
-   "up down up down down here": [
+   "higher lower higher lower lower yes": [
     "! 63\n",
     0,
     20,
     8716288,
     "RAN"
    ],
-   "up down down up up up": [
+   "higher lower lower higher higher higher": [
     "? 61\n",
     1,
     20,
     8716288,
     "RAN"
    ],
-   "up down down up up down": [
+   "higher lower lower higher higher lower": [
     "",
     0,
     20,
     8716288,
     "RAN"
    ],
-   "up down down up up here": [
+   "higher lower lower higher higher yes": [
     "! 60\n",
     0,
-    10,
+    20,
     8716288,
     "RAN"
    ],
-   "up down down up down up": [
+   "higher lower lower higher lower higher": [
     "? 58\n",
     1,
-    10,
+    20,
     8716288,
     "RAN"
    ],
-   "up down down up down down": [
+   "higher lower lower higher lower lower": [
     "",
     0,
-    10,
+    20,
     8716288,
     "RAN"
    ],
-   "up down down up down here": [
+   "higher lower lower higher lower yes": [
     "! 57\n",
     0,
     20,
     8716288,
     "RAN"
    ],
-   "up down down down up up": [
+   "higher lower lower lower higher higher": [
     "? 55\n",
     1,
     20,
     8716288,
     "RAN"
    ],
-   "up down down down up down": [
-    "",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "up down down down up here": [
-    "! 54\n",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "up down down down down up": [
-    "? 52\n",
-    1,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "up down down down down down": [
+   "higher lower lower lower higher lower": [
     "",
     0,
     20,
     8716288,
     "RAN"
    ],
-   "up down down down down here": [
+   "higher lower lower lower higher yes": [
+    "! 54\n",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher lower lower lower lower higher": [
+    "? 52\n",
+    1,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher lower lower lower lower lower": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher lower lower lower lower yes": [
     "! 51\n",
     0,
     20,
     8716288,
     "RAN"
    ],
-   "down up up up up up": [
+   "lower higher higher higher higher higher": [
     "? 49\n",
     1,
-    0,
+    20,
     8716288,
     "RAN"
    ],
-   "down up up up up down": [
+   "lower higher higher higher higher lower": [
     "? 47\n",
     1,
-    0,
+    20,
     8716288,
     "RAN"
    ],
-   "down up up up up here": [
+   "lower higher higher higher higher yes": [
     "! 48\n",
     0,
-    0,
+    20,
     8716288,
     "RAN"
    ],
-   "down up up up down up": [
+   "lower higher higher higher lower higher": [
     "? 45\n",
     1,
-    10,
+    20,
     8716288,
     "RAN"
    ],
-   "down up up up down down": [
+   "lower higher higher higher lower lower": [
     "",
     0,
     20,
     8716288,
     "RAN"
    ],
-   "down up up up down here": [
+   "lower higher higher higher lower yes": [
     "! 44\n",
     0,
     10,
     8716288,
     "RAN"
    ],
-   "down up up down up up": [
+   "lower higher higher lower higher higher": [
     "? 42\n",
     1,
     20,
     8716288,
     "RAN"
    ],
-   "down up up down up down": [
+   "lower higher higher lower higher lower": [
     "",
     0,
-    0,
+    20,
     8716288,
     "RAN"
    ],
-   "down up up down up here": [
+   "lower higher higher lower higher yes": [
     "! 41\n",
     0,
-    0,
+    20,
     8716288,
     "RAN"
    ],
-   "down up up down down up": [
+   "lower higher higher lower lower higher": [
     "? 39\n",
     1,
-    0,
+    20,
     8716288,
     "RAN"
    ],
-   "down up up down down down": [
+   "lower higher higher lower lower lower": [
     "",
     0,
-    0,
+    20,
     8716288,
     "RAN"
    ],
-   "down up up down down here": [
+   "lower higher higher lower lower yes": [
     "! 38\n",
     0,
-    0,
+    20,
     8716288,
     "RAN"
    ],
-   "down up down up up up": [
+   "lower higher lower higher higher higher": [
     "? 36\n",
     1,
     10,
     8716288,
     "RAN"
    ],
-   "down up down up up down": [
+   "lower higher lower higher higher lower": [
     "",
     0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "down up down up up here": [
-    "! 35\n",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "down up down up down up": [
-    "? 33\n",
-    1,
     10,
     8716288,
     "RAN"
    ],
-   "down up down up down down": [
+   "lower higher lower higher higher yes": [
+    "! 35\n",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "lower higher lower higher lower higher": [
+    "? 33\n",
+    1,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "lower higher lower higher lower lower": [
     "",
     0,
     20,
     8716288,
     "RAN"
    ],
-   "down up down up down here": [
+   "lower higher lower higher lower yes": [
     "! 32\n",
     0,
     20,
     8716288,
     "RAN"
    ],
-   "down up down down up up": [
+   "lower higher lower lower higher higher": [
     "? 30\n",
     1,
     20,
     8716288,
     "RAN"
    ],
-   "down up down down up down": [
-    "",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "down up down down up here": [
-    "! 29\n",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "down up down down down up": [
-    "? 27\n",
-    1,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "down up down down down down": [
-    "",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "down up down down down here": [
-    "! 26\n",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "down down up up up up": [
-    "? 24\n",
-    1,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "down down up up up down": [
-    "? 22\n",
-    1,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "down down up up up here": [
-    "! 23\n",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "down down up up down up": [
-    "? 20\n",
-    1,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "down down up up down down": [
-    "",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "down down up up down here": [
-    "! 19\n",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "down down up down up up": [
-    "? 17\n",
-    1,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "down down up down up down": [
-    "",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "down down up down up here": [
-    "! 16\n",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "down down up down down up": [
-    "? 14\n",
-    1,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "down down up down down down": [
-    "",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "down down up down down here": [
-    "! 13\n",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "down down down up up up": [
-    "? 11\n",
-    1,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "down down down up up down": [
-    "",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "down down down up up here": [
-    "! 10\n",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "down down down up down up": [
-    "? 8\n",
-    1,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "down down down up down down": [
-    "",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "down down down up down here": [
-    "! 7\n",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "down down down down up up": [
-    "? 5\n",
-    1,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "down down down down up down": [
-    "",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "down down down down up here": [
-    "! 4\n",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "down down down down down up": [
-    "? 2\n",
-    1,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "down down down down down down": [
-    "",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "down down down down down here": [
-    "! 1\n",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "up up up up up up up": [
-    "",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "up up up up up up down": [
-    "",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "up up up up up up here": [
-    "! 100\n",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "up up up up up down up": [
-    "",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "up up up up up down down": [
-    "",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "up up up up up down here": [
-    "! 98\n",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "up up up up down up up": [
-    "",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "up up up up down up down": [
-    "",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "up up up up down up here": [
-    "! 96\n",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "up up up down up up up": [
-    "",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "up up up down up up down": [
-    "",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "up up up down up up here": [
-    "! 93\n",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "up up up down down up up": [
-    "",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "up up up down down up down": [
-    "",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "up up up down down up here": [
-    "! 90\n",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "up up down up up up up": [
-    "",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "up up down up up up down": [
-    "",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "up up down up up up here": [
-    "! 87\n",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "up up down up up down up": [
-    "",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "up up down up up down down": [
-    "",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "up up down up up down here": [
-    "! 85\n",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "up up down up down up up": [
-    "",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "up up down up down up down": [
-    "",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "up up down up down up here": [
-    "! 83\n",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "up up down down up up up": [
-    "",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "up up down down up up down": [
-    "",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "up up down down up up here": [
-    "! 80\n",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "up up down down down up up": [
-    "",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "up up down down down up down": [
-    "",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "up up down down down up here": [
-    "! 77\n",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "up down up up up up up": [
-    "",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "up down up up up up down": [
-    "",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "up down up up up up here": [
-    "! 74\n",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "up down up up up down up": [
-    "",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "up down up up up down down": [
-    "",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "up down up up up down here": [
-    "! 72\n",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "up down up up down up up": [
-    "",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "up down up up down up down": [
-    "",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "up down up up down up here": [
-    "! 70\n",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "up down up down up up up": [
-    "",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "up down up down up up down": [
-    "",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "up down up down up up here": [
-    "! 67\n",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "up down up down down up up": [
-    "",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "up down up down down up down": [
-    "",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "up down up down down up here": [
-    "! 64\n",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "up down down up up up up": [
-    "",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "up down down up up up down": [
-    "",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "up down down up up up here": [
-    "! 61\n",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "up down down up down up up": [
-    "",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "up down down up down up down": [
-    "",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "up down down up down up here": [
-    "! 58\n",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "up down down down up up up": [
-    "",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "up down down down up up down": [
-    "",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "up down down down up up here": [
-    "! 55\n",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "up down down down down up up": [
-    "",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "up down down down down up down": [
-    "",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "up down down down down up here": [
-    "! 52\n",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "down up up up up up up": [
-    "",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "down up up up up up down": [
-    "",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "down up up up up up here": [
-    "! 49\n",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "down up up up up down up": [
-    "",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "down up up up up down down": [
-    "",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "down up up up up down here": [
-    "! 47\n",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "down up up up down up up": [
-    "",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "down up up up down up down": [
-    "",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "down up up up down up here": [
-    "! 45\n",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "down up up down up up up": [
-    "",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "down up up down up up down": [
-    "",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "down up up down up up here": [
-    "! 42\n",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "down up up down down up up": [
+   "lower higher lower lower higher lower": [
     "",
     0,
     20,
     8716288,
     "RAN"
    ],
-   "down up up down down up down": [
-    "",
+   "lower higher lower lower higher yes": [
+    "! 29\n",
     0,
-    0,
+    20,
     8716288,
     "RAN"
    ],
-   "down up up down down up here": [
+   "lower higher lower lower lower higher": [
+    "? 27\n",
+    1,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "lower higher lower lower lower lower": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "lower higher lower lower lower yes": [
+    "! 26\n",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "lower lower higher higher higher higher": [
+    "? 24\n",
+    1,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "lower lower higher higher higher lower": [
+    "? 22\n",
+    1,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "lower lower higher higher higher yes": [
+    "! 23\n",
+    0,
+    10,
+    8716288,
+    "RAN"
+   ],
+   "lower lower higher higher lower higher": [
+    "? 20\n",
+    1,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "lower lower higher higher lower lower": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "lower lower higher higher lower yes": [
+    "! 19\n",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "lower lower higher lower higher higher": [
+    "? 17\n",
+    1,
+    10,
+    8716288,
+    "RAN"
+   ],
+   "lower lower higher lower higher lower": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "lower lower higher lower higher yes": [
+    "! 16\n",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "lower lower higher lower lower higher": [
+    "? 14\n",
+    1,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "lower lower higher lower lower lower": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "lower lower higher lower lower yes": [
+    "! 13\n",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "lower lower lower higher higher higher": [
+    "? 11\n",
+    1,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "lower lower lower higher higher lower": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "lower lower lower higher higher yes": [
+    "! 10\n",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "lower lower lower higher lower higher": [
+    "? 8\n",
+    1,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "lower lower lower higher lower lower": [
+    "",
+    0,
+    10,
+    8716288,
+    "RAN"
+   ],
+   "lower lower lower higher lower yes": [
+    "! 7\n",
+    0,
+    10,
+    8716288,
+    "RAN"
+   ],
+   "lower lower lower lower higher higher": [
+    "? 5\n",
+    1,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "lower lower lower lower higher lower": [
+    "",
+    0,
+    10,
+    8716288,
+    "RAN"
+   ],
+   "lower lower lower lower higher yes": [
+    "! 4\n",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "lower lower lower lower lower higher": [
+    "? 2\n",
+    1,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "lower lower lower lower lower lower": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "lower lower lower lower lower yes": [
+    "! 1\n",
+    0,
+    10,
+    8716288,
+    "RAN"
+   ],
+   "higher higher higher higher higher higher higher": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher higher higher higher higher higher lower": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher higher higher higher higher higher yes": [
+    "! 100\n",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher higher higher higher higher lower higher": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher higher higher higher higher lower lower": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher higher higher higher higher lower yes": [
+    "! 98\n",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher higher higher higher lower higher higher": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher higher higher higher lower higher lower": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher higher higher higher lower higher yes": [
+    "! 96\n",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher higher higher lower higher higher higher": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher higher higher lower higher higher lower": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher higher higher lower higher higher yes": [
+    "! 93\n",
+    0,
+    10,
+    8716288,
+    "RAN"
+   ],
+   "higher higher higher lower lower higher higher": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher higher higher lower lower higher lower": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher higher higher lower lower higher yes": [
+    "! 90\n",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher higher lower higher higher higher higher": [
+    "",
+    0,
+    10,
+    8716288,
+    "RAN"
+   ],
+   "higher higher lower higher higher higher lower": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher higher lower higher higher higher yes": [
+    "! 87\n",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher higher lower higher higher lower higher": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher higher lower higher higher lower lower": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher higher lower higher higher lower yes": [
+    "! 85\n",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher higher lower higher lower higher higher": [
+    "",
+    0,
+    10,
+    8716288,
+    "RAN"
+   ],
+   "higher higher lower higher lower higher lower": [
+    "",
+    0,
+    10,
+    8716288,
+    "RAN"
+   ],
+   "higher higher lower higher lower higher yes": [
+    "! 83\n",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher higher lower lower higher higher higher": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher higher lower lower higher higher lower": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher higher lower lower higher higher yes": [
+    "! 80\n",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher higher lower lower lower higher higher": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher higher lower lower lower higher lower": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher higher lower lower lower higher yes": [
+    "! 77\n",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher lower higher higher higher higher higher": [
+    "",
+    0,
+    10,
+    8716288,
+    "RAN"
+   ],
+   "higher lower higher higher higher higher lower": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher lower higher higher higher higher yes": [
+    "! 74\n",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher lower higher higher higher lower higher": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher lower higher higher higher lower lower": [
+    "",
+    0,
+    10,
+    8716288,
+    "RAN"
+   ],
+   "higher lower higher higher higher lower yes": [
+    "! 72\n",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher lower higher higher lower higher higher": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher lower higher higher lower higher lower": [
+    "",
+    0,
+    10,
+    8716288,
+    "RAN"
+   ],
+   "higher lower higher higher lower higher yes": [
+    "! 70\n",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher lower higher lower higher higher higher": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher lower higher lower higher higher lower": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher lower higher lower higher higher yes": [
+    "! 67\n",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher lower higher lower lower higher higher": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher lower higher lower lower higher lower": [
+    "",
+    0,
+    10,
+    8716288,
+    "RAN"
+   ],
+   "higher lower higher lower lower higher yes": [
+    "! 64\n",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher lower lower higher higher higher higher": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher lower lower higher higher higher lower": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher lower lower higher higher higher yes": [
+    "! 61\n",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher lower lower higher lower higher higher": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher lower lower higher lower higher lower": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher lower lower higher lower higher yes": [
+    "! 58\n",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher lower lower lower higher higher higher": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher lower lower lower higher higher lower": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher lower lower lower higher higher yes": [
+    "! 55\n",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher lower lower lower lower higher higher": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher lower lower lower lower higher lower": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "higher lower lower lower lower higher yes": [
+    "! 52\n",
+    0,
+    10,
+    8716288,
+    "RAN"
+   ],
+   "lower higher higher higher higher higher higher": [
+    "",
+    0,
+    10,
+    8716288,
+    "RAN"
+   ],
+   "lower higher higher higher higher higher lower": [
+    "",
+    0,
+    10,
+    8716288,
+    "RAN"
+   ],
+   "lower higher higher higher higher higher yes": [
+    "! 49\n",
+    0,
+    10,
+    8716288,
+    "RAN"
+   ],
+   "lower higher higher higher higher lower higher": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "lower higher higher higher higher lower lower": [
+    "",
+    0,
+    10,
+    8716288,
+    "RAN"
+   ],
+   "lower higher higher higher higher lower yes": [
+    "! 47\n",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "lower higher higher higher lower higher higher": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "lower higher higher higher lower higher lower": [
+    "",
+    0,
+    10,
+    8716288,
+    "RAN"
+   ],
+   "lower higher higher higher lower higher yes": [
+    "! 45\n",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "lower higher higher lower higher higher higher": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "lower higher higher lower higher higher lower": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "lower higher higher lower higher higher yes": [
+    "! 42\n",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "lower higher higher lower lower higher higher": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "lower higher higher lower lower higher lower": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "lower higher higher lower lower higher yes": [
     "! 39\n",
     0,
-    0,
+    20,
     8716288,
     "RAN"
    ],
-   "down up down up up up up": [
+   "lower higher lower higher higher higher higher": [
     "",
     0,
-    0,
+    20,
     8716288,
     "RAN"
    ],
-   "down up down up up up down": [
+   "lower higher lower higher higher higher lower": [
     "",
     0,
-    0,
+    20,
     8716288,
     "RAN"
    ],
-   "down up down up up up here": [
+   "lower higher lower higher higher higher yes": [
     "! 36\n",
     0,
-    0,
+    20,
     8716288,
     "RAN"
    ],
-   "down up down up down up up": [
+   "lower higher lower higher lower higher higher": [
     "",
     0,
-    0,
+    20,
     8716288,
     "RAN"
    ],
-   "down up down up down up down": [
+   "lower higher lower higher lower higher lower": [
     "",
     0,
-    10,
+    20,
     8716288,
     "RAN"
    ],
-   "down up down up down up here": [
+   "lower higher lower higher lower higher yes": [
     "! 33\n",
     0,
-    10,
+    20,
     8716288,
     "RAN"
    ],
-   "down up down down up up up": [
+   "lower higher lower lower higher higher higher": [
     "",
     0,
-    0,
+    20,
     8716288,
     "RAN"
    ],
-   "down up down down up up down": [
+   "lower higher lower lower higher higher lower": [
     "",
     0,
-    0,
+    20,
     8716288,
     "RAN"
    ],
-   "down up down down up up here": [
+   "lower higher lower lower higher higher yes": [
     "! 30\n",
     0,
-    0,
+    20,
     8716288,
     "RAN"
    ],
-   "down up down down down up up": [
+   "lower higher lower lower lower higher higher": [
     "",
     0,
-    0,
+    20,
     8716288,
     "RAN"
    ],
-   "down up down down down up down": [
+   "lower higher lower lower lower higher lower": [
     "",
     0,
     10,
     8716288,
     "RAN"
    ],
-   "down up down down down up here": [
+   "lower higher lower lower lower higher yes": [
     "! 27\n",
     0,
-    0,
+    20,
     8716288,
     "RAN"
    ],
-   "down down up up up up up": [
+   "lower lower higher higher higher higher higher": [
     "",
     0,
-    10,
+    20,
     8716288,
     "RAN"
    ],
-   "down down up up up up down": [
+   "lower lower higher higher higher higher lower": [
     "",
     0,
-    0,
+    20,
     8716288,
     "RAN"
    ],
-   "down down up up up up here": [
+   "lower lower higher higher higher higher yes": [
     "! 24\n",
     0,
-    0,
+    10,
     8716288,
     "RAN"
    ],
-   "down down up up up down up": [
+   "lower lower higher higher higher lower higher": [
     "",
     0,
-    0,
+    20,
     8716288,
     "RAN"
    ],
-   "down down up up up down down": [
+   "lower lower higher higher higher lower lower": [
     "",
     0,
-    0,
+    10,
     8716288,
     "RAN"
    ],
-   "down down up up up down here": [
+   "lower lower higher higher higher lower yes": [
     "! 22\n",
     0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "lower lower higher higher lower higher higher": [
+    "",
+    0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "lower lower higher higher lower higher lower": [
+    "",
+    0,
     10,
     8716288,
     "RAN"
    ],
-   "down down up up down up up": [
-    "",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "down down up up down up down": [
-    "",
-    0,
-    10,
-    8716288,
-    "RAN"
-   ],
-   "down down up up down up here": [
+   "lower lower higher higher lower higher yes": [
     "! 20\n",
     0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "lower lower higher lower higher higher higher": [
+    "",
+    0,
     10,
     8716288,
     "RAN"
    ],
-   "down down up down up up up": [
+   "lower lower higher lower higher higher lower": [
     "",
     0,
-    0,
+    10,
     8716288,
     "RAN"
    ],
-   "down down up down up up down": [
-    "",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "down down up down up up here": [
+   "lower lower higher lower higher higher yes": [
     "! 17\n",
     0,
+    20,
+    8716288,
+    "RAN"
+   ],
+   "lower lower higher lower lower higher higher": [
+    "",
+    0,
     10,
     8716288,
     "RAN"
    ],
-   "down down up down down up up": [
+   "lower lower higher lower lower higher lower": [
     "",
     0,
-    0,
+    10,
     8716288,
     "RAN"
    ],
-   "down down up down down up down": [
-    "",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "down down up down down up here": [
+   "lower lower higher lower lower higher yes": [
     "! 14\n",
     0,
     10,
     8716288,
     "RAN"
    ],
-   "down down down up up up up": [
-    "",
-    0,
-    0,
-    8716288,
-    "RAN"
-   ],
-   "down down down up up up down": [
+   "lower lower lower higher higher higher higher": [
     "",
     0,
     10,
     8716288,
     "RAN"
    ],
-   "down down down up up up here": [
+   "lower lower lower higher higher higher lower": [
+    "",
+    0,
+    10,
+    8716288,
+    "RAN"
+   ],
+   "lower lower lower higher higher higher yes": [
     "! 11\n",
     0,
-    0,
+    10,
     8716288,
     "RAN"
    ],
-   "down down down up down up up": [
+   "lower lower lower higher lower higher higher": [
     "",
     0,
     10,
     8716288,
     "RAN"
    ],
-   "down down down up down up down": [
+   "lower lower lower higher lower higher lower": [
     "",
     0,
-    0,
+    10,
     8716288,
     "RAN"
    ],
-   "down down down up down up here": [
+   "lower lower lower higher lower higher yes": [
     "! 8\n",
     0,
-    0,
+    20,
     8716288,
     "RAN"
    ],
-   "down down down down up up up": [
+   "lower lower lower lower higher higher higher": [
     "",
     0,
-    0,
+    20,
     8716288,
     "RAN"
    ],
-   "down down down down up up down": [
+   "lower lower lower lower higher higher lower": [
     "",
     0,
-    0,
+    20,
     8716288,
     "RAN"
    ],
-   "down down down down up up here": [
+   "lower lower lower lower higher higher yes": [
     "! 5\n",
     0,
     10,
     8716288,
     "RAN"
    ],
-   "down down down down down up up": [
+   "lower lower lower lower lower higher higher": [
     "",
     0,
-    0,
+    20,
     8716288,
     "RAN"
    ],
-   "down down down down down up down": [
+   "lower lower lower lower lower higher lower": [
     "",
     0,
-    0,
+    20,
     8716288,
     "RAN"
    ],
-   "down down down down down up here": [
+   "lower lower lower lower lower higher yes": [
     "! 2\n",
     0,
-    0,
+    10,
     8716288,
     "RAN"
    ]
@@ -6043,19 +5178,19 @@
   "buggy": [],
   "fixed": [],
   "crash": [],
-  "overflow": [],
+  "skips": [],
   "brute": [],
-  "lift": [],
+  "guess": [],
   "template": []
  },
  "codes": {
-  "buggy": "#include <bits/stdc++.h>\nusing namespace std;\n\nusing ll = long long;\n\nvoid solve() {\n    int n, k;\n    cin >> n >> k;\n\n    // pre[i]: the views of sections 1 to i together\n    vector<ll> pre(n + 1);\n    for (int i = 1; i <= n; i++) {\n        cin >> pre[i];\n        pre[i] += pre[i - 1];\n    }\n\n    ll low = 0;\n    ll best = 0;\n    for (int i = k; i <= n; i++) {\n        low = min(low, pre[i - k]);\n        best = max(best, pre[i] - low);\n    }\n    cout << best << '\\n';\n}\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    int t;\n    cin >> t;\n    while (t--) {\n        solve();\n    }\n    return 0;\n}\n",
-  "fixed": "#include <bits/stdc++.h>\nusing namespace std;\n\nusing ll = long long;\n\nvoid solve() {\n    int n, k;\n    cin >> n >> k;\n\n    // pre[i]: the views of sections 1 to i together\n    vector<ll> pre(n + 1);\n    for (int i = 1; i <= n; i++) {\n        cin >> pre[i];\n        pre[i] += pre[i - 1];\n    }\n\n    ll low = 0;\n    ll best = LLONG_MIN;\n    for (int i = k; i <= n; i++) {\n        low = min(low, pre[i - k]);\n        best = max(best, pre[i] - low);\n    }\n    cout << best << '\\n';\n}\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    int t;\n    cin >> t;\n    while (t--) {\n        solve();\n    }\n    return 0;\n}\n",
-  "crash": "#include <bits/stdc++.h>\nusing namespace std;\n\nusing ll = long long;\n\nvoid solve() {\n    int n, k;\n    cin >> n >> k;\n\n    // pre[i]: the views of sections 1 to i together\n    vector<ll> pre(n + 1);\n    for (int i = 1; i <= n; i++) {\n        cin >> pre[i];\n        pre[i] += pre[i - 1];\n    }\n\n    ll low = 0;\n    ll best = LLONG_MIN;\n    for (unsigned i = 1; i < pre.size(); i++) {\n        low = min(low, pre[i - k]);\n        best = max(best, pre[i] - low);\n    }\n    cout << best << '\\n';\n}\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    int t;\n    cin >> t;\n    while (t--) {\n        solve();\n    }\n    return 0;\n}\n",
-  "overflow": "#include <bits/stdc++.h>\nusing namespace std;\n\nusing ll = int;\n\nvoid solve() {\n    int n, k;\n    cin >> n >> k;\n\n    // pre[i]: the views of sections 1 to i together\n    vector<ll> pre(n + 1);\n    for (int i = 1; i <= n; i++) {\n        cin >> pre[i];\n        pre[i] += pre[i - 1];\n    }\n\n    ll low = 0;\n    ll best = INT_MIN;\n    for (int i = k; i <= n; i++) {\n        low = min(low, pre[i - k]);\n        best = max(best, pre[i] - low);\n    }\n    cout << best << '\\n';\n}\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    int t;\n    cin >> t;\n    while (t--) {\n        solve();\n    }\n    return 0;\n}\n",
-  "brute": "#include <bits/stdc++.h>\nusing namespace std;\n\n// Tries every stretch of at least k sections.\nvoid solve() {\n    int n, k;\n    cin >> n >> k;\n    vector<int> a(n);\n    for (int& x : a) cin >> x;\n\n    long long best = LLONG_MIN;\n    for (int from = 0; from < n; from++) {\n        long long sum = 0;\n        for (int to = from; to < n; to++) {\n            sum += a[to];\n            if (to - from + 1 >= k) best = max(best, sum);\n        }\n    }\n    cout << best << '\\n';\n}\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    int t;\n    cin >> t;\n    while (t--) solve();\n}\n",
-  "generator": "// Prints one random input. The seed decides\n// which one, so every test can be repeated.\n#include <bits/stdc++.h>\nusing namespace std;\n\nint main(int argc, char** argv) {\n    mt19937 rng(argc > 1 ? stoul(argv[1]) : 1);\n    auto random = [&](int low, int high) {\n        return uniform_int_distribution(low, high)(rng);\n    };\n\n    int n = random(1, 7);\n    int k = random(1, n);\n    cout << 1 << '\\n' << n << ' ' << k << '\\n';\n    for (int i = 0; i < n; i++) {\n        cout << random(-3, 9) << \" \\n\"[i == n - 1];\n    }\n}\n",
-  "lift": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int low = 1, high = 100;\n    while (low <= high) {\n        int floor = (low + high) / 2;\n        cout << \"? \" << floor << endl;\n\n        string answer;\n        if (!(cin >> answer)) return 0;\n        if (answer == \"here\") {\n            cout << \"! \" << floor << endl;\n            return 0;\n        }\n        if (answer == \"up\") low = floor + 1;\n        if (answer == \"down\") high = floor - 1;\n    }\n}\n",
+  "buggy": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n\n    vector<int> a(n);\n    for (int i = 0; i < n; i++) cin >> a[i];\n\n    int best = 0;\n    for (int i = 0; i < n; i++) {\n        best = max(best, a[i]);\n    }\n    cout << best << '\\n';\n}\n",
+  "fixed": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n\n    vector<int> a(n);\n    for (int i = 0; i < n; i++) cin >> a[i];\n\n    int best = a[0];\n    for (int i = 0; i < n; i++) {\n        best = max(best, a[i]);\n    }\n    cout << best << '\\n';\n}\n",
+  "crash": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n\n    vector<int> a;\n    for (int i = 0; i < n; i++) cin >> a[i];\n\n    int best = a[0];\n    for (int i = 0; i < n; i++) {\n        best = max(best, a[i]);\n    }\n    cout << best << '\\n';\n}\n",
+  "skips": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n\n    vector<int> a(n);\n    for (int i = 0; i < n; i++) cin >> a[i];\n\n    int best = a[0];\n    for (int i = 0; i < n - 1; i++) {\n        best = max(best, a[i]);\n    }\n    cout << best << '\\n';\n}\n",
+  "brute": "#include <bits/stdc++.h>\nusing namespace std;\n\n// Slow but surely right: sorts them all and takes the last one.\nint main() {\n    int n;\n    cin >> n;\n\n    vector<int> a(n);\n    for (int i = 0; i < n; i++) cin >> a[i];\n\n    sort(a.begin(), a.end());\n    cout << a.back() << '\\n';\n}\n",
+  "generator": "// Prints one random input. The seed decides\n// which one, so every test can be repeated.\n#include <bits/stdc++.h>\nusing namespace std;\n\nint main(int argc, char** argv) {\n    mt19937 rng(argc > 1 ? stoul(argv[1]) : 1);\n    auto random = [&](int low, int high) {\n        return uniform_int_distribution(low, high)(rng);\n    };\n\n    int n = random(1, 7);\n    cout << n << '\\n';\n    for (int i = 0; i < n; i++) {\n        cout << random(-3, 9) << \" \\n\"[i == n - 1];\n    }\n}\n",
+  "guess": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int low = 1, high = 100;\n    while (low <= high) {\n        int guess = (low + high) / 2;\n        cout << \"? \" << guess << endl;\n\n        string answer;\n        if (!(cin >> answer)) return 0;\n        if (answer == \"yes\") {\n            cout << \"! \" << guess << endl;\n            return 0;\n        }\n        if (answer == \"higher\") low = guess + 1;\n        if (answer == \"lower\") high = guess - 1;\n    }\n}\n",
   "template": "#include <bits/stdc++.h>\nusing namespace std;\n\nusing ll = long long;\n\nvoid solve() {\n    \n}\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    int t = 1;\n    cin >> t;\n    while (t--) {\n        solve();\n    }\n    return 0;\n}\n"
  }
 }

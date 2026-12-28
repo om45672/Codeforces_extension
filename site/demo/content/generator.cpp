@@ -10,8 +10,7 @@ int main(int argc, char** argv) {
     };
 
     int n = random(1, 7);
-    int k = random(1, n);
-    cout << 1 << '\n' << n << ' ' << k << '\n';
+    cout << n << '\n';
     for (int i = 0; i < n; i++) {
         cout << random(-3, 9) << " \n"[i == n - 1];
     }

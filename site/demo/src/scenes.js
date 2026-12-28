@@ -7,8 +7,8 @@ import { isCalm, press, until, wait } from './stage.js';
  * `say(text)` tells the page around the demo what is happening. A scene resolves to the last thing to say.
  */
 
-const BUG = 'll best = 0;';
-const FIX = 'LLONG_MIN';
+const BUG = 'int best = 0;';
+const FIX = 'a[0]';
 /** What the recordings were made with. */
 const RUN_SETTINGS = { language: 'cpp', debugMode: false, cppStd: 'c++23', cppCompiler: '', compileFlags: '', defineLocal: true, compareMode: 'tokens', stressRuns: 500, stressSeconds: 60, liveDiagnostics: true };
 
@@ -160,7 +160,10 @@ export class Scenes {
       if (this.name() !== 'fixed') this.load('fixed');
       await panel.saveDraftNow();
     }
-    if (!run) return 'The answer now starts below every possible sum';
+    if (!run) {
+      stage.hide();
+      return 'It now starts at the first number';
+    }
     say('Running the samples again');
     await this.runTests(signal);
     return 'Every test passes';
@@ -187,12 +190,21 @@ export class Scenes {
     return panel.submission.state.title;
   }
 
-  async solve(_args, signal, say) {
+  /** From the first run to the verdict. `from` skips what comes before `fix` or `submit`. */
+  async solve({ from = 'run' }, signal, say) {
     this.app.runner.hurry = false;
-    say(await this.run({ code: 'buggy' }, signal, say));
-    await wait(2200, signal);
-    say(await this.fix({}, signal, say));
-    await wait(1200, signal);
+    if (from === 'fix') {
+      await this.clear(signal);
+      this.load('buggy');
+      await this.runQuietly(signal);
+    } else if (from !== 'submit') {
+      say(await this.run({ code: 'buggy' }, signal, say));
+      await wait(2200, signal);
+    }
+    if (from !== 'submit') {
+      say(await this.fix({}, signal, say));
+      await wait(1200, signal);
+    }
     return this.submit({}, signal, say);
   }
 
@@ -212,7 +224,7 @@ export class Scenes {
     scrollWithin(result, { block: 'nearest', behavior: 'smooth' });
     say('Found a failing input. Looking for a shorter one');
     await until(() => !sheet.querySelector('[data-do="addTest"]')?.disabled && sheet.querySelector('[data-do="addTest"]'), signal, 'a shorter input', 30000);
-    return 'The shortest failing input: one section, a tunnel';
+    return 'The shortest failing input: a single number below zero';
   }
 
   async debug(_args, signal, say) {
@@ -232,13 +244,13 @@ export class Scenes {
 
   async console(_args, signal, say) {
     await this.clear(signal, { index: 'E' });
-    this.load('lift');
+    this.load('guess');
     const { panel, stage } = this;
     say('Running an interactive problem');
     await stage.click(this.$('run'), signal);
     const input = this.$('console').querySelector('textarea');
-    // The lift is at floor 81.
-    for (const [question, answer] of [['? 50', 'up'], ['? 75', 'up'], ['? 88', 'down'], ['? 81', 'here']]) {
+    // The number is 81.
+    for (const [question, answer] of [['? 50', 'higher'], ['? 75', 'higher'], ['? 88', 'lower'], ['? 81', 'yes']]) {
       await until(() => panel.tests.console.live && panel.tests.console.screen.textContent.includes(question), signal, question);
       say(`The program asks ${question}`);
       await wait(700, signal);
@@ -248,7 +260,7 @@ export class Scenes {
     }
     await until(() => !panel.tests.runId, signal, 'the end of the program');
     stage.hide();
-    return 'The program found floor 81';
+    return 'The program found the number, 81';
   }
 
   // ---- Practice and code ----
@@ -319,7 +331,7 @@ export class Scenes {
     scrollWithin(field.closest('section'), { block: 'nearest' });
     say('A note for the next time');
     await stage.moveTo(field, signal);
-    const note = 'The best stretch can be negative. Start the answer at LLONG_MIN, not at 0.';
+    const note = 'All numbers can be below zero. Start with the first number, not with 0.';
     if (field.value !== note) {
       field.value = '';
       await stage.type(field, note, signal, { ms: 26 });
@@ -411,7 +423,7 @@ export class Scenes {
   async hints(_args, signal, say) {
     await this.clear(signal, { show: 'page' });
     say('Pointing at a variable');
-    for (const [text, nth] of [['k', 0], ['n', 1]]) {
+    for (const [text, nth] of [['n', 0], ['n', 1]]) {
       const el = [...document.querySelectorAll('.problem-statement .tex-span')].filter((f) => f.textContent.trim() === text)[nth];
       const [clientX, clientY] = await this.stage.moveTo(el, signal, { ms: 700 });
       const { left, width } = el.getBoundingClientRect();

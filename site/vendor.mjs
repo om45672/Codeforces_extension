@@ -101,7 +101,7 @@ await build({
 });
 
 // ---- Icons: one sprite of the Lucide icons the page names ----
-const files = [to('index.html'), ...fs.readdirSync(to('js')).map((f) => to('js', f))].filter((f) => fs.existsSync(f));
+const files = [...fs.readdirSync(site).filter((f) => f.endsWith('.html')).map((f) => to(f)), ...fs.readdirSync(to('js')).map((f) => to('js', f))].filter((f) => fs.existsSync(f));
 const wanted = new Set(files.flatMap((f) => [...read(f).matchAll(/(?:icons\.svg#|icon\(')([a-z0-9-]+)/g)].map((m) => m[1])));
 const symbols = [...wanted].sort().map((name) => {
   const svg = read(from('lucide-static/icons', `${name}.svg`));

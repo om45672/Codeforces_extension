@@ -10,14 +10,14 @@ export const CONTEST = `${ORIGIN}/contest/0`;
 export const problemUrl = (index) => `${CONTEST}/problem/${index}`;
 
 const PROBLEMS = [
-  { index: 'A', name: 'Two Kettles', status: 'accepted-problem' },
-  { index: 'B', name: 'Paper Boats', status: 'accepted-problem' },
-  { index: 'C', name: 'Window Seat' },
-  { index: 'D', name: 'Quiet Library' },
-  { index: 'E', name: 'Stuck Lift' },
+  { index: 'A', name: 'Add Two Numbers', status: 'accepted-problem' },
+  { index: 'B', name: 'Even or Odd', status: 'accepted-problem' },
+  { index: 'C', name: 'Biggest Number' },
+  { index: 'D', name: 'Count the Vowels' },
+  { index: 'E', name: 'Guess the Number' },
 ];
 const LABELS = { WA: 'Wrong answer', TLE: 'Time limit exceeded', MLE: 'Memory limit exceeded', RE: 'Runtime error' };
-const RATINGS = { C: 1500, E: 1100 };
+const RATINGS = { C: 800, E: 900 };
 const COMPILER = 'GNU G++23 (64 bit)';
 
 const escape = (text) => String(text).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);

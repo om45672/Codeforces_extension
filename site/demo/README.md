@@ -46,7 +46,7 @@ frame.contentWindow.postMessage({ cfseDemo: 'run' }, location.origin);
 | `run` | `code: 'buggy'` or `'fixed'` | Runs the samples on the code that is there. At first that is the buggy one: Sample 2 fails, with the difference. |
 | `fix` | `run: false` to only type | Types the fix and runs again: all pass. |
 | `submit` | | Submits the fixed code, up to Accepted. The second time the panel asks first, and the scene goes on. |
-| `solve` | | `run`, `fix` and `submit` in one, 17 seconds. |
+| `solve` | `from: 'fix'` or `'submit'` to begin there | `run`, `fix` and `submit` in one, 17 seconds. |
 | `stress` | | Random tests find a failing input and shorten it. |
 | `debug` | | A crash, then debug mode with the reason and the line. |
 | `console` | | An interactive problem, answered by hand. |
@@ -58,6 +58,7 @@ frame.contentWindow.postMessage({ cfseDemo: 'run' }, location.origin);
 | `hints` | | Points at variables: limits, and every place they are used. |
 | `reset` | | Everything as at the start, except the look. |
 | `themes` | | Answers with the list below. |
+| `steps` | | From now on tells what to do next to solve the problem, see below. |
 | `hello` | | Answers with `ready` again, for a page that listens late. |
 
 A new scene stops the one before, and brings the panel to where it starts by itself, so any order works. A click or a key
@@ -70,6 +71,8 @@ From the demo:
 { cfseDemo: 'state', scene: 'run', status: 'running', detail: 'Running the samples' }   // detail: a caption, can be ''
 { cfseDemo: 'state', scene: 'run', status: 'done', detail: '…' }
 // `done` can have `stopped: true` (the visitor took over) or `failed: true`. A scene stopped by another sends no `done`.
+// After `steps`: 'run', 'fix', 'again' (run the fixed code), 'submit', 'done', or 'busy', 'typing', and 'lost' (no recording of this).
+{ cfseDemo: 'step', step: 'run' }
 { cfseDemo: 'themes', list: [{ id, name, type: 'dark', swatches: ['#1a1b26', …5] }], looks: [{ id, name, type }] }
 ```
 

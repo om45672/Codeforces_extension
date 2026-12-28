@@ -17,6 +17,7 @@ Not affiliated with Codeforces or AtCoder.
   - Resizable Shadow-DOM editor pane on the right (width & bottom pane height persist automatically).
   - Tests sit beside the code or below it. In a narrow panel they always go below.
   - Collapse to a slim edge tab anytime or toggle with `Cmd+Shift+E`.
+  - A short tour points out the main parts on the first problem page after installing. Start it again from the command palette or Settings → *Appearance*.
 - **Four looks, 20 themes** (palette button in the header, Settings → *Appearance*, or the toolbar popup):
   - *Dark*, *Light page, dark editor* (the site keeps its own light design, only the editor is dark), *Light*, and *Original light*.
   - Themes such as Tokyo Night, Catppuccin, GitHub, Dracula, Nord and Gruvbox colour the page, the panel and the code together. Point at one to preview it.
@@ -141,6 +142,8 @@ Then press the reload button of the extension in `chrome://extensions` and refre
 The interface is put together from existing open-source work:
 
 - [Basecoat](https://basecoatui.com) (MIT): the [shadcn/ui](https://ui.shadcn.com) components as plain CSS and JavaScript
+- [driver.js](https://driverjs.com) (MIT): the tour
+- [Cult UI](https://cult-ui.com) (MIT): the hand-drawn arrow that points at things
 - [CodeMirror 6](https://codemirror.net) (MIT) with Replit's [indentation markers](https://github.com/replit/codemirror-indentation-markers) and [minimap](https://github.com/replit/codemirror-minimap): the editor
 - [tm-themes](https://github.com/shikijs/textmate-grammars-themes) and [Radix Colors](https://www.radix-ui.com/colors) (MIT): colours of well-known VS Code themes
 - [Lucide](https://lucide.dev) (ISC): icons

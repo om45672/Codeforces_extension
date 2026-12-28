@@ -38,6 +38,8 @@ function explain(message) {
 }
 
 const words = (text) => text.trim().split(/\s+/).join(' ');
+const short = (text) => (text.length > 24 ? `${text.slice(0, 24)}…` : text);
+const printed = (yours, right) => (yours ? `It printed ${short(yours)}, but the answer is ${right}.` : `It printed nothing. The answer is ${right}.`);
 
 onmessage = ({ data: { id, code, input, expected, limit } }) => {
   const source = code.replace(KNOWN, '$1<contest>').replace(/\b(?:ios(?:_base)?::sync_with_stdio|cin\.tie|cout\.tie)\([^)]*\);/g, '');
@@ -52,7 +54,7 @@ onmessage = ({ data: { id, code, input, expected, limit } }) => {
     // main may end without a return, in C++ as well.
     if (!/must return a value/.test(message)) result = explain(message);
   }
-  result ||= words(output) === words(expected) ? { verdict: 'AC' } : { verdict: 'WA', reason: 'The answer is not the expected one.' };
+  result ||= words(output) === words(expected) ? { verdict: 'AC' } : { verdict: 'WA', reason: printed(words(output), words(expected)) };
   postMessage({ id, output: output.trim(), ms: Math.max(1, Math.round(performance.now() - from)), ...result });
 };
 postMessage({ ready: true });

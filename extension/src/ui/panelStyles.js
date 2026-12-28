@@ -181,6 +181,7 @@ a:not(.btn) { color: var(--primary-text); text-underline-offset: 3px; }
 #cfse-problem[data-severity="error"] { color: var(--destructive); }
 #cfse-problem[data-severity="warning"] { color: var(--warning); }
 @container cfse-status (width < 370px) { #cfse-indent { display: none; } }
+@container cfse-status (width < 300px) { #cfse-caret { display: none; } }
 @container cfse-status (width < 500px) { #cfse-problem:not(:empty) ~ button { display: none; } }
 .cfse-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
 .cfse-dot.ok { background: var(--success); box-shadow: 0 0 0 3px ${tint('success', 20)}; }

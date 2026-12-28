@@ -2,6 +2,7 @@ import { App } from './app.js';
 import { keepToFrame } from './frame.js';
 import { SCENES, Scenes } from './scenes.js';
 import { Stage, Stopped } from './stage.js';
+import { Steps } from './steps.js';
 
 // The extension hides its panel from scripts of the page. Here the page is ours and nothing can be run, and both the demo
 // and the page around it need to reach the panel.
@@ -56,6 +57,7 @@ app.onShow = () => view.apply();
 const embedded = window.parent !== window;
 const post = (message) => { if (embedded) window.parent.postMessage(message, location.origin); };
 let playing = null; // { scene, stop, over }
+const steps = new Steps(app, () => Boolean(playing));
 
 /** Plays a scene. The one before is stopped first. */
 function play(scene, args = {}) {
@@ -94,6 +96,11 @@ const ready = () => post({ cfseDemo: 'ready', scenes: SCENES, view: root.dataset
 window.addEventListener('message', async ({ source, origin, data }) => {
   if (!embedded || source !== window.parent || origin !== location.origin || typeof data?.cfseDemo !== 'string') return;
   const { cfseDemo: command, ...args } = data;
+  if (command === 'steps') {
+    await opened;
+    steps.follow((step) => post({ cfseDemo: 'step', step }));
+    return;
+  }
   if (command === 'hello' || command === 'themes' || (command === 'theme' && (args.quick || args.preview))) {
     await opened;
     if (command === 'hello') ready();

@@ -31,8 +31,8 @@ const { splitTest } = await import(path.join(ROOT, 'extension/src/features/split
 const { DEFAULT_TEMPLATES, expandTemplatePlaceholders } = await import(path.join(ROOT, 'extension/src/state/defaults.js'));
 
 const read = (name) => fs.readFileSync(path.join(DEMO, 'content', name), 'utf8');
-const SOLUTIONS = ['buggy', 'fixed', 'crash', 'overflow', 'brute'];
-const codes = Object.fromEntries([...SOLUTIONS, 'generator', 'lift'].map((name) => [name, read(`${name}.cpp`)]));
+const SOLUTIONS = ['buggy', 'fixed', 'crash', 'skips', 'brute'];
+const codes = Object.fromEntries([...SOLUTIONS, 'generator', 'guess'].map((name) => [name, read(`${name}.cpp`)]));
 codes.template = expandTemplatePlaceholders(DEFAULT_TEMPLATES[0].code, {}).code;
 
 /** Events with the milliseconds since the start in front. */
@@ -58,20 +58,13 @@ const texts = [...statement.matchAll(/<pre>([\s\S]*?)<\/pre>/g)].map(([, pre]) =
 }));
 const samples = [];
 for (let i = 0; i + 1 < texts.length; i += 2) samples.push({ input: texts[i].text, expected: texts[i + 1].text, marks: texts[i].marks });
-const cases = samples.flatMap((sample) => splitTest(sample, { marks: sample.marks }).cases.map(({ input, expected }) => ({ input, expected })));
+const cases = samples.flatMap((sample) => (splitTest(sample, { marks: sample.marks })?.cases || []).map(({ input, expected }) => ({ input, expected })));
 
 let seed = 20;
 const random = (low, high) => { seed = (seed * 48271) % 2147483647; return low + (seed % (high - low + 1)); };
 const numbers = (n, low, high) => Array.from({ length: n }, () => random(low, high)).join(' ');
-const small = [
-  '4\n5 3\n2 -7 4 4 -1\n2 2\n-6 9\n4 1\n-2 -8 -3 -5\n6 4\n1 1 -9 3 3 2\n',
-  `5\n${Array.from({ length: 5 }, () => { const n = random(3, 8); return `${n} ${random(1, n)}\n${numbers(n, -9, 9)}\n`; }).join('')}`,
-].map((input) => ({ input }));
-const big = [
-  `200\n${Array.from({ length: 200 }, () => `1000 ${random(1, 1000)}\n${numbers(1000, -1e6, 1e6)}\n`).join('')}`,
-  `1\n200000 3\n${numbers(200000, -1e9, 1e9)}\n`,
-  `1\n200000 100000\n${numbers(200000, -1e9, -1)}\n`,
-].map((input) => ({ input }));
+const small = ['5\n3 7 0 7 12\n', '1\n-100\n', `8\n${numbers(8, -100, 100)}\n`].map((input) => ({ input }));
+const big = [`100\n${numbers(100, -100, 100)}\n`, `100\n${numbers(100, -100, -1)}\n`].map((input) => ({ input }));
 
 const withIds = (tests) => tests.map(({ input, expected = '' }, i) => ({ id: String(i), input, expected }));
 const results = (events) => events.filter(([, e]) => e.type === 'test_result').map(([, e]) => e);
@@ -128,15 +121,15 @@ for (const name of [...SOLUTIONS, 'template']) {
   console.log(`  judge: ${judged[name].verdict} ${judged[name].test}`);
 }
 
-// ---- The console: every conversation that can be had with the lift ----
+// ---- The console: every conversation that can be had with the program that guesses a number ----
 
 const compiled = await record((request, emit, controller) => {
   setTimeout(() => sendInput({ runId: 'demo', end: true }), 4000);
   return executeRun(request, emit, controller);
-}, { code: codes.lift, tests: [], console: true });
-const { plan } = await compileProgram({ language: 'cpp', code: codes.lift, dir: path.join(process.env.TMPDIR, 'lift'), controller: createController() });
+}, { code: codes.guess, tests: [], console: true });
+const { plan } = await compileProgram({ language: 'cpp', code: codes.guess, dir: path.join(process.env.TMPDIR, 'guess'), controller: createController() });
 
-/** What the lift prints after each of these answers, and how it ends if it does. After the last answer the input is closed. */
+/** What it prints after each of these answers, and how it ends if it does. After the last answer the input is closed. */
 async function talk(answers) {
   const replies = [''];
   let end = null;
@@ -161,23 +154,23 @@ async function talk(answers) {
   return { said: replies.at(-1), open, end };
 }
 
-const lift = {};
+const guess = {};
 let paths = [[]];
 while (paths.length) {
   const next = [];
   for (const answers of paths) {
     const { said, open, end } = await talk(answers);
-    lift[answers.join(' ')] = [said, open ? 1 : 0, end.elapsedMs, end.memoryBytes, end.verdict];
-    if (open) for (const answer of ['up', 'down', 'here']) next.push([...answers, answer]);
+    guess[answers.join(' ')] = [said, open ? 1 : 0, end.elapsedMs, end.memoryBytes, end.verdict];
+    if (open) for (const answer of ['higher', 'lower', 'yes']) next.push([...answers, answer]);
   }
   paths = next;
 }
-console.log(`lift: ${Object.keys(lift).length} conversations`);
+console.log(`guess: ${Object.keys(guess).length} conversations`);
 
 // ---- Clangd ----
 
 const lint = {};
-for (const name of [...SOLUTIONS, 'lift', 'template']) {
+for (const name of [...SOLUTIONS, 'guess', 'template']) {
   const answer = await clangdService.lint({ code: codes[name], language: 'cpp', cppStd: 'c++23' });
   if (!answer.ok) throw new Error(`clangd: ${JSON.stringify(answer)}`);
   lint[name] = answer.diagnostics;
@@ -192,7 +185,7 @@ const out = {
   recordedAt: new Date().toISOString().slice(0, 10),
   toolchains, timeLimitMs: TIME_LIMIT_MS, tests, runs, stress,
   judge: { tests: judgeTests.map(({ input, expected }) => ({ input: cut(input), answer: cut(expected) })), codes: judged },
-  console: { compile: compiled.filter(([, e]) => e.type.startsWith('compile')), lift },
+  console: { compile: compiled.filter(([, e]) => e.type.startsWith('compile')), guess },
   lint, codes,
 };
 const text = JSON.stringify(out, null, 1).replaceAll(`${HOME}/`, '~/').replaceAll(HOME, '~');

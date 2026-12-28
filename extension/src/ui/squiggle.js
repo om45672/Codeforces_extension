@@ -1,0 +1,2 @@
+/** A small hand-drawn arrow that points right, after the bouncy Squiggle Arrow of Cult UI (MIT, https://cult-ui.com). Its style is up to who uses it. */
+export const SQUIGGLE = `<svg class="cfse-squiggle" viewBox="11 28 151 44" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M15 50Q45 32 65 50Q85 68 105 50Q125 32 145 50Q152 54 158 50"/><path pathLength="1" d="M143 38Q149 45 158 50Q150 56 145 63"/></svg>`;
