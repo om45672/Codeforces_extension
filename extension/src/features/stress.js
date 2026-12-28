@@ -148,12 +148,12 @@ export function varietyNote({ done, different }) {
     : `Only ${different} of the inputs were different. Let the generator vary more, for example with larger numbers.`;
 }
 
-/** Shown in place of a run: an interactive solution talks to a judge, so there are no answers to compare. */
+/** Shown in place of a run: the user types the input of an interactive solution, so there are no answers to compare. */
 export const INTERACTIVE = {
   kind: 'error',
   part: 'interactive',
   title: 'Stress tests do not work for interactive problems',
-  note: 'Your program talks to a judge here, so there are no two answers to compare. Is this problem not interactive? Then turn that off under “Interactive problem” in the menu over the tests.',
+  note: 'The next input depends on what your program prints, so there are no two answers to compare. Is this problem not interactive? Then turn off “Type the input myself” in the menu over the console.',
 };
 
 /** Turns a `stress_error` event into what the sheet shows. */
@@ -420,7 +420,7 @@ class StressTest {
   }
 
   isInteractive() {
-    return Boolean(this.panel.features.get('judge')?.interactorFor?.());
+    return Boolean(this.panel.features.get('judge')?.usesConsole?.());
   }
 
   /** Why it cannot start yet, and the helper to look at. */

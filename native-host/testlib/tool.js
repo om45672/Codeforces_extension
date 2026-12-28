@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { HEADERS_DIR, compileProgram, detectToolchains } from '../runner.js';
 
-/** Checkers and interactors: how they are compiled, called and understood. testlib.h beside this file is by Mike Mirzayanov (MIT, see LICENSE). */
+/** Checkers: how they are compiled, called and understood. testlib.h beside this file is by Mike Mirzayanov (MIT, see LICENSE). */
 
 const TESTLIB_DIR = path.dirname(fileURLToPath(import.meta.url));
 /** testlib takes seconds to compile, so compiled tools are kept, also for the next run. */
@@ -47,7 +47,7 @@ function trimCache() {
 }
 
 /**
- * Compiles a checker or an interactor; `part` names it. Resolves to `{ ok: true, plan }` for `runProgram`,
+ * Compiles a checker; `part` names it. Resolves to `{ ok: true, plan }` for `runProgram`,
  * or `{ ok: false, error, diagnostics }`. It never gets the debug mode or the flags of the solution.
  */
 export async function prepareTool(part, { language = 'cpp', code = '' }, { dir, settings = {}, controller }) {
@@ -94,7 +94,7 @@ export async function prepareTool(part, { language = 'cpp', code = '' }, { dir, 
 /** Compiler messages with the name of the tool in place of the path of a temporary file. */
 const readable = ({ stderr, plan }, part) => stderr.replaceAll(path.join(plan.dir, plan.fileName), `${part}${path.extname(plan.fileName)}`);
 
-/** The three files every checker and interactor is called with. */
+/** The three files every checker is called with. */
 export function writeTestFiles(dir, { input, output, answer }) {
   fs.mkdirSync(dir, { recursive: true });
   return Object.entries({ input, output, answer }).map(([name, text]) => {
@@ -107,7 +107,7 @@ export function writeTestFiles(dir, { input, output, answer }) {
 const sentence = (text) => (text ? text[0].toUpperCase() + text.slice(1) : '');
 
 /**
- * What the end of a checker or an interactor means, by the exit codes of testlib:
+ * What the end of a checker means, by the exit codes of testlib:
  * `{ ok, reason }`, with `failed: true` when the tool itself broke and says nothing about the solution.
  */
 export function readVerdict({ exitCode, signal, stderr = '' }, { part, language, answer }) {
@@ -122,7 +122,6 @@ export function readVerdict({ exitCode, signal, stderr = '' }, { part, language,
     if (exitCode === 2) return { ok: false, reason: message || `The ${part} says the output has the wrong format` };
   }
   const why = signal ? `it was stopped by ${signal}` : exitCode === 7 ? 'it gives points, and only right or wrong is supported here' : message || `it ended with code ${exitCode}`;
-  const hint = part === 'interactor' ? ' Check that the input of this test is what the interactor reads.'
-    : String(answer ?? '').trim() ? '' : ' This test has no expected output, which it may need.';
+  const hint = String(answer ?? '').trim() ? '' : ' This test has no expected output, which it may need.';
   return { ok: false, failed: true, reason: `The ${part} itself failed, so this says nothing about your program: ${why.replace(/\.$/, '')}.${hint}` };
 }

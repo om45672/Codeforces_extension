@@ -291,6 +291,23 @@ textarea.cfse-well::placeholder { color: var(--faint); }
 .cfse-empty p { margin: 0; max-width: 38ch; text-wrap: balance; }
 .cfse-empty .btn { margin-top: 9px; }
 
+/* Interactive problems: a console in place of the tests */
+.cfse-tests.console :is(.cfse-strip, .cfse-score, .cfse-add, .cfse-tests-foot) { display: none; }
+.cfse-tests.console .cfse-tests-body { display: flex; flex-direction: column; }
+.cfse-tests.console .cfse-tests-body > * { flex: none; }
+.cfse-tests-body > .cfse-console:not([hidden]) { display: flex; flex: 1 0 auto; flex-direction: column; gap: 8px; min-height: 150px; height: 0; padding: 6px 11px 11px; }
+.cfse-console .cfse-io > header .btn { opacity: 1; }
+.cfse-console .cfse-io > header .btn:disabled { opacity: .5; }
+[data-layout="side"] .cfse-tests.console .cfse-tests-text { white-space: normal; }
+.cfse-console .cfse-io { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.cfse-console-screen { flex: 1; min-height: 0; max-height: none; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cfse-console-screen:empty::before { content: attr(data-empty); color: var(--muted-foreground); font-family: var(--font-ui); }
+.cfse-console-screen [data-from="in"] { color: var(--primary-text); font-weight: 600; }
+.cfse-console-screen [data-from="err"] { color: var(--warning); }
+.cfse-console form { display: flex; flex: none; align-items: flex-end; gap: 6px; margin: 0; }
+.cfse-console form textarea { flex: 1; width: auto; min-width: 0; max-height: 120px; }
+.cfse-console form textarea:read-only { opacity: .6; }
+
 /* Everything passed: point at the next step */
 #cfse-submit.ready { animation: cfse-ready 1.5s ease-out 2; }
 @keyframes cfse-ready { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 70%, transparent); } to { box-shadow: 0 0 0 11px transparent; } }

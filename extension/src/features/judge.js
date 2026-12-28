@@ -4,7 +4,6 @@ import { html, icon } from '../ui/dom.js';
 import { row } from '../ui/settingsDialog.js';
 
 const AUTOSAVE_MS = 400;
-const OFFER_DELAY_MS = 900;
 const LANGUAGES_HERE = [['cpp', 'C++'], ['python', 'Python']];
 
 /** Checkers to choose from. `example` shows one expected output and another one that is accepted too. */
@@ -36,7 +35,7 @@ const COMPARE_MODES = {
   exact: 'Every character has to be the same, spaces and line breaks included.',
 };
 
-/** What a new checker or interactor starts from. */
+/** What a new checker starts from. */
 export const STARTERS = {
   checker: {
     cpp: String.raw`#include "testlib.h"
@@ -86,74 +85,6 @@ if a + b != s:
 verdict(0, "ok")
 `,
   },
-  interactor: {
-    cpp: String.raw`#include "testlib.h"
-#include <iostream>
-using namespace std;
-
-// Example problem: guess a number from 1 to 100 with at most 7 questions.
-//   Your program prints "? x". It gets "<", ">" or "=": how the hidden number compares to x.
-//   At the end it prints "! x".
-//
-//   inf   the input of the test, here only the hidden number. Your program never sees it.
-//   ouf   what your program prints
-//   cout  what your program reads. End every message with endl, which also sends it.
-int main(int argc, char* argv[]) {
-    registerInteraction(argc, argv);
-
-    int hidden = inf.readInt(1, 100);
-
-    for (int questions = 0; ; questions++) {
-        string kind = ouf.readToken("[?!]");
-        int x = ouf.readInt(1, 100);
-
-        if (kind == "!") {
-            if (x == hidden) quitf(_ok, "found %d with %d questions", hidden, questions);
-            quitf(_wa, "the hidden number is %d, not %d", hidden, x);
-        }
-
-        if (questions == 7) quitf(_wa, "more than 7 questions");
-        cout << (hidden < x ? "<" : hidden > x ? ">" : "=") << endl;
-    }
-}
-`,
-    python: String.raw`import sys
-
-# Example problem: guess a number from 1 to 100 with at most 7 questions.
-#   Your program prints "? x". It gets "<", ">" or "=": how the hidden number compares to x.
-#   At the end it prints "! x".
-#
-# The first file is the input of the test, here only the hidden number. Your program never sees it.
-# input() reads what your program prints, print(..., flush=True) sends an answer.
-hidden = int(open(sys.argv[1]).read())
-
-
-def verdict(code, message):  # 0 right, 1 wrong, 2 wrong format, 3 the interactor cannot tell
-    print(message, file=sys.stderr)
-    sys.exit(code)
-
-
-questions = 0
-while True:
-    try:
-        kind, x = input().split()
-        x = int(x)
-    except EOFError:
-        verdict(2, "Unexpected end of file: a question or an answer was expected")
-    except ValueError:
-        verdict(2, 'Expected "? x" or "! x"')
-
-    if kind == "!":
-        if x == hidden:
-            verdict(0, f"Found {hidden} with {questions} questions")
-        verdict(1, f"The hidden number is {hidden}, not {x}")
-
-    if questions == 7:
-        verdict(1, "More than 7 questions")
-    questions += 1
-    print("<" if hidden < x else ">" if hidden > x else "=", flush=True)
-`,
-  },
 };
 
 const ANY_CASE = /\bany (?:letter )?case\b|\bcase[- ]insensitive/i;
@@ -171,7 +102,8 @@ export function acceptsSeveralAnswers(text) {
 }
 
 export function isInteractive({ headings, text }) {
-  return headings.some((h) => /^\s*interaction\s*$/i.test(h)) || /\binteractive (?:problem|task)\b/i.test(text);
+  return headings.some((h) => /^\s*(?:interaction|протокол взаимодействия)\s*$/i.test(h))
+    || /\binteractive (?:problem|task)\b|интерактивн(?:ая|ой) задач|インタラクティブ/i.test(text);
 }
 
 function readStatement() {
@@ -187,18 +119,10 @@ const sameInAnyCase = (a, b) => {
 const fresh = () => ({
   checker: 'standard',
   tolerance: '1e-6',
-  interactive: null, // null until the user has decided
+  console: null, // whether the user types the input; null leaves it to the statement
   checkerLanguage: 'cpp',
   checkerCode: {},
-  interactorLanguage: 'cpp',
-  interactorCode: {},
 });
-
-const talk = (messages) => html`<div class="cfse-io"><header><span>Conversation</span></header>
-  <ol class="cfse-well cfse-judge-talk" tabindex="0" aria-label="Conversation">${messages.map(({ from, text }) => (from === 'cut'
-    ? html`<li class="cut">${text}</li>`
-    : html`<li data-from="${from}"><b>${from === 'solution' ? 'You' : 'Judge'}</b><pre>${text.replace(/\n$/, '')}</pre></li>`))}
-    ${messages.length === 0 && html`<li class="cut">Nothing was sent</li>`}</ol></div>`;
 
 /** A sheet with a program in it that saves itself. */
 class ProgramSheet {
@@ -280,7 +204,6 @@ class ProgramSheet {
     if (!this.pending || !this.editor) return;
     this.pending = false;
     const key = `${this.part}Code`;
-    this.edited?.();
     try {
       await this.feature.change({ [key]: { ...this.state[key], [this.language()]: this.editor.getValue() } });
       this.say('Saved');
@@ -310,7 +233,6 @@ class ProgramSheet {
     this.flush();
     if (field === 'language') await this.feature.change({ [`${this.part}Language`]: target.value });
     if (field === 'tolerance') await this.feature.change({ tolerance: target.value });
-    if (field === 'interactive') await this.feature.change({ interactive: target.checked });
     if (field === 'language') this.render();
   }
 }
@@ -358,49 +280,19 @@ class CheckerSheet extends ProgramSheet {
   }
 }
 
-class InteractorSheet extends ProgramSheet {
-  constructor(feature) {
-    super(feature, { part: 'interactor', title: 'Interactive problem' });
-  }
-
-  render() {
-    this.dropEditor();
-    this.el.innerHTML = html`<div class="cfse-work cfse-judge-interactor">
-      <div class="cfse-rows">${row('Let my program talk to a judge', 'The judge is a small program of yours, called an interactor. It reads what your program prints, and answers.', html`<input type="checkbox" role="switch" class="input" data-size="sm" id="cfse-judge-interactive" data-field="interactive" ${this.state.interactive ? 'checked' : ''} />`, 'cfse-judge-interactive')}</div>
-      <div class="alert cfse-judge-alert">${icon('info')}<h2>The input of a test belongs to the judge</h2><section>Put in what the interactor has to know, such as the hidden number. Your program never sees it. The samples of the statement show a conversation, so they do not work as they are.</section></div>
-      <header><p class="cfse-note cfse-judge-lead">The example plays “guess the number”. Change it to fit the problem.</p>${this.languageSelect()}</header>
-      <div class="cfse-field-editor"></div>
-      ${this.editorFooter(html`<button type="button" class="btn" data-variant="outline" data-do="addTest">${icon('plus')}Add a test for it</button>`)}
-    </div>`;
-    this.mountEditor();
-  }
-
-  /** Whoever writes an interactor wants to use it, unless they have already said no. */
-  edited() {
-    if (this.state.interactive !== null) return;
-    this.feature.change({ interactive: true });
-    this.el.querySelector('[data-field="interactive"]').checked = true;
-  }
-
-  addTest() {
-    this.sheet.close();
-    this.feature.change({ interactive: true });
-    this.feature.panel.tests.add();
-  }
-}
-
-/** Checkers for problems with several right answers, and interactors for interactive problems. */
+/** Checkers for problems with several right answers, and the console in place of the tests for interactive problems. */
 export function judge(panel) {
   const key = `judge:${panel.problem.key}`;
   let ready = Promise.resolve();
-  let sheets = {};
+  let sheet = null;
+  let interactive = false; // by its statement
   let offeredChecker = false;
 
   const feature = {
     id: 'judge',
     panel,
     state: fresh(),
-    broken: null, // what the last run said about a checker or an interactor that does not compile
+    broken: null, // what the last run said about a checker that does not compile
 
     css: `
       .cfse-entry.cfse-judge-entry svg { color: var(--primary-text); fill: none; }
@@ -411,68 +303,56 @@ export function judge(panel) {
       .cfse-judge-about .cfse-rows { padding: 0; }
       .cfse-judge-example { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 460px; }
       .cfse-judge-example pre { margin: 0; }
-      .cfse-judge-interactor { flex: 1; }
-      .cfse-judge-interactor > .cfse-rows { flex: none; padding: 0 4px; }
-      .cfse-judge-alert { flex: none; font-size: 12px; }
-      .cfse-judge-alert h2 { font-size: 12.5px; }
-      .cfse-judge-interactor .cfse-field-editor { min-height: 150px; }
-      .cfse-judge-talk { display: grid; gap: 4px; max-height: 340px; margin: 0; padding: 8px; overflow: auto; list-style: none; }
-      .cfse-judge-talk li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 8px; width: fit-content; max-width: 88%; padding: 2px 8px; border-left: 2px solid var(--primary-text); border-radius: 0 6px 6px 0; background: var(--card); }
-      .cfse-judge-talk li[data-from="interactor"] { grid-template-columns: minmax(0, 1fr) auto; justify-self: end; border-right: 2px solid var(--success); border-left: 0; border-radius: 6px 0 0 6px; }
-      .cfse-judge-talk b { color: var(--primary-text); font: 600 11px/1.75 var(--font-ui); }
-      .cfse-judge-talk [data-from="interactor"] b { order: 1; color: var(--success); }
-      .cfse-judge-talk pre { margin: 0; font: inherit; overflow-wrap: anywhere; white-space: pre-wrap; }
-      .cfse-judge-talk li.cut { display: block; justify-self: center; padding: 2px; border: 0; background: none; color: var(--muted-foreground); font: 11.5px/1.5 var(--font-ui); }
-      /* What the program printed is in the conversation, and there is no expected output to compare it with. */
-      .cfse-test:has(> .cfse-test-body [data-slot="transcript"]:not([hidden])) [data-slot="actual"] { display: none; }
-      .cfse-ios:has(> [data-slot="transcript"]:not([hidden])) { grid-template-columns: minmax(0, 1fr); }
     `,
 
     async change(patch) {
       Object.assign(feature.state, patch);
+      panel.tests.setConsole(feature.usesConsole());
       panel.features.refresh();
       await saveValue(key, feature.state);
     },
 
     start() {
       ready = loadValue(key).then((saved) => {
-        Object.assign(feature.state, saved);
+        for (const name of Object.keys(feature.state)) if (saved?.[name] !== undefined) feature.state[name] = saved[name];
+        interactive = isInteractive(readStatement());
+        panel.tests.setConsole(feature.usesConsole());
         panel.features.refresh();
-        feature.offerInteractive();
       });
-      // The list of tests makes its items anew now and then, and the conversation is not part of what it draws.
-      new MutationObserver(() => feature.drawTalks()).observe(panel.tests.list, { childList: true });
     },
 
     openChecker() {
-      sheets.checker ||= new CheckerSheet(feature);
-      sheets.checker.open();
+      sheet ||= new CheckerSheet(feature);
+      sheet.open();
     },
 
-    openInteractive() {
-      sheets.interactor ||= new InteractorSheet(feature);
-      sheets.interactor.open();
+    /** Interactive problems have no tests: the program just runs, and the user types what it reads. */
+    usesConsole() {
+      return feature.state.console ?? interactive;
+    },
+
+    toggleConsole() {
+      return feature.change({ console: !feature.usesConsole() });
     },
 
     testsMenu() {
+      const on = feature.usesConsole();
       return [
-        { title: 'Checker', icon: 'gavel', note: CHECKERS[feature.state.checker].title, run: feature.openChecker },
-        { title: 'Interactive problem', icon: 'messages', checked: Boolean(feature.state.interactive), run: feature.openInteractive },
+        ...(on ? [] : [{ title: 'Checker', icon: 'gavel', note: CHECKERS[feature.state.checker].title, run: feature.openChecker }]),
+        { title: 'Type the input myself', icon: 'terminal', checked: on, run: feature.toggleConsole },
       ];
     },
 
     commands() {
       return [
         { title: 'Choose a checker', icon: 'gavel', words: 'several answers any order testlib compare', run: feature.openChecker },
-        { title: 'Set up an interactive problem', icon: 'messages', words: 'interactor testlib flush conversation', run: feature.openInteractive },
+        { title: feature.usesConsole() ? 'Use tests for this problem' : 'Type the input myself', icon: 'terminal', words: 'interactive console terminal stdin custom input', run: feature.toggleConsole },
       ];
     },
 
     chips() {
-      const { checker, interactive, tolerance } = feature.state;
-      // The interactor decides on its own, so a checker has nothing to say meanwhile.
-      if (interactive) return [{ label: 'Interactive', icon: 'messages', tip: 'Your program talks to your interactor. Click to change it.', run: feature.openInteractive, clear: () => feature.change({ interactive: false }) }];
-      if (checker === 'standard') return [];
+      const { checker, tolerance } = feature.state;
+      if (checker === 'standard' || feature.usesConsole()) return [];
       const label = checker === 'numbers' ? `numbers within ${tolerance}` : CHECKERS[checker].chip;
       return [{ label: `Checker: ${label}`, icon: 'gavel', tip: 'Decides which outputs are right. Click to change it.', run: feature.openChecker, clear: () => feature.change({ checker: 'standard' }) }];
     },
@@ -485,63 +365,25 @@ export function judge(panel) {
       return { kind: 'builtin', name: checker, ...(checker === 'numbers' ? { tolerance: Number(tolerance) } : {}) };
     },
 
-    /** `request.interactor`, or null when the problem is not an interactive one. */
-    interactorFor() {
-      const { interactive, interactorLanguage: language, interactorCode } = feature.state;
-      return interactive ? { language, code: interactorCode[language] ?? STARTERS.interactor[language] } : null;
-    },
-
     async runRequest(payload) {
       await ready;
-      const interactor = feature.interactorFor();
-      return interactor ? { ...payload, interactor } : { ...payload, checker: feature.checkerFor() };
-    },
-
-    // ---- Conversations ----
-
-    drawTalks() {
-      for (const item of panel.tests.list.querySelectorAll('.cfse-test')) {
-        const slot = item.querySelector('[data-slot="transcript"]');
-        const messages = panel.tests.results.get(item.dataset.id)?.transcript;
-        if (!slot || slot.shown === messages) continue;
-        slot.shown = messages;
-        slot.hidden = !messages;
-        slot.innerHTML = messages ? talk(messages) : '';
-        const list = slot.querySelector('ol');
-        if (list) list.scrollTop = list.scrollHeight; // what went wrong is at the end
-      }
+      return { ...payload, checker: feature.checkerFor() };
     },
 
     onRunStart() {
       feature.broken = null;
-      feature.drawTalks();
     },
 
     onNativeEvent(ev) {
-      if (ev?.type === 'test_result') feature.drawTalks();
       if (ev?.type === 'compile_error' && ev.part) {
-        const program = ev.part === 'checker' ? feature.checkerFor() : feature.interactorFor();
-        feature.broken = { part: ev.part, code: program?.code, diagnostics: ev.diagnostics || [] };
-        panel.toast({ title: `The ${ev.part} does not compile`, category: 'warning', action: { label: `Open the ${ev.part}`, run: ev.part === 'checker' ? feature.openChecker : feature.openInteractive } });
+        feature.broken = { part: ev.part, code: feature.checkerFor()?.code, diagnostics: ev.diagnostics || [] };
+        panel.toast({ title: 'The checker does not compile', category: 'warning', action: { label: 'Open the checker', run: feature.openChecker } });
       }
-      if (ev?.type === 'run_complete' && ev.overallVerdict === 'WARN') {
-        panel.tests.say(`The ${feature.state.interactive ? 'interactor' : 'checker'} failed`, 'WARN');
-      }
-    },
-
-    // ---- Offers ----
-
-    offerInteractive() {
-      if (!panel.isOpen || feature.state.interactive !== null || feature.state.offeredInteractive || !isInteractive(readStatement())) return;
-      setTimeout(() => {
-        // Once per problem: whoever ignores it finds it in the menu.
-        feature.change({ offeredInteractive: true });
-        panel.toast({ title: 'This is an interactive problem', description: 'Write a small judge for it, and your program can talk to it here.', action: { label: 'Set up', run: feature.openInteractive } });
-      }, OFFER_DELAY_MS);
+      if (ev?.type === 'run_complete' && ev.overallVerdict === 'WARN') panel.tests.say('The checker failed', 'WARN');
     },
 
     onRunDone({ completed, passed, tests, results }) {
-      if (!completed || passed || offeredChecker || feature.state.checker !== 'standard' || feature.state.interactive) return;
+      if (!completed || passed || offeredChecker || feature.state.checker !== 'standard') return;
       const wrong = tests.map((t) => ({ expected: t.expected, ...results.get(t.id) })).filter((r) => r.verdict === 'WA');
       if (!wrong.length) return;
       const accepts = acceptsSeveralAnswers(readStatement().text);

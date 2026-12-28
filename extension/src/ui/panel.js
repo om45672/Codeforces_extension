@@ -93,7 +93,7 @@ function shell({ site, problem, settings }) {
       </div>
       <div class="cfse-workspace" id="cfse-workspace">
         <section class="cfse-pane cfse-tests" id="cfse-tests" aria-label="Tests">
-          <div class="cfse-tests-title"><h2>Tests</h2><span class="badge cfse-score" data-variant="secondary"></span></div>
+          <div class="cfse-tests-title"><h2 id="cfse-tests-heading">Tests</h2><span class="badge cfse-score" data-variant="secondary"></span></div>
           <div class="cfse-tests-actions">
             <div class="dropdown-menu cfse-unfolded" id="cfse-tests-menu">
               <button type="button" class="btn" data-variant="ghost" data-size="icon-sm" aria-expanded="false" aria-haspopup="menu" aria-label="More for tests" data-tip="Stress test, checker, debug mode…">${icon('more')}</button>
@@ -107,6 +107,7 @@ function shell({ site, problem, settings }) {
             <div class="cfse-chips" id="cfse-chips"></div>
             <div id="cfse-submission"></div>
             <div class="cfse-list"><button type="button" class="cfse-add" data-action="addTest">${icon('plus')}Add a test</button></div>
+            <div class="cfse-console" id="cfse-console" hidden></div>
             <div class="cfse-empty">${icon('flask')}<b>No tests yet</b><p>Add an input and see what your program prints.</p><button type="button" class="btn" data-variant="outline" data-action="addTest">${icon('plus')}Add a test</button></div>
           </div>
           <div class="cfse-tests-foot">
@@ -378,9 +379,9 @@ export class SideEditorPanel {
     const { settings, stopwatch, tests } = this;
     const toggle = (key, label) => ({ title: `${settings[key] ? 'Turn off' : 'Turn on'} ${label}`, icon: 'sliders', words: 'setting', run: () => this.update({ [key]: !settings[key] }) });
     return [
-      tests.runId ? { title: 'Stop running', icon: 'stop', key: "⌘'", run: () => tests.cancel() } : { title: 'Run all tests', icon: 'play', key: "⌘'", run: () => tests.run() },
+      tests.runId ? { title: 'Stop running', icon: 'stop', key: "⌘'", run: () => tests.cancel() } : { title: tests.console.on ? 'Run' : 'Run all tests', icon: 'play', key: "⌘'", run: () => tests.run() },
       { title: `Submit to ${this.site.name}`, icon: 'send', key: '⌘↵', run: () => this.submission.submit() },
-      { title: 'Add a test', icon: 'flask', run: () => tests.add() },
+      ...(tests.console.on ? [] : [{ title: 'Add a test', icon: 'flask', run: () => tests.add() }]),
       { title: 'Find and replace', icon: 'search', key: '⌘F', run: () => this.editor.run('replace') },
       { title: 'Go to line', icon: 'hash', key: '⌃G', run: () => this.palette.open(':') },
       { title: 'Edit every occurrence of a word', icon: 'pencil', key: '⌘⇧L', run: () => this.editor.run('occurrences') },

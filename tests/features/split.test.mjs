@@ -112,7 +112,7 @@ test('after a failed sample: one offer, or the split itself', async () => {
   const make = (settings) => {
     const log = [];
     const tests = {
-      tests: [sample], results: new Map(), runId: null, open: new Set(),
+      tests: [sample], results: new Map(), runId: null, open: new Set(), console: { on: false },
       get: (id) => tests.tests.find((t) => t.id === id),
       replaceTests: (next, message) => { tests.tests = next; log.push(message); },
       run: () => log.push('run'), show: (id) => log.push(`show ${id}`), say: (text) => log.push(text),

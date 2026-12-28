@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { prepareChecker } from './checker.js';
-import { prepareInteractor } from './interactive.js';
+import { runConsole } from './console.js';
 import { DEBUG_TIME_FACTOR, debugEnv, debugFlags, explainReport } from './sanitize.js';
 
 const MAX_PREVIEW_BYTES = 48 * 1024;
@@ -683,15 +683,19 @@ export async function executeRun(request, emit, controller) {
     }
     emit({ type: 'compile_done', ...compiled, warnings: compilerOutput.text });
 
-    // A checker or an interactor that does not compile is reported like the solution, with `part` naming it.
+    // Interactive problems: the user types the input while the program runs, and nothing is judged.
+    if (request.console) {
+      await runConsole(plan, { runId, emit, controller });
+      return;
+    }
+
+    // A checker that does not compile is reported like the solution, with `part` naming it.
     const context = { dir: path.join(tmpDir, 'judge'), settings, controller };
     const checker = await prepareChecker(request.checker, context);
-    const interactor = await prepareInteractor(request.interactor, context);
     if (cancelled()) return;
-    for (const [part, tool] of [['checker', checker], ['interactor', interactor]]) {
-      if (!tool || tool.ok) continue;
-      const output = truncateText(tool.error);
-      emit({ type: 'compile_error', runId, part, compiler: '', elapsedMs: 0, output: output.text, truncated: output.truncated, diagnostics: tool.diagnostics || [] });
+    if (checker && !checker.ok) {
+      const output = truncateText(checker.error);
+      emit({ type: 'compile_error', runId, part: 'checker', compiler: '', elapsedMs: 0, output: output.text, truncated: output.truncated, diagnostics: checker.diagnostics || [] });
       return;
     }
 
@@ -709,9 +713,7 @@ export async function executeRun(request, emit, controller) {
       const testId = test.id ?? String(i);
       emit({ type: 'test_start', runId, index: i, testId });
 
-      const res = interactor
-        ? await interactor.run(plan, test, { timeoutMs, memoryLimitBytes, controller })
-        : await runProgram(plan, test.input, { timeoutMs, controller });
+      const res = await runProgram(plan, test.input, { timeoutMs, controller });
       if (cancelled()) return;
 
       const elapsedMs = Math.round(res.elapsedMs);
@@ -719,8 +721,7 @@ export async function executeRun(request, emit, controller) {
       maxMemoryBytes = Math.max(maxMemoryBytes, res.memoryBytes || 0);
 
       const expected = typeof test.expected === 'string' ? test.expected : '';
-      // In a conversation it depends on who ended first whether a failure counts, so the interactor's side decides.
-      let result = interactor ? res : failureOf(res, { plan, timeoutMs, memoryLimitBytes });
+      let result = failureOf(res, { plan, timeoutMs, memoryLimitBytes });
       if (!result && checker && (expected || !checker.needsAnswer)) {
         const { ok, reason, failed } = await checker.check({ input: test.input ?? '', output: res.stdout, answer: expected });
         if (cancelled()) return;
@@ -755,8 +756,7 @@ export async function executeRun(request, emit, controller) {
         stderr: stderr.text,
         stderrTruncated: stderr.truncated,
         diagnostics,
-        ...(res.transcript ? { transcript: res.transcript } : {}),
-        // The checker or the interactor broke. The solution may be right or wrong.
+        // The checker broke. The solution may be right or wrong.
         ...(result.failed ? { judgeFailed: true } : {}),
       });
     }

@@ -160,7 +160,7 @@ export function splitSamples(panel) {
 
   /** What can be split, or only `test`. */
   const plansFor = (tests) => tests.map((test) => ({ test, plan: planFor(test) })).filter(({ plan }) => plan);
-  const samples = () => plansFor(panel.tests.tests.filter((t) => t.isSample));
+  const samples = () => (panel.tests.console.on ? [] : plansFor(panel.tests.tests.filter((t) => t.isSample)));
 
   const split = (plans) => {
     const shown = plans.reduce((sum, { plan }) => sum + plan.cases.length, 0);

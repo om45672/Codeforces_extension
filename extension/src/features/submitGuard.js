@@ -95,7 +95,8 @@ class SubmitGuard {
 
   /** The tests with something in them, and how exactly this code did on each. */
   testStates(job) {
-    const { tests, results } = this.panel.tests;
+    const { tests, results, console: { on } } = this.panel.tests;
+    if (on) return []; // the user judges the output
     return tests.filter((t) => t.input.trim() || t.expected.trim()).map((t) => {
       const ran = this.isAbout(job) && this.ran.get(t.id);
       const verdict = results.get(t.id)?.verdict;

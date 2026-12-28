@@ -47,7 +47,7 @@ A custom Chrome extension, built specifically for this Mac, that opens a **resiz
   - *Stress test*: write a slow but right solution and a small generator, and your solution runs on random inputs until the answers differ. The failing input is made as short as possible and becomes a test with one click. The generator gets a seed as its first argument and on standard input.
   - *Debug mode*: compiles C and C++ with extra checks and says in plain words what went wrong, and on which line: reading past the end of an array, integer overflow, and so on.
   - *Checker* for problems with several right answers: any letter case, any order, close numbers, or your own in C++ (with `testlib.h`) or Python.
-  - *Interactive problems*: write a small interactor and your program talks to it here. You see the whole conversation.
+  - *Interactive problems* get a console in place of the tests: run your code, type what it reads, and see what it prints as it goes. Nothing is judged, so whether the output is right is up to you. `Enter` sends a line, `Ctrl+D` ends the input. For any other problem, turn on *Type the input myself*.
   - *Split samples*: one test per case, to see which case fails.
 - **During a contest**:
   - The problems of the contest are in a row under the header, with a tick for solved, a dot for tried, and the time left.
@@ -122,7 +122,7 @@ The interface is put together from existing open-source work:
 - [Open Props](https://open-props.style) (MIT): easing curves
 - [canvas-confetti](https://github.com/catdad/canvas-confetti) (ISC) and [command-score](https://github.com/superhuman/command-score) (MIT)
 - [CF Themer](https://github.com/rigvedrajput/cf-themer) (MIT): the way colours inside problems are kept readable
-- [testlib](https://github.com/MikeMirzayanov/testlib) (MIT): checkers and interactors, in `native-host/testlib`
+- [testlib](https://github.com/MikeMirzayanov/testlib) (MIT): checkers, in `native-host/testlib`
 
 Licence texts are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Everything is vendored as generated files, so building needs no `node_modules`.
 

@@ -19,6 +19,7 @@ import {
   saveSnippetsToDisk,
   loadSnippetsFromDisk,
 } from './runner.js';
+import { sendInput } from './console.js';
 import { clangdService } from './lsp.js';
 import { ROUTES } from './routes/index.js';
 
@@ -277,6 +278,11 @@ export function createRunnerServer({
 
       if (req.method === 'GET' && url.pathname === '/run/output') {
         sendJson(res, 200, fullOutput(url.searchParams.get('testId') || ''), origin || undefined);
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/run/input') {
+        sendJson(res, 200, sendInput(await readJsonBody(req)), origin || undefined);
         return;
       }
 

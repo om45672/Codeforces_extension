@@ -3968,9 +3968,155 @@ function kindBadge(completion) {
 return { CodeEditor };
 })();
 
-// --- extension/src/ui/testsPane.js ---
+// --- extension/src/ui/consolePane.js ---
 const __mod_18 = (() => {
+const { copyFrom, html, icon, iconButton } = __mod_6;
+/** Silence after an input before the status line says what may be the matter. */
+const SILENCE_MS = 2500;
+const FLUSH_HINTS = {
+  cpp: 'endl or cout.flush()',
+  c: 'fflush(stdout)',
+  python: 'print(..., flush=True)',
+  java: 'System.out.flush()',
+};
+
+/**
+ * Where an interactive problem is run: the program starts without any input, prints while it runs, and the user types
+ * what it reads. Nothing is judged. `TestsPane` starts and ends the run, this shows it and sends the input.
+ */
+class ConsolePane {
+  constructor(tests, el) {
+    this.tests = tests;
+    this.panel = tests.panel;
+    this.el = el;
+    this.on = false;
+    this.live = false; // the program runs and can be typed to
+    this.sending = Promise.resolve();
+    el.innerHTML = html`
+      <div class="cfse-io">
+        <header><span>Input and output</span><button type="button" class="btn" data-variant="ghost" data-size="xs" data-console="end" data-tip="No more input, for programs that read until the end" data-key="⌃D" disabled>End input</button>${iconButton('copy', 'Copy', 'data-console="copy"')}</header>
+        <pre class="cfse-well cfse-console-screen" role="log" tabindex="0" aria-label="Input and output" data-empty="Run your code, then type what it should read. What it prints shows up here."></pre>
+      </div>
+      <form>
+        <textarea class="cfse-well" rows="1" spellcheck="false" autocomplete="off" aria-label="Input for your program" readonly></textarea>
+        <button type="submit" class="btn" data-variant="secondary" data-size="icon" aria-label="Send" data-tip="Send this to your program" data-key="↵" disabled>${icon('send')}</button>
+      </form>`;
+    this.screen = el.querySelector('.cfse-console-screen');
+    this.input = el.querySelector('textarea');
+    this.buttons = el.querySelectorAll('[type="submit"], [data-console="end"]');
+    el.querySelector('form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      this.send();
+    });
+    el.querySelector('[data-console="copy"]').addEventListener('click', (e) => copyFrom(e.currentTarget, this.screen.textContent));
+    el.querySelector('[data-console="end"]').addEventListener('click', () => this.endInput());
+    this.input.addEventListener('keydown', (e) => {
+      if (e.isComposing || e.metaKey || e.altKey) return;
+      if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey) {
+        e.preventDefault();
+        this.send();
+      } else if (e.ctrlKey && e.key.toLowerCase() === 'd') {
+        e.preventDefault();
+        this.endInput();
+      }
+    });
+    // Nobody is left to type, so the program would wait forever.
+    window.addEventListener('pagehide', () => { if (this.on && tests.runId) tests.cancel(); });
+    this.setLive(false);
+  }
+
+  setOn(on) {
+    this.on = on;
+    this.el.hidden = !on;
+    this.clear();
+  }
+
+  clear() {
+    this.screen.replaceChildren();
+    this.input.value = '';
+  }
+
+  setLive(on) {
+    this.live = on;
+    // Read-only instead of disabled: the field keeps the focus, so nothing typed late ends up elsewhere.
+    this.input.readOnly = !on;
+    this.input.placeholder = on ? 'Type input, Enter sends it' : 'Run your code first';
+    for (const button of this.buttons) button.disabled = !on;
+  }
+
+  start() {
+    this.setLive(true);
+    if (!this.panel.root.querySelector('dialog[open]')) this.input.focus({ preventScroll: true });
+  }
+
+  stop() {
+    clearTimeout(this.silence);
+    this.setLive(false);
+  }
+
+  /** `from` is 'out', 'err' or 'in', what the user typed. */
+  print(parts) {
+    const { screen } = this;
+    const atEnd = screen.scrollHeight - screen.scrollTop - screen.clientHeight < 30;
+    for (const { from, text } of parts) {
+      let last = screen.lastElementChild;
+      if (last?.dataset.from !== from) {
+        last = document.createElement('span');
+        last.dataset.from = from;
+        screen.append(last);
+      }
+      last.append(text);
+    }
+    if (atEnd) screen.scrollTop = screen.scrollHeight;
+    if (this.live && parts.some((p) => p.from !== 'in')) {
+      clearTimeout(this.silence);
+      this.tests.say('Running. Type its input below.');
+    }
+  }
+
+  send() {
+    if (!this.live) return;
+    const text = `${this.input.value.replace(/\n$/, '')}\n`;
+    this.input.value = '';
+    this.print([{ from: 'in', text }]);
+    this.screen.scrollTop = this.screen.scrollHeight;
+    this.input.focus({ preventScroll: true });
+    this.deliver({ text });
+    clearTimeout(this.silence);
+    this.silence = setTimeout(() => {
+      const flush = FLUSH_HINTS[this.panel.settings.language];
+      this.tests.say(`No output yet. It may want more input, or its output is not flushed: use ${flush}.`);
+    }, SILENCE_MS);
+  }
+
+  endInput() {
+    if (!this.live) return;
+    if (this.input.value) this.send();
+    this.deliver({ end: true });
+    this.setLive(false);
+    clearTimeout(this.silence);
+    this.input.placeholder = 'The input has ended';
+    this.tests.say('Running…');
+  }
+
+  /** One after the other, so that quick inputs arrive in the order they were typed. */
+  deliver(message) {
+    const { runId } = this.tests;
+    this.sending = this.sending.then(async () => {
+      const res = await this.panel.daemon('/run/input', { runId, ...message });
+      // A program that ended just before is said so by the status line.
+      if (!res?.ok && this.tests.runId === runId && this.live) this.panel.toast({ title: 'The input was not sent', description: res?.error, category: 'warning' });
+    });
+  }
+}
+return { ConsolePane };
+})();
+
+// --- extension/src/ui/testsPane.js ---
+const __mod_19 = (() => {
+const { INSTALL_CMD } = __mod_10;
 const { saveCustomTests } = __mod_11;
+const { ConsolePane } = __mod_18;
 const { renderDiffHtml } = __mod_5;
 const { copyFrom, formatBytes, html, icon, iconButton, raw, replay } = __mod_6;
 const VERDICTS = {
@@ -3989,6 +4135,7 @@ const LOG = 'log';
 /** Everything a run needs goes to the local runner in one request of at most 8 MB. */
 const MAX_EXPECTED_CHARS = 4_000_000;
 const IDLE = "⌘' runs your code on these tests";
+const CONSOLE_IDLE = "⌘' runs your code, and you type its input";
 /** Test data ends with a newline. The fields hide it, because it looks like an empty line there. */
 const forField = (text) => text.replace(/\n$/, '');
 const fromField = (text) => (text && !text.endsWith('\n') ? `${text}\n` : text);
@@ -4012,7 +4159,7 @@ const ITEM_SHELL = (name, buttons, body) => html`
   </div>
   <div class="cfse-test-body"><div><div class="cfse-ios">${body}</div></div></div>`;
 
-/** The list of tests, their results and the run that produces them. */
+/** The list of tests, their results and the run that produces them. For interactive problems a console takes the place of the list. */
 class TestsPane {
   constructor(panel, el, tests) {
     this.panel = panel;
@@ -4030,6 +4177,7 @@ class TestsPane {
     this.strip = el.querySelector('.cfse-strip');
     this.score = el.querySelector('.cfse-score');
     this.text = el.querySelector('.cfse-tests-text');
+    this.console = new ConsolePane(this, panel.$('console'));
     el.addEventListener('click', (e) => this.onClick(e));
     el.addEventListener('input', (e) => this.onInput(e));
     this.render();
@@ -4051,11 +4199,24 @@ class TestsPane {
     this.panel.$('reset-tests').hidden = !samples.length || JSON.stringify(this.tests) === JSON.stringify(samples);
   }
 
+  /** Switches between the tests and the console. The tests are kept either way. */
+  setConsole(on) {
+    if (on === this.console.on) return;
+    if (this.runId) this.cancel();
+    this.console.setOn(on);
+    this.el.classList.toggle('console', on);
+    this.el.setAttribute('aria-label', on ? 'Console' : 'Tests');
+    this.panel.$('tests-heading').textContent = on ? 'Console' : 'Tests';
+    this.setLog(null);
+    this.say(on ? CONSOLE_IDLE : IDLE);
+    this.render();
+  }
+
   // ---- Drawing ----
 
   render() {
     const log = this.log ? [LOG] : [];
-    const tests = this.tests.map((t) => t.id);
+    const tests = this.console.on ? [] : this.tests.map((t) => t.id);
     // What stopped the run comes before the tests, mere warnings after them.
     const ids = this.blocked() ? [...log, ...tests] : [...tests, ...log];
     for (const [id, item] of this.items) {
@@ -4070,8 +4231,8 @@ class TestsPane {
       if (this.list.children[i] !== item) this.list.insertBefore(item, this.list.children[i] || null);
       this.updateItem(id);
     });
-    this.el.querySelector('.cfse-empty').hidden = ids.length > 0;
-    this.el.querySelector('.cfse-tests-status').hidden = ids.length === 0;
+    this.el.querySelector('.cfse-empty').hidden = this.console.on || ids.length > 0;
+    this.el.querySelector('.cfse-tests-status').hidden = !this.console.on && ids.length === 0;
     this.renderSummary();
   }
 
@@ -4096,7 +4257,6 @@ class TestsPane {
       html`<p class="cfse-reason" hidden></p>
         ${block('input', 'Input', '', area('Input'))}
         ${block('expected', 'Expected output', '', area('Expected output'))}
-        <div data-slot="transcript" hidden></div>
         <div data-slot="actual" hidden></div>
         <div data-slot="stderr" hidden></div>`
     );
@@ -4270,6 +4430,11 @@ class TestsPane {
     const number = this.tests.filter((t) => !t.isSample && !t.splitFrom).length + 1;
     const test = { id: `custom-${Date.now()}`, name: `Custom ${number}`, input: '', expected: '', isSample: false, ...fields };
     this.tests.push(test);
+    if (this.console.on) {
+      this.panel.toast({ title: `${test.name} is kept with the tests`, description: 'Turn off “Type the input myself” in the menu over the console to see it.' });
+      await this.save();
+      return;
+    }
     this.show(test.id);
     this.items.get(test.id).querySelector('textarea').focus({ preventScroll: true });
     await this.save();
@@ -4310,8 +4475,10 @@ class TestsPane {
 
   async run(onlyId = null) {
     if (this.runId) return;
-    const targets = onlyId ? [this.get(onlyId)] : [...this.tests];
-    if (!targets.length) {
+    const inConsole = this.console.on;
+    if (inConsole) onlyId = null;
+    const targets = inConsole ? [] : onlyId ? [this.get(onlyId)] : [...this.tests];
+    if (!inConsole && !targets.length) {
       this.add();
       this.panel.toast({ title: 'Add an input first', description: 'Your program needs something to read.' });
       return;
@@ -4326,7 +4493,8 @@ class TestsPane {
     panel.editor.clearDiagnostics();
     panel.setRunning(true);
     this.setLog(null);
-    if (!onlyId) this.results.clear();
+    if (inConsole) this.console.clear();
+    else if (!onlyId) this.results.clear();
     for (const t of targets) this.results.set(t.id, { verdict: 'RUNNING' });
     if (onlyId) this.open.add(onlyId);
     this.render();
@@ -4344,6 +4512,7 @@ class TestsPane {
         language: settings.language,
         code,
         tests: targets.map(({ id, input, expected }) => ({ id, input, expected })),
+        console: inConsole,
         timeLimitMs: problem.timeLimitMsOverride || problem.timeLimitMs || 2000,
         memoryLimitMb: problem.memoryLimitMbOverride || problem.memoryLimitMb || 256,
         compareMode: settings.compareMode || 'tokens',
@@ -4362,11 +4531,12 @@ class TestsPane {
   /** Ends the run. Tests that never got a result go back to not having one. */
   finish(text, verdict = '', completed = false) {
     this.runId = null;
+    this.console.stop();
     for (const [id, r] of this.results) if (r.verdict === 'RUNNING') this.results.delete(id);
     this.panel.setRunning(false);
     this.say(text, verdict);
     this.render();
-    this.panel.features.emit('onRunDone', { ...this.current, completed, passed: completed && verdict === 'AC', tests: this.tests, results: this.results });
+    this.panel.features.emit('onRunDone', { ...this.current, completed, passed: completed && verdict === 'AC', tests: this.console.on ? [] : this.tests, results: this.results });
   }
 
   /** The runner cannot be reached, or went away in the middle of a run. */
@@ -4389,7 +4559,7 @@ class TestsPane {
       host_error: () => this.hostFailed(ev.error || 'The connection to the local runner was lost.'),
       compile_start: () => this.say(`Compiling with ${ev.compiler}…`),
       compile_error: () => {
-        // The checker or the interactor does not compile. Its lines are not lines of the solution.
+        // The checker does not compile. Its lines are not lines of the solution.
         if (ev.part) {
           this.panel.setHost(true);
           this.setLog({ verdict: 'CE', title: `The ${ev.part} does not compile`, text: ev.output || 'Compilation failed.' });
@@ -4423,7 +4593,25 @@ class TestsPane {
         if (ev.diagnostics?.length) this.panel.editor.setDiagnostics(ev.diagnostics);
         this.render();
       },
+      console_start: () => {
+        this.say('Running. Type its input below.');
+        this.console.start();
+      },
+      console_output: () => this.console.print(ev.parts),
+      console_end: () => {
+        const cost = [Number.isFinite(ev.elapsedMs) && `${ev.elapsedMs} ms`, formatBytes(ev.memoryBytes)].filter(Boolean).join(' · ');
+        if (ev.diagnostics?.length) this.panel.editor.setDiagnostics(ev.diagnostics);
+        if (ev.verdict === 'RAN') this.finish(['Finished', cost].filter(Boolean).join(' · '), '', true);
+        else this.finish(ev.verdict === 'RE' ? `Runtime error · ${ev.reason}` : ev.reason, ev.verdict, true);
+      },
       run_complete: () => {
+        // A runner from before the console has run no tests at all.
+        if (this.console.on) {
+          this.setLog({ verdict: 'WARN', title: 'The local runner is out of date', text: `Update it once in Terminal, then run your code again:\n${INSTALL_CMD}` });
+          this.finish('The local runner is out of date', 'WARN');
+          this.show(LOG);
+          return;
+        }
         const cost = [`${ev.maxTimeMs ?? 0} ms`, formatBytes(ev.maxMemoryBytes)].filter(Boolean).join(' · ');
         const failed = this.targets.find((t) => isFailure(this.results.get(t.id)?.verdict));
         if (failed) {
@@ -4451,14 +4639,14 @@ return { TestsPane, mark };
 })();
 
 // --- extension/src/features/stress.js ---
-const __mod_19 = (() => {
+const __mod_20 = (() => {
 const { CodeEditor } = __mod_17;
 const { getActiveSnippetItems } = __mod_14;
 const { INSTALL_CMD, LANGUAGES, LANGUAGE_ORDER, expandTemplatePlaceholders } = __mod_10;
 const { getDefaultTemplateForLang, loadValue, saveValue } = __mod_11;
 const { renderDiffHtml } = __mod_5;
 const { copyFrom, html, icon, iconButton, raw, replay } = __mod_6;
-const { mark } = __mod_18;
+const { mark } = __mod_19;
 const SAVE_DELAY_MS = 400;
 /** Longer texts are cut on screen only. */
 const MAX_SHOWN_CHARS = 40_000;
@@ -4601,12 +4789,12 @@ function varietyNote({ done, different }) {
     : `Only ${different} of the inputs were different. Let the generator vary more, for example with larger numbers.`;
 }
 
-/** Shown in place of a run: an interactive solution talks to a judge, so there are no answers to compare. */
+/** Shown in place of a run: the user types the input of an interactive solution, so there are no answers to compare. */
 const INTERACTIVE = {
   kind: 'error',
   part: 'interactive',
   title: 'Stress tests do not work for interactive problems',
-  note: 'Your program talks to a judge here, so there are no two answers to compare. Is this problem not interactive? Then turn that off under “Interactive problem” in the menu over the tests.',
+  note: 'The next input depends on what your program prints, so there are no two answers to compare. Is this problem not interactive? Then turn off “Type the input myself” in the menu over the console.',
 };
 
 /** Turns a `stress_error` event into what the sheet shows. */
@@ -4873,7 +5061,7 @@ class StressTest {
   }
 
   isInteractive() {
-    return Boolean(this.panel.features.get('judge')?.interactorFor?.());
+    return Boolean(this.panel.features.get('judge')?.usesConsole?.());
   }
 
   /** Why it cannot start yet, and the helper to look at. */
@@ -5136,7 +5324,7 @@ return { starterCode, statusText, varietyNote, errorOutcome, stress, progressOf,
 })();
 
 // --- extension/src/ui/settingsDialog.js ---
-const __mod_20 = (() => {
+const __mod_21 = (() => {
 const { HEADERS_DIR, INSTALL_CMD, LANGUAGES, pickBestCfProgramType } = __mod_10;
 const { saveCachedCompilers, saveProblemMeta } = __mod_11;
 const { copyFrom, html, icon, iconButton } = __mod_6;
@@ -5330,13 +5518,12 @@ return { SettingsDialog, toggle, choice, row };
 })();
 
 // --- extension/src/features/judge.js ---
-const __mod_21 = (() => {
+const __mod_22 = (() => {
 const { CodeEditor } = __mod_17;
 const { loadValue, saveValue } = __mod_11;
 const { html, icon } = __mod_6;
-const { row } = __mod_20;
+const { row } = __mod_21;
 const AUTOSAVE_MS = 400;
-const OFFER_DELAY_MS = 900;
 const LANGUAGES_HERE = [['cpp', 'C++'], ['python', 'Python']];
 
 /** Checkers to choose from. `example` shows one expected output and another one that is accepted too. */
@@ -5368,7 +5555,7 @@ const COMPARE_MODES = {
   exact: 'Every character has to be the same, spaces and line breaks included.',
 };
 
-/** What a new checker or interactor starts from. */
+/** What a new checker starts from. */
 const STARTERS = {
   checker: {
     cpp: String.raw`#include "testlib.h"
@@ -5418,74 +5605,6 @@ if a + b != s:
 verdict(0, "ok")
 `,
   },
-  interactor: {
-    cpp: String.raw`#include "testlib.h"
-#include <iostream>
-using namespace std;
-
-// Example problem: guess a number from 1 to 100 with at most 7 questions.
-//   Your program prints "? x". It gets "<", ">" or "=": how the hidden number compares to x.
-//   At the end it prints "! x".
-//
-//   inf   the input of the test, here only the hidden number. Your program never sees it.
-//   ouf   what your program prints
-//   cout  what your program reads. End every message with endl, which also sends it.
-int main(int argc, char* argv[]) {
-    registerInteraction(argc, argv);
-
-    int hidden = inf.readInt(1, 100);
-
-    for (int questions = 0; ; questions++) {
-        string kind = ouf.readToken("[?!]");
-        int x = ouf.readInt(1, 100);
-
-        if (kind == "!") {
-            if (x == hidden) quitf(_ok, "found %d with %d questions", hidden, questions);
-            quitf(_wa, "the hidden number is %d, not %d", hidden, x);
-        }
-
-        if (questions == 7) quitf(_wa, "more than 7 questions");
-        cout << (hidden < x ? "<" : hidden > x ? ">" : "=") << endl;
-    }
-}
-`,
-    python: String.raw`import sys
-
-# Example problem: guess a number from 1 to 100 with at most 7 questions.
-#   Your program prints "? x". It gets "<", ">" or "=": how the hidden number compares to x.
-#   At the end it prints "! x".
-#
-# The first file is the input of the test, here only the hidden number. Your program never sees it.
-# input() reads what your program prints, print(..., flush=True) sends an answer.
-hidden = int(open(sys.argv[1]).read())
-
-
-def verdict(code, message):  # 0 right, 1 wrong, 2 wrong format, 3 the interactor cannot tell
-    print(message, file=sys.stderr)
-    sys.exit(code)
-
-
-questions = 0
-while True:
-    try:
-        kind, x = input().split()
-        x = int(x)
-    except EOFError:
-        verdict(2, "Unexpected end of file: a question or an answer was expected")
-    except ValueError:
-        verdict(2, 'Expected "? x" or "! x"')
-
-    if kind == "!":
-        if x == hidden:
-            verdict(0, f"Found {hidden} with {questions} questions")
-        verdict(1, f"The hidden number is {hidden}, not {x}")
-
-    if questions == 7:
-        verdict(1, "More than 7 questions")
-    questions += 1
-    print("<" if hidden < x else ">" if hidden > x else "=", flush=True)
-`,
-  },
 };
 
 const ANY_CASE = /\bany (?:letter )?case\b|\bcase[- ]insensitive/i;
@@ -5503,7 +5622,8 @@ function acceptsSeveralAnswers(text) {
 }
 
 function isInteractive({ headings, text }) {
-  return headings.some((h) => /^\s*interaction\s*$/i.test(h)) || /\binteractive (?:problem|task)\b/i.test(text);
+  return headings.some((h) => /^\s*(?:interaction|протокол взаимодействия)\s*$/i.test(h))
+    || /\binteractive (?:problem|task)\b|интерактивн(?:ая|ой) задач|インタラクティブ/i.test(text);
 }
 
 function readStatement() {
@@ -5519,18 +5639,10 @@ const sameInAnyCase = (a, b) => {
 const fresh = () => ({
   checker: 'standard',
   tolerance: '1e-6',
-  interactive: null, // null until the user has decided
+  console: null, // whether the user types the input; null leaves it to the statement
   checkerLanguage: 'cpp',
   checkerCode: {},
-  interactorLanguage: 'cpp',
-  interactorCode: {},
 });
-
-const talk = (messages) => html`<div class="cfse-io"><header><span>Conversation</span></header>
-  <ol class="cfse-well cfse-judge-talk" tabindex="0" aria-label="Conversation">${messages.map(({ from, text }) => (from === 'cut'
-    ? html`<li class="cut">${text}</li>`
-    : html`<li data-from="${from}"><b>${from === 'solution' ? 'You' : 'Judge'}</b><pre>${text.replace(/\n$/, '')}</pre></li>`))}
-    ${messages.length === 0 && html`<li class="cut">Nothing was sent</li>`}</ol></div>`;
 
 /** A sheet with a program in it that saves itself. */
 class ProgramSheet {
@@ -5612,7 +5724,6 @@ class ProgramSheet {
     if (!this.pending || !this.editor) return;
     this.pending = false;
     const key = `${this.part}Code`;
-    this.edited?.();
     try {
       await this.feature.change({ [key]: { ...this.state[key], [this.language()]: this.editor.getValue() } });
       this.say('Saved');
@@ -5642,7 +5753,6 @@ class ProgramSheet {
     this.flush();
     if (field === 'language') await this.feature.change({ [`${this.part}Language`]: target.value });
     if (field === 'tolerance') await this.feature.change({ tolerance: target.value });
-    if (field === 'interactive') await this.feature.change({ interactive: target.checked });
     if (field === 'language') this.render();
   }
 }
@@ -5690,49 +5800,19 @@ class CheckerSheet extends ProgramSheet {
   }
 }
 
-class InteractorSheet extends ProgramSheet {
-  constructor(feature) {
-    super(feature, { part: 'interactor', title: 'Interactive problem' });
-  }
-
-  render() {
-    this.dropEditor();
-    this.el.innerHTML = html`<div class="cfse-work cfse-judge-interactor">
-      <div class="cfse-rows">${row('Let my program talk to a judge', 'The judge is a small program of yours, called an interactor. It reads what your program prints, and answers.', html`<input type="checkbox" role="switch" class="input" data-size="sm" id="cfse-judge-interactive" data-field="interactive" ${this.state.interactive ? 'checked' : ''} />`, 'cfse-judge-interactive')}</div>
-      <div class="alert cfse-judge-alert">${icon('info')}<h2>The input of a test belongs to the judge</h2><section>Put in what the interactor has to know, such as the hidden number. Your program never sees it. The samples of the statement show a conversation, so they do not work as they are.</section></div>
-      <header><p class="cfse-note cfse-judge-lead">The example plays “guess the number”. Change it to fit the problem.</p>${this.languageSelect()}</header>
-      <div class="cfse-field-editor"></div>
-      ${this.editorFooter(html`<button type="button" class="btn" data-variant="outline" data-do="addTest">${icon('plus')}Add a test for it</button>`)}
-    </div>`;
-    this.mountEditor();
-  }
-
-  /** Whoever writes an interactor wants to use it, unless they have already said no. */
-  edited() {
-    if (this.state.interactive !== null) return;
-    this.feature.change({ interactive: true });
-    this.el.querySelector('[data-field="interactive"]').checked = true;
-  }
-
-  addTest() {
-    this.sheet.close();
-    this.feature.change({ interactive: true });
-    this.feature.panel.tests.add();
-  }
-}
-
-/** Checkers for problems with several right answers, and interactors for interactive problems. */
+/** Checkers for problems with several right answers, and the console in place of the tests for interactive problems. */
 function judge(panel) {
   const key = `judge:${panel.problem.key}`;
   let ready = Promise.resolve();
-  let sheets = {};
+  let sheet = null;
+  let interactive = false; // by its statement
   let offeredChecker = false;
 
   const feature = {
     id: 'judge',
     panel,
     state: fresh(),
-    broken: null, // what the last run said about a checker or an interactor that does not compile
+    broken: null, // what the last run said about a checker that does not compile
 
     css: `
       .cfse-entry.cfse-judge-entry svg { color: var(--primary-text); fill: none; }
@@ -5743,68 +5823,56 @@ function judge(panel) {
       .cfse-judge-about .cfse-rows { padding: 0; }
       .cfse-judge-example { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 460px; }
       .cfse-judge-example pre { margin: 0; }
-      .cfse-judge-interactor { flex: 1; }
-      .cfse-judge-interactor > .cfse-rows { flex: none; padding: 0 4px; }
-      .cfse-judge-alert { flex: none; font-size: 12px; }
-      .cfse-judge-alert h2 { font-size: 12.5px; }
-      .cfse-judge-interactor .cfse-field-editor { min-height: 150px; }
-      .cfse-judge-talk { display: grid; gap: 4px; max-height: 340px; margin: 0; padding: 8px; overflow: auto; list-style: none; }
-      .cfse-judge-talk li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 8px; width: fit-content; max-width: 88%; padding: 2px 8px; border-left: 2px solid var(--primary-text); border-radius: 0 6px 6px 0; background: var(--card); }
-      .cfse-judge-talk li[data-from="interactor"] { grid-template-columns: minmax(0, 1fr) auto; justify-self: end; border-right: 2px solid var(--success); border-left: 0; border-radius: 6px 0 0 6px; }
-      .cfse-judge-talk b { color: var(--primary-text); font: 600 11px/1.75 var(--font-ui); }
-      .cfse-judge-talk [data-from="interactor"] b { order: 1; color: var(--success); }
-      .cfse-judge-talk pre { margin: 0; font: inherit; overflow-wrap: anywhere; white-space: pre-wrap; }
-      .cfse-judge-talk li.cut { display: block; justify-self: center; padding: 2px; border: 0; background: none; color: var(--muted-foreground); font: 11.5px/1.5 var(--font-ui); }
-      /* What the program printed is in the conversation, and there is no expected output to compare it with. */
-      .cfse-test:has(> .cfse-test-body [data-slot="transcript"]:not([hidden])) [data-slot="actual"] { display: none; }
-      .cfse-ios:has(> [data-slot="transcript"]:not([hidden])) { grid-template-columns: minmax(0, 1fr); }
     `,
 
     async change(patch) {
       Object.assign(feature.state, patch);
+      panel.tests.setConsole(feature.usesConsole());
       panel.features.refresh();
       await saveValue(key, feature.state);
     },
 
     start() {
       ready = loadValue(key).then((saved) => {
-        Object.assign(feature.state, saved);
+        for (const name of Object.keys(feature.state)) if (saved?.[name] !== undefined) feature.state[name] = saved[name];
+        interactive = isInteractive(readStatement());
+        panel.tests.setConsole(feature.usesConsole());
         panel.features.refresh();
-        feature.offerInteractive();
       });
-      // The list of tests makes its items anew now and then, and the conversation is not part of what it draws.
-      new MutationObserver(() => feature.drawTalks()).observe(panel.tests.list, { childList: true });
     },
 
     openChecker() {
-      sheets.checker ||= new CheckerSheet(feature);
-      sheets.checker.open();
+      sheet ||= new CheckerSheet(feature);
+      sheet.open();
     },
 
-    openInteractive() {
-      sheets.interactor ||= new InteractorSheet(feature);
-      sheets.interactor.open();
+    /** Interactive problems have no tests: the program just runs, and the user types what it reads. */
+    usesConsole() {
+      return feature.state.console ?? interactive;
+    },
+
+    toggleConsole() {
+      return feature.change({ console: !feature.usesConsole() });
     },
 
     testsMenu() {
+      const on = feature.usesConsole();
       return [
-        { title: 'Checker', icon: 'gavel', note: CHECKERS[feature.state.checker].title, run: feature.openChecker },
-        { title: 'Interactive problem', icon: 'messages', checked: Boolean(feature.state.interactive), run: feature.openInteractive },
+        ...(on ? [] : [{ title: 'Checker', icon: 'gavel', note: CHECKERS[feature.state.checker].title, run: feature.openChecker }]),
+        { title: 'Type the input myself', icon: 'terminal', checked: on, run: feature.toggleConsole },
       ];
     },
 
     commands() {
       return [
         { title: 'Choose a checker', icon: 'gavel', words: 'several answers any order testlib compare', run: feature.openChecker },
-        { title: 'Set up an interactive problem', icon: 'messages', words: 'interactor testlib flush conversation', run: feature.openInteractive },
+        { title: feature.usesConsole() ? 'Use tests for this problem' : 'Type the input myself', icon: 'terminal', words: 'interactive console terminal stdin custom input', run: feature.toggleConsole },
       ];
     },
 
     chips() {
-      const { checker, interactive, tolerance } = feature.state;
-      // The interactor decides on its own, so a checker has nothing to say meanwhile.
-      if (interactive) return [{ label: 'Interactive', icon: 'messages', tip: 'Your program talks to your interactor. Click to change it.', run: feature.openInteractive, clear: () => feature.change({ interactive: false }) }];
-      if (checker === 'standard') return [];
+      const { checker, tolerance } = feature.state;
+      if (checker === 'standard' || feature.usesConsole()) return [];
       const label = checker === 'numbers' ? `numbers within ${tolerance}` : CHECKERS[checker].chip;
       return [{ label: `Checker: ${label}`, icon: 'gavel', tip: 'Decides which outputs are right. Click to change it.', run: feature.openChecker, clear: () => feature.change({ checker: 'standard' }) }];
     },
@@ -5817,63 +5885,25 @@ function judge(panel) {
       return { kind: 'builtin', name: checker, ...(checker === 'numbers' ? { tolerance: Number(tolerance) } : {}) };
     },
 
-    /** `request.interactor`, or null when the problem is not an interactive one. */
-    interactorFor() {
-      const { interactive, interactorLanguage: language, interactorCode } = feature.state;
-      return interactive ? { language, code: interactorCode[language] ?? STARTERS.interactor[language] } : null;
-    },
-
     async runRequest(payload) {
       await ready;
-      const interactor = feature.interactorFor();
-      return interactor ? { ...payload, interactor } : { ...payload, checker: feature.checkerFor() };
-    },
-
-    // ---- Conversations ----
-
-    drawTalks() {
-      for (const item of panel.tests.list.querySelectorAll('.cfse-test')) {
-        const slot = item.querySelector('[data-slot="transcript"]');
-        const messages = panel.tests.results.get(item.dataset.id)?.transcript;
-        if (!slot || slot.shown === messages) continue;
-        slot.shown = messages;
-        slot.hidden = !messages;
-        slot.innerHTML = messages ? talk(messages) : '';
-        const list = slot.querySelector('ol');
-        if (list) list.scrollTop = list.scrollHeight; // what went wrong is at the end
-      }
+      return { ...payload, checker: feature.checkerFor() };
     },
 
     onRunStart() {
       feature.broken = null;
-      feature.drawTalks();
     },
 
     onNativeEvent(ev) {
-      if (ev?.type === 'test_result') feature.drawTalks();
       if (ev?.type === 'compile_error' && ev.part) {
-        const program = ev.part === 'checker' ? feature.checkerFor() : feature.interactorFor();
-        feature.broken = { part: ev.part, code: program?.code, diagnostics: ev.diagnostics || [] };
-        panel.toast({ title: `The ${ev.part} does not compile`, category: 'warning', action: { label: `Open the ${ev.part}`, run: ev.part === 'checker' ? feature.openChecker : feature.openInteractive } });
+        feature.broken = { part: ev.part, code: feature.checkerFor()?.code, diagnostics: ev.diagnostics || [] };
+        panel.toast({ title: 'The checker does not compile', category: 'warning', action: { label: 'Open the checker', run: feature.openChecker } });
       }
-      if (ev?.type === 'run_complete' && ev.overallVerdict === 'WARN') {
-        panel.tests.say(`The ${feature.state.interactive ? 'interactor' : 'checker'} failed`, 'WARN');
-      }
-    },
-
-    // ---- Offers ----
-
-    offerInteractive() {
-      if (!panel.isOpen || feature.state.interactive !== null || feature.state.offeredInteractive || !isInteractive(readStatement())) return;
-      setTimeout(() => {
-        // Once per problem: whoever ignores it finds it in the menu.
-        feature.change({ offeredInteractive: true });
-        panel.toast({ title: 'This is an interactive problem', description: 'Write a small judge for it, and your program can talk to it here.', action: { label: 'Set up', run: feature.openInteractive } });
-      }, OFFER_DELAY_MS);
+      if (ev?.type === 'run_complete' && ev.overallVerdict === 'WARN') panel.tests.say('The checker failed', 'WARN');
     },
 
     onRunDone({ completed, passed, tests, results }) {
-      if (!completed || passed || offeredChecker || feature.state.checker !== 'standard' || feature.state.interactive) return;
+      if (!completed || passed || offeredChecker || feature.state.checker !== 'standard') return;
       const wrong = tests.map((t) => ({ expected: t.expected, ...results.get(t.id) })).filter((r) => r.verdict === 'WA');
       if (!wrong.length) return;
       const accepts = acceptsSeveralAnswers(readStatement().text);
@@ -5891,9 +5921,9 @@ return { acceptsSeveralAnswers, isInteractive, judge, STARTERS };
 })();
 
 // --- extension/src/features/debug.js ---
-const __mod_22 = (() => {
+const __mod_23 = (() => {
 const { loadValue, saveValue } = __mod_11;
-const { toggle } = __mod_20;
+const { toggle } = __mod_21;
 const COMPILED = ['cpp', 'c'];
 const EXPLAINED = 'debug:explained';
 
@@ -5963,9 +5993,9 @@ return { wantsDebugRun, debugMode };
 })();
 
 // --- extension/src/features/split.js ---
-const __mod_23 = (() => {
-const { toggle } = __mod_20;
-const { wantsDebugRun } = __mod_22;
+const __mod_24 = (() => {
+const { toggle } = __mod_21;
+const { wantsDebugRun } = __mod_23;
 /** More tests than this make the list hard to read and the run slow. */
 const MAX_CASES = 60;
 
@@ -6125,7 +6155,7 @@ function splitSamples(panel) {
 
   /** What can be split, or only `test`. */
   const plansFor = (tests) => tests.map((test) => ({ test, plan: planFor(test) })).filter(({ plan }) => plan);
-  const samples = () => plansFor(panel.tests.tests.filter((t) => t.isSample));
+  const samples = () => (panel.tests.console.on ? [] : plansFor(panel.tests.tests.filter((t) => t.isSample)));
 
   const split = (plans) => {
     const shown = plans.reduce((sum, { plan }) => sum + plan.cases.length, 0);
@@ -6225,7 +6255,7 @@ return { groupInput, groupOutput, splitTest, withCases, splitSamples, MAX_CASES,
 })();
 
 // --- extension/src/contest.js ---
-const __mod_24 = (() => {
+const __mod_25 = (() => {
 const { readStatus } = __mod_3;
 const { loadValue, saveValue } = __mod_11;
 const STORE = 'contests';
@@ -6520,8 +6550,8 @@ return { phaseOf, parseClock, readStandings, settle, readAtCoderTimes, phaseByTi
 })();
 
 // --- extension/src/features/contestBar.js ---
-const __mod_25 = (() => {
-const { contestOf, noteVerdict, onContestChanged } = __mod_24;
+const __mod_26 = (() => {
+const { contestOf, noteVerdict, onContestChanged } = __mod_25;
 const { formatDuration, html, icon } = __mod_6;
 const LAST_MINUTES_MS = 10 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
@@ -6693,13 +6723,13 @@ return { clockOf, neighbour, stepOf, contestBar };
 })();
 
 // --- extension/src/features/history.js ---
-const __mod_26 = (() => {
+const __mod_27 = (() => {
 const { CodeEditor } = __mod_17;
 const { LANGUAGES, expandTemplatePlaceholders } = __mod_10;
 const { loadValue, saveValue } = __mod_11;
 const { copyFrom, html, icon } = __mod_6;
-const { toggle } = __mod_20;
-const { mark } = __mod_18;
+const { toggle } = __mod_21;
+const { mark } = __mod_19;
 const MAX_VERSIONS = 60;
 const MAX_PROBLEM_SIZE = 4_000_000;
 /** A version costs a little more than its code. */
@@ -7049,10 +7079,10 @@ return { recordSubmission, recordVerdict, trimVersions, templateOf, diffLines, f
 })();
 
 // --- extension/src/features/submitGuard.js ---
-const __mod_27 = (() => {
+const __mod_28 = (() => {
 const { html, icon } = __mod_6;
-const { toggle } = __mod_20;
-const { didNotCompile, formatAgo, lowerFirst, templateOf } = __mod_26;
+const { toggle } = __mod_21;
+const { didNotCompile, formatAgo, lowerFirst, templateOf } = __mod_27;
 const FAILURES = { WA: 'wrong answer', TLE: 'too slow', MLE: 'too much memory', OLE: 'too much output', RE: 'it crashed' };
 const PASSABLE = ['', 'AC', 'RAN'];
 /** The judge's own trouble says nothing about the code, so sending it again is right. */
@@ -7146,7 +7176,8 @@ class SubmitGuard {
 
   /** The tests with something in them, and how exactly this code did on each. */
   testStates(job) {
-    const { tests, results } = this.panel.tests;
+    const { tests, results, console: { on } } = this.panel.tests;
+    if (on) return []; // the user judges the output
     return tests.filter((t) => t.input.trim() || t.expected.trim()).map((t) => {
       const ran = this.isAbout(job) && this.ran.get(t.id);
       const verdict = results.get(t.id)?.verdict;
@@ -7242,9 +7273,9 @@ return { reasonsToAsk, submitGuard, stillCounts };
 })();
 
 // --- extension/src/features/notify.js ---
-const __mod_28 = (() => {
+const __mod_29 = (() => {
 const { formatBytes, formatDuration } = __mod_6;
-const { toggle } = __mod_20;
+const { toggle } = __mod_21;
 /** "Wrong answer on test 2" becomes a title and the test it failed on. */
 function describeVerdict({ label, timeMs, memoryBytes, solvedIn }, problem) {
   const [, verdict, where] = /^(.*?)(?:\s+on\s+((?:pre)?test\s+\d+))?$/i.exec(label);
@@ -7284,7 +7315,7 @@ return { describeVerdict, verdictNotifications };
 })();
 
 // --- extension/src/features/vscode.js ---
-const __mod_29 = (() => {
+const __mod_30 = (() => {
 const { LANGUAGES } = __mod_10;
 const { loadDraft, loadValue, saveValue, slugifyFilename } = __mod_11;
 const { html } = __mod_6;
@@ -7633,12 +7664,12 @@ return { caretAfter, vscode, SharedFile };
 })();
 
 // --- extension/src/features/github.js ---
-const __mod_30 = (() => {
-const { contestOf } = __mod_24;
+const __mod_31 = (() => {
+const { contestOf } = __mod_25;
 const { LANGUAGES } = __mod_10;
 const { loadValue, saveValue } = __mod_11;
 const { html, icon } = __mod_6;
-const { row, toggle } = __mod_20;
+const { row, toggle } = __mod_21;
 const HOLDS = 'github:holds';
 const UNPUSHED = 'github:unpushed';
 /** Rounds are sometimes made longer at the last minute, so a stored end time only counts a while after it. */
@@ -7893,8 +7924,8 @@ return { mayPublish, stillHeld, describe, githubSync, Repository };
 })();
 
 // --- extension/src/features/bundle.js ---
-const __mod_31 = (() => {
-const { toggle } = __mod_20;
+const __mod_32 = (() => {
+const { toggle } = __mod_21;
 /** The most source code each judge takes, in bytes. */
 const SOURCE_LIMITS = { codeforces: 64 * 1024, atcoder: 512 * 1024 };
 /** Headers every compiler brings along, which people also write in quotes. */
@@ -8222,8 +8253,8 @@ return { directives, evaluate, includesOf, bundle, bundleWith, headerBundling, S
 })();
 
 // --- extension/src/features/insight.js ---
-const __mod_32 = (() => {
-const { contestOf, loadContest } = __mod_24;
+const __mod_33 = (() => {
+const { contestOf, loadContest } = __mod_25;
 const { loadValue, saveValue } = __mod_11;
 const { html, icon } = __mod_6;
 const EXPERIMENTAL_NOTE = 'It is marked as experimental, so take it as a rough guess.';
@@ -8591,11 +8622,11 @@ return { levelOf, closedBecause, gateOf, readTagBoxes, insight, LEVEL_COLORS, cl
 })();
 
 // --- extension/src/features/editorial.js ---
-const __mod_33 = (() => {
+const __mod_34 = (() => {
 const { CodeEditor } = __mod_17;
 const { loadValue, saveValue } = __mod_11;
 const { copyFrom, html, icon } = __mod_6;
-const { gateOf } = __mod_32;
+const { gateOf } = __mod_33;
 /**
  * The editorial of the problem, one paragraph at a time.
  *
@@ -9530,7 +9561,7 @@ return { findAll, webAddress, texToHtml, renderText, listingText, rewrite, flatt
 })();
 
 // --- extension/src/state/practice.js ---
-const __mod_34 = (() => {
+const __mod_35 = (() => {
 const { loadValue, saveValue } = __mod_11;
 /**
  * Notes and revisits, one record per problem under `cfse:practice:<problem key>`:
@@ -9825,9 +9856,9 @@ return { addDays, formatDay, relativeDay, nextInterval, review, withVerdict, why
 })();
 
 // --- extension/src/features/notes.js ---
-const __mod_35 = (() => {
-const { contestOf } = __mod_24;
-const { REASONS, changeRecord, describeProblem, hasNotes, inContest, loadRecord, onRecordsChanged } = __mod_34;
+const __mod_36 = (() => {
+const { contestOf } = __mod_25;
+const { REASONS, changeRecord, describeProblem, hasNotes, inContest, loadRecord, onRecordsChanged } = __mod_35;
 const { html, icon } = __mod_6;
 const SAVE_DELAY_MS = 350;
 /** Whatever was clicked must be over first: a click outside closes the popover, and ⌘K gives the focus back to the code. */
@@ -9976,13 +10007,13 @@ return { openPractice, notes };
 })();
 
 // --- extension/src/features/revisit.js ---
-const __mod_36 = (() => {
-const { contestOf } = __mod_24;
-const { CHOICES, GRADES, addDays, changeRecord, commonReasons, dayOf, daysBetween, deleteRecord, describeProblem, exportText, formatDay, groupRecords, hasNotes, importRecords, inContest, isDue, loadRecord, loadRecords, nextInterval, onRecordsChanged, parseExport, plan, relativeDay, review, undoChanges, whyRevisit, withVerdict } = __mod_34;
+const __mod_37 = (() => {
+const { contestOf } = __mod_25;
+const { CHOICES, GRADES, addDays, changeRecord, commonReasons, dayOf, daysBetween, deleteRecord, describeProblem, exportText, formatDay, groupRecords, hasNotes, importRecords, inContest, isDue, loadRecord, loadRecords, nextInterval, onRecordsChanged, parseExport, plan, relativeDay, review, undoChanges, whyRevisit, withVerdict } = __mod_35;
 const { loadProblemMeta, saveProblemMeta } = __mod_11;
 const { formatDuration, html, icon, iconButton } = __mod_6;
-const { toggle } = __mod_20;
-const { openPractice } = __mod_35;
+const { toggle } = __mod_21;
+const { openPractice } = __mod_36;
 /** The reminder opens a problem with this at the end of its address (see background/revisit.js). */
 const LIST_HASH = '#cfse-my-practice';
 const OFFERED_DAYS = 7;
@@ -10303,22 +10334,22 @@ return { revisit };
 })();
 
 // --- extension/src/features/index.js ---
-const __mod_37 = (() => {
-const { stress } = __mod_19;
-const { judge } = __mod_21;
-const { debugMode } = __mod_22;
-const { splitSamples } = __mod_23;
-const { contestBar } = __mod_25;
-const { submitGuard } = __mod_27;
-const { codeHistory } = __mod_26;
-const { verdictNotifications } = __mod_28;
-const { vscode } = __mod_29;
-const { githubSync } = __mod_30;
-const { headerBundling } = __mod_31;
-const { insight } = __mod_32;
-const { editorial } = __mod_33;
-const { notes } = __mod_35;
-const { revisit } = __mod_36;
+const __mod_38 = (() => {
+const { stress } = __mod_20;
+const { judge } = __mod_22;
+const { debugMode } = __mod_23;
+const { splitSamples } = __mod_24;
+const { contestBar } = __mod_26;
+const { submitGuard } = __mod_28;
+const { codeHistory } = __mod_27;
+const { verdictNotifications } = __mod_29;
+const { vscode } = __mod_30;
+const { githubSync } = __mod_31;
+const { headerBundling } = __mod_32;
+const { insight } = __mod_33;
+const { editorial } = __mod_34;
+const { notes } = __mod_36;
+const { revisit } = __mod_37;
 /** The order is the order of menu entries, and of `beforeSubmit` and `transformSubmit`. What the hooks mean is in registry.js. */
 const FEATURES = [
   stress,
@@ -10341,7 +10372,7 @@ return { FEATURES };
 })();
 
 // --- extension/src/features/registry.js ---
-const __mod_38 = (() => {
+const __mod_39 = (() => {
 const { html, icon } = __mod_6;
 /**
  * Runs the features listed in index.js. A feature is `(panel) => ({ id, ...hooks })`, all hooks optional:
@@ -10360,7 +10391,7 @@ const { html, icon } = __mod_6;
  *   onKey(e, { inside })     returns a function to run when the key is one of its shortcuts
  *   onMessage(msg)           messages of the background worker; onNativeEvent(ev): events streamed by the local runner
  *   onCodeChange()           the user typed; onSettings(patch): settings changed
- *   onRunStart(run)          { code, language, onlyId }; onRunDone(run) adds { completed, passed, tests, results }
+ *   onRunStart(run)          { code, language, onlyId }; onRunDone(run) adds { completed, passed, tests, results }. In the console there are no tests
  *   onSubmitted(job)         { id, code, sentCode, language, url }; onVerdict(job) adds { verdict, label, timeMs, memoryBytes, accepted, solvedIn }
  *
  * What it can change
@@ -10482,7 +10513,7 @@ return { Features };
 })();
 
 // --- extension/src/vendor/basecoat.js ---
-const __mod_39 = (() => {
+const __mod_40 = (() => {
 // Generated by vendor.mjs from basecoat-css 1.5.0 (MIT, https://basecoatui.com). Do not edit.
 const BASECOAT_CSS = "@layer properties;@layer theme,base,components,utilities;@layer theme{:host{--font-sans: \"Geist\", \"Geist Sans\", ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\";--font-mono: \"Geist Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace;--color-black: #000;--color-white: #fff;--spacing: 4px;--container-xs: 320px;--container-sm: 384px;--text-xs: 12px;--text-xs--line-height: calc(1 / .75);--text-sm: 14px;--text-sm--line-height: calc(1.25 / .875);--font-weight-normal: 400;--font-weight-medium: 500;--font-weight-semibold: 600;--tracking-tight: -.025em;--tracking-widest: .1em;--leading-tight: 1.25;--leading-snug: 1.375;--leading-normal: 1.5;--leading-relaxed: 1.625;--radius-xs: 2px;--radius-sm: calc(var(--radius) - 4px);--radius-md: calc(var(--radius) - 2px);--radius-lg: var(--radius);--radius-xl: min(calc(var(--radius) * 100), calc(var(--radius) + 4px));--ease-out: cubic-bezier(0, 0, .2, 1);--ease-in-out: cubic-bezier(.4, 0, .2, 1);--animate-spin: spin 1s linear infinite;--animate-pulse: pulse 2s cubic-bezier(.4, 0, .6, 1) infinite;--blur-xs: 4px;--aspect-video: 16 / 9;--default-transition-duration: .15s;--default-transition-timing-function: cubic-bezier(.4, 0, .2, 1);--default-font-family: var(--font-sans);--default-mono-font-family: var(--font-mono);--color-background: var(--background);--color-foreground: var(--foreground);--color-card: var(--card);--color-card-foreground: var(--card-foreground);--color-popover: var(--popover);--color-popover-foreground: var(--popover-foreground);--color-primary: var(--primary);--color-primary-foreground: var(--primary-foreground);--color-secondary: var(--secondary);--color-secondary-foreground: var(--secondary-foreground);--color-muted: var(--muted);--color-muted-foreground: var(--muted-foreground);--color-accent: var(--accent);--color-accent-foreground: var(--accent-foreground);--color-destructive: var(--destructive);--color-border: var(--border);--color-input: var(--input);--color-ring: var(--ring);--color-sidebar: var(--sidebar);--color-sidebar-foreground: var(--sidebar-foreground);--color-sidebar-accent: var(--sidebar-accent);--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);--color-sidebar-border: var(--sidebar-border);--color-sidebar-ring: var(--sidebar-ring)}}@layer base{*,:after,:before,::backdrop,::file-selector-button{box-sizing:border-box;margin:0;padding:0;border:0 solid}:host{line-height:1.5;-webkit-text-size-adjust:100%;tab-size:4;font-family:var(--default-font-family, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", \"Noto Sans\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\");font-feature-settings:var(--default-font-feature-settings, normal);font-variation-settings:var(--default-font-variation-settings, normal);-webkit-tap-highlight-color:transparent}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;-webkit-text-decoration:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,samp,pre{font-family:var(--default-mono-font-family, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace);font-feature-settings:var(--default-mono-font-feature-settings, normal);font-variation-settings:var(--default-mono-font-variation-settings, normal);font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}:-moz-focusring:where(:not(iframe)){outline:auto}progress{vertical-align:baseline}summary{display:list-item}ol,ul,menu{list-style:none}img,svg,video,canvas,audio,iframe,embed,object{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}button,input,select,optgroup,textarea,::file-selector-button{font:inherit;font-feature-settings:inherit;font-variation-settings:inherit;letter-spacing:inherit;color:inherit;border-radius:0;background-color:transparent;opacity:1}:where(select:is([multiple],[size])) optgroup{font-weight:bolder}:where(select:is([multiple],[size])) optgroup option{padding-inline-start:20px}::file-selector-button{margin-inline-end:4px}::placeholder{opacity:1}@supports (not (-webkit-appearance: -apple-pay-button)) or (contain-intrinsic-size: 1px){::placeholder{color:currentcolor;@supports (color: color-mix(in lab,red,red)){color:color-mix(in oklab,currentcolor 50%,transparent)}}}textarea{resize:vertical}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-date-and-time-value{min-height:1lh;text-align:inherit}::-webkit-datetime-edit{display:inline-flex}::-webkit-datetime-edit-fields-wrapper{padding:0}::-webkit-datetime-edit,::-webkit-datetime-edit-year-field,::-webkit-datetime-edit-month-field,::-webkit-datetime-edit-day-field,::-webkit-datetime-edit-hour-field,::-webkit-datetime-edit-minute-field,::-webkit-datetime-edit-second-field,::-webkit-datetime-edit-millisecond-field,::-webkit-datetime-edit-meridiem-field{padding-block:0}::-webkit-calendar-picker-indicator{line-height:1}:-moz-ui-invalid{box-shadow:none}button,input:where([type=button],[type=reset],[type=submit]),::file-selector-button{appearance:button}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[hidden]:where(:not([hidden=until-found])){display:none!important}}@layer base{*{border-color:var(--color-border);outline-color:var(--color-ring);@supports (color: color-mix(in lab,red,red)){outline-color:color-mix(in oklab,var(--color-ring) 50%,transparent)}}hr:where([aria-orientation=vertical]){flex-shrink:0;align-self:stretch;inline-size:1px;block-size:auto;margin:0;border-block-start-width:0;border-inline-start-width:1px}}@layer components{.alert{position:relative;width:100%}.alert:has(>footer){padding-inline-end:72px}.alert>:is(h2,h3,h4,h5,h6,strong,[data-title]){min-height:calc(var(--spacing) * 4)}.alert>:is(h2,h3,h4,h5,h6,strong,[data-title],section,div,p) :where(a[href]:not(.btn)){text-decoration-line:underline;text-underline-offset:3px;&:hover{@media(hover:hover){color:var(--color-foreground)}}}.alert>:is(section,div):not([data-title]){display:grid;justify-items:start;gap:var(--spacing);:where(p,ul,ol){margin:0}:where(p,ul,ol):not(:last-child){margin-bottom:calc(var(--spacing) * 4)}ul{list-style-position:inside;list-style-type:disc}ol{list-style-position:inside;list-style-type:decimal}}.alert>footer{position:absolute}.badge{display:inline-flex;width:fit-content;flex-shrink:0;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;&:focus-visible{border-color:var(--color-ring)}&:focus-visible{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(3px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&:focus-visible{--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 50%, transparent)}}&[aria-invalid=true]{border-color:var(--color-destructive)}&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 20%, transparent)}}&:is(.dark *){&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 40%, transparent)}}}>svg{pointer-events:none}}.btn{display:inline-flex;flex-shrink:0;align-items:center;justify-content:center;white-space:nowrap;transition-property:all;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));--tw-outline-style: none;outline-style:none;-webkit-user-select:none;user-select:none;&:disabled{pointer-events:none}&:disabled{opacity:50%}& svg{pointer-events:none}& svg{flex-shrink:0}}.btn:has(>input:is([type=checkbox],[type=radio])){position:relative}.btn>input:is([type=checkbox],[type=radio]){position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border-width:0}@media(forced-colors:active){.btn:has(>input:checked):after{content:\"\";position:absolute;inset:4px;border:2px solid Highlight;pointer-events:none}.btn:focus-visible,.btn:has(>input:focus-visible){outline:2px solid Highlight;outline-offset:2px}}.btn:has(>input:disabled){pointer-events:none;opacity:50%}.button-group{isolation:isolate;display:inline-flex;width:fit-content;align-items:stretch;&:has(>:is(.dropdown-menu,.popover,.select)>[data-popover][aria-hidden=false]){position:relative;z-index:50}>.input{flex:1}>*:focus-visible,>.btn:has(>input:focus-visible),>:is(.dropdown-menu,.popover,.select)>button:focus-visible{position:relative;z-index:10}>hr[role=separator]{position:relative;margin-inline:0px;margin-block:1px;height:auto;width:1px;flex-shrink:0;align-self:stretch;border-style:var(--tw-border-style);border-width:0px}&:not([data-orientation=vertical]){>*:not(:first-child),>:is(.dropdown-menu,.popover,.select):not(:first-child)>button{border-start-start-radius:0;border-end-start-radius:0;border-inline-start-style:var(--tw-border-style);border-inline-start-width:0px}>*:not(:last-child),>:is(.dropdown-menu,.popover,.select):not(:last-child)>button{border-start-end-radius:0;border-end-end-radius:0}}&[data-orientation=vertical]{flex-direction:column;>hr[role=separator]{margin-inline:1px;margin-block:0px;height:1px;width:auto}>*:not(:first-child),>:is(.dropdown-menu,.popover,.select):not(:first-child)>button{border-top-left-radius:0;border-top-right-radius:0;border-top-style:var(--tw-border-style);border-top-width:0px}>*:not(:last-child),>:is(.dropdown-menu,.popover,.select):not(:last-child)>button{border-bottom-right-radius:0;border-bottom-left-radius:0}}}.button-group>:is(span,label,output):not(.btn){display:flex;align-items:center;& svg{pointer-events:none}}.card{display:flex;flex-direction:column;>header{container-type:inline-size;container-name:card-header;display:grid;grid-auto-rows:min-content;align-items:flex-start;&:has(>.card-action){grid-template-columns:1fr auto}&:has(>p){grid-template-rows:auto auto}}>header>:is(h2,h3,[data-title],.card-title){--tw-leading: 1;line-height:1}>header>.card-action{grid-column-start:2;grid-row:span 2 / span 2;grid-row-start:1;align-self:flex-start;justify-self:flex-end}>header>menu.card-action{margin:0;list-style-type:none;padding:0}>footer{display:flex;align-items:center}}}@layer components{.command-dialog{inset-block:0px;background-color:transparent;padding:0;color:inherit;opacity:0%;transition-property:all;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));transition-behavior:allow-discrete;@media(prefers-reduced-motion:reduce){transition-property:none}max-width:none;max-height:none;&:is([open],:popover-open){opacity:100%;&::backdrop{opacity:100%}>.command{--tw-scale-x: 100%;--tw-scale-y: 100%;--tw-scale-z: 100%;scale:var(--tw-scale-x) var(--tw-scale-y)}@starting-style{opacity:0%;&::backdrop{opacity:0%}>.command{--tw-scale-x: 95%;--tw-scale-y: 95%;--tw-scale-z: 95%;scale:var(--tw-scale-x) var(--tw-scale-y)}}}&::backdrop{opacity:0%;transition-property:all;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));transition-behavior:allow-discrete;@media(prefers-reduced-motion:reduce){transition-property:none}}>.command{position:fixed;top:calc(1 / 3 * 100%);left:50%;z-index:50;display:flex;max-height:min(640px,calc(100% - 32px));width:100%;max-width:calc(100% - 32px);--tw-translate-x: -50% ;--tw-translate-y: 0px;translate:var(--tw-translate-x) var(--tw-translate-y);--tw-scale-x: 95%;--tw-scale-y: 95%;--tw-scale-z: 95%;scale:var(--tw-scale-x) var(--tw-scale-y);flex-direction:column;overflow:hidden;transition-property:all;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));@media(prefers-reduced-motion:reduce){transition-property:none}@media(width>=640px){max-width:var(--container-sm)}}>.command>:is(button,form[method=dialog]){position:absolute}>.command>:is(button,form[method=dialog]>button){display:inline-flex;align-items:center;justify-content:center;opacity:70%;transition-property:opacity;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));&:hover{@media(hover:hover){opacity:100%}}&:focus-visible{--tw-outline-style: none;outline-style:none;@media(forced-colors:active){outline:2px solid transparent;outline-offset:2px}}&:disabled{pointer-events:none}& svg{pointer-events:none}& svg{flex-shrink:0}}>.command>:is(button,form[method=dialog]>button)>svg:not([class*=size-]){width:calc(var(--spacing) * 4);height:calc(var(--spacing) * 4)}}.command{display:flex;width:100%;flex-direction:column;overflow:hidden}.command>header{display:flex;align-items:center}.command>header svg{flex-shrink:0}.command>header input{width:100%;background-color:transparent;--tw-outline-style: none;outline-style:none;@media(forced-colors:active){outline:2px solid transparent;outline-offset:2px}&:disabled{cursor:not-allowed}&:disabled{opacity:50%}}.command :is([role=listbox],[role=menu]){overflow-x:hidden;overflow-y:auto;--tw-outline-style: none;outline-style:none;@media(forced-colors:active){outline:2px solid transparent;outline-offset:2px}scrollbar-width:none;&::-webkit-scrollbar{display:none}}.command :is([role=option],[role=menuitem]){position:relative;display:flex;width:100%;cursor:default;align-items:center;--tw-outline-style: none;outline-style:none;@media(forced-colors:active){outline:2px solid transparent;outline-offset:2px}-webkit-user-select:none;user-select:none;&:disabled{pointer-events:none}&:disabled{opacity:50%}&[aria-disabled=true]{pointer-events:none}&[aria-disabled=true]{opacity:50%}&[aria-hidden=true]{display:none}&[data-disabled=true]{pointer-events:none}&[data-disabled=true]{opacity:50%}& svg{pointer-events:none}& svg{flex-shrink:0}}.command :is([role=option],[role=menuitem]).active,.command :is([role=option],[role=menuitem])[data-selected=true]{background-color:var(--color-muted);color:var(--color-foreground)}.command [role=group]{overflow:hidden}.command [role=group]:not(:has(:is([role=option],[role=menuitem]):not([aria-hidden=true],[hidden],[hidden] *))){display:none}.command :is([data-group-label],[role=heading]){display:flex}.command [role=separator]{border-style:var(--tw-border-style);border-width:0px}.command [data-shortcut]{margin-inline-start:auto}.command [data-indicator]{margin-inline-start:auto;opacity:0%}.command :is([role=option],[role=menuitem])[data-checked=true] [data-indicator],.command :is([role=option],[role=menuitem])[aria-selected=true] [data-indicator],.command :is([role=option],[role=menuitem])[data-selected=true] [data-indicator]{opacity:100%}.command :is([role=option],[role=menuitem]):has([data-shortcut]) [data-indicator]{display:none}.command :is([role=listbox],[role=menu]):not(:has(:is([role=option],[role=menuitem]):not([aria-hidden=true],[hidden],[hidden] *))):before{display:flex;align-items:center;justify-content:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.command :is([role=listbox],[role=menu])[data-empty]:not(:has(:is([role=option],[role=menuitem]):not([aria-hidden=true],[hidden],[hidden] *))):before{--tw-content: attr(data-empty);content:var(--tw-content)}.command :is([role=listbox],[role=menu]):not([data-empty]):not(:has(:is([role=option],[role=menuitem]):not([aria-hidden=true],[hidden],[hidden] *))):before{--tw-content: \"No results found\";content:var(--tw-content)}.command:not([data-command-initialized]) :is([role=option],[role=menuitem]):not([aria-disabled=true]):not(:disabled):hover{background-color:var(--color-muted);color:var(--color-foreground)}.command:has(>header input:not(:placeholder-shown)){--_command-filtering: 1}@container style(--_command-filtering: 1){.command [role=separator]{display:none}}@supports not at-rule(@container){.command:has(>header input:not(:placeholder-shown)) [role=separator]{display:none}}}@layer components{.dialog{background-color:transparent;padding:0;color:inherit;opacity:0%;transition-property:all;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));transition-behavior:allow-discrete;&::backdrop{opacity:0%}&::backdrop{transition-property:all;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration))}&::backdrop{transition-behavior:allow-discrete}@media(prefers-reduced-motion:reduce){transition-property:none}@media(prefers-reduced-motion:reduce){&::backdrop{transition-property:none}}max-width:none;max-height:none;&:is([open],:popover-open){opacity:100%;&::backdrop{opacity:100%}>*{--tw-scale-x: 100%;--tw-scale-y: 100%;--tw-scale-z: 100%;scale:var(--tw-scale-x) var(--tw-scale-y)}@starting-style{opacity:0%;&::backdrop{opacity:0%}>*{--tw-scale-x: 95%;--tw-scale-y: 95%;--tw-scale-z: 95%;scale:var(--tw-scale-x) var(--tw-scale-y)}}}>*{position:fixed;top:50%;left:50%;z-index:50;display:flex;max-height:calc(100% - 32px);width:100%;--tw-translate-x: -50% ;--tw-translate-y: -50% ;translate:var(--tw-translate-x) var(--tw-translate-y);--tw-scale-x: 95%;--tw-scale-y: 95%;--tw-scale-z: 95%;scale:var(--tw-scale-x) var(--tw-scale-y);flex-direction:column;--tw-outline-style: none;outline-style:none;@media(forced-colors:active){outline:2px solid transparent;outline-offset:2px}transition-property:all;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));@media(prefers-reduced-motion:reduce){transition-property:none}}}.dialog>*>header{display:flex;flex-direction:column}.dialog>*>section{flex:1}.dialog>*>footer{display:flex;flex-direction:column-reverse;@media(width>=640px){flex-direction:row}@media(width>=640px){justify-content:flex-end}}.dialog>*>:is(button,form[method=dialog]){position:absolute}.dialog>*>:is(button,form[method=dialog]>button){display:inline-flex;align-items:center;justify-content:center;opacity:70%;transition-property:opacity;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));&:hover{@media(hover:hover){opacity:100%}}&:focus-visible{--tw-outline-style: none;outline-style:none;@media(forced-colors:active){outline:2px solid transparent;outline-offset:2px}}&:disabled{pointer-events:none}& svg{pointer-events:none}& svg{flex-shrink:0}}.dialog>*>:is(button,form[method=dialog]>button)>svg:not([class*=size-]){width:calc(var(--spacing) * 4);height:calc(var(--spacing) * 4)}}@layer components{.dropdown-menu{position:relative;display:inline-flex}.dropdown-menu>[data-popover]{min-width:anchor-size(width)}.dropdown-menu [role=menu]{--tw-outline-style: none;outline-style:none;@media(forced-colors:active){outline:2px solid transparent;outline-offset:2px}}:is(.dropdown-menu,.context-menu,.menubar) [role=menu] :is([data-group-label],[role=heading]){display:flex}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) :is([role=menuitem],[role=menuitemcheckbox],[role=menuitemradio]){position:relative;display:flex;width:100%;cursor:default;align-items:center;--tw-outline-style: none;outline-style:none;@media(forced-colors:active){outline:2px solid transparent;outline-offset:2px}-webkit-user-select:none;user-select:none;&:disabled{pointer-events:none}&:disabled{opacity:50%}&[aria-disabled=true]{pointer-events:none}&[aria-disabled=true]{opacity:50%}&[aria-hidden=true]{display:none}& svg{pointer-events:none}& svg{flex-shrink:0}}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) [role=separator]{border-style:var(--tw-border-style);border-width:0px}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) :is([data-shortcut],kbd:last-child,.kbd:last-child){margin-inline-start:auto;flex-shrink:0;text-align:end}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) [data-indicator]{pointer-events:none;visibility:hidden}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) :is([role=menuitemcheckbox],[role=menuitemradio])[aria-checked=true] [data-indicator]{visibility:visible}:is(.dropdown-menu,.context-menu>:where([role=menu])) :is([role=menuitem],[role=menuitemcheckbox],[role=menuitemradio]){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}:is(.dropdown-menu,.context-menu>:where([role=menu])) :is([data-shortcut],kbd:last-child,.kbd:last-child){padding-inline-start:calc(var(--spacing) * 8)}.dropdown-menu:not([data-dropdown-menu-initialized]) :is([role=menuitem],[role=menuitemcheckbox],[role=menuitemradio]):not([aria-disabled=true]):not(:disabled):hover{background-color:var(--color-accent);color:var(--color-accent-foreground)}.empty{display:flex;width:100%;min-width:0px;flex:1;flex-direction:column;align-items:center;justify-content:center;text-align:center;text-wrap:balance}.empty>header{display:flex;max-width:var(--container-sm);flex-direction:column;align-items:center}.empty figure{display:flex;flex-shrink:0;align-items:center;justify-content:center;& svg{pointer-events:none}& svg{flex-shrink:0}}.empty figure:has(img){overflow:hidden;& img{width:100%;height:100%}& img{object-fit:cover}}.empty>:is(section,div,footer){display:flex;width:100%;max-width:var(--container-sm);min-width:0px;flex-direction:column;align-items:center;text-wrap:balance}.empty>header>p>a{text-decoration-line:underline;text-underline-offset:4px}.empty>header>p>a:hover{color:var(--color-primary)}.fieldset{display:flex;flex-direction:column}.fieldset>:is([role=group],[role=radiogroup]):not(.field),.field>:is(fieldset,[role=group],[role=radiogroup]):not(.field){container-type:inline-size;container-name:field-group;display:flex;width:100%;flex-direction:column}.field{display:flex;width:100%;flex-direction:column;&[data-invalid]{color:var(--color-destructive)}&[data-invalid=true]{color:var(--color-destructive)}>*{width:100%}>.sr-only{width:auto}&[data-orientation=horizontal]{flex-direction:row;align-items:center;&:has(>section,>span>strong){align-items:flex-start}& p{text-wrap:balance}>*{width:auto}>label{flex:auto}}&[data-orientation=responsive]{flex-direction:column;@container field-group (width >= 448px){flex-direction:row}@container field-group (width >= 448px){align-items:center}@container field-group (width >= 448px){&:has(>section,>span>strong){align-items:flex-start}}@container field-group (width >= 448px){>*{width:auto}}@container field-group (width >= 448px){>label{flex:auto}}}--_field-checkbox-offset: initial;&[data-orientation=horizontal]:has(>section,>span>strong){--_field-checkbox-offset: 1px;--_field-radio-offset: 1px}&[data-orientation=responsive]:has(>section,>span>strong){@container field-group (width >= 448px){--_field-checkbox-offset: 1px}@container field-group (width >= 448px){--_field-radio-offset: 1px}}@supports (margin-top: revert-rule){>[type=checkbox]{margin-top:var(--_field-checkbox-offset, revert-rule)}[type=radio]{margin-top:var(--_field-radio-offset, revert-rule)}}@supports not (margin-top: revert-rule){&[data-orientation=horizontal]:has(>section,>span>strong){>[type=checkbox],[type=radio]{margin-top:1px}}&[data-orientation=responsive]:has(>section,>span>strong){>[type=checkbox],[type=radio]{@container field-group (width >= 448px){margin-top:1px}}}}section,>span:has(>strong){display:flex;flex:1;flex-direction:column;--tw-leading: var(--leading-snug);line-height:var(--leading-snug)}h2,h3{display:flex;width:fit-content;align-items:center}[role=alert]{--tw-font-weight: var(--font-weight-normal);font-weight:var(--font-weight-normal);ul{margin-inline-start:calc(var(--spacing) * 4);display:flex;list-style-type:disc;flex-direction:column;gap:var(--spacing)}}}.field>label,.field>section>label,label:has(>.field){width:fit-content}.field>label:has(>.field),label:has(>.field){width:100%;flex-direction:column}.fieldset legend+p,.field>p,.field section>p,label>.field strong+span{--tw-leading: var(--leading-normal);line-height:var(--leading-normal);--tw-font-weight: var(--font-weight-normal);font-weight:var(--font-weight-normal);>a{text-decoration-line:underline}>a{text-underline-offset:4px}>a:hover{color:var(--color-primary)}}:is(.field>p,.field section>p,label>.field strong+span):last-child{margin-top:0}:is(.field>p,.field section>p,label>.field strong+span):nth-last-child(2){margin-top:calc(var(--spacing) * -1)}.hover-card>[data-popover]{visibility:hidden;display:block;--tw-scale-x: 95%;--tw-scale-y: 95%;--tw-scale-z: 95%;scale:var(--tw-scale-x) var(--tw-scale-y);overflow:visible;opacity:0%;transition-delay:.15s;@media(prefers-reduced-motion:reduce){transition-property:visibility;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration))}&:before{position:absolute;inset:calc(var(--spacing) * -1);z-index:-1;--tw-content: \"\";content:var(--tw-content)}&:not([data-side]),&[data-side=bottom]{--tw-translate-y: calc(var(--spacing) * -2);translate:var(--tw-translate-x) var(--tw-translate-y)}&[data-side=top]{--tw-translate-y: calc(var(--spacing) * 2);translate:var(--tw-translate-x) var(--tw-translate-y)}&:not([data-align]):is(:not([data-side]),[data-side=top],[data-side=bottom]){inset-inline-start:50%;--tw-translate-x: -50% ;translate:var(--tw-translate-x) var(--tw-translate-y)}&:not([data-align]):is([data-side=left],[data-side=right],[data-side=inline-start],[data-side=inline-end]){top:50%;--tw-translate-y: -50% ;translate:var(--tw-translate-x) var(--tw-translate-y)}}.hover-card>:first-child:not(:disabled,[aria-disabled=true]):focus-visible~[data-popover],.hover-card>[data-popover]:focus-within{visibility:visible;--tw-scale-x: 100%;--tw-scale-y: 100%;--tw-scale-z: 100%;scale:var(--tw-scale-x) var(--tw-scale-y);opacity:100%;transition-delay:0ms;&:is(:not([data-side]),[data-side=top],[data-side=bottom]){--tw-translate-y: 0px;translate:var(--tw-translate-x) var(--tw-translate-y)}&:is([data-side=left],[data-side=right],[data-side=inline-start],[data-side=inline-end]){--tw-translate-x: 0px;translate:var(--tw-translate-x) var(--tw-translate-y)}}@media(hover:hover){.hover-card>:first-child:not(:disabled,[aria-disabled=true]):hover~[data-popover]{visibility:visible;--tw-scale-x: 100%;--tw-scale-y: 100%;--tw-scale-z: 100%;scale:var(--tw-scale-x) var(--tw-scale-y);opacity:100%;transition-delay:.2s;&:is(:not([data-side]),[data-side=top],[data-side=bottom]){--tw-translate-y: 0px;translate:var(--tw-translate-x) var(--tw-translate-y)}&:is([data-side=left],[data-side=right],[data-side=inline-start],[data-side=inline-end]){--tw-translate-x: 0px;translate:var(--tw-translate-x) var(--tw-translate-y)}}.hover-card>[data-popover]:hover{visibility:visible;--tw-scale-x: 100%;--tw-scale-y: 100%;--tw-scale-z: 100%;scale:var(--tw-scale-x) var(--tw-scale-y);opacity:100%;transition-delay:0ms;&:is(:not([data-side]),[data-side=top],[data-side=bottom]){--tw-translate-y: 0px;translate:var(--tw-translate-x) var(--tw-translate-y)}&:is([data-side=left],[data-side=right],[data-side=inline-start],[data-side=inline-end]){--tw-translate-x: 0px;translate:var(--tw-translate-x) var(--tw-translate-y)}}}.field>input[type=checkbox]:not([role=switch]),.input[type=checkbox]:not([role=switch]){position:relative;flex-shrink:0;appearance:none;--tw-outline-style: none;outline-style:none;&:disabled{cursor:not-allowed}&:disabled{opacity:50%}&:indeterminate:after{display:block;height:calc(var(--spacing) * .5);width:calc(var(--spacing) * 2.5);background-color:currentcolor;--tw-content: \"\";content:var(--tw-content)}&:checked:not(:indeterminate):after{display:block;background-color:currentcolor;--tw-content: \"\";content:var(--tw-content);mask-image:var(--check-icon);mask-size:14px;mask-position:center;mask-repeat:no-repeat}}.field>input:is([type=text],[type=search]):not(:is(.command>header input,.dialog>*>header input)),.field>input:is([type=email],[type=password],[type=number],[type=file],[type=tel],[type=url],[type=date],[type=datetime-local],[type=month],[type=week],[type=time]),.input:is([type=text],[type=email],[type=password],[type=number],[type=file],[type=tel],[type=url],[type=search],[type=date],[type=datetime-local],[type=month],[type=week],[type=time],:not([type])){width:100%;min-width:0px;--tw-outline-style: none;outline-style:none;&::file-selector-button{display:inline-flex}&::file-selector-button{border-style:var(--tw-border-style);border-width:0px}&::file-selector-button{background-color:transparent}&::file-selector-button{color:var(--color-foreground)}&::placeholder{color:var(--color-muted-foreground)}&:disabled{pointer-events:none}&:disabled{cursor:not-allowed}&:disabled{opacity:50%}}.item-group{display:flex;width:100%;flex-direction:column}.item-group>hr{width:100%;flex-shrink:0;border-style:var(--tw-border-style);border-width:0px;border-top-style:var(--tw-border-style);border-top-width:1px}.item{display:flex;width:100%;flex-wrap:wrap;align-items:center;border-style:var(--tw-border-style);border-width:1px;transition-property:color,background-color,border-color,outline-color,text-decoration-color,fill,stroke,--tw-gradient-from,--tw-gradient-via,--tw-gradient-to;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));--tw-duration: .1s;transition-duration:.1s;--tw-outline-style: none;outline-style:none;&:focus-visible{border-color:var(--color-ring)}&:focus-visible{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(3px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&:focus-visible{--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 50%, transparent)}}}@media(hover:hover){a.item:hover{background-color:var(--color-muted)}}.item>figure{display:flex;flex-shrink:0;align-items:center;justify-content:center;& svg{pointer-events:none}}.item>figure:has(>img){overflow:hidden}.item>figure>img{width:100%;height:100%;object-fit:cover}.item>section{display:flex;flex:1;flex-direction:column}.item>section+section{flex:none}.item>:is(aside,div){display:flex;align-items:center}.item>:is(header,footer){display:flex;flex-basis:100%;align-items:center;justify-content:space-between}.item>section>:is(h2,h3,h4){overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;display:flex;width:fit-content;align-items:center}.item>section>p{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;text-align:start;--tw-font-weight: var(--font-weight-normal);font-weight:var(--font-weight-normal);color:var(--color-muted-foreground);>a{text-decoration-line:underline}>a{text-underline-offset:4px}>a:hover{color:var(--color-primary)}}@media(forced-colors:active){a.item:focus-visible{outline:2px solid Highlight;outline-offset:2px}}.kbd{pointer-events:none;display:inline-flex;align-items:center;justify-content:center;-webkit-user-select:none;user-select:none}.field>label,.field>section>label,.label{display:flex;align-items:center;-webkit-user-select:none;user-select:none;:is(:where(.peer):disabled~&){pointer-events:none}&:has(>*:disabled),&:has(+*:disabled){pointer-events:none}}.field>select,select.select{min-width:0px;appearance:none;--tw-outline-style: none;outline-style:none;-webkit-user-select:none;user-select:none;&:disabled{cursor:not-allowed}&:disabled{opacity:50%}option,optgroup{background-color:Canvas;color:CanvasText}}.menubar>[role=none]>[role=menu][data-popover]{top:100%;margin-top:calc(var(--spacing) * 2);max-width:calc(100vw - 8px);min-width:min(var(--_menubar-min-width, 144px),calc(100vw - 8px));&:not([data-align]),&[data-align=start]{inset-inline-start:calc(var(--spacing) * -1)}}.navigation-menu>ul>li>[data-popover]{max-width:calc(100vw - 32px);min-width:0px;transform-origin:0 0;--tw-duration: .35s;transition-duration:.35s;--tw-ease: cubic-bezier(.22,1,.36,1);transition-timing-function:cubic-bezier(.22,1,.36,1)}.navigation-menu>ul>li>[data-popover][data-align=center]{transform-origin:top}.navigation-menu>ul>li>[data-popover][data-align=end]{transform-origin:100% 0}.navigation-menu>ul>li>[data-popover][aria-hidden=true]{--tw-translate-y: 0px;translate:var(--tw-translate-x) var(--tw-translate-y);--tw-scale-x: 90%;--tw-scale-y: 90%;--tw-scale-z: 90%;scale:var(--tw-scale-x) var(--tw-scale-y);--tw-duration: .15s;transition-duration:.15s}.navigation-menu>ul>li>[data-popover]:not([data-side]){margin-top:calc(var(--spacing) * 2)}.navigation-menu>ul>li>[data-popover][data-instant]{transition-property:none}[data-popover]{visibility:visible;position:absolute;z-index:50;width:max-content;min-width:100%;--tw-scale-x: 100%;--tw-scale-y: 100%;--tw-scale-z: 100%;scale:var(--tw-scale-x) var(--tw-scale-y);overflow-x:hidden;overflow-y:auto;opacity:100%;--tw-outline-style: none;outline-style:none;@media(forced-colors:active){outline:2px solid transparent;outline-offset:2px}transition-property:all;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));@media(prefers-reduced-motion:reduce){transition-property:none}&:where([aria-hidden=false]){transition-property:opacity,scale,translate;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));@media(prefers-reduced-motion:reduce){transition-property:none}}&[aria-hidden=true]{visibility:hidden;--tw-scale-x: 95%;--tw-scale-y: 95%;--tw-scale-z: 95%;scale:var(--tw-scale-x) var(--tw-scale-y);opacity:0%;&:not([data-side]),&[data-side=bottom]{--tw-translate-y: calc(var(--spacing) * -2);translate:var(--tw-translate-x) var(--tw-translate-y)}&[data-side=top]{--tw-translate-y: calc(var(--spacing) * 2);translate:var(--tw-translate-x) var(--tw-translate-y)}&[data-side=left]{--tw-translate-x: calc(var(--spacing) * 2);translate:var(--tw-translate-x) var(--tw-translate-y)}&[data-side=right]{--tw-translate-x: calc(var(--spacing) * -2);translate:var(--tw-translate-x) var(--tw-translate-y)}&[data-side=inline-start]{--tw-translate-x: calc(var(--spacing) * 2);translate:var(--tw-translate-x) var(--tw-translate-y)}&[data-side=inline-end]{--tw-translate-x: calc(var(--spacing) * -2);translate:var(--tw-translate-x) var(--tw-translate-y)}}&:not([data-side]),&[data-side=bottom]{top:100%;margin-top:var(--spacing)}&[data-side=top]{bottom:100%;margin-bottom:var(--spacing)}&[data-side=left]{inset-inline-end:100%;margin-inline-end:var(--spacing)}&[data-side=right]{inset-inline-start:100%;margin-inline-start:var(--spacing)}&[data-side=inline-start]{inset-inline-end:100%;margin-inline-end:var(--spacing)}&[data-side=inline-end]{inset-inline-start:100%;margin-inline-start:var(--spacing)}&:not([data-side]),&[data-side=bottom],&[data-side=top]{&:not([data-align]),&[data-align=start]{inset-inline-start:calc(var(--spacing) * 0)}&[data-align=end]{inset-inline-end:calc(var(--spacing) * 0)}&[data-align=center]{left:50%;--tw-translate-x: -50% ;translate:var(--tw-translate-x) var(--tw-translate-y)}}&[data-side=left],&[data-side=right],&[data-side=inline-start],&[data-side=inline-end]{&:not([data-align]),&[data-align=start]{top:0}&[data-align=end]{bottom:0}&[data-align=center]{top:50%;--tw-translate-y: -50% ;translate:var(--tw-translate-x) var(--tw-translate-y)}}}.popover{position:relative;display:inline-flex}.progress{display:flex;width:100%;align-items:center;overflow:hidden}.progress>span{height:100%;transition-property:all;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration))}.field>input[type=radio],.input[type=radio]{position:relative;flex-shrink:0;appearance:none;border-style:var(--tw-border-style);border-width:1px;--tw-outline-style: none;outline-style:none;&:disabled{cursor:not-allowed}&:disabled{opacity:50%}&:checked:before{position:absolute;top:50%;left:50%;--tw-translate-x: -50% ;--tw-translate-y: -50% ;translate:var(--tw-translate-x) var(--tw-translate-y);border-radius:calc(infinity * 1px);--tw-content: \"\";content:var(--tw-content)}}.field>input[type=range],.input[type=range]{display:flex;appearance:none;align-items:center;padding:0;--tw-outline-style: none;outline-style:none;&:disabled{pointer-events:none}&:disabled{opacity:50%}--slider-value: 20%;&::-webkit-slider-thumb{display:block;flex-shrink:0;appearance:none}&::-webkit-slider-runnable-track{width:100%;appearance:none;background:linear-gradient(to right,var(--primary) var(--slider-value),var(--muted) var(--slider-value))}&::-moz-range-thumb{display:block;flex-shrink:0;appearance:none}&::-moz-range-track{width:100%;appearance:none;background:linear-gradient(to right,var(--primary) var(--slider-value),var(--muted) var(--slider-value))}&::-ms-thumb{display:block;flex-shrink:0;appearance:none}&::-ms-track{width:100%;appearance:none}&::-ms-fill-lower{background-color:var(--color-primary)}&::-ms-fill-upper{background-color:var(--color-muted)}}@media(forced-colors:active){.field>input[type=range]:focus-visible,.input[type=range]:focus-visible{outline:2px solid Highlight;outline-offset:2px}}}@layer components{.skeleton{animation:var(--animate-pulse);@media(prefers-reduced-motion:reduce){animation:none}}.field>input[type=checkbox][role=switch],.input[type=checkbox][role=switch]{display:inline-flex;flex-shrink:0;appearance:none;align-items:center;transition-property:all;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));--tw-outline-style: none;outline-style:none;&:disabled{cursor:not-allowed}&:disabled{opacity:50%}&:before{content:var(--tw-content);pointer-events:none}&:before{content:var(--tw-content);display:block}&:before{content:var(--tw-content);--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(0px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&:before{content:var(--tw-content);transition-property:transform,translate,scale,rotate;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration))}&:before{--tw-content: \"\";content:var(--tw-content)}}.tabs:has([role=tablist]){display:flex;&:not(:has(>[role=tablist][aria-orientation=vertical])){flex-direction:column}&:has(>[role=tablist][aria-orientation=vertical]){flex-direction:row}>[role=tabpanel]{flex:1;--tw-outline-style: none;outline-style:none}}.tabs>[role=tablist],nav.tabs{display:inline-flex;width:fit-content;align-items:center;justify-content:center;color:var(--color-muted-foreground)}.tabs>[role=tablist][aria-orientation=vertical]{height:fit-content;flex-direction:column}.tabs>[role=tablist]>[role=tab],nav.tabs>a{position:relative;display:inline-flex;flex:1;align-items:center;justify-content:center;white-space:nowrap;transition-property:all;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));--tw-outline-style: none;outline-style:none;&:disabled{pointer-events:none}&:disabled{opacity:50%}&[aria-disabled=true]{pointer-events:none}&[aria-disabled=true]{opacity:50%}& svg{pointer-events:none}& svg{flex-shrink:0}}.field>textarea,.textarea{display:flex;field-sizing:content;min-height:calc(var(--spacing) * 16);width:100%;--tw-outline-style: none;outline-style:none;&::placeholder{color:var(--color-muted-foreground)}&:disabled{cursor:not-allowed}&:disabled{opacity:50%}}.input-group{position:relative;display:flex;width:100%;min-width:0px;align-items:center;--tw-outline-style: none;outline-style:none;&[data-orientation=vertical],&:has(>[data-align=block-start]),&:has(>[data-align=block-end]){height:auto;flex-direction:column;align-items:stretch}}.input-group>:is(input,textarea,select,[data-control]){display:block;min-width:0px;flex:1;appearance:none;border-radius:0;border-style:var(--tw-border-style);border-width:0px;background-color:transparent;color:var(--color-foreground);--tw-shadow: 0 0 #0000;--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(0px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);--tw-outline-style: none;outline-style:none;&::placeholder{color:var(--color-muted-foreground)}&:focus-visible{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(0px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&[aria-invalid=true]{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(0px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}}.input-group>:is(input,select,[data-control]){height:100%}.input-group>[data-control]{width:100%}.input-group[data-orientation=vertical]>:is(input,select,[data-control]),.input-group>:is([data-align=block-start],[data-align=block-end])~:is(input,select,[data-control]),.input-group>:is(input,select,[data-control]):has(~:is([data-align=block-start],[data-align=block-end])){height:auto;flex:none}.input-group[data-orientation=vertical]>footer[data-align=end]~:is(input,select,[data-control]),.input-group[data-orientation=vertical]>:is(input,select,[data-control]):has(~footer[data-align=end]),.input-group>[data-align=block-end]~:is(input,select,[data-control]),.input-group>:is(input,select,[data-control]):has(~[data-align=block-end]){padding-top:calc(var(--spacing) * 3)}.input-group[data-orientation=vertical]>header[data-align=start]~:is(input,select,[data-control]),.input-group[data-orientation=vertical]>:is(input,select,[data-control]):has(~header[data-align=start]),.input-group>[data-align=block-start]~:is(input,select,[data-control]),.input-group>:is(input,select,[data-control]):has(~[data-align=block-start]){padding-bottom:calc(var(--spacing) * 3)}.input-group>textarea{field-sizing:content;min-height:calc(var(--spacing) * 20);width:100%;resize:none}.input-group>:is(span,kbd,svg,[role=group],.popover,.dropdown-menu,button,footer,header,hr[role=separator]){flex-shrink:0}.input-group>:is(span,[role=group],footer,header){display:inline-flex;align-items:center}.input-group>svg{pointer-events:none}.input-group>:is([data-align=start],[data-align=inline-start],[data-align=block-start]){order:-9999}.input-group>:is([data-align=end],[data-align=inline-end],[data-align=block-end]){order:9999}.input-group>:is([data-align=block-start],[data-align=block-end]){width:100%;justify-content:flex-start}.input-group>button:is([data-align=start],[data-align=inline-start]){margin-inline-start:var(--spacing)}.input-group>button:is([data-align=end],[data-align=inline-end]){margin-inline-end:var(--spacing)}.toaster{pointer-events:none;position:fixed;inset-inline:calc(var(--spacing) * 4);bottom:calc(var(--spacing) * 4);z-index:50;margin:0;margin-inline:auto;height:0px;width:auto;max-width:var(--container-sm);list-style-type:none;padding:0;--tw-outline-style: none;outline-style:none;@media(width>=640px){margin-inline:0px}@media(width>=640px){width:100%}&:not([data-align]),&[data-align=end]{@media(width>=640px){inset-inline-start:auto}@media(width>=640px){inset-inline-end:calc(var(--spacing) * 4)}}&[data-align=start]{@media(width>=640px){inset-inline-start:calc(var(--spacing) * 4)}@media(width>=640px){inset-inline-end:auto}}&[data-align=center]{@media(width>=640px){inset-inline-start:50%}@media(width>=640px){inset-inline-end:auto}@media(width>=640px){--tw-translate-x: -50% ;translate:var(--tw-translate-x) var(--tw-translate-y)}}.toast{--toast-scale: max(0, calc(1 - var(--toast-index, 0) * .1));--toast-lift: calc(var(--toast-index, 0) * -12px - (1 - var(--toast-scale)) * var(--toast-front-height, 0px));--toast-swipe-x: 0px;--toast-swipe-y: 0px;pointer-events:auto;position:absolute;inset-inline:0px;bottom:0;width:100%;list-style-type:none;--tw-outline-style: none;outline-style:none;-webkit-user-select:none;user-select:none;height:var(--toast-front-height, auto);z-index:calc(1000 - var(--toast-index, 0));transform-origin:bottom center;transform:translate(var(--toast-swipe-x)) translateY(calc(var(--toast-lift) + var(--toast-swipe-y))) scale(var(--toast-scale));transition:transform .5s cubic-bezier(.22,1,.36,1),opacity .5s,height .15s;touch-action:none;@starting-style{transform:translateY(calc(var(--toast-swipe-y) + 150%))}&:after{content:\"\";position:absolute;inset-inline:0px;top:100%;height:13px}>.toast-content{display:flex;align-items:center;overflow:hidden;transition:opacity .25s cubic-bezier(.22,1,.36,1);>svg{pointer-events:none;flex-shrink:0}>section{display:flex;min-width:0px;flex:1;flex-direction:column;overflow-wrap:break-word}>footer{margin-inline-start:auto;display:flex;flex-shrink:0;align-items:center}>footer>.btn[data-size=icon-sm]{position:relative;&:after{content:var(--tw-content);position:absolute}&:after{content:var(--tw-content);inset:calc(var(--spacing) * -2)}&:after{--tw-content: \"\";content:var(--tw-content)}}}&:where(:has(~.toast:not([aria-hidden=true])))>.toast-content{opacity:0%}&[data-toast-stack-overflow]{pointer-events:none;opacity:0%}&[aria-hidden=true]{pointer-events:none}}&:where(:hover,:focus-within,:has([data-toast-swiping])) .toast:not([aria-hidden=true]){height:var(--toast-height);transform:translate(var(--toast-swipe-x)) translateY(calc(var(--toast-offset, 0px) * -1 + var(--toast-swipe-y)));>.toast-content{opacity:100%}}.toast[data-toast-expanded][aria-hidden=true]{height:var(--toast-height);>.toast-content{opacity:1}}.toast>.toast-content>footer>:is([data-toast-action],[data-toast-cancel]):not([data-size]){height:calc(var(--spacing) * 6);padding-inline:calc(var(--spacing) * 2.5);font-size:var(--text-xs);line-height:var(--tw-leading, var(--text-xs--line-height))}.toast[aria-hidden=true]:not([data-toast-stack-overflow]){transform:translateY(calc(var(--toast-swipe-y) + 150%))}.toast[aria-hidden=true][data-toast-swipe=x]{transform:translate(calc(var(--toast-swipe-x) + var(--toast-swipe-end))) translateY(calc(var(--toast-offset, 0px) * -1))}.toast[data-toast-swiping]{transition:none}.toast[data-category=loading]>.toast-content>svg{animation:var(--animate-spin)}@media(prefers-reduced-motion:reduce){.toast,.toast>.toast-content{transition:none}.toast[data-category=loading]>.toast-content>svg{animation:none}}}}@layer components{.date-picker [data-popover]{min-width:0px}}@layer components{:is(.card,[data-popover]) .calendar{background-color:transparent}.btn{border-radius:var(--radius-md);border-style:var(--tw-border-style);border-width:1px;border-color:transparent;background-clip:padding-box;font-size:var(--text-xs);line-height:var(--leading-relaxed);--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium);&:focus-visible{border-color:var(--color-ring)}&:focus-visible{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&:focus-visible{--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 30%, transparent)}}&:active{&:not(*[aria-haspopup]){--tw-translate-y: 1px;translate:var(--tw-translate-x) var(--tw-translate-y)}}&[aria-invalid=true]{border-color:var(--color-destructive)}&[aria-invalid=true]{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 20%, transparent)}}&:is(.dark *){&[aria-invalid=true]{border-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){border-color:color-mix(in oklab,var(--color-destructive) 50%,transparent)}}}&:is(.dark *){&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 40%, transparent)}}}& svg:not([class*=size-]){width:calc(var(--spacing) * 4);height:calc(var(--spacing) * 4)}}.btn:not([data-size]),.btn[data-size=default]{height:calc(var(--spacing) * 7);gap:var(--spacing);padding-inline:calc(var(--spacing) * 2);font-size:var(--text-xs);line-height:var(--leading-relaxed);&:has(*:is([data-icon=inline-end])){padding-inline-end:calc(var(--spacing) * 1.5)}&:has(*:is([data-icon=inline-start])){padding-inline-start:calc(var(--spacing) * 1.5)}}.btn[data-size=xs]{height:calc(var(--spacing) * 5);gap:var(--spacing);border-radius:var(--radius-sm);padding-inline:calc(var(--spacing) * 2);font-size:10px;&:has(*:is([data-icon=inline-end])){padding-inline-end:calc(var(--spacing) * 1.5)}&:has(*:is([data-icon=inline-start])){padding-inline-start:calc(var(--spacing) * 1.5)}& svg:not([class*=size-]){width:calc(var(--spacing) * 2.5);height:calc(var(--spacing) * 2.5)}}.btn[data-size=sm]{height:calc(var(--spacing) * 6);gap:var(--spacing);padding-inline:calc(var(--spacing) * 2);font-size:var(--text-xs);line-height:var(--leading-relaxed);&:has(*:is([data-icon=inline-end])){padding-inline-end:calc(var(--spacing) * 1.5)}&:has(*:is([data-icon=inline-start])){padding-inline-start:calc(var(--spacing) * 1.5)}& svg:not([class*=size-]){width:calc(var(--spacing) * 3);height:calc(var(--spacing) * 3)}}.btn[data-size=lg]{height:calc(var(--spacing) * 8);gap:var(--spacing);padding-inline:calc(var(--spacing) * 2.5);font-size:var(--text-xs);line-height:var(--leading-relaxed);&:has(*:is([data-icon=inline-end])){padding-inline-end:calc(var(--spacing) * 2)}&:has(*:is([data-icon=inline-start])){padding-inline-start:calc(var(--spacing) * 2)}}.btn[data-size=icon]{width:calc(var(--spacing) * 7);height:calc(var(--spacing) * 7);& svg:not([class*=size-]){width:calc(var(--spacing) * 3.5);height:calc(var(--spacing) * 3.5)}}.btn[data-size=icon-xs]{width:calc(var(--spacing) * 5);height:calc(var(--spacing) * 5);border-radius:var(--radius-sm);& svg:not([class*=size-]){width:calc(var(--spacing) * 2.5);height:calc(var(--spacing) * 2.5)}}.btn[data-size=icon-sm]{width:calc(var(--spacing) * 6);height:calc(var(--spacing) * 6);& svg:not([class*=size-]){width:calc(var(--spacing) * 3);height:calc(var(--spacing) * 3)}}.btn[data-size=icon-lg]{width:calc(var(--spacing) * 8);height:calc(var(--spacing) * 8);& svg:not([class*=size-]){width:calc(var(--spacing) * 4);height:calc(var(--spacing) * 4)}}.btn:not([data-variant]),.btn[data-variant=primary]{background-color:var(--color-primary);color:var(--color-primary-foreground);&:hover{@media(hover:hover){background-color:var(--color-primary);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-primary) 80%,transparent)}}}}.btn[data-variant=secondary]{background-color:var(--color-secondary);color:var(--color-secondary-foreground);&:hover{@media(hover:hover){background-color:var(--secondary);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklch,var(--secondary),var(--foreground) 5%)}}}&[aria-expanded=true]{background-color:var(--color-secondary)}&[aria-expanded=true]{color:var(--color-secondary-foreground)}}.btn[data-variant=outline]{border-color:var(--color-border);&:hover{@media(hover:hover){background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 50%,transparent)}}}&:hover{@media(hover:hover){color:var(--color-foreground)}}&[aria-expanded=true]{background-color:var(--color-muted)}&[aria-expanded=true]{color:var(--color-foreground)}&:is(.dark *){border-color:var(--color-input)}&:is(.dark *){background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 30%,transparent)}}}@media(hover:hover){.btn[data-variant=ghost]:hover{background-color:var(--color-muted);color:var(--color-foreground)}}.btn[data-variant=ghost][aria-expanded=true]{background-color:var(--color-muted);color:var(--color-foreground)}@media(hover:hover){.btn[data-variant=ghost]:is(.dark *):hover{background-color:var(--color-muted)}@supports (color: color-mix(in lab,red,red)){.btn[data-variant=ghost]:is(.dark *):hover{background-color:color-mix(in oklab,var(--color-muted) 50%,transparent)}}}.btn[data-variant=link]{color:var(--color-primary);text-underline-offset:4px;&:hover{@media(hover:hover){text-decoration-line:underline}}}.btn[data-variant=destructive]{background-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-destructive) 10%,transparent)}color:var(--color-destructive);&:hover{@media(hover:hover){background-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-destructive) 20%,transparent)}}}&:focus-visible{border-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){border-color:color-mix(in oklab,var(--color-destructive) 40%,transparent)}}&:focus-visible{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 20%, transparent)}}&:is(.dark *){background-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-destructive) 20%,transparent)}}&:is(.dark *){&:hover{@media(hover:hover){background-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-destructive) 30%,transparent)}}}}&:is(.dark *){&:focus-visible{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 40%, transparent)}}}}.btn:has(>input:checked){background-color:var(--color-muted);color:var(--color-foreground);&:hover{@media(hover:hover){background-color:var(--color-muted)}}&:is(.dark *){background-color:var(--color-muted)}&:is(.dark *){&:hover{@media(hover:hover){background-color:var(--color-muted)}}}}.btn:has(>input:focus-visible){border-color:var(--color-ring);--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 30%, transparent)}&:is(.dark *){border-color:var(--color-ring)}}.button-group:has(>.button-group){gap:calc(var(--spacing) * 2)}.button-group:not([data-orientation=vertical])>:last-child,.button-group:not([data-orientation=vertical])>:is(.dropdown-menu,.popover,.select):last-child>button{border-start-end-radius:var(--radius-md)!important;border-end-end-radius:var(--radius-md)!important}.button-group[data-orientation=vertical]>:last-child,.button-group[data-orientation=vertical]>:is(.dropdown-menu,.popover,.select):last-child>button{border-bottom-right-radius:var(--radius-md)!important;border-bottom-left-radius:var(--radius-md)!important}.button-group>:is(span,label,output):not(.btn){gap:calc(var(--spacing) * 2);border-radius:var(--radius-md);border-style:var(--tw-border-style);border-width:1px;background-color:var(--color-muted);padding-inline:calc(var(--spacing) * 2.5);font-size:var(--text-xs);line-height:var(--leading-relaxed);--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium);& svg:not([class*=size-]){width:calc(var(--spacing) * 4);height:calc(var(--spacing) * 4)}}.button-group>hr[role=separator]{background-color:var(--color-input)}.tabs:has([role=tablist]){gap:calc(var(--spacing) * 2)}.tabs>[role=tablist],nav.tabs{height:calc(var(--spacing) * 8);border-radius:var(--radius-lg);padding:3px}.tabs>[role=tablist]:not([data-variant=line]),nav.tabs:not([data-variant=line]){background-color:var(--color-muted)}.tabs>[role=tablist][data-variant=line],nav.tabs[data-variant=line]{gap:var(--spacing);border-radius:0;background-color:transparent}.tabs>[role=tablist][aria-orientation=vertical]{height:fit-content}.tabs>[role=tablist]>[role=tab],nav.tabs>a{gap:calc(var(--spacing) * 1.5);border-radius:var(--radius-md);border-style:var(--tw-border-style);border-width:1px;border-color:transparent;padding-inline:calc(var(--spacing) * 1.5);padding-block:calc(var(--spacing) * .5);font-size:var(--text-xs);line-height:var(--tw-leading, var(--text-xs--line-height));--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium);color:var(--color-foreground);@supports (color: color-mix(in lab,red,red)){color:color-mix(in oklab,var(--color-foreground) 60%,transparent)}&:hover{@media(hover:hover){color:var(--color-foreground)}}&:focus-visible{border-color:var(--color-ring)}&:focus-visible{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(3px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&:focus-visible{--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 50%, transparent)}}&:focus-visible{outline-style:var(--tw-outline-style);outline-width:1px}&:focus-visible{outline-color:var(--color-ring)}&:is(.dark *){color:var(--color-muted-foreground)}&:is(.dark *){&:hover{@media(hover:hover){color:var(--color-foreground)}}}& svg:not([class*=size-]){width:calc(var(--spacing) * 3.5);height:calc(var(--spacing) * 3.5)}&:after{content:var(--tw-content);position:absolute}&:after{content:var(--tw-content);background-color:var(--color-foreground)}&:after{content:var(--tw-content);opacity:0%}&:after{content:var(--tw-content);transition-property:opacity;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration))}}.tabs>[role=tablist][aria-orientation=vertical]>[role=tab]{width:100%;justify-content:flex-start;padding-block:calc(calc(var(--spacing) * 1.25))}.tabs>[role=tablist][data-variant=line][aria-orientation=horizontal]>[role=tab],nav.tabs[data-variant=line]>a{background-color:transparent;--tw-shadow: 0 0 #0000;box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);&:after{content:var(--tw-content);inset-inline:0px}&:after{content:var(--tw-content);bottom:-5px}&:after{content:var(--tw-content);height:calc(var(--spacing) * .5)}}.tabs>[role=tablist][data-variant=line][aria-orientation=vertical]>[role=tab]{background-color:transparent;--tw-shadow: 0 0 #0000;box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);&:after{content:var(--tw-content);inset-block:0px}&:after{content:var(--tw-content);inset-inline-end:-4px}&:after{content:var(--tw-content);width:calc(var(--spacing) * .5)}}.tabs>[role=tablist]:not([data-variant=line])>[role=tab][aria-selected=true],nav.tabs:not([data-variant=line])>a[aria-current]:not([aria-current=\"\"],[aria-current=false i]){background-color:var(--color-background);color:var(--color-foreground);--tw-shadow: 0 1px 3px 0 var(--tw-shadow-color, rgb(0 0 0 / .1)), 0 1px 2px -1px var(--tw-shadow-color, rgb(0 0 0 / .1));box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);&:is(.dark *){border-color:var(--color-input)}&:is(.dark *){background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 30%,transparent)}}&:is(.dark *){color:var(--color-foreground)}}.tabs>[role=tablist][data-variant=line]>[role=tab][aria-selected=true],nav.tabs[data-variant=line]>a[aria-current]:not([aria-current=\"\"],[aria-current=false i]){background-color:transparent;color:var(--color-foreground);--tw-shadow: 0 0 #0000;box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);&:after{content:var(--tw-content);opacity:100%}&:is(.dark *){border-color:transparent}&:is(.dark *){background-color:transparent}&:is(.dark *){color:var(--color-foreground)}}.tabs>[role=tablist]>[role=tab]:has(>svg:first-child),nav.tabs>a:has(>svg:first-child){padding-inline-start:var(--spacing)}.tabs>[role=tablist]>[role=tab]:has(>svg:last-child),nav.tabs>a:has(>svg:last-child){padding-inline-end:var(--spacing)}.tabs>[role=tabpanel]{font-size:var(--text-xs);line-height:var(--leading-relaxed)}.field>textarea,.textarea{resize:none;border-radius:var(--radius-md);border-style:var(--tw-border-style);border-width:1px;border-color:var(--color-input);background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 20%,transparent)}padding-inline:calc(var(--spacing) * 2);padding-block:calc(var(--spacing) * 2);font-size:var(--text-sm);line-height:var(--tw-leading, var(--text-sm--line-height));transition-property:color,background-color,border-color,outline-color,text-decoration-color,fill,stroke,--tw-gradient-from,--tw-gradient-via,--tw-gradient-to;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));&:focus-visible{border-color:var(--color-ring)}&:focus-visible{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&:focus-visible{--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 30%, transparent)}}&[aria-invalid=true]{border-color:var(--color-destructive)}&[aria-invalid=true]{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 20%, transparent)}}@media(width>=768px){font-size:var(--text-xs);line-height:var(--leading-relaxed)}&:is(.dark *){background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 30%,transparent)}}&:is(.dark *){&[aria-invalid=true]{border-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){border-color:color-mix(in oklab,var(--color-destructive) 50%,transparent)}}}&:is(.dark *){&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 40%, transparent)}}}}.field>input:is([type=text],[type=search]):not(:is(.command>header input,.dialog>*>header input)),.field>input:is([type=email],[type=password],[type=number],[type=file],[type=tel],[type=url],[type=date],[type=datetime-local],[type=month],[type=week],[type=time],:not([type])),.input:is([type=text],[type=email],[type=password],[type=number],[type=file],[type=tel],[type=url],[type=search],[type=date],[type=datetime-local],[type=month],[type=week],[type=time],:not([type])){height:calc(var(--spacing) * 7);border-radius:var(--radius-md);border-style:var(--tw-border-style);border-width:1px;border-color:var(--color-input);background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 20%,transparent)}padding-inline:calc(var(--spacing) * 2);padding-block:calc(var(--spacing) * .5);font-size:var(--text-sm);line-height:var(--tw-leading, var(--text-sm--line-height));transition-property:color,background-color,border-color,outline-color,text-decoration-color,fill,stroke,--tw-gradient-from,--tw-gradient-via,--tw-gradient-to;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));&::file-selector-button{height:calc(var(--spacing) * 6)}&::file-selector-button{font-size:var(--text-xs);line-height:var(--leading-relaxed)}&::file-selector-button{--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium)}&:focus-visible{border-color:var(--color-ring)}&:focus-visible{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&:focus-visible{--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 30%, transparent)}}&[aria-invalid=true]{border-color:var(--color-destructive)}&[aria-invalid=true]{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 20%, transparent)}}@media(width>=768px){font-size:var(--text-xs);line-height:var(--leading-relaxed)}&:is(.dark *){background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 30%,transparent)}}&:is(.dark *){&[aria-invalid=true]{border-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){border-color:color-mix(in oklab,var(--color-destructive) 50%,transparent)}}}&:is(.dark *){&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 40%, transparent)}}}}.field>select,select.select{height:calc(var(--spacing) * 7);width:fit-content;border-radius:var(--radius-md);border-style:var(--tw-border-style);border-width:1px;border-color:var(--color-input);background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 20%,transparent)}padding-block:calc(var(--spacing) * .5);padding-inline-start:calc(var(--spacing) * 2);padding-inline-end:calc(var(--spacing) * 6);font-size:var(--text-xs);line-height:var(--leading-relaxed);transition-property:color,background-color,border-color,outline-color,text-decoration-color,fill,stroke,--tw-gradient-from,--tw-gradient-via,--tw-gradient-to;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));& *::selection{background-color:var(--color-primary)}&::selection{background-color:var(--color-primary)}& *::selection{color:var(--color-primary-foreground)}&::selection{color:var(--color-primary-foreground)}&::placeholder{color:var(--color-muted-foreground)}&:focus-visible{border-color:var(--color-ring)}&:focus-visible{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&:focus-visible{--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 30%, transparent)}}&[aria-invalid=true]{border-color:var(--color-destructive)}&[aria-invalid=true]{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 20%, transparent)}}&[data-size=sm]{height:calc(var(--spacing) * 6)}&[data-size=sm]{font-size:10px}&:is(.dark *){background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 30%,transparent)}}&:is(.dark *){&:hover{@media(hover:hover){background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 50%,transparent)}}}}&:is(.dark *){&[aria-invalid=true]{border-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){border-color:color-mix(in oklab,var(--color-destructive) 50%,transparent)}}}&:is(.dark *){&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 40%, transparent)}}}background-image:var(--chevron-down-icon-50);background-size:14px;background-position:center right 6px;background-repeat:no-repeat;&[data-size=sm]{background-size:12px}}.alert{display:grid;gap:calc(var(--spacing) * .5);border-radius:var(--radius-lg);border-style:var(--tw-border-style);border-width:1px;padding-inline:calc(var(--spacing) * 2);padding-block:calc(var(--spacing) * 1.5);text-align:start;font-size:var(--text-xs);line-height:var(--leading-relaxed);&:has(>svg){grid-template-columns:auto 1fr}&:has(>svg){column-gap:calc(var(--spacing) * 1.5)}>svg{grid-row:span 2 / span 2}>svg{--tw-translate-y: calc(var(--spacing) * .5);translate:var(--tw-translate-x) var(--tw-translate-y)}>svg{color:currentcolor}>svg:not([class*=size-]){width:calc(var(--spacing) * 3.5);height:calc(var(--spacing) * 3.5)}background-color:var(--color-card);color:var(--color-card-foreground)}.alert[data-variant=destructive]{background-color:var(--color-card);color:var(--color-destructive);>svg{color:currentcolor}}.alert>:is(h2,h3,h4,h5,h6,strong,[data-title]),.alert[data-variant=destructive]>:is(h2,h3,h4,h5,h6,strong,[data-title]){--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium)}.alert>svg~:is(h2,h3,h4,h5,h6,strong,[data-title]){grid-column-start:2}.alert>:is(section,div,p):not([data-title]){font-size:var(--text-xs);line-height:var(--leading-relaxed);text-wrap:balance;color:var(--color-muted-foreground);@media(width>=768px){text-wrap:pretty}& p:not(:last-child){margin-bottom:calc(var(--spacing) * 4)}}.alert[data-variant=destructive]>:is(section,div,p):not([data-title]){font-size:var(--text-xs);line-height:var(--leading-relaxed);text-wrap:balance;color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){color:color-mix(in oklab,var(--color-destructive) 90%,transparent)}@media(width>=768px){text-wrap:pretty}& p:not(:last-child){margin-bottom:calc(var(--spacing) * 4)}}.alert>footer,.alert[data-variant=destructive]>footer{inset-inline-end:calc(var(--spacing) * 2);top:calc(var(--spacing) * 1.5)}.badge{height:calc(var(--spacing) * 5);gap:var(--spacing);border-radius:calc(infinity * 1px);border-style:var(--tw-border-style);border-width:1px;border-color:transparent;padding-inline:calc(var(--spacing) * 2);padding-block:calc(var(--spacing) * .5);font-size:10px;--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium);transition-property:all;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));&:has(*:is([data-icon=inline-end])){padding-inline-end:calc(var(--spacing) * 1.5)}&:has(*:is([data-icon=inline-start])){padding-inline-start:calc(var(--spacing) * 1.5)}>svg{width:calc(var(--spacing) * 2.5)!important;height:calc(var(--spacing) * 2.5)!important}}.badge:not([data-variant]),.badge[data-variant=primary]{background-color:var(--color-primary);color:var(--color-primary-foreground);&:is(a){&:hover{@media(hover:hover){background-color:var(--color-primary);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-primary) 80%,transparent)}}}}}.badge[data-variant=secondary]{background-color:var(--color-secondary);color:var(--color-secondary-foreground);&:is(a){&:hover{@media(hover:hover){background-color:var(--color-secondary);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-secondary) 80%,transparent)}}}}}.badge[data-variant=outline]{border-color:var(--color-border);background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 20%,transparent)}color:var(--color-foreground);&:is(.dark *){background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 30%,transparent)}}&:is(a){&:hover{@media(hover:hover){background-color:var(--color-muted)}}}&:is(a){&:hover{@media(hover:hover){color:var(--color-muted-foreground)}}}}.badge[data-variant=destructive]{background-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-destructive) 10%,transparent)}color:var(--color-destructive);&:focus-visible{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 20%, transparent)}}&:is(.dark *){background-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-destructive) 20%,transparent)}}&:is(.dark *){&:focus-visible{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 40%, transparent)}}}&:is(a){&:hover{@media(hover:hover){background-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-destructive) 20%,transparent)}}}}}@media(hover:hover){.badge[data-variant=ghost]:hover{background-color:var(--color-muted);color:var(--color-muted-foreground)}.badge[data-variant=ghost]:is(.dark *):hover{background-color:var(--color-muted)}@supports (color: color-mix(in lab,red,red)){.badge[data-variant=ghost]:is(.dark *):hover{background-color:color-mix(in oklab,var(--color-muted) 50%,transparent)}}}.badge[data-variant=link]{color:var(--color-primary);text-underline-offset:4px;&:hover{@media(hover:hover){text-decoration-line:underline}}}.command{border-radius:var(--radius-xl)!important;background-color:var(--color-popover);padding:var(--spacing);color:var(--color-popover-foreground)}.command-dialog>.command{border-radius:var(--radius-xl)!important;background-color:var(--color-popover);color:var(--color-popover-foreground);--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);--tw-ring-color: var(--color-foreground);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-foreground) 10%, transparent)}--tw-duration: .1s;transition-duration:.1s}.command>header{margin:var(--spacing);margin-bottom:0;height:calc(var(--spacing) * 8);gap:0px;border-radius:var(--radius-lg);background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 20%,transparent)}padding-inline:calc(var(--spacing) * 2);&:is(.dark *){background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 30%,transparent)}}}.command>header svg{width:calc(var(--spacing) * 3.5);height:calc(var(--spacing) * 3.5);opacity:50%}.command>header input{padding-inline-start:calc(var(--spacing) * 1.5);font-size:var(--text-xs);line-height:var(--leading-relaxed);&::placeholder{color:var(--color-muted-foreground)}}.command :is([role=listbox],[role=menu]){max-height:calc(var(--spacing) * 72);scroll-padding-block:var(--spacing)}.command :is([role=listbox],[role=menu]):before{padding-block:calc(var(--spacing) * 6);text-align:center;font-size:var(--text-xs);line-height:var(--leading-relaxed)}.command [role=group]{padding:var(--spacing);color:var(--color-foreground)}.command :is([data-group-label],[role=heading]){padding-inline:calc(var(--spacing) * 2.5);padding-block:calc(var(--spacing) * 1.5);font-size:var(--text-xs);line-height:var(--tw-leading, var(--text-xs--line-height));--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium);color:var(--color-muted-foreground)}.command [role=separator]{margin-inline:calc(var(--spacing) * -1);margin-block:var(--spacing);height:1px;background-color:var(--color-border);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-border) 50%,transparent)}}.command :is([role=option],[role=menuitem]){min-height:calc(var(--spacing) * 7);gap:calc(var(--spacing) * 2);border-radius:var(--radius-md);padding-inline:calc(var(--spacing) * 2.5);padding-block:calc(var(--spacing) * 1.5);font-size:var(--text-xs);line-height:var(--leading-relaxed);& svg:not([class*=size-]){width:calc(var(--spacing) * 3.5);height:calc(var(--spacing) * 3.5)}}.command :is([role=option],[role=menuitem]).active{background-color:var(--color-muted);color:var(--color-foreground);& svg{color:var(--color-foreground)}}.command [data-shortcut]{font-size:10px;--tw-tracking: var(--tracking-widest);letter-spacing:var(--tracking-widest);color:var(--color-muted-foreground)}.command :is([role=option],[role=menuitem]).active [data-shortcut]{color:var(--color-foreground)}.dialog::backdrop,.command-dialog::backdrop{background-color:color-mix(in srgb,#000 80%,transparent);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-black) 80%,transparent)}--tw-backdrop-blur: blur(var(--blur-xs));-webkit-backdrop-filter:var(--tw-backdrop-blur, ) var(--tw-backdrop-brightness, ) var(--tw-backdrop-contrast, ) var(--tw-backdrop-grayscale, ) var(--tw-backdrop-hue-rotate, ) var(--tw-backdrop-invert, ) var(--tw-backdrop-opacity, ) var(--tw-backdrop-saturate, ) var(--tw-backdrop-sepia, );backdrop-filter:var(--tw-backdrop-blur, ) var(--tw-backdrop-brightness, ) var(--tw-backdrop-contrast, ) var(--tw-backdrop-grayscale, ) var(--tw-backdrop-hue-rotate, ) var(--tw-backdrop-invert, ) var(--tw-backdrop-opacity, ) var(--tw-backdrop-saturate, ) var(--tw-backdrop-sepia, );--tw-duration: .1s;transition-duration:.1s}.dialog>*{max-width:calc(100% - 32px);gap:calc(var(--spacing) * 4);border-radius:var(--radius-xl);background-color:var(--color-popover);padding:calc(var(--spacing) * 4);font-size:var(--text-xs);line-height:var(--leading-relaxed);color:var(--color-popover-foreground);--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);--tw-ring-color: var(--color-foreground);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-foreground) 10%, transparent)}--tw-duration: .1s;transition-duration:.1s;@media(width>=640px){max-width:var(--container-sm)}}.dialog>*>:is(button,form[method=dialog]){inset-inline-end:calc(var(--spacing) * 2);top:calc(var(--spacing) * 2)}.dialog>*>header{gap:var(--spacing)}.dialog>*>footer{gap:calc(var(--spacing) * 2)}.dialog>*>header>h2,.dialog>*>[data-title]{font-size:var(--text-sm);line-height:var(--tw-leading, var(--text-sm--line-height));--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium)}.dialog>*>header>p,.dialog>*>[data-description]{font-size:var(--text-xs);line-height:var(--leading-relaxed);color:var(--color-muted-foreground);& a{text-decoration-line:underline}& a{text-underline-offset:3px}& a:hover{color:var(--color-foreground)}}.dropdown-menu>[data-popover],.menubar>[role=none]>[data-popover]{gap:0px;overflow-x:hidden;overflow-y:auto;border-radius:var(--radius-lg);background-color:var(--color-popover);padding:var(--spacing);color:var(--color-popover-foreground);--tw-shadow: 0 4px 6px -1px var(--tw-shadow-color, rgb(0 0 0 / .1)), 0 2px 4px -2px var(--tw-shadow-color, rgb(0 0 0 / .1));--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);--tw-ring-color: var(--color-foreground);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-foreground) 10%, transparent)}--tw-duration: .1s;transition-duration:.1s}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) :is([role=menuitem],[role=menuitemcheckbox],[role=menuitemradio]){min-height:calc(var(--spacing) * 7);gap:calc(var(--spacing) * 2);border-radius:var(--radius-md);padding-inline:calc(var(--spacing) * 2);padding-block:var(--spacing);font-size:var(--text-xs);line-height:var(--leading-relaxed);&:focus-visible{background-color:var(--color-accent)}&:focus-visible{color:var(--color-accent-foreground)}& svg:not([class*=size-]){width:calc(var(--spacing) * 3.5);height:calc(var(--spacing) * 3.5)}}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) :is([role=menuitem],[role=menuitemcheckbox],[role=menuitemradio]).active{background-color:var(--color-accent);color:var(--color-accent-foreground)}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) [data-variant=destructive]{color:var(--color-destructive)}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) [data-variant=destructive]:is(:focus-visible,.active){background-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-destructive) 10%,transparent)}color:var(--color-destructive);&:is(.dark *){background-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-destructive) 20%,transparent)}}}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) [data-variant=destructive] svg{color:var(--color-destructive)}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) :is([role=menuitem],[role=menuitemcheckbox],[role=menuitemradio])[data-inset],:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) :is([data-group-label],[role=heading])[data-inset]{padding-inline-start:calc(var(--spacing) * 7.5)}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) :is([data-group-label],[role=heading]){padding-inline:calc(var(--spacing) * 2);padding-block:calc(var(--spacing) * 1.5);font-size:var(--text-xs);line-height:var(--tw-leading, var(--text-xs--line-height));color:var(--color-muted-foreground)}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) [role=separator]{margin-inline:calc(var(--spacing) * -1);margin-block:var(--spacing);height:1px;background-color:var(--color-border);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-border) 50%,transparent)}}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) :is([data-shortcut],kbd:last-child,.kbd:last-child){font-family:var(--font-sans);font-size:10px;--tw-tracking: var(--tracking-widest);letter-spacing:var(--tracking-widest);color:var(--color-muted-foreground)}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) :is([role=menuitem],[role=menuitemcheckbox],[role=menuitemradio]):is(:focus-visible,.active) :is([data-shortcut],kbd:last-child,.kbd:last-child){color:var(--color-accent-foreground)}:is(.dropdown-menu,.context-menu>:where([role=menu])) :is([role=menuitemcheckbox],[role=menuitemradio]){padding-block:calc(var(--spacing) * 1.5);padding-inline-start:calc(var(--spacing) * 2);padding-inline-end:calc(var(--spacing) * 8);font-size:var(--text-xs);line-height:var(--tw-leading, var(--text-xs--line-height))}:is(.dropdown-menu,.context-menu>:where([role=menu])) [data-indicator]{position:absolute;inset-inline-end:calc(var(--spacing) * 2);display:flex;align-items:center;justify-content:center}[data-popover]{display:flex;flex-direction:column;gap:calc(var(--spacing) * 4);border-radius:var(--radius-lg);background-color:var(--color-popover);padding:calc(var(--spacing) * 2.5);font-size:var(--text-xs);line-height:var(--tw-leading, var(--text-xs--line-height));color:var(--color-popover-foreground);--tw-shadow: 0 4px 6px -1px var(--tw-shadow-color, rgb(0 0 0 / .1)), 0 2px 4px -2px var(--tw-shadow-color, rgb(0 0 0 / .1));--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);--tw-ring-color: var(--color-foreground);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-foreground) 10%, transparent)}--tw-duration: .1s;transition-duration:.1s}.popover>[data-popover]>header,.popover>[data-popover]>[data-header]{display:flex;flex-direction:column;gap:var(--spacing);font-size:var(--text-xs);line-height:var(--tw-leading, var(--text-xs--line-height))}.popover>[data-popover]>header>:is(h1,h2,h3,h4,h5,h6),.popover>[data-popover]>:is(h1,h2,h3,h4,h5,h6,[data-title]){font-size:var(--text-sm);line-height:var(--tw-leading, var(--text-sm--line-height));--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium)}.popover>[data-popover]>header>p,.popover>[data-popover]>[data-description]{color:var(--color-muted-foreground)}.carousel>button.btn{border-radius:calc(infinity * 1px)}.card{overflow:hidden;border-radius:var(--radius-lg);background-color:var(--color-card);font-size:var(--text-xs);line-height:var(--leading-relaxed);color:var(--color-card-foreground);--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);--tw-ring-color: var(--color-foreground);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-foreground) 10%, transparent)}&:has(>img:first-child){padding-top:0}>img:first-child{border-top-left-radius:var(--radius-lg);border-top-right-radius:var(--radius-lg)}>img:last-child{border-bottom-right-radius:var(--radius-lg);border-bottom-left-radius:var(--radius-lg)}gap:calc(var(--spacing) * 4);padding-block:calc(var(--spacing) * 4)}.card[data-size=sm]{gap:calc(var(--spacing) * 3);padding-block:calc(var(--spacing) * 3)}.card>header{gap:var(--spacing);border-top-left-radius:var(--radius-lg);border-top-right-radius:var(--radius-lg);padding-inline:calc(var(--spacing) * 4);&:is(.border-b){padding-bottom:calc(var(--spacing) * 4)}}.card[data-size=sm]>header{padding-inline:calc(var(--spacing) * 3);&:is(.border-b){padding-bottom:calc(var(--spacing) * 3)}}.card>header>:is(h2,h3,[data-title],.card-title){font-size:var(--text-sm);line-height:var(--tw-leading, var(--text-sm--line-height));--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium)}.card>header>:is(p,[data-description],.card-description){font-size:var(--text-xs);line-height:var(--leading-relaxed);color:var(--color-muted-foreground)}.card>:where(section,div){padding-inline:calc(var(--spacing) * 4)}.card:where([data-size=sm])>:where(section,div){padding-inline:calc(var(--spacing) * 3)}.card>footer{border-bottom-right-radius:var(--radius-lg);border-bottom-left-radius:var(--radius-lg);padding-inline:calc(var(--spacing) * 4);&:is(.border-t){padding-top:calc(var(--spacing) * 4)}}.card[data-size=sm]>footer{padding-inline:calc(var(--spacing) * 3);&:is(.border-t){padding-top:calc(var(--spacing) * 3)}}.field>input[type=checkbox]:not([role=switch]),.input[type=checkbox]:not([role=switch]){display:flex;width:calc(var(--spacing) * 4);height:calc(var(--spacing) * 4);align-items:center;justify-content:center;border-radius:4px;border-style:var(--tw-border-style);border-width:1px;border-color:var(--color-input);transition-property:box-shadow;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));&:checked{border-color:var(--color-primary)}&:checked{background-color:var(--color-primary)}&:checked{color:var(--color-primary-foreground)}&:focus-visible{border-color:var(--color-ring)}&:focus-visible{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&:focus-visible{--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 30%, transparent)}}:where(*[data-disabled=true]) &{opacity:50%}&[aria-invalid=true]{border-color:var(--color-destructive)}&[aria-invalid=true]{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 20%, transparent)}}&[aria-invalid=true]{&:checked{border-color:var(--color-primary)}}&:is(.dark *){background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 30%,transparent)}}&:is(.dark *){&:checked{background-color:var(--color-primary)}}&:is(.dark *){&[aria-invalid=true]{border-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){border-color:color-mix(in oklab,var(--color-destructive) 50%,transparent)}}}&:is(.dark *){&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 40%, transparent)}}}}:is(.field>input[type=checkbox]:not([role=switch]),.input[type=checkbox]:not([role=switch])):checked:after{width:calc(var(--spacing) * 3.5);height:calc(var(--spacing) * 3.5)}.field>input[type=radio],.input[type=radio]{display:flex;width:calc(var(--spacing) * 4);height:calc(var(--spacing) * 4);border-radius:calc(infinity * 1px);border-color:var(--color-input);&:checked{border-color:var(--color-primary)}&:checked{background-color:var(--color-primary)}&:checked{color:var(--color-primary-foreground)}&:focus-visible{border-color:var(--color-ring)}&:focus-visible{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(3px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&:focus-visible{--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 50%, transparent)}}&[aria-invalid=true]{border-color:var(--color-destructive)}&[aria-invalid=true]{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(3px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 20%, transparent)}}&[aria-invalid=true]{&:checked{border-color:var(--color-primary)}}&:is(.dark *){background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 30%,transparent)}}&:is(.dark *){&:checked{background-color:var(--color-primary)}}&:is(.dark *){&[aria-invalid=true]{border-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){border-color:color-mix(in oklab,var(--color-destructive) 50%,transparent)}}}&:is(.dark *){&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 40%, transparent)}}}}:is(.field>input[type=radio],.input[type=radio]):checked:before{width:calc(var(--spacing) * 2);height:calc(var(--spacing) * 2);background-color:var(--color-primary-foreground)}.field>input[type=checkbox][role=switch],.input[type=checkbox][role=switch]{border-radius:calc(infinity * 1px);border-style:var(--tw-border-style);border-width:1px;border-color:transparent;&:not(*:checked){background-color:var(--color-input)}&:checked{background-color:var(--color-primary)}&:focus-visible{border-color:var(--color-ring)}&:focus-visible{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&:focus-visible{--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 30%, transparent)}}&[aria-invalid=true]{border-color:var(--color-destructive)}&[aria-invalid=true]{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 20%, transparent)}}&:is(.dark *){&:not(*:checked){background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 80%,transparent)}}}&:is(.dark *){&[aria-invalid=true]{border-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){border-color:color-mix(in oklab,var(--color-destructive) 50%,transparent)}}}&:is(.dark *){&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 40%, transparent)}}}}:is(.field>input[type=checkbox][role=switch],.input[type=checkbox][role=switch]):not([data-size=sm]){height:16.6px;width:28px}:is(.field>input[type=checkbox][role=switch],.input[type=checkbox][role=switch])[data-size=sm]{height:14px;width:24px}:is(.field>input[type=checkbox][role=switch],.input[type=checkbox][role=switch]):before{border-radius:calc(infinity * 1px);background-color:var(--color-background)}.dark :is(.field>input[type=checkbox][role=switch],.input[type=checkbox][role=switch]):not(:checked):before{background-color:var(--color-foreground)}.dark :is(.field>input[type=checkbox][role=switch],.input[type=checkbox][role=switch]):checked:before{background-color:var(--color-primary-foreground)}:is(.field>input[type=checkbox][role=switch],.input[type=checkbox][role=switch]):not([data-size=sm]):before{width:calc(var(--spacing) * 3.5);height:calc(var(--spacing) * 3.5)}:is(.field>input[type=checkbox][role=switch],.input[type=checkbox][role=switch])[data-size=sm]:before{width:calc(var(--spacing) * 3);height:calc(var(--spacing) * 3)}:is(.field>input[type=checkbox][role=switch],.input[type=checkbox][role=switch]):checked:not([data-size=sm]):before{--tw-translate-x: calc(100% - 2px) ;translate:var(--tw-translate-x) var(--tw-translate-y)}:is(.field>input[type=checkbox][role=switch],.input[type=checkbox][role=switch]):checked[data-size=sm]:before{--tw-translate-x: calc(100% - 2px) ;translate:var(--tw-translate-x) var(--tw-translate-y)}:is(.field>input[type=checkbox][role=switch],.input[type=checkbox][role=switch]):not(:checked):before{--tw-translate-x: 0px;translate:var(--tw-translate-x) var(--tw-translate-y)}.fieldset{gap:calc(var(--spacing) * 4);&:has(>[role=radiogroup]),&:has(>[role=group]>.field>input[type=checkbox]:not([role=switch])){gap:calc(var(--spacing) * 3)}}.fieldset>legend{margin-bottom:calc(var(--spacing) * 2);--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium);&[data-variant=label]{font-size:var(--text-xs);line-height:var(--leading-relaxed)}&[data-variant=legend]{font-size:var(--text-sm);line-height:var(--tw-leading, var(--text-sm--line-height))}}.fieldset>:is([role=group],[role=radiogroup]):not(.field),.field>:is(fieldset,[role=group],[role=radiogroup]):not(.field){gap:calc(var(--spacing) * 4);&[role=radiogroup],&:has(>.field>input[type=checkbox]:not([role=switch])),&:has(>.field>input[type=radio]){gap:calc(var(--spacing) * 3)}}:is(.fieldset,.field)>:is([role=group],[role=radiogroup]):not(.field)>:is([role=group],[role=radiogroup]):not(.field),.field>fieldset:not(.field)>:is([role=group],[role=radiogroup]):not(.field){gap:calc(var(--spacing) * 4)}.field{gap:calc(var(--spacing) * 2);&[data-invalid]{color:var(--color-destructive)}&[data-invalid=true]{color:var(--color-destructive)}}.field>:is(section,span:has(>strong)){gap:calc(var(--spacing) * .5)}.field>label,.field>section>label,label:has(>.field){gap:calc(var(--spacing) * 2);--tw-leading: var(--leading-snug);line-height:var(--leading-snug);:where(*[data-disabled=true]) &{opacity:50%}&:has(*:is(:checked)){background-color:var(--color-primary);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-primary) 5%,transparent)}}&:is(.dark *){&:has(*:is(:checked)){background-color:var(--color-primary);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-primary) 10%,transparent)}}}}.field>label:has(>.field),label:has(>.field){border-radius:var(--radius-md);border-style:var(--tw-border-style);border-width:1px}:is(.field>label,label:has(>.field))>.field{padding:calc(var(--spacing) * 2)}.field h2,.field h3,label>.field strong{gap:calc(var(--spacing) * 2);font-size:var(--text-xs);line-height:var(--leading-relaxed);--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium);:where(*[data-disabled=true]) &{opacity:50%}}.fieldset legend+p,.field>p,.field section>p,label>.field strong+span{text-align:start;font-size:var(--text-xs);line-height:var(--leading-relaxed);color:var(--color-muted-foreground);[data-variant=legend]+&{margin-top:calc(var(--spacing) * -1.5)}}.fieldset>legend[data-variant=label]{margin-bottom:0}.fieldset>legend:not([data-variant])+p,.fieldset>legend[data-variant=legend]+p{margin-top:calc(var(--spacing) * -1.5)}.field [role=alert]{font-size:var(--text-xs);line-height:var(--leading-relaxed);color:var(--color-destructive)}.input-group{height:calc(var(--spacing) * 8);border-radius:var(--radius-md);border-style:var(--tw-border-style);border-width:1px;border-color:var(--color-input);background-color:var(--color-muted);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-muted) 20%,transparent)}transition-property:color,box-shadow;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));&:focus-within{border-color:var(--color-ring)}&:focus-within{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&:focus-within{--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 30%, transparent)}}&:has(*:is([aria-invalid=true])){border-color:var(--color-destructive)}&:has(*:is([aria-invalid=true])){--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&:has(*:is([aria-invalid=true])){--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 20%, transparent)}}&:has(>textarea){height:auto}&:has(>textarea){border-radius:var(--radius-md)}&:is(.dark *){background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 30%,transparent)}}&:is(.dark *){&:has(*:is([aria-invalid=true])){--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 40%, transparent)}}}}.input-group:has(>:is(input,textarea,select,[data-control]):disabled){opacity:50%}.input-group>:is(input,select,[data-control]){padding-inline:calc(var(--spacing) * 2);padding-block:calc(var(--spacing) * .5);font-size:var(--text-xs);line-height:var(--leading-relaxed)}.input-group:not([data-orientation=vertical])>:is([data-align=start],[data-align=inline-start])~:is(input,select,[data-control]),.input-group:not([data-orientation=vertical])>:is(input,select,[data-control]):has(~:is([data-align=start],[data-align=inline-start])){padding-inline-start:calc(var(--spacing) * 1.5)}.input-group:not([data-orientation=vertical])>:is([data-align=end],[data-align=inline-end])~:is(input,select,[data-control]),.input-group:not([data-orientation=vertical])>:is(input,select,[data-control]):has(~:is([data-align=end],[data-align=inline-end])){padding-inline-end:calc(var(--spacing) * 1.5)}.input-group>textarea{padding-inline:calc(var(--spacing) * 2);padding-block:calc(var(--spacing) * 2);font-size:var(--text-xs);line-height:var(--leading-relaxed)}.input-group>:is(span,[role=group],header,footer),.input-group>:is(svg,kbd,.popover,.dropdown-menu){gap:var(--spacing);padding-block:calc(var(--spacing) * 2);font-size:var(--text-xs);line-height:var(--leading-relaxed);--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium);color:var(--color-muted-foreground);-webkit-user-select:none;user-select:none;>svg:not([class*=size-]){width:calc(var(--spacing) * 3.5);height:calc(var(--spacing) * 3.5)}}.input-group>:is([data-align=start],[data-align=inline-start]){padding-inline-start:calc(var(--spacing) * 2)}.input-group>:is([data-align=end],[data-align=inline-end]){padding-inline-end:calc(var(--spacing) * 2)}.input-group>:is([data-align=start],[data-align=inline-start]):has(>button){margin-inline-start:calc(var(--spacing) * -1)}.input-group>:is([data-align=end],[data-align=inline-end]):has(>button){margin-inline-end:calc(var(--spacing) * -1)}.input-group>:is([data-align=start],[data-align=inline-start]):has(>kbd){margin-inline-start:calc(var(--spacing) * -.5)}.input-group>:is([data-align=end],[data-align=inline-end]):has(>kbd){margin-inline-end:calc(var(--spacing) * -.5)}.input-group>[data-align=block-start]{padding-inline:calc(var(--spacing) * 2.5);padding-top:calc(var(--spacing) * 2)}.input-group>[data-align=block-end]{padding-inline:calc(var(--spacing) * 2.5);padding-bottom:calc(var(--spacing) * 2)}.input-group>[data-align=block-start].border-b{padding-bottom:calc(var(--spacing) * 2)}.input-group>[data-align=block-end].border-t{padding-top:calc(var(--spacing) * 2)}.input-group[data-orientation=vertical]>:is(header,footer,[role=group],[data-align]){padding-inline:calc(var(--spacing) * 2)}.input-group[data-orientation=vertical]>:is(header[data-align=start],[data-align=block-start]){padding-inline:calc(var(--spacing) * 2);padding-top:calc(var(--spacing) * 2)}.input-group[data-orientation=vertical]>:is(footer[data-align=end],[data-align=block-end]){padding-inline:calc(var(--spacing) * 2);padding-bottom:calc(var(--spacing) * 2)}.input-group[data-orientation=vertical]>input~:is(header[data-align=start],[data-align=block-start]),.input-group[data-orientation=vertical]>:is(header[data-align=start],[data-align=block-start]):has(~input){padding-top:calc(var(--spacing) * 2)}.input-group[data-orientation=vertical]>input~:is(footer[data-align=end],[data-align=block-end]),.input-group[data-orientation=vertical]>:is(footer[data-align=end],[data-align=block-end]):has(~input){padding-bottom:calc(var(--spacing) * 2)}.input-group[data-orientation=vertical]>:is(header[data-align=start],[data-align=block-start]).border-b{padding-bottom:calc(var(--spacing) * 2)}.input-group[data-orientation=vertical]>:is(footer[data-align=end],[data-align=block-end]).border-t{padding-top:calc(var(--spacing) * 2)}.input-group>:is(kbd,span>kbd,[role=group]>kbd,header>kbd,footer>kbd){border-radius:calc(var(--radius-sm) - 2px);background-color:var(--color-muted-foreground);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-muted-foreground) 10%,transparent)}padding-inline:var(--spacing);font-size:10px}.input-group>:is(button,[role=group]>button,header>button,footer>button){gap:calc(var(--spacing) * 2);border-radius:calc(var(--radius-sm) - 2px);font-size:var(--text-xs);line-height:var(--leading-relaxed);--tw-shadow: 0 0 #0000;box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);>svg:not([class*=size-]){width:calc(var(--spacing) * 3);height:calc(var(--spacing) * 3)}}.input-group>:is(button,[role=group]>button,header>button,footer>button)[data-size=icon-xs]{width:calc(var(--spacing) * 6);height:calc(var(--spacing) * 6);padding:0}.empty{gap:calc(var(--spacing) * 4);border-radius:var(--radius-xl);--tw-border-style: dashed;border-style:dashed;padding:calc(var(--spacing) * 6)}.empty>header{gap:var(--spacing)}.empty figure{margin-bottom:calc(var(--spacing) * 2)}.empty figure:has(>svg:only-child){display:flex;width:calc(var(--spacing) * 8);height:calc(var(--spacing) * 8);flex-shrink:0;align-items:center;justify-content:center;border-radius:var(--radius-md);background-color:var(--color-muted);color:var(--color-foreground);& svg:not([class*=size-]){width:calc(var(--spacing) * 4);height:calc(var(--spacing) * 4)}}.empty :is(h2,h3,h4){font-size:var(--text-sm);line-height:var(--tw-leading, var(--text-sm--line-height));--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium);--tw-tracking: var(--tracking-tight);letter-spacing:var(--tracking-tight)}.empty>header>p{font-size:var(--text-xs);line-height:var(--leading-relaxed);color:var(--color-muted-foreground)}.empty>:is(section,div,footer){gap:calc(var(--spacing) * 2);font-size:var(--text-xs);line-height:var(--leading-relaxed)}.item{border-radius:var(--radius-md);border-style:var(--tw-border-style);border-width:1px;font-size:var(--text-xs);line-height:var(--leading-relaxed)}.item:not([data-variant]),.item[data-variant=default]{border-color:transparent}.item[data-variant=outline]{border-color:var(--color-border)}.item[data-variant=muted]{border-color:transparent;background-color:var(--color-muted);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-muted) 50%,transparent)}}.item:not([data-size]),.item[data-size=default]{gap:calc(var(--spacing) * 2.5);padding-inline:calc(var(--spacing) * 3);padding-block:calc(var(--spacing) * 2.5)}.item[data-size=sm]{gap:calc(var(--spacing) * 2.5);padding-inline:calc(var(--spacing) * 3);padding-block:calc(var(--spacing) * 2.5)}.item[data-size=xs]{gap:calc(var(--spacing) * 2.5);padding-inline:calc(var(--spacing) * 2.5);padding-block:calc(var(--spacing) * 2)}.item>figure{gap:calc(var(--spacing) * 2)}.item>figure:has(~section>p),.item>section:has(>p)~figure{--tw-translate-y: calc(var(--spacing) * .5);translate:var(--tw-translate-x) var(--tw-translate-y);align-self:flex-start}.item>figure>svg:only-child:not([class*=size-]){width:calc(var(--spacing) * 4);height:calc(var(--spacing) * 4)}.item>figure:has(>img){width:calc(var(--spacing) * 8);height:calc(var(--spacing) * 8);overflow:hidden;border-radius:var(--radius-sm)}.item[data-size=sm]>figure:has(>img){width:calc(var(--spacing) * 8);height:calc(var(--spacing) * 8)}.item[data-size=xs]>figure:has(>img){width:calc(var(--spacing) * 6);height:calc(var(--spacing) * 6)}.item>section{gap:var(--spacing)}.item[data-size=xs]>section{gap:calc(var(--spacing) * .5)}.item>section>:is(h2,h3,h4){gap:calc(var(--spacing) * 2);font-size:var(--text-xs);line-height:var(--leading-relaxed);--tw-leading: var(--leading-snug);line-height:var(--leading-snug);--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium);text-underline-offset:4px}.item>section>p{font-size:var(--text-xs);line-height:var(--leading-relaxed)}.item[data-size=xs]>section>p{font-size:var(--text-xs);line-height:var(--leading-relaxed)}.item>:is(aside,div),.item>:is(header,footer){gap:calc(var(--spacing) * 2)}.item-group{gap:calc(var(--spacing) * 4)}.item-group:has(>.item[data-size=sm]){gap:calc(var(--spacing) * 2.5)}.item-group:has(>.item[data-size=xs]){gap:calc(var(--spacing) * 2)}.item-group>hr{margin-block:calc(var(--spacing) * 2)}.kbd{height:calc(var(--spacing) * 5);width:fit-content;min-width:calc(var(--spacing) * 5);gap:var(--spacing);border-radius:var(--radius-xs);background-color:var(--color-muted);padding-inline:var(--spacing);font-family:var(--font-sans);font-size:10px;--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium);color:var(--color-muted-foreground);& svg:not([class*=size-]){width:calc(var(--spacing) * 3);height:calc(var(--spacing) * 3)}}.field>label,.label{gap:calc(var(--spacing) * 2);font-size:var(--text-xs);line-height:var(--leading-relaxed);--tw-leading: 1;line-height:1;--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium);:is(:where(.peer):disabled~&){opacity:50%}:where(*[data-disabled=true]) &{opacity:50%}}.field>section>label{gap:calc(var(--spacing) * 2);font-size:var(--text-xs);line-height:var(--leading-relaxed);--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium);:is(:where(.peer):disabled~&){opacity:50%}:where(*[data-disabled=true]) &{opacity:50%}}.progress{height:var(--spacing);border-radius:var(--radius-md);background-color:var(--color-muted)}.progress>span{background-color:var(--color-primary)}.skeleton{border-radius:var(--radius-md);background-color:var(--color-muted)}.toast{border-radius:var(--radius-md);border-style:var(--tw-border-style);border-width:1px;background-color:var(--color-popover);color:var(--color-popover-foreground);--tw-shadow: 0 10px 15px -3px var(--tw-shadow-color, rgb(0 0 0 / .1)), 0 4px 6px -4px var(--tw-shadow-color, rgb(0 0 0 / .1));box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}.toast>.toast-content{gap:calc(var(--spacing) * 3);padding:calc(var(--spacing) * 4)}.toast>.toast-content>svg{width:calc(var(--spacing) * 4);height:calc(var(--spacing) * 4)}.toast>.toast-content>section{gap:var(--spacing)}.toast>.toast-content>section>h2{font-size:var(--text-sm);line-height:var(--tw-leading, var(--text-sm--line-height));--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium)}.toast>.toast-content>section>p{font-size:var(--text-sm);line-height:var(--tw-leading, var(--text-sm--line-height));color:var(--color-muted-foreground)}.toast>.toast-content>footer{gap:calc(var(--spacing) * 3)}.toast>.toast-content>footer>.btn[data-size=icon-sm]{color:var(--color-muted-foreground);&:hover{@media(hover:hover){color:var(--color-foreground)}}}.toast[data-category=error]>.toast-content>svg{color:var(--color-destructive)}.field>input[type=range],.input[type=range]{height:calc(var(--spacing) * 5);--slider-track-height: 4px;--slider-thumb-size: 12px}:is(.field>input[type=range],.input[type=range])::-webkit-slider-runnable-track{height:var(--spacing);border-radius:var(--radius-md);background-color:var(--color-muted)}:is(.field>input[type=range],.input[type=range])::-moz-range-track{height:var(--spacing);border-radius:var(--radius-md);background-color:var(--color-muted)}:is(.field>input[type=range],.input[type=range])::-ms-track{height:var(--spacing);border-radius:var(--radius-md);background-color:var(--color-muted)}:is(.field>input[type=range],.input[type=range])::-ms-fill-lower,:is(.field>input[type=range],.input[type=range])::-ms-fill-upper{border-radius:inherit}:is(.field>input[type=range],.input[type=range])::-webkit-slider-thumb{position:relative;margin-top:calc(calc((var(--slider-thumb-size) - var(--slider-track-height)) / 2) * -1);width:calc(var(--spacing) * 3);height:calc(var(--spacing) * 3);border-radius:var(--radius-md);border-style:var(--tw-border-style);border-width:1px;border-color:var(--color-ring);background-color:var(--color-white);--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 30%, transparent)}transition-property:color,box-shadow;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration))}:is(.field>input[type=range],.input[type=range])::-moz-range-thumb{position:relative;width:calc(var(--spacing) * 3);height:calc(var(--spacing) * 3);border-radius:var(--radius-md);border-style:var(--tw-border-style);border-width:1px;border-color:var(--color-ring);background-color:var(--color-white);--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 30%, transparent)}transition-property:color,box-shadow;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration))}:is(.field>input[type=range],.input[type=range])::-ms-thumb{position:relative;width:calc(var(--spacing) * 3);height:calc(var(--spacing) * 3);border-radius:var(--radius-md);border-style:var(--tw-border-style);border-width:1px;border-color:var(--color-ring);background-color:var(--color-white);--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 30%, transparent)}transition-property:color,box-shadow;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration))}@media(hover:hover){:is(.field>input[type=range],.input[type=range]):hover::-webkit-slider-thumb{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}:is(.field>input[type=range],.input[type=range]):hover::-moz-range-thumb{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}:is(.field>input[type=range],.input[type=range]):hover::-ms-thumb{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}}:is(.field>input[type=range],.input[type=range]):focus-visible::-webkit-slider-thumb{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);--tw-outline-style: none;outline-style:none;@media(forced-colors:active){outline:2px solid transparent;outline-offset:2px}}:is(.field>input[type=range],.input[type=range]):focus-visible::-moz-range-thumb{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);--tw-outline-style: none;outline-style:none;@media(forced-colors:active){outline:2px solid transparent;outline-offset:2px}}:is(.field>input[type=range],.input[type=range]):focus-visible::-ms-thumb{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);--tw-outline-style: none;outline-style:none;@media(forced-colors:active){outline:2px solid transparent;outline-offset:2px}}:is(.field>input[type=range],.input[type=range]):active::-webkit-slider-thumb{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}:is(.field>input[type=range],.input[type=range]):active::-moz-range-thumb{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}:is(.field>input[type=range],.input[type=range]):active::-ms-thumb{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}.hover-card>[data-popover]{width:calc(var(--spacing) * 72);border-radius:var(--radius-lg);background-color:var(--color-popover);padding:calc(var(--spacing) * 2.5);font-size:var(--text-xs);line-height:var(--leading-relaxed);color:var(--color-popover-foreground);--tw-shadow: 0 4px 6px -1px var(--tw-shadow-color, rgb(0 0 0 / .1)), 0 2px 4px -2px var(--tw-shadow-color, rgb(0 0 0 / .1));--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);--tw-ring-color: var(--color-foreground);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-foreground) 10%, transparent)}--tw-duration: .1s;transition-duration:.1s}.navigation-menu>ul>li>[data-popover]{border-radius:var(--radius-xl);background-color:var(--color-popover);padding:calc(var(--spacing) * 1.5);color:var(--color-popover-foreground);--tw-shadow: 0 4px 6px -1px var(--tw-shadow-color, rgb(0 0 0 / .1)), 0 2px 4px -2px var(--tw-shadow-color, rgb(0 0 0 / .1));--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);--tw-ring-color: var(--color-foreground);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-foreground) 10%, transparent)}}.navigation-menu>ul>li>[data-popover] a[aria-current=page]:is(:hover,:focus){background-color:var(--color-muted)}.navigation-menu>ul>li>[data-popover] a[aria-current=page]{background-color:var(--color-muted);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-muted) 50%,transparent)}}.navigation-menu>ul>li>[data-popover] a{display:flex;align-items:center;gap:calc(var(--spacing) * 1.5);border-radius:var(--radius-md);padding:calc(var(--spacing) * 2);font-size:var(--text-xs);line-height:var(--leading-relaxed);transition-property:color,background-color,box-shadow;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));--tw-outline-style: none;outline-style:none;&:hover{@media(hover:hover){background-color:var(--color-muted)}}&:focus{background-color:var(--color-muted)}&:focus-visible{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&:focus-visible{--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 30%, transparent)}}&:focus-visible{outline-style:var(--tw-outline-style);outline-width:1px}@media(prefers-reduced-motion:reduce){transition-property:none}& svg:not([class*=size-]){width:calc(var(--spacing) * 4);height:calc(var(--spacing) * 4)}}}@keyframes spin{to{transform:rotate(360deg)}}@keyframes pulse{50%{opacity:.5}}@layer properties{*,:before,:after,::backdrop{--tw-border-style: solid;--tw-content: \"\";--tw-shadow: 0 0 #0000;--tw-shadow-color: initial;--tw-shadow-alpha: 100%;--tw-inset-shadow: 0 0 #0000;--tw-inset-shadow-color: initial;--tw-inset-shadow-alpha: 100%;--tw-ring-color: initial;--tw-ring-shadow: 0 0 #0000;--tw-inset-ring-color: initial;--tw-inset-ring-shadow: 0 0 #0000;--tw-ring-inset: initial;--tw-ring-offset-width: 0px;--tw-ring-offset-color: #fff;--tw-ring-offset-shadow: 0 0 #0000;--tw-space-x-reverse: 0;--tw-leading: initial;--tw-translate-x: 0;--tw-translate-y: 0;--tw-translate-z: 0;--tw-duration: initial;--tw-ease: initial;--tw-font-weight: initial;--tw-ordinal: initial;--tw-slashed-zero: initial;--tw-numeric-figure: initial;--tw-numeric-spacing: initial;--tw-numeric-fraction: initial;--tw-scale-x: 1;--tw-scale-y: 1;--tw-scale-z: 1;--tw-outline-style: solid;--resizable-size: 50;--_scroll-fade-start: 0px;--_scroll-fade-end: 0px;--tw-scroll-snap-strictness: proximity;--tw-tracking: initial;--tw-backdrop-blur: initial;--tw-backdrop-brightness: initial;--tw-backdrop-contrast: initial;--tw-backdrop-grayscale: initial;--tw-backdrop-hue-rotate: initial;--tw-backdrop-invert: initial;--tw-backdrop-opacity: initial;--tw-backdrop-saturate: initial;--tw-backdrop-sepia: initial}}";
 function createBasecoat(document) {
@@ -10518,7 +10549,7 @@ return { createBasecoat, BASECOAT_CSS };
 })();
 
 // --- extension/src/ui/themes.js ---
-const __mod_40 = (() => {
+const __mod_41 = (() => {
 // Generated by vendor.mjs from tm-themes 1.12.13, Radix Colors 3.0.0 and Open Props 1.7.23 (all MIT). Do not edit.
 const THEMES = [
   {"id":"tokyo-night","name":"Tokyo Night","type":"dark","vars":{"background":"#16161e","card":"#1a1b26","popover":"#1f212d","well":"#171720","muted":"#242633","accent":"#2b2d3b","border":"#292a38","input":"#333545","foreground":"#cdd2ea","muted-foreground":"#9fa6c6","faint":"#848aa4","primary":"#7aa2f7","primary-foreground":"#0b0d12","primary-text":"#7aa2f7","success":"#73daca","destructive":"#f7768e","warning":"#e0af68","orange":"#ed957d","info":"#7aa2f7","purple":"#bb9af7","cyan":"#7dcfff","caret":"#c0caf5","line-no":"#70748a","tok-kw":"#bb9af7","tok-mod":"#a180dc","tok-prim":"#bb9af7","tok-ty":"#c0caf5","tok-fn":"#7aa2f7","tok-str":"#9ece6a","tok-num":"#ff9e64","tok-atom":"#ff9e64","tok-com":"#848eb5","tok-op":"#89ddff","tok-punc":"#89ddff","tok-var":"#c0caf5","tok-prop":"#7dcfff","tok-prep":"#bb9af7","tok-ns":"#0db9d7","tok-esc":"#89ddff","br-0":"#698cd6","br-1":"#68b3de","br-2":"#9a7ecc"}},
@@ -10547,8 +10578,8 @@ return { THEMES, EASINGS };
 })();
 
 // --- extension/src/ui/theme.js ---
-const __mod_41 = (() => {
-const { THEMES, EASINGS } = __mod_40;
+const __mod_42 = (() => {
+const { THEMES, EASINGS } = __mod_41;
 const DEFAULT_THEME_IDS = { dark: 'tokyo-night', light: 'github-light-default' };
 
 /**
@@ -10610,8 +10641,8 @@ return { lookOf, themesOfType, themeFor, themeById, panelThemeCss, pageThemeCss,
 })();
 
 // --- extension/src/ui/appearance.js ---
-const __mod_42 = (() => {
-const { LOOKS, lookOf, themeFor, themesOfType } = __mod_41;
+const __mod_43 = (() => {
+const { LOOKS, lookOf, themeFor, themesOfType } = __mod_42;
 const { html, icon, iconButton } = __mod_6;
 const PREVIEW_DELAY_MS = 70;
 const ZOOM_STEPS = [0.85, 0.9, 1, 1.1, 1.2, 1.3, 1.45, 1.6];
@@ -10726,8 +10757,8 @@ return { lookGlyph, themePaint, Appearance, lookButtons };
 })();
 
 // --- extension/src/ui/basecoat.js ---
-const __mod_43 = (() => {
-const { createBasecoat } = __mod_39;
+const __mod_44 = (() => {
+const { createBasecoat } = __mod_40;
 /**
  * Basecoat's scripts look things up on `document`. This stand-in answers from the panel's shadow
  * tree instead, and hears events both inside the panel and on the page around it.
@@ -10764,7 +10795,7 @@ return { mountBasecoat };
 })();
 
 // --- extension/src/vendor/extras.js ---
-const __mod_44 = (() => {
+const __mod_45 = (() => {
 // Generated by vendor.mjs from vendor/extras-entry.mjs. Licences: THIRD_PARTY_NOTICES.md. Do not edit.
 const EXTRAS = (()=>{var Re=Object.create;var x=Object.defineProperty;var Ae=Object.getOwnPropertyDescriptor;var Fe=Object.getOwnPropertyNames;var Ie=Object.getPrototypeOf,Ne=Object.prototype.hasOwnProperty;var _e=(u,o)=>()=>{try{return o||u((o={exports:{}}).exports,o),o.exports}catch(v){throw o=0,v}},xe=(u,o)=>{for(var v in o)x(u,v,{get:o[v],enumerable:!0})},J=(u,o,v,P)=>{if(o&&typeof o=="object"||typeof o=="function")for(let p of Fe(o))!Ne.call(u,p)&&p!==v&&x(u,p,{get:()=>o[p],enumerable:!(P=Ae(o,p))||P.enumerable});return u};var Be=(u,o,v)=>(v=u!=null?Re(Ie(u)):{},J(o||!u||!u.__esModule?x(v,"default",{value:u,enumerable:!0}):v,u)),Le=u=>J(x({},"__esModule",{value:!0}),u);var $=_e((Ke,Q)=>{var K=1,ke=.9,Ue=.3,D=.1,De=0,W=.999,We=.9999,je=.99,X=/[\\\/\-_+.# \t"@\[\(\{&]/,ze=/[\\\/\-_+.# \t"@\[\(\{&]/g;function j(u,o,v,P,p,O){if(O===o.length)return p===u.length?K:je;for(var _=P.charAt(O),C=v.indexOf(_,p),A=0,y,F,I;C>=0;)y=j(u,o,v,P,C+1,O+1),y>A&&(C===p?y*=K:X.test(u.charAt(C-1))?(y*=ke,I=u.slice(p,C-1).match(ze),I&&p>0&&(y*=Math.pow(W,I.length))):X.test(u.slice(p,C-1))?(y*=De,p>0&&(y*=Math.pow(W,C-p))):(y*=Ue,p>0&&(y*=Math.pow(W,C-p))),u.charAt(C)!==o.charAt(O)&&(y*=We)),y<D&&v.charAt(C-1)===P.charAt(O+1)&&v.charAt(C-1)!==P.charAt(O)&&(F=j(u,o,v,P,C+1,O+2),F*D>y&&(y=F*D)),y>A&&(A=y),C=v.indexOf(_,C+1);return A}function He(u,o){return j(u,o,u.toLowerCase(),o.toLowerCase(),0,0)}Q.exports=He});var Ge={};xe(Ge,{commandScore:()=>Ze,confetti:()=>Ve});var U={};(function u(o,v,P,p){var O=!!(o.Worker&&o.Blob&&o.Promise&&o.OffscreenCanvas&&o.OffscreenCanvasRenderingContext2D&&o.HTMLCanvasElement&&o.HTMLCanvasElement.prototype.transferControlToOffscreen&&o.URL&&o.URL.createObjectURL),_=typeof Path2D=="function"&&typeof DOMMatrix=="function",C=(function(){if(!o.OffscreenCanvas)return!1;try{var r=new OffscreenCanvas(1,1),e=r.getContext("2d");e.fillRect(0,0,1,1);var a=r.transferToImageBitmap();e.createPattern(a,"no-repeat")}catch{return!1}return!0})();function A(){}function y(r){var e=v.exports.Promise,a=e!==void 0?e:o.Promise;return typeof a=="function"?new a(r):(r(A,A),null)}var F=(function(r,e){return{transform:function(a){if(r)return a;if(e.has(a))return e.get(a);var t=new OffscreenCanvas(a.width,a.height),l=t.getContext("2d");return l.drawImage(a,0,0),e.set(a,t),t},clear:function(){e.clear()}}})(C,new Map),I=(function(){var r=Math.floor(16.666666666666668),e,a,t={},l=0;return typeof requestAnimationFrame=="function"&&typeof cancelAnimationFrame=="function"?(e=function(i){var s=Math.random();return t[s]=requestAnimationFrame(function n(c){l===c||l+r-1<c?(l=c,delete t[s],i()):t[s]=requestAnimationFrame(n)}),s},a=function(i){t[i]&&cancelAnimationFrame(t[i])}):(e=function(i){return setTimeout(i,r)},a=function(i){return clearTimeout(i)}),{frame:e,cancel:a}})(),re=(function(){var r,e,a={};function t(l){function i(s,n){l.postMessage({options:s||{},callback:n})}l.init=function(n){var c=n.transferControlToOffscreen();l.postMessage({canvas:c},[c])},l.fire=function(n,c,d){if(e)return i(n,null),e;var m=Math.random().toString(36).slice(2);return e=y(function(f){function M(w){w.data.callback===m&&(delete a[m],l.removeEventListener("message",M),e=null,F.clear(),d(),f())}l.addEventListener("message",M),i(n,m),a[m]=M.bind(null,{data:{callback:m}})}),e},l.reset=function(){l.postMessage({reset:!0});for(var n in a)a[n](),delete a[n]}}return function(){if(r)return r;if(!P&&O){var l=["var CONFETTI, SIZE = {}, module = {};","("+u.toString()+")(this, module, true, SIZE);","onmessage = function(msg) {","  if (msg.data.options) {","    CONFETTI(msg.data.options).then(function () {","      if (msg.data.callback) {","        postMessage({ callback: msg.data.callback });","      }","    });","  } else if (msg.data.reset) {","    CONFETTI && CONFETTI.reset();","  } else if (msg.data.resize) {","    SIZE.width = msg.data.resize.width;","    SIZE.height = msg.data.resize.height;","  } else if (msg.data.canvas) {","    SIZE.width = msg.data.canvas.width;","    SIZE.height = msg.data.canvas.height;","    CONFETTI = module.exports.create(msg.data.canvas);","  }","}"].join(`
 `);try{r=new Worker(URL.createObjectURL(new Blob([l])))}catch(i){return typeof console<"u"&&typeof console.warn=="function"&&console.warn("\u{1F38A} Could not load worker",i),null}t(r)}return r}})(),ae={particleCount:50,angle:90,spread:45,startVelocity:45,decay:.9,gravity:1,drift:0,ticks:200,x:.5,y:.5,shapes:["square","circle"],zIndex:100,colors:["#26ccff","#a25afd","#ff5e7e","#88ff5a","#fcff42","#ffa62d","#ff36ff"],disableForReducedMotion:!1,scalar:1};function ne(r,e){return e?e(r):r}function te(r){return r!=null}function g(r,e,a){return ne(r&&te(r[e])?r[e]:ae[e],a)}function oe(r){return r<0?0:Math.floor(r)}function le(r,e){return Math.floor(Math.random()*(e-r))+r}function B(r){return parseInt(r,16)}function ie(r){return r.map(se)}function se(r){var e=String(r).replace(/[^0-9a-f]/gi,"");return e.length<6&&(e=e[0]+e[0]+e[1]+e[1]+e[2]+e[2]),{r:B(e.substring(0,2)),g:B(e.substring(2,4)),b:B(e.substring(4,6))}}function ce(r){var e=g(r,"origin",Object);return e.x=g(e,"x",Number),e.y=g(e,"y",Number),e}function he(r){r.width=document.documentElement.clientWidth,r.height=document.documentElement.clientHeight}function ue(r){var e=r.getBoundingClientRect();r.width=e.width,r.height=e.height}function de(r){var e=document.createElement("canvas");return e.style.position="fixed",e.style.top="0px",e.style.left="0px",e.style.pointerEvents="none",e.style.zIndex=r,e}function fe(r,e,a,t,l,i,s,n,c){r.save(),r.translate(e,a),r.rotate(i),r.scale(t,l),r.arc(0,0,1,s,n,c),r.restore()}function ve(r){var e=r.angle*(Math.PI/180),a=r.spread*(Math.PI/180);return{x:r.x,y:r.y,wobble:Math.random()*10,wobbleSpeed:Math.min(.11,Math.random()*.1+.05),velocity:r.startVelocity*.5+Math.random()*r.startVelocity,angle2D:-e+(.5*a-Math.random()*a),tiltAngle:(Math.random()*(.75-.25)+.25)*Math.PI,color:r.color,shape:r.shape,tick:0,totalTicks:r.ticks,decay:r.decay,drift:r.drift,random:Math.random()+2,tiltSin:0,tiltCos:0,wobbleX:0,wobbleY:0,gravity:r.gravity*3,ovalScalar:.6,scalar:r.scalar,flat:r.flat}}function me(r,e){e.x+=Math.cos(e.angle2D)*e.velocity+e.drift,e.y+=Math.sin(e.angle2D)*e.velocity+e.gravity,e.velocity*=e.decay,e.flat?(e.wobble=0,e.wobbleX=e.x+10*e.scalar,e.wobbleY=e.y+10*e.scalar,e.tiltSin=0,e.tiltCos=0,e.random=1):(e.wobble+=e.wobbleSpeed,e.wobbleX=e.x+10*e.scalar*Math.cos(e.wobble),e.wobbleY=e.y+10*e.scalar*Math.sin(e.wobble),e.tiltAngle+=.1,e.tiltSin=Math.sin(e.tiltAngle),e.tiltCos=Math.cos(e.tiltAngle),e.random=Math.random()+2);var a=e.tick++/e.totalTicks,t=e.x+e.random*e.tiltCos,l=e.y+e.random*e.tiltSin,i=e.wobbleX+e.random*e.tiltCos,s=e.wobbleY+e.random*e.tiltSin;if(r.fillStyle="rgba("+e.color.r+", "+e.color.g+", "+e.color.b+", "+(1-a)+")",r.beginPath(),_&&e.shape.type==="path"&&typeof e.shape.path=="string"&&Array.isArray(e.shape.matrix))r.fill(pe(e.shape.path,e.shape.matrix,e.x,e.y,Math.abs(i-t)*.1,Math.abs(s-l)*.1,Math.PI/10*e.wobble));else if(e.shape.type==="bitmap"){var n=Math.PI/10*e.wobble,c=Math.abs(i-t)*.1,d=Math.abs(s-l)*.1,m=e.shape.bitmap.width*e.scalar,f=e.shape.bitmap.height*e.scalar,M=new DOMMatrix([Math.cos(n)*c,Math.sin(n)*c,-Math.sin(n)*d,Math.cos(n)*d,e.x,e.y]);M.multiplySelf(new DOMMatrix(e.shape.matrix));var w=r.createPattern(F.transform(e.shape.bitmap),"no-repeat");w.setTransform(M),r.globalAlpha=1-a,r.fillStyle=w,r.fillRect(e.x-m/2,e.y-f/2,m,f),r.globalAlpha=1}else if(e.shape==="circle")r.ellipse?r.ellipse(e.x,e.y,Math.abs(i-t)*e.ovalScalar,Math.abs(s-l)*e.ovalScalar,Math.PI/10*e.wobble,0,2*Math.PI):fe(r,e.x,e.y,Math.abs(i-t)*e.ovalScalar,Math.abs(s-l)*e.ovalScalar,Math.PI/10*e.wobble,0,2*Math.PI);else if(e.shape==="star")for(var h=Math.PI/2*3,b=4*e.scalar,T=8*e.scalar,E=e.x,R=e.y,N=5,S=Math.PI/N;N--;)E=e.x+Math.cos(h)*T,R=e.y+Math.sin(h)*T,r.lineTo(E,R),h+=S,E=e.x+Math.cos(h)*b,R=e.y+Math.sin(h)*b,r.lineTo(E,R),h+=S;else r.moveTo(Math.floor(e.x),Math.floor(e.y)),r.lineTo(Math.floor(e.wobbleX),Math.floor(l)),r.lineTo(Math.floor(i),Math.floor(s)),r.lineTo(Math.floor(t),Math.floor(e.wobbleY));return r.closePath(),r.fill(),e.tick<e.totalTicks}function Me(r,e,a,t,l){var i=e.slice(),s=r.getContext("2d"),n,c,d=y(function(m){function f(){n=c=null,s.clearRect(0,0,t.width,t.height),F.clear(),l(),m()}function M(){P&&!(t.width===p.width&&t.height===p.height)&&(t.width=r.width=p.width,t.height=r.height=p.height),!t.width&&!t.height&&(a(r),t.width=r.width,t.height=r.height),s.clearRect(0,0,t.width,t.height),i=i.filter(function(w){return me(s,w)}),i.length?n=I.frame(M):f()}n=I.frame(M),c=f});return{addFettis:function(m){return i=i.concat(m),d},canvas:r,promise:d,reset:function(){n&&I.cancel(n),c&&c()}}}function z(r,e){var a=!r,t=!!g(e||{},"resize"),l=!1,i=g(e,"disableForReducedMotion",Boolean),s=O&&!!g(e||{},"useWorker"),n=s?re():null,c=a?he:ue,d=r&&n?!!r.__confetti_initialized:!1,m=typeof matchMedia=="function"&&matchMedia("(prefers-reduced-motion)").matches,f;function M(h,b,T){for(var E=g(h,"particleCount",oe),R=g(h,"angle",Number),N=g(h,"spread",Number),S=g(h,"startVelocity",Number),we=g(h,"decay",Number),Ce=g(h,"gravity",Number),be=g(h,"drift",Number),V=g(h,"colors",ie),Pe=g(h,"ticks",Number),Z=g(h,"shapes"),Te=g(h,"scalar"),Ee=!!g(h,"flat"),G=ce(h),q=E,k=[],Oe=r.width*G.x,Se=r.height*G.y;q--;)k.push(ve({x:Oe,y:Se,angle:R,spread:N,startVelocity:S,color:V[q%V.length],shape:Z[le(0,Z.length)],ticks:Pe,decay:we,gravity:Ce,drift:be,scalar:Te,flat:Ee}));return f?f.addFettis(k):(f=Me(r,k,c,b,T),f.promise)}function w(h){var b=i||g(h,"disableForReducedMotion",Boolean),T=g(h,"zIndex",Number);if(b&&m)return y(function(S){S()});a&&f?r=f.canvas:a&&!r&&(r=de(T),document.body.appendChild(r)),t&&!d&&c(r);var E={width:r.width,height:r.height};n&&!d&&n.init(r),d=!0,n&&(r.__confetti_initialized=!0);function R(){if(n){var S={getBoundingClientRect:function(){if(!a)return r.getBoundingClientRect()}};c(S),n.postMessage({resize:{width:S.width,height:S.height}});return}E.width=E.height=null}function N(){f=null,t&&(l=!1,o.removeEventListener("resize",R)),a&&r&&(document.body.contains(r)&&document.body.removeChild(r),r=null,d=!1)}return t&&!l&&(l=!0,o.addEventListener("resize",R,!1)),n?n.fire(h,E,N):M(h,E,N)}return w.reset=function(){n&&n.reset(),f&&f.reset()},w}var L;function H(){return L||(L=z(null,{useWorker:!0,resize:!0})),L}function pe(r,e,a,t,l,i,s){var n=new Path2D(r),c=new Path2D;c.addPath(n,new DOMMatrix(e));var d=new Path2D;return d.addPath(c,new DOMMatrix([Math.cos(s)*l,Math.sin(s)*l,-Math.sin(s)*i,Math.cos(s)*i,a,t])),d}function ge(r){if(!_)throw new Error("path confetti are not supported in this browser");var e,a;typeof r=="string"?e=r:(e=r.path,a=r.matrix);var t=new Path2D(e),l=document.createElement("canvas"),i=l.getContext("2d");if(!a){for(var s=1e3,n=s,c=s,d=0,m=0,f,M,w=0;w<s;w+=2)for(var h=0;h<s;h+=2)i.isPointInPath(t,w,h,"nonzero")&&(n=Math.min(n,w),c=Math.min(c,h),d=Math.max(d,w),m=Math.max(m,h));f=d-n,M=m-c;var b=10,T=Math.min(b/f,b/M);a=[T,0,0,T,-Math.round(f/2+n)*T,-Math.round(M/2+c)*T]}return{type:"path",path:e,matrix:a}}function ye(r){var e,a=1,t="#000000",l='"Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji", "EmojiOne Color", "Android Emoji", "Twemoji Mozilla", "system emoji", sans-serif';typeof r=="string"?e=r:(e=r.text,a="scalar"in r?r.scalar:a,l="fontFamily"in r?r.fontFamily:l,t="color"in r?r.color:t);var i=10*a,s=""+i+"px "+l,n=new OffscreenCanvas(i,i),c=n.getContext("2d");c.font=s;var d=c.measureText(e),m=Math.ceil(d.actualBoundingBoxRight+d.actualBoundingBoxLeft),f=Math.ceil(d.actualBoundingBoxAscent+d.actualBoundingBoxDescent),M=2,w=d.actualBoundingBoxLeft+M,h=d.actualBoundingBoxAscent+M;m+=M+M,f+=M+M,n=new OffscreenCanvas(m,f),c=n.getContext("2d"),c.font=s,c.fillStyle=t,c.fillText(e,w,h);var b=1/a;return{type:"bitmap",bitmap:n.transferToImageBitmap(),matrix:[b,0,0,b,-m*b/2,-f*b/2]}}v.exports=function(){return H().apply(this,arguments)},v.exports.reset=function(){H().reset()},v.exports.create=z,v.exports.shapeFromPath=ge,v.exports.shapeFromText=ye})((function(){return typeof window<"u"?window:typeof self<"u"?self:this||{}})(),U,!1);var Y=U.exports,Je=U.exports.create;var ee=Be($(),1),Ve=Y,Ze=ee.default;return Le(Ge);})();
@@ -10772,8 +10803,8 @@ return { EXTRAS };
 })();
 
 // --- extension/src/ui/celebrate.js ---
-const __mod_45 = (() => {
-const { EXTRAS } = __mod_44;
+const __mod_46 = (() => {
+const { EXTRAS } = __mod_45;
 /** Confetti from both lower corners. canvas-confetti skips it when reduced motion is asked for. */
 async function celebrate(container, colors) {
   const canvas = document.createElement('canvas');
@@ -10791,7 +10822,7 @@ return { celebrate };
 })();
 
 // --- extension/src/ui/library.js ---
-const __mod_46 = (() => {
+const __mod_47 = (() => {
 const { CodeEditor } = __mod_17;
 const { renderCode } = __mod_15;
 const { parseVscodeSnippets } = __mod_14;
@@ -11314,7 +11345,7 @@ return { Library };
 })();
 
 // --- extension/src/ui/readability.js ---
-const __mod_47 = (() => {
+const __mod_48 = (() => {
 /**
  * Readability guard for the restyled problem page.
  *
@@ -11498,7 +11529,7 @@ return { parseColor, hexToRgb, contrast, readableColor, ReadabilityGuard };
 })();
 
 // --- extension/src/ui/variableHints.js ---
-const __mod_48 = (() => {
+const __mod_49 = (() => {
 /**
  * Point at a variable anywhere in the statement, also inside a longer formula: every place it is used
  * lights up, and a card repeats its limits and meaning. Both behave like a hover in VS Code: they come
@@ -11822,11 +11853,11 @@ return { isLimited, VariableHints };
 })();
 
 // --- extension/src/ui/page.js ---
-const __mod_49 = (() => {
+const __mod_50 = (() => {
 const { PAGE_FILTERS } = __mod_7;
-const { ReadabilityGuard } = __mod_47;
-const { VariableHints } = __mod_48;
-const { pageThemeCss } = __mod_41;
+const { ReadabilityGuard } = __mod_48;
+const { VariableHints } = __mod_49;
+const { pageThemeCss } = __mod_42;
 const { prefersReducedMotion } = __mod_6;
 const PAGE_CLASSES = ['cfse-split-open', 'cfse-hide-sidebar', 'cfse-focus', 'cfse-restyle'];
 
@@ -11919,11 +11950,11 @@ return { reveal, ProblemPage };
 })();
 
 // --- extension/src/ui/palette.js ---
-const __mod_50 = (() => {
-const { EXTRAS } = __mod_44;
+const __mod_51 = (() => {
+const { EXTRAS } = __mod_45;
 const { LANGUAGES } = __mod_10;
-const { LOOKS, themesOfType, lookOf } = __mod_41;
-const { lookGlyph, themePaint } = __mod_42;
+const { LOOKS, themesOfType, lookOf } = __mod_42;
+const { lookGlyph, themePaint } = __mod_43;
 const { html, icon } = __mod_6;
 const MAX_RESULTS = 40;
 const MAX_SNIPPETS = 12;
@@ -12030,7 +12061,7 @@ return { CommandPalette };
 })();
 
 // --- extension/src/ui/panelStyles.js ---
-const __mod_51 = (() => {
+const __mod_52 = (() => {
 const { svgUrl } = __mod_6;
 const tint = (color, percent) => `color-mix(in srgb, var(--${color}) ${percent}%, transparent)`;
 /** A verdict colour used for text on a tint of itself, moved towards the text colour to stay readable. */
@@ -12322,6 +12353,23 @@ textarea.cfse-well::placeholder { color: var(--faint); }
 .cfse-empty b { color: var(--foreground); font-weight: 600; }
 .cfse-empty p { margin: 0; max-width: 38ch; text-wrap: balance; }
 .cfse-empty .btn { margin-top: 9px; }
+
+/* Interactive problems: a console in place of the tests */
+.cfse-tests.console :is(.cfse-strip, .cfse-score, .cfse-add, .cfse-tests-foot) { display: none; }
+.cfse-tests.console .cfse-tests-body { display: flex; flex-direction: column; }
+.cfse-tests.console .cfse-tests-body > * { flex: none; }
+.cfse-tests-body > .cfse-console:not([hidden]) { display: flex; flex: 1 0 auto; flex-direction: column; gap: 8px; min-height: 150px; height: 0; padding: 6px 11px 11px; }
+.cfse-console .cfse-io > header .btn { opacity: 1; }
+.cfse-console .cfse-io > header .btn:disabled { opacity: .5; }
+[data-layout="side"] .cfse-tests.console .cfse-tests-text { white-space: normal; }
+.cfse-console .cfse-io { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.cfse-console-screen { flex: 1; min-height: 0; max-height: none; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cfse-console-screen:empty::before { content: attr(data-empty); color: var(--muted-foreground); font-family: var(--font-ui); }
+.cfse-console-screen [data-from="in"] { color: var(--primary-text); font-weight: 600; }
+.cfse-console-screen [data-from="err"] { color: var(--warning); }
+.cfse-console form { display: flex; flex: none; align-items: flex-end; gap: 6px; margin: 0; }
+.cfse-console form textarea { flex: 1; width: auto; min-width: 0; max-height: 120px; }
+.cfse-console form textarea:read-only { opacity: .6; }
 
 /* Everything passed: point at the next step */
 #cfse-submit.ready { animation: cfse-ready 1.5s ease-out 2; }
@@ -12633,7 +12681,7 @@ return { PANEL_CSS };
 })();
 
 // --- extension/src/ui/resizer.js ---
-const __mod_52 = (() => {
+const __mod_53 = (() => {
 const KEY_STEP = 16;
 
 /**
@@ -12673,7 +12721,7 @@ return { makeResizer };
 })();
 
 // --- extension/src/ui/stopwatch.js ---
-const __mod_53 = (() => {
+const __mod_54 = (() => {
 const { loadProblemMeta, saveProblemMeta } = __mod_11;
 const SAVE_EVERY_TICKS = 15;
 
@@ -12749,14 +12797,14 @@ return { Stopwatch };
 })();
 
 // --- extension/src/ui/submission.js ---
-const __mod_54 = (() => {
+const __mod_55 = (() => {
 const { CodeEditor } = __mod_17;
 const { LANGUAGES, pickBestCfProgramType } = __mod_10;
 const { saveCachedCompilers } = __mod_11;
 const { startVerdictPolling } = __mod_1;
 const { renderDiffHtml } = __mod_5;
 const { copyFrom, formatBytes, formatDuration, html, icon, iconButton, raw } = __mod_6;
-const { mark } = __mod_18;
+const { mark } = __mod_19;
 /** What the extension could not finish by itself, and what the user should do about it. */
 const needsUser = (site) => ({
   prefilled: { title: 'Ready in the submit tab', detail: 'Your code is filled in. Press Submit there.' },
@@ -13039,7 +13087,7 @@ return { Submission, isShortened };
 })();
 
 // --- extension/src/ui/tooltip.js ---
-const __mod_55 = (() => {
+const __mod_56 = (() => {
 const { html } = __mod_6;
 const DELAY_MS = 380;
 const GAP = 7;
@@ -13094,29 +13142,29 @@ return { installTooltips };
 })();
 
 // --- extension/src/ui/panel.js ---
-const __mod_56 = (() => {
+const __mod_57 = (() => {
 const { CodeEditor } = __mod_17;
 const { getActiveSnippetItems } = __mod_14;
-const { FEATURES } = __mod_37;
-const { Features } = __mod_38;
+const { FEATURES } = __mod_38;
+const { Features } = __mod_39;
 const { DEFAULT_SETTINGS, INSTALL_CMD, LANGUAGES, LANGUAGE_ORDER, expandTemplatePlaceholders } = __mod_10;
 const { getDefaultTemplateForLang, loadCachedCompilers, loadDraft, loadProblemMeta, onSettingsChanged, saveCachedCompilers, saveDraft, saveSettings, saveSnippetPacks, saveTemplates, slugifyFilename } = __mod_11;
-const { BASECOAT_CSS } = __mod_39;
-const { Appearance } = __mod_42;
-const { mountBasecoat } = __mod_43;
-const { celebrate } = __mod_45;
+const { BASECOAT_CSS } = __mod_40;
+const { Appearance } = __mod_43;
+const { mountBasecoat } = __mod_44;
+const { celebrate } = __mod_46;
 const { copyFrom, formatDuration, formatLimit, html, icon, iconButton, raw, replay } = __mod_6;
-const { Library } = __mod_46;
-const { ProblemPage, reveal } = __mod_49;
-const { CommandPalette } = __mod_50;
-const { PANEL_CSS } = __mod_51;
-const { makeResizer } = __mod_52;
-const { SettingsDialog } = __mod_20;
-const { Stopwatch } = __mod_53;
-const { Submission } = __mod_54;
-const { TestsPane } = __mod_18;
-const { panelThemeCss, themeById, themeFor } = __mod_41;
-const { installTooltips } = __mod_55;
+const { Library } = __mod_47;
+const { ProblemPage, reveal } = __mod_50;
+const { CommandPalette } = __mod_51;
+const { PANEL_CSS } = __mod_52;
+const { makeResizer } = __mod_53;
+const { SettingsDialog } = __mod_21;
+const { Stopwatch } = __mod_54;
+const { Submission } = __mod_55;
+const { TestsPane } = __mod_19;
+const { panelThemeCss, themeById, themeFor } = __mod_42;
+const { installTooltips } = __mod_56;
 const BARS = html`<span class="cfse-bars" aria-hidden="true"><i></i><i></i><i></i></span>`;
 const DRAFT_DELAY_MS = 320;
 const LINT_DELAY_MS = 350;
@@ -13177,7 +13225,7 @@ function shell({ site, problem, settings }) {
       </div>
       <div class="cfse-workspace" id="cfse-workspace">
         <section class="cfse-pane cfse-tests" id="cfse-tests" aria-label="Tests">
-          <div class="cfse-tests-title"><h2>Tests</h2><span class="badge cfse-score" data-variant="secondary"></span></div>
+          <div class="cfse-tests-title"><h2 id="cfse-tests-heading">Tests</h2><span class="badge cfse-score" data-variant="secondary"></span></div>
           <div class="cfse-tests-actions">
             <div class="dropdown-menu cfse-unfolded" id="cfse-tests-menu">
               <button type="button" class="btn" data-variant="ghost" data-size="icon-sm" aria-expanded="false" aria-haspopup="menu" aria-label="More for tests" data-tip="Stress test, checker, debug mode…">${icon('more')}</button>
@@ -13191,6 +13239,7 @@ function shell({ site, problem, settings }) {
             <div class="cfse-chips" id="cfse-chips"></div>
             <div id="cfse-submission"></div>
             <div class="cfse-list"><button type="button" class="cfse-add" data-action="addTest">${icon('plus')}Add a test</button></div>
+            <div class="cfse-console" id="cfse-console" hidden></div>
             <div class="cfse-empty">${icon('flask')}<b>No tests yet</b><p>Add an input and see what your program prints.</p><button type="button" class="btn" data-variant="outline" data-action="addTest">${icon('plus')}Add a test</button></div>
           </div>
           <div class="cfse-tests-foot">
@@ -13462,9 +13511,9 @@ class SideEditorPanel {
     const { settings, stopwatch, tests } = this;
     const toggle = (key, label) => ({ title: `${settings[key] ? 'Turn off' : 'Turn on'} ${label}`, icon: 'sliders', words: 'setting', run: () => this.update({ [key]: !settings[key] }) });
     return [
-      tests.runId ? { title: 'Stop running', icon: 'stop', key: "⌘'", run: () => tests.cancel() } : { title: 'Run all tests', icon: 'play', key: "⌘'", run: () => tests.run() },
+      tests.runId ? { title: 'Stop running', icon: 'stop', key: "⌘'", run: () => tests.cancel() } : { title: tests.console.on ? 'Run' : 'Run all tests', icon: 'play', key: "⌘'", run: () => tests.run() },
       { title: `Submit to ${this.site.name}`, icon: 'send', key: '⌘↵', run: () => this.submission.submit() },
-      { title: 'Add a test', icon: 'flask', run: () => tests.add() },
+      ...(tests.console.on ? [] : [{ title: 'Add a test', icon: 'flask', run: () => tests.add() }]),
       { title: 'Find and replace', icon: 'search', key: '⌘F', run: () => this.editor.run('replace') },
       { title: 'Go to line', icon: 'hash', key: '⌃G', run: () => this.palette.open(':') },
       { title: 'Edit every occurrence of a word', icon: 'pencil', key: '⌘⇧L', run: () => this.editor.run('occurrences') },
@@ -13963,10 +14012,10 @@ return { SideEditorPanel };
 })();
 
 // --- extension/src/content.js ---
-const __mod_57 = (() => {
+const __mod_58 = (() => {
 const { readPage } = __mod_9;
 const { loadSettings, loadTemplates, loadCustomTests, loadSnippetPacks } = __mod_11;
-const { SideEditorPanel } = __mod_56;
+const { SideEditorPanel } = __mod_57;
 async function init() {
   if (window.__cfseInitialized) return;
 

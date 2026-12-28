@@ -1,15 +1,13 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { after, test } from 'node:test';
-import { eventsOf, run } from './helpers.mjs';
+import { run } from './helpers.mjs';
 
-const { createController, detectToolchains, executeRun, runProgram, compileProgram } = await import('../../native-host/runner.js');
+const { createController, detectToolchains } = await import('../../native-host/runner.js');
 const { prepareChecker } = await import('../../native-host/checker.js');
-const { Transcript } = await import('../../native-host/interactive.js');
-const { STARTERS, acceptsSeveralAnswers, isInteractive } = await import('../../extension/src/features/judge.js');
+const { STARTERS, acceptsSeveralAnswers } = await import('../../extension/src/features/judge.js');
 
 const tools = detectToolchains(false);
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cfse-judge-test-'));
@@ -100,118 +98,11 @@ test('a checker that crashes is not the fault of the solution', { skip: noCpp },
   assert.match(res.reason, /SIGABRT/);
 });
 
-test('the transcript joins neighbours and stays small', () => {
-  const t = new Transcript();
-  t.add('solution', '? 1');
-  t.add('solution', '\n');
-  t.add('interactor', '<\n');
-  assert.deepEqual(t.list(), [{ from: 'solution', text: '? 1\n' }, { from: 'interactor', text: '<\n' }]);
-  for (let i = 0; i < 5000; i += 1) t.add(i % 2 ? 'interactor' : 'solution', `${i}\n`);
-  const list = t.list();
-  assert.ok(list.length < 300);
-  assert.equal(list.at(-1).text, '4999\n');
-  assert.match(list.find((m) => m.from === 'cut').text, /messages left out/);
-  const long = new Transcript();
-  long.add('solution', 'x'.repeat(5000));
-  long.add('solution', 'y');
-  assert.match(long.list()[0].text, /^x{1000}… \(4001 more characters\)$/);
-});
-
-// ---- Interactive problems. The interactor of the starter knows a number between 1 and 100. ----
-
-const SOLUTIONS = {
-  right: 'lo, hi = 1, 100\nwhile True:\n    m = (lo + hi) // 2\n    print("?", m, flush=True)\n    a = input()\n    if a == "=": break\n    if a == "<": hi = m - 1\n    else: lo = m + 1\nprint("!", m, flush=True)',
-  wrong: 'print("!", 1, flush=True)',
-  silent: 'import sys\nprint("? 50")\nsys.stdin.readline()',
-  stuck: 'import sys\nprint("? 50", flush=True)\nsys.stdin.readline()\nsys.stdin.readline()',
-  crash: 'print("? 50", flush=True)\nraise SystemExit(3)',
-  early: 'print("? 50", flush=True)',
-  loop: 'print("? 50", flush=True)\nwhile True: pass',
-  lingers: 'import time\nprint("! 37", flush=True)\ntime.sleep(60)',
-};
-const talk = async (solution, extra = {}) => resultOf(await run({
-  language: 'python', code: SOLUTIONS[solution], tests: [{ id: 'a', input: '37\n', expected: '' }], timeLimitMs: 1000,
-  interactor: { language: 'cpp', code: STARTERS.interactor.cpp }, ...extra,
-}));
-
-/** Nothing we started may stay behind. */
-const leftovers = () => execFileSync('/bin/ps', ['-A', '-o', 'stat=,ppid=,command=']).toString().split('\n')
-  .filter((line) => Number(line.trim().split(/\s+/)[1]) === process.pid && !line.includes('/bin/ps'));
-
-test('interactive runs', { skip: noPython || noCpp }, async (t) => {
-  await t.test('right', async () => {
-    const res = await talk('right');
-    assert.equal(res.verdict, 'AC', res.reason);
-    assert.deepEqual(res.transcript.slice(0, 2), [{ from: 'solution', text: '? 50\n' }, { from: 'interactor', text: '<\n' }]);
-    assert.match(res.transcript.at(-1).text, /^! 37/);
-    assert.ok(res.memoryBytes > 0);
-  });
-  await t.test('wrong', async () => {
-    const res = await talk('wrong');
-    assert.deepEqual([res.verdict, Boolean(res.judgeFailed)], ['WA', false]);
-    assert.match(res.reason, /37/);
-  });
-  await t.test('no flush, and nothing said yet', async () => {
-    const res = await talk('silent');
-    assert.equal(res.verdict, 'TLE');
-    assert.match(res.reason, /nothing has come from yours yet.*flush=True/);
-    assert.deepEqual(res.transcript, []);
-  });
-  await t.test('both wait', async () => {
-    const res = await talk('stuck');
-    assert.equal(res.verdict, 'TLE');
-    assert.match(res.reason, /The judge spoke last/);
-  });
-  await t.test('crash', async () => {
-    const res = await talk('crash');
-    assert.deepEqual([res.verdict, res.reason], ['RE', 'Exited with code 3']);
-  });
-  await t.test('ends too early', async () => {
-    const res = await talk('early');
-    assert.equal(res.verdict, 'WA');
-    assert.match(res.reason, /Your program ended while the judge was still waiting/);
-  });
-  await t.test('computes for too long', async () => {
-    const res = await talk('loop');
-    assert.deepEqual([res.verdict, res.reason], ['TLE', 'Exceeded time limit (1000 ms)']);
-  });
-  await t.test('does not end', async () => {
-    const res = await talk('lingers');
-    assert.equal(res.verdict, 'TLE');
-    assert.match(res.reason, /judge has finished/);
-  });
-  await t.test('an interactor that dies', async () => {
-    const res = await talk('right', { interactor: { language: 'python', code: 'import sys\nsys.stdin.readline()\nraise ValueError("no")' } });
-    assert.deepEqual([res.verdict, res.judgeFailed], ['WARN', true]);
-    assert.match(res.reason, /ValueError: no/);
-  });
-  await t.test('an input the interactor cannot read', async () => {
-    const res = await talk('right', { tests: [{ id: 'a', input: '', expected: '' }] });
-    assert.deepEqual([res.verdict, res.judgeFailed], ['WARN', true]);
-  });
-  await t.test('stopping it', async () => {
-    const events = [];
-    const controller = createController();
-    const done = executeRun({ runId: 'x', language: 'python', code: SOLUTIONS.loop, tests: [{ id: 'a', input: '37\n', expected: '' }], timeLimitMs: 20000, interactor: { language: 'cpp', code: STARTERS.interactor.cpp } }, (e) => events.push(e), controller);
-    while (!events.some((e) => e.type === 'test_start')) await new Promise((r) => setTimeout(r, 20));
-    await new Promise((r) => setTimeout(r, 300));
-    controller.cancelled = true;
-    controller.onCancel();
-    await done;
-    assert.equal(events.at(-1).type, 'run_cancelled');
-  });
-  assert.deepEqual(leftovers(), []);
-});
-
-test('the Python starters work too', { skip: noPython }, async () => {
+test('the Python starter works too', { skip: noPython }, async () => {
   const checker = await prepareChecker({ kind: 'custom', language: 'python', code: STARTERS.checker.python }, context());
   assert.equal((await checker.check({ input: '5\n', output: '2 3\n', answer: '1 4\n' })).ok, true);
   const wrong = await checker.check({ input: '5\n', output: '3 3\n', answer: '1 4\n' });
   assert.deepEqual([wrong.ok, wrong.failed], [false, false]);
-  const interactor = { language: 'python', code: STARTERS.interactor.python };
-  assert.equal((await talk('right', { interactor })).verdict, 'AC');
-  assert.equal((await talk('wrong', { interactor })).verdict, 'WA');
-  assert.equal((await talk('early', { interactor })).verdict, 'WA');
 });
 
 test('statements', () => {
@@ -221,7 +112,4 @@ test('statements', () => {
   for (const text of ['Print the answer modulo 998244353.', 'You can perform any of the operations any number of times.', 'Choose any two elements.']) {
     assert.equal(acceptsSeveralAnswers(text), null, text);
   }
-  assert.equal(isInteractive({ headings: ['Input', 'Interaction'], text: '' }), true);
-  assert.equal(isInteractive({ headings: ['Problem Statement'], text: 'This is an interactive task, in which your program and the judge talk.' }), true);
-  assert.equal(isInteractive({ headings: ['Input', 'Output'], text: 'Two players interact.' }), false);
 });

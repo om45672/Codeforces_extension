@@ -1,4 +1,6 @@
+import { INSTALL_CMD } from '../state/defaults.js';
 import { saveCustomTests } from '../state/storage.js';
+import { ConsolePane } from './consolePane.js';
 import { renderDiffHtml } from './diffView.js';
 import { copyFrom, formatBytes, html, icon, iconButton, raw, replay } from './dom.js';
 
@@ -18,6 +20,7 @@ const LOG = 'log';
 /** Everything a run needs goes to the local runner in one request of at most 8 MB. */
 const MAX_EXPECTED_CHARS = 4_000_000;
 const IDLE = "⌘' runs your code on these tests";
+const CONSOLE_IDLE = "⌘' runs your code, and you type its input";
 /** Test data ends with a newline. The fields hide it, because it looks like an empty line there. */
 const forField = (text) => text.replace(/\n$/, '');
 const fromField = (text) => (text && !text.endsWith('\n') ? `${text}\n` : text);
@@ -41,7 +44,7 @@ const ITEM_SHELL = (name, buttons, body) => html`
   </div>
   <div class="cfse-test-body"><div><div class="cfse-ios">${body}</div></div></div>`;
 
-/** The list of tests, their results and the run that produces them. */
+/** The list of tests, their results and the run that produces them. For interactive problems a console takes the place of the list. */
 export class TestsPane {
   constructor(panel, el, tests) {
     this.panel = panel;
@@ -59,6 +62,7 @@ export class TestsPane {
     this.strip = el.querySelector('.cfse-strip');
     this.score = el.querySelector('.cfse-score');
     this.text = el.querySelector('.cfse-tests-text');
+    this.console = new ConsolePane(this, panel.$('console'));
     el.addEventListener('click', (e) => this.onClick(e));
     el.addEventListener('input', (e) => this.onInput(e));
     this.render();
@@ -80,11 +84,24 @@ export class TestsPane {
     this.panel.$('reset-tests').hidden = !samples.length || JSON.stringify(this.tests) === JSON.stringify(samples);
   }
 
+  /** Switches between the tests and the console. The tests are kept either way. */
+  setConsole(on) {
+    if (on === this.console.on) return;
+    if (this.runId) this.cancel();
+    this.console.setOn(on);
+    this.el.classList.toggle('console', on);
+    this.el.setAttribute('aria-label', on ? 'Console' : 'Tests');
+    this.panel.$('tests-heading').textContent = on ? 'Console' : 'Tests';
+    this.setLog(null);
+    this.say(on ? CONSOLE_IDLE : IDLE);
+    this.render();
+  }
+
   // ---- Drawing ----
 
   render() {
     const log = this.log ? [LOG] : [];
-    const tests = this.tests.map((t) => t.id);
+    const tests = this.console.on ? [] : this.tests.map((t) => t.id);
     // What stopped the run comes before the tests, mere warnings after them.
     const ids = this.blocked() ? [...log, ...tests] : [...tests, ...log];
     for (const [id, item] of this.items) {
@@ -99,8 +116,8 @@ export class TestsPane {
       if (this.list.children[i] !== item) this.list.insertBefore(item, this.list.children[i] || null);
       this.updateItem(id);
     });
-    this.el.querySelector('.cfse-empty').hidden = ids.length > 0;
-    this.el.querySelector('.cfse-tests-status').hidden = ids.length === 0;
+    this.el.querySelector('.cfse-empty').hidden = this.console.on || ids.length > 0;
+    this.el.querySelector('.cfse-tests-status').hidden = !this.console.on && ids.length === 0;
     this.renderSummary();
   }
 
@@ -125,7 +142,6 @@ export class TestsPane {
       html`<p class="cfse-reason" hidden></p>
         ${block('input', 'Input', '', area('Input'))}
         ${block('expected', 'Expected output', '', area('Expected output'))}
-        <div data-slot="transcript" hidden></div>
         <div data-slot="actual" hidden></div>
         <div data-slot="stderr" hidden></div>`
     );
@@ -299,6 +315,11 @@ export class TestsPane {
     const number = this.tests.filter((t) => !t.isSample && !t.splitFrom).length + 1;
     const test = { id: `custom-${Date.now()}`, name: `Custom ${number}`, input: '', expected: '', isSample: false, ...fields };
     this.tests.push(test);
+    if (this.console.on) {
+      this.panel.toast({ title: `${test.name} is kept with the tests`, description: 'Turn off “Type the input myself” in the menu over the console to see it.' });
+      await this.save();
+      return;
+    }
     this.show(test.id);
     this.items.get(test.id).querySelector('textarea').focus({ preventScroll: true });
     await this.save();
@@ -339,8 +360,10 @@ export class TestsPane {
 
   async run(onlyId = null) {
     if (this.runId) return;
-    const targets = onlyId ? [this.get(onlyId)] : [...this.tests];
-    if (!targets.length) {
+    const inConsole = this.console.on;
+    if (inConsole) onlyId = null;
+    const targets = inConsole ? [] : onlyId ? [this.get(onlyId)] : [...this.tests];
+    if (!inConsole && !targets.length) {
       this.add();
       this.panel.toast({ title: 'Add an input first', description: 'Your program needs something to read.' });
       return;
@@ -355,7 +378,8 @@ export class TestsPane {
     panel.editor.clearDiagnostics();
     panel.setRunning(true);
     this.setLog(null);
-    if (!onlyId) this.results.clear();
+    if (inConsole) this.console.clear();
+    else if (!onlyId) this.results.clear();
     for (const t of targets) this.results.set(t.id, { verdict: 'RUNNING' });
     if (onlyId) this.open.add(onlyId);
     this.render();
@@ -373,6 +397,7 @@ export class TestsPane {
         language: settings.language,
         code,
         tests: targets.map(({ id, input, expected }) => ({ id, input, expected })),
+        console: inConsole,
         timeLimitMs: problem.timeLimitMsOverride || problem.timeLimitMs || 2000,
         memoryLimitMb: problem.memoryLimitMbOverride || problem.memoryLimitMb || 256,
         compareMode: settings.compareMode || 'tokens',
@@ -391,11 +416,12 @@ export class TestsPane {
   /** Ends the run. Tests that never got a result go back to not having one. */
   finish(text, verdict = '', completed = false) {
     this.runId = null;
+    this.console.stop();
     for (const [id, r] of this.results) if (r.verdict === 'RUNNING') this.results.delete(id);
     this.panel.setRunning(false);
     this.say(text, verdict);
     this.render();
-    this.panel.features.emit('onRunDone', { ...this.current, completed, passed: completed && verdict === 'AC', tests: this.tests, results: this.results });
+    this.panel.features.emit('onRunDone', { ...this.current, completed, passed: completed && verdict === 'AC', tests: this.console.on ? [] : this.tests, results: this.results });
   }
 
   /** The runner cannot be reached, or went away in the middle of a run. */
@@ -418,7 +444,7 @@ export class TestsPane {
       host_error: () => this.hostFailed(ev.error || 'The connection to the local runner was lost.'),
       compile_start: () => this.say(`Compiling with ${ev.compiler}…`),
       compile_error: () => {
-        // The checker or the interactor does not compile. Its lines are not lines of the solution.
+        // The checker does not compile. Its lines are not lines of the solution.
         if (ev.part) {
           this.panel.setHost(true);
           this.setLog({ verdict: 'CE', title: `The ${ev.part} does not compile`, text: ev.output || 'Compilation failed.' });
@@ -452,7 +478,25 @@ export class TestsPane {
         if (ev.diagnostics?.length) this.panel.editor.setDiagnostics(ev.diagnostics);
         this.render();
       },
+      console_start: () => {
+        this.say('Running. Type its input below.');
+        this.console.start();
+      },
+      console_output: () => this.console.print(ev.parts),
+      console_end: () => {
+        const cost = [Number.isFinite(ev.elapsedMs) && `${ev.elapsedMs} ms`, formatBytes(ev.memoryBytes)].filter(Boolean).join(' · ');
+        if (ev.diagnostics?.length) this.panel.editor.setDiagnostics(ev.diagnostics);
+        if (ev.verdict === 'RAN') this.finish(['Finished', cost].filter(Boolean).join(' · '), '', true);
+        else this.finish(ev.verdict === 'RE' ? `Runtime error · ${ev.reason}` : ev.reason, ev.verdict, true);
+      },
       run_complete: () => {
+        // A runner from before the console has run no tests at all.
+        if (this.console.on) {
+          this.setLog({ verdict: 'WARN', title: 'The local runner is out of date', text: `Update it once in Terminal, then run your code again:\n${INSTALL_CMD}` });
+          this.finish('The local runner is out of date', 'WARN');
+          this.show(LOG);
+          return;
+        }
         const cost = [`${ev.maxTimeMs ?? 0} ms`, formatBytes(ev.maxMemoryBytes)].filter(Boolean).join(' · ');
         const failed = this.targets.find((t) => isFailure(this.results.get(t.id)?.verdict));
         if (failed) {

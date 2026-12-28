@@ -17,7 +17,7 @@ import { html, icon } from '../ui/dom.js';
  *   onKey(e, { inside })     returns a function to run when the key is one of its shortcuts
  *   onMessage(msg)           messages of the background worker; onNativeEvent(ev): events streamed by the local runner
  *   onCodeChange()           the user typed; onSettings(patch): settings changed
- *   onRunStart(run)          { code, language, onlyId }; onRunDone(run) adds { completed, passed, tests, results }
+ *   onRunStart(run)          { code, language, onlyId }; onRunDone(run) adds { completed, passed, tests, results }. In the console there are no tests
  *   onSubmitted(job)         { id, code, sentCode, language, url }; onVerdict(job) adds { verdict, label, timeMs, memoryBytes, accepted, solvedIn }
  *
  * What it can change
