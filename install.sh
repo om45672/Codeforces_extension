@@ -111,6 +111,11 @@ EOF
 
 UID_NUM="$(id -u)"
 launchctl bootout "gui/$UID_NUM/$LABEL" >/dev/null 2>&1 || true
+# bootout returns before the old runner is gone, and bootstrap fails until it is
+for _ in $(seq 1 50); do
+  launchctl print "gui/$UID_NUM/$LABEL" >/dev/null 2>&1 || break
+  sleep 0.2
+done
 launchctl bootstrap "gui/$UID_NUM" "$PLIST_PATH"
 launchctl kickstart -k "gui/$UID_NUM/$LABEL" >/dev/null 2>&1 || true
 
