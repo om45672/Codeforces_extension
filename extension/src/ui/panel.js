@@ -1,5 +1,7 @@
 import { CodeEditor } from '../editor/codeEditor.js';
 import { getActiveSnippetItems } from '../editor/snippets.js';
+import { FEATURES } from '../features/index.js';
+import { Features } from '../features/registry.js';
 import { DEFAULT_SETTINGS, INSTALL_CMD, LANGUAGES, LANGUAGE_ORDER, expandTemplatePlaceholders } from '../state/defaults.js';
 import {
   getDefaultTemplateForLang,
@@ -68,6 +70,10 @@ function shell({ site, problem, settings }) {
         <button type="button" class="btn cfse-timer" id="cfse-timer" data-variant="ghost" data-action="timer">${icon('timer')}<span>0:00</span></button>
         ${iconButton('reset', 'Reset the stopwatch', 'id="cfse-timer-reset" data-action="resetTimer" hidden')}
         <button type="button" class="btn cfse-search" data-variant="ghost" data-action="palette" data-tip="Find any action, theme or snippet" data-key="⌘K" aria-label="Command palette">${icon('command')}</button>
+        <div class="popover cfse-practice" id="cfse-practice-menu">
+          <button type="button" class="btn" data-variant="ghost" data-size="icon" aria-expanded="false" aria-controls="cfse-practice" aria-label="Practice" data-tip="Rating, editorial and notes">${icon('lightbulb')}</button>
+          <div data-popover aria-hidden="true" data-align="end" id="cfse-practice"></div>
+        </div>
         <div class="popover cfse-appearance">
           <button type="button" class="btn" data-variant="ghost" data-size="icon" aria-expanded="false" aria-controls="cfse-appearance" aria-label="Appearance" data-tip="Light, dark and themes">${icon('palette')}</button>
           <div data-popover aria-hidden="true" data-align="end" id="cfse-appearance" class="cfse-appearance-body"></div>
@@ -79,6 +85,7 @@ function shell({ site, problem, settings }) {
           <button type="button" class="btn" id="cfse-submit" data-variant="primary" data-action="submit">Submit<kbd class="kbd">⌘↵</kbd></button>
         </div>
       </div></header>
+      <div class="cfse-bars-row" id="cfse-bars"></div>
       <div class="cfse-banner" id="cfse-banner" role="alert" hidden>
         ${icon('warning')}<p></p>
         <button type="button" class="btn" data-variant="outline" data-size="sm" data-action="copyInstall">${icon('copy')}Copy</button>
@@ -88,18 +95,23 @@ function shell({ site, problem, settings }) {
         <section class="cfse-pane cfse-tests" id="cfse-tests" aria-label="Tests">
           <div class="cfse-tests-title"><h2>Tests</h2><span class="badge cfse-score" data-variant="secondary"></span></div>
           <div class="cfse-tests-actions">
+            <div class="dropdown-menu cfse-unfolded" id="cfse-tests-menu">
+              <button type="button" class="btn" data-variant="ghost" data-size="icon-sm" aria-expanded="false" aria-haspopup="menu" aria-label="More for tests" data-tip="Stress test, checker, debug mode…">${icon('more')}</button>
+              <div data-popover aria-hidden="true"><div role="menu" aria-label="More for tests"></div></div>
+            </div>
             <span class="cfse-unfolded" id="cfse-layout"></span>
             <span id="cfse-fold"></span>
           </div>
           <div class="cfse-tests-status"><div class="cfse-strip"></div><div class="cfse-tests-text" role="status">⌘' runs your code on these tests</div></div>
           <div class="cfse-tests-body">
+            <div class="cfse-chips" id="cfse-chips"></div>
             <div id="cfse-submission"></div>
             <div class="cfse-list"><button type="button" class="cfse-add" data-action="addTest">${icon('plus')}Add a test</button></div>
             <div class="cfse-empty">${icon('flask')}<b>No tests yet</b><p>Add an input and see what your program prints.</p><button type="button" class="btn" data-variant="outline" data-action="addTest">${icon('plus')}Add a test</button></div>
           </div>
           <div class="cfse-tests-foot">
             <button type="button" class="btn" id="cfse-limits" data-variant="ghost" data-size="sm" data-action="limits" data-tip="Limits used when running here"></button>
-            <button type="button" class="btn" id="cfse-reset-tests" data-variant="ghost" data-size="sm" data-action="resetTests" data-tip="Drops your tests and changes" hidden>${icon('reset')}Reset to samples</button>
+            <button type="button" class="btn" id="cfse-reset-tests" data-variant="ghost" data-size="sm" data-action="resetTests" aria-label="Reset to samples" data-tip="Reset to samples. Drops your tests and changes." hidden>${icon('reset')}<span>Reset to samples</span></button>
           </div>
         </section>
         <div class="cfse-resize cfse-resize-tests" id="cfse-resize-tests" role="separator" aria-label="Size of the tests pane" tabindex="0" data-tip="Drag to resize. Double-click to reset."></div>
@@ -115,6 +127,10 @@ function shell({ site, problem, settings }) {
             ${iconButton('library', 'Library: templates, snippets, headers', 'data-action="library"')}
             ${iconButton('search', 'Find and replace', 'data-action="find"', '⌘F')}
             ${iconButton('eraser', 'Start over from your template', 'data-action="resetCode"')}
+            <div class="dropdown-menu" id="cfse-code-menu">
+              <button type="button" class="btn" data-variant="ghost" data-size="icon-sm" aria-expanded="false" aria-haspopup="menu" aria-label="More for your code" data-tip="History, VS Code…">${icon('more')}</button>
+              <div data-popover aria-hidden="true" data-align="end"><div role="menu" aria-label="More for your code"></div></div>
+            </div>
           </div></div>
           <div class="cfse-editor" id="cfse-editor"></div>
           <footer class="cfse-status">
@@ -164,6 +180,8 @@ export class SideEditorPanel {
     this.palette = new CommandPalette(this, this.$('palette'));
     this.appearance = new Appearance(this, [this.$('appearance'), this.$('appearance-settings')]);
     this.stopwatch = new Stopwatch(problem.key, () => this.renderTimer());
+    this.features = new Features(this, FEATURES);
+    this.features.mount();
     this.startComponents = mountBasecoat(this.root);
     this.startComponents();
     installTooltips(this.root, this.app);
@@ -219,6 +237,7 @@ export class SideEditorPanel {
   async start() {
     await this.loadCode();
     this.pingHost();
+    this.features.emit('start');
     this.stopwatch.load(this.settings.autoTimer);
     const { timeLimitMs, memoryLimitMb } = await loadProblemMeta(this.problem.key);
     this.problem.timeLimitMsOverride = timeLimitMs || 0;
@@ -272,7 +291,11 @@ export class SideEditorPanel {
 
     chrome.runtime.onMessage.addListener((msg) => {
       if (msg?.type === 'cfse:toggle-panel') this.toggleOpen();
-      if (msg?.type === 'cfse:native-event') this.tests.onEvent(msg.event);
+      if (msg?.type === 'cfse:native-event') {
+        this.tests.onEvent(msg.event);
+        this.features.emit('onNativeEvent', msg.event);
+      }
+      this.features.emit('onMessage', msg);
       if (msg?.type === 'cfse:submit-event') this.submission.onEvent(msg.event);
     });
 
@@ -295,10 +318,12 @@ export class SideEditorPanel {
 
   onKey(e, inside) {
     if (e.key === 'Escape' && !e.defaultPrevented && this.closeMenus()) e.preventDefault();
-    if (e.defaultPrevented || e.altKey || !(e.metaKey || e.ctrlKey)) return;
+    if (e.defaultPrevented) return;
     const inDialog = Boolean(this.root.querySelector('dialog[open]'));
-    let run = null;
-    if (e.metaKey && e.key.toLowerCase() === 'k' && !e.shiftKey) run = () => (inDialog ? this.$('palette').close() : this.palette.open());
+    let run = inDialog ? null : this.features.first('onKey', e, { inside });
+    if (!run && (e.altKey || !(e.metaKey || e.ctrlKey))) return;
+    if (run) { /* a feature takes it */ }
+    else if (e.metaKey && e.key.toLowerCase() === 'k' && !e.shiftKey) run = () => (inDialog ? this.$('palette').close() : this.palette.open());
     else if (!inDialog && (e.key === "'" || e.code === 'Quote')) run = () => this.toggleRun();
     else if (!inDialog && inside && e.key === 'Enter' && !e.shiftKey) run = () => this.submission.submit();
     else if (!inDialog && inside && e.key.toLowerCase() === 's') run = () => this.saveNow();
@@ -369,6 +394,7 @@ export class SideEditorPanel {
       { title: 'Keyboard shortcuts', icon: 'keyboard', words: 'keys help', run: () => this.settingsDialog.open('keys') },
       { title: 'My submissions', icon: 'history', words: 'open codeforces atcoder', run: () => window.open(this.problem.mySubmissionsUrl, '_blank', 'noopener') },
       { title: 'Hide the editor', icon: 'collapse', key: '⌘⇧E', run: () => this.toggleOpen(false) },
+      ...this.features.collect('commands'),
     ];
   }
 
@@ -397,6 +423,8 @@ export class SideEditorPanel {
       this.renderRunner();
       this.renderStatus(this.editor.status());
       saveSettings(patch);
+      this.features.emit('onSettings', patch);
+      this.features.refresh();
     };
     if (origin) reveal(origin, change);
     else change();
@@ -451,6 +479,8 @@ export class SideEditorPanel {
     this.$('layout').innerHTML = side
       ? iconButton('layoutBottom', 'Put the tests below the editor', 'data-action="layout"')
       : iconButton('layoutSide', 'Put the tests beside the editor', 'data-action="layout"');
+    // Beside the code the menu opens to the right, over the code. Below it, its button is at the right edge.
+    this.$('tests-menu').querySelector('[data-popover]').dataset.align = side ? 'start' : 'end';
     this.renderFold();
     this.applyDimensions();
   }
@@ -519,6 +549,7 @@ export class SideEditorPanel {
       this.saved('Saved');
     }, DRAFT_DELAY_MS);
     this.lintSoon();
+    this.features?.emit('onCodeChange');
   }
 
   async saveDraftNow() {
@@ -763,6 +794,41 @@ export class SideEditorPanel {
     } catch (err) {
       return { ok: false, error: err?.message || String(err) };
     }
+  }
+
+  /**
+   * Asks the local runner. `body` makes it a POST. Resolves to its answer, `{ ok: false, error }` when that fails.
+   * With `stream` the answer comes as events with the `runId` of the body, through the features' `onNativeEvent`.
+   */
+  daemon(path, body = null, { stream = false } = {}) {
+    return this.send({ type: stream ? 'cfse:daemon-stream' : 'cfse:daemon', path, body });
+  }
+
+  /**
+   * A dialog of its own for a feature. Fill and wire `sheet.body`; it opens with `sheet.open()`.
+   * `width` and `height` are the most it takes. `actions` is markup at the right of the title.
+   */
+  sheet({ id, title, width = 860, height = 640, actions = '' }) {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'dialog cfse-sheet';
+    dialog.id = `cfse-${id}`;
+    dialog.setAttribute('aria-label', title);
+    dialog.innerHTML = html`<div style="width:min(${width}px, 94vw);height:min(${height}px, 90vh)">
+      <header><h2>${title}</h2><span class="cfse-spacer"></span>${actions}</header>
+      <div class="cfse-sheet-body"></div>
+      <button type="button" class="btn cfse-close" data-variant="ghost" data-size="icon-sm" data-close aria-label="Close">${icon('close')}</button>
+    </div>`;
+    this.app.append(dialog);
+    dialog.addEventListener('close', () => this.root.querySelector('.cfse-root').append(this.toaster));
+    return { dialog, body: dialog.querySelector('.cfse-sheet-body'), open: () => { if (!dialog.open) dialog.showModal(); }, close: () => dialog.close() };
+  }
+
+  /** A toast that suggests what to do about a run. Only the first one per run is shown, the others return false. */
+  offer(options) {
+    if (this.offered) return false;
+    this.offered = true;
+    this.toast(options);
+    return true;
   }
 
   /** `undo` or `action: { label, run }` adds a button. */

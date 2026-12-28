@@ -832,6 +832,30 @@ const ICONS = {
   filePlus: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.35 22H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v5.35" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M14 19h6" /> <path d="M17 16v6" /></svg>`,
   eraser: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21" /> <path d="m5.082 11.09 8.828 8.828" /></svg>`,
   pencil: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /> <path d="m15 5 4 4" /></svg>`,
+  more: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1" /> <circle cx="19" cy="12" r="1" /> <circle cx="5" cy="12" r="1" /></svg>`,
+  lightbulb: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" /> <path d="M9 18h6" /> <path d="M10 22h4" /></svg>`,
+  notebook: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4" /> <path d="M2 6h4" /> <path d="M2 10h4" /> <path d="M2 14h4" /> <path d="M2 18h4" /> <path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z" /></svg>`,
+  branch: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6a9 9 0 0 0-9 9V3" /> <circle cx="18" cy="6" r="3" /> <circle cx="6" cy="18" r="3" /></svg>`,
+  repo: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 19a5 5 0 0 1-5-5v8" /> <path d="M9 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v5" /> <circle cx="13" cy="12" r="2" /> <circle cx="20" cy="19" r="2" /></svg>`,
+  checklist: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h8" /> <path d="M13 12h8" /> <path d="M13 19h8" /> <path d="m3 17 2 2 4-4" /> <path d="m3 7 2 2 4-4" /></svg>`,
+  split: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5" /> <path d="M8 3H3v5" /> <path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3" /> <path d="m15 9 6-6" /></svg>`,
+  bell: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0" /> <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" /></svg>`,
+  shield: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /> <path d="m9 12 2 2 4-4" /></svg>`,
+  swords: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m13 19 6-6" /> <path d="M14.5 17.5 3.586 6.586A2 2 0 0 1 3 5.172V3h2.172a2 2 0 0 1 1.414.586L17.5 14.5" /> <path d="m14.828 6.172 2.586-2.586A2 2 0 0 1 18.828 3H21v2.172a2 2 0 0 1-.586 1.414l-2.586 2.586" /> <path d="m16 16 4 4" /> <path d="m19 21 2-2" /> <path d="m5 14 4 4" /> <path d="m5 21-2-2" /> <path d="M7.5 16.5 4 20" /></svg>`,
+  messages: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" /> <path d="M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1" /></svg>`,
+  book: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v16" /> <path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z" /></svg>`,
+  tag: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" /> <circle cx="7.5" cy="7.5" r=".5" fill="currentColor" /></svg>`,
+  calendar: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 2v3" /> <path d="M17 15.5v1.7l1 .625" /> <path d="M21 8.936V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.935" /> <path d="M3 9h9.873" /> <path d="M8 2v3" /> <circle cx="17" cy="17" r="5" /></svg>`,
+  openFile: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h7" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="m10 18 3-3-3-3" /></svg>`,
+  package: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" /> <path d="M12 22V12" /> <polyline points="3.29 7 12 12 20.71 7" /> <path d="m7.5 4.27 9 5.15" /></svg>`,
+  bookmark: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z" /></svg>`,
+  gavel: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 13-8.381 8.38a1 1 0 0 1-3.001-3l8.384-8.381" /> <path d="m16 16 6-6" /> <path d="m21.5 10.5-8-8" /> <path d="m8 8 6-6" /> <path d="m8.5 7.5 8 8" /></svg>`,
+  zap: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z" /></svg>`,
+  trophy: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2" /> <path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2" /> <path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3" /> <path d="M4 22h16" /> <path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z" /> <path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3" /></svg>`,
+  chart: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21v-6" /> <path d="M12 21V3" /> <path d="M19 21V9" /></svg>`,
+  dice: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="12" height="12" x="2" y="10" rx="2" ry="2" /> <path d="m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6" /> <path d="M6 18h.01" /> <path d="M10 14h.01" /> <path d="M15 6h.01" /> <path d="M18 9h.01" /></svg>`,
+  lock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /> <path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>`,
+  unlock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /> <path d="M7 11V7a5 5 0 0 1 9.9-1" /></svg>`,
 };
 return { ICONS };
 })();
@@ -2272,6 +2296,20 @@ const DEFAULT_SETTINGS = {
   autoSaveToDisk: false,
   solutionsDir: '~/.cf-side-editor/solutions',
   syncTemplatesToDisk: true,
+  debugMode: false,
+  stressRuns: 500,
+  stressSeconds: 60,
+  autoSplitSamples: false,
+  contestBar: true,
+  submitGuard: true,
+  keepHistory: true,
+  notifyVerdict: true,
+  bundleHeaders: true,
+  vscodeFolder: '~/.cf-side-editor/workspace',
+  githubSync: false,
+  githubFolder: '',
+  githubPush: true,
+  revisitReminders: true,
 };
 
 function expandTemplatePlaceholders(code, problem) {
@@ -2340,6 +2378,14 @@ function setLocal(obj) {
     chrome.storage.local.set(obj, () => resolve());
   });
 }
+
+/** For whatever a feature keeps. Give the key a prefix of its own, such as `notes:<problem key>`. */
+async function loadValue(key, fallback = null) {
+  const id = `cfse:${key}`;
+  return (await getLocal([id]))[id] ?? fallback;
+}
+
+const saveValue = (key, value) => setLocal({ [`cfse:${key}`]: value });
 
 async function loadSettings() {
   const res = await getLocal([KEY_SETTINGS]);
@@ -2453,7 +2499,7 @@ function slugifyFilename(problem, ext) {
     .slice(0, 40);
   return `${rawId}${rawTitle ? '_' + rawTitle : ''}${ext}`;
 }
-return { loadSettings, saveSettings, onSettingsChanged, loadTemplates, saveTemplates, loadSnippetPacks, saveSnippetPacks, loadDraft, saveDraft, loadCustomTests, saveCustomTests, loadProblemMeta, saveProblemMeta, loadCachedCompilers, saveCachedCompilers, getDefaultTemplateForLang, slugifyFilename };
+return { loadValue, loadSettings, saveSettings, onSettingsChanged, loadTemplates, saveTemplates, loadSnippetPacks, saveSnippetPacks, loadDraft, saveDraft, loadCustomTests, saveCustomTests, loadProblemMeta, saveProblemMeta, loadCachedCompilers, saveCachedCompilers, getDefaultTemplateForLang, slugifyFilename, saveValue };
 })();
 
 // --- extension/src/vendor/codemirror.js ---
@@ -3913,8 +3959,6668 @@ function kindBadge(completion) {
 return { CodeEditor };
 })();
 
-// --- extension/src/vendor/basecoat.js ---
+// --- extension/src/ui/testsPane.js ---
 const __mod_18 = (() => {
+const { saveCustomTests } = __mod_11;
+const { renderDiffHtml } = __mod_5;
+const { copyFrom, formatBytes, html, icon, iconButton, raw, replay } = __mod_6;
+const VERDICTS = {
+  AC: { label: 'Passed', icon: 'circleCheck' },
+  WA: { label: 'Wrong answer', icon: 'circleX' },
+  TLE: { label: 'Time limit exceeded', icon: 'clock' },
+  MLE: { label: 'Memory limit exceeded', icon: 'memory' },
+  OLE: { label: 'Output limit exceeded', icon: 'warning' },
+  RE: { label: 'Runtime error', icon: 'bug' },
+  CE: { label: 'Compilation error', icon: 'circleX' },
+  WARN: { label: 'Warnings', icon: 'warning' },
+  RAN: { label: 'Finished', icon: 'info' },
+  RUNNING: { label: 'Running', icon: 'loader' },
+};
+const LOG = 'log';
+/** Everything a run needs goes to the local runner in one request of at most 8 MB. */
+const MAX_EXPECTED_CHARS = 4_000_000;
+const IDLE = "⌘' runs your code on these tests";
+/** Test data ends with a newline. The fields hide it, because it looks like an empty line there. */
+const forField = (text) => text.replace(/\n$/, '');
+const fromField = (text) => (text && !text.endsWith('\n') ? `${text}\n` : text);
+const isFailure = (verdict) => Boolean(verdict) && !['AC', 'RAN', 'RUNNING'].includes(verdict);
+
+const mark = (verdict) => {
+  const { icon: name } = VERDICTS[verdict] || { icon: 'circleDashed' };
+  return verdict === 'RUNNING' ? html`<span class="cfse-spin" style="display:grid">${icon(name)}</span>` : icon(name);
+};
+
+const block = (kind, title, buttons, content) => html`
+  <div class="cfse-io" data-io="${kind}">
+    <header><span>${title}</span>${buttons}${iconButton('copy', 'Copy', 'data-do="copy"')}</header>
+    ${content}
+  </div>`;
+
+const ITEM_SHELL = (name, buttons, body) => html`
+  <div class="cfse-test-head">
+    <button type="button" class="cfse-test-toggle" data-do="toggle"><span class="cfse-mark"></span><span class="cfse-test-name">${name}</span><span class="cfse-test-meta"></span></button>
+    ${buttons}
+  </div>
+  <div class="cfse-test-body"><div><div class="cfse-ios">${body}</div></div></div>`;
+
+/** The list of tests, their results and the run that produces them. */
+class TestsPane {
+  constructor(panel, el, tests) {
+    this.panel = panel;
+    this.el = el;
+    this.tests = tests; // [{ id, name, input, expected, isSample }]
+    this.results = new Map(); // test id -> last event from the runner
+    this.plainView = new Map(); // test id -> true: only the output, false: compared with the expected one
+    this.items = new Map(); // test id -> element
+    this.open = new Set(tests.slice(0, 1).map((t) => t.id)); // unfolded, when the pane is beside the editor
+    this.activeId = tests[0]?.id || null; // the selected tab, when it is below
+    this.log = null; // { verdict, title, text, diagnostics }
+    this.runId = null;
+    this.targets = []; // what the current run covers
+    this.list = el.querySelector('.cfse-list');
+    this.strip = el.querySelector('.cfse-strip');
+    this.score = el.querySelector('.cfse-score');
+    this.text = el.querySelector('.cfse-tests-text');
+    el.addEventListener('click', (e) => this.onClick(e));
+    el.addEventListener('input', (e) => this.onInput(e));
+    this.render();
+    this.renderReset();
+  }
+
+  get(id) {
+    return this.tests.find((t) => t.id === id);
+  }
+
+  save() {
+    this.renderReset();
+    return saveCustomTests(this.panel.problem.key, this.tests);
+  }
+
+  /** Going back to the samples is only offered when something differs from them. */
+  renderReset() {
+    const { samples } = this.panel.problem;
+    this.panel.$('reset-tests').hidden = !samples.length || JSON.stringify(this.tests) === JSON.stringify(samples);
+  }
+
+  // ---- Drawing ----
+
+  render() {
+    const log = this.log ? [LOG] : [];
+    const tests = this.tests.map((t) => t.id);
+    // What stopped the run comes before the tests, mere warnings after them.
+    const ids = this.blocked() ? [...log, ...tests] : [...tests, ...log];
+    for (const [id, item] of this.items) {
+      if (ids.includes(id)) continue;
+      item.remove();
+      this.items.delete(id);
+    }
+    if (!ids.includes(this.activeId)) this.activeId = ids[0] || null;
+    ids.forEach((id, i) => {
+      if (!this.items.has(id)) this.items.set(id, this.createItem(id));
+      const item = this.items.get(id);
+      if (this.list.children[i] !== item) this.list.insertBefore(item, this.list.children[i] || null);
+      this.updateItem(id);
+    });
+    this.el.querySelector('.cfse-empty').hidden = ids.length > 0;
+    this.el.querySelector('.cfse-tests-status').hidden = ids.length === 0;
+    this.renderSummary();
+  }
+
+  /** The verdict that kept the tests from running, such as CE. */
+  blocked() {
+    return this.log && this.log.verdict !== 'WARN' ? this.log.verdict : '';
+  }
+
+  createItem(id) {
+    const item = document.createElement('article');
+    item.className = 'cfse-test';
+    item.dataset.id = id;
+    if (id === LOG) {
+      item.innerHTML = ITEM_SHELL('', '', '');
+      return item;
+    }
+    const test = this.get(id);
+    const area = (label) => html`<textarea class="cfse-well" spellcheck="false" aria-label="${label} of ${test.name}" placeholder="${label === 'Input' ? 'What your program reads' : 'Leave empty to just see the output'}"></textarea>`;
+    item.innerHTML = ITEM_SHELL(
+      test.name,
+      [iconButton('play', `Run ${test.name} only`, 'data-do="run"'), iconButton('trash', `Delete ${test.name}`, 'data-do="remove" data-danger')],
+      html`<p class="cfse-reason" hidden></p>
+        ${block('input', 'Input', '', area('Input'))}
+        ${block('expected', 'Expected output', '', area('Expected output'))}
+        <div data-slot="transcript" hidden></div>
+        <div data-slot="actual" hidden></div>
+        <div data-slot="stderr" hidden></div>`
+    );
+    item.querySelector('[data-io="input"] textarea').value = forField(test.input);
+    item.querySelector('[data-io="expected"] textarea').value = forField(test.expected);
+    return item;
+  }
+
+  updateItem(id) {
+    const item = this.items.get(id);
+    const verdict = id === LOG ? this.log.verdict : this.results.get(id)?.verdict || '';
+    const changed = item.dataset.verdict !== verdict;
+    item.dataset.verdict = verdict;
+    item.classList.toggle('open', this.open.has(id));
+    item.classList.toggle('active', id === this.activeId);
+    item.querySelector('.cfse-test-toggle').setAttribute('aria-expanded', String(this.open.has(id)));
+    if (changed) {
+      const markEl = item.querySelector('.cfse-mark');
+      markEl.innerHTML = mark(verdict);
+      markEl.classList.remove('landed');
+      if (verdict && verdict !== 'RUNNING') replay(markEl, 'landed');
+    }
+    if (id === LOG) this.updateLog(item);
+    else this.updateResult(item, this.get(id), this.results.get(id));
+  }
+
+  updateResult(item, test, result) {
+    const done = Boolean(result && result.verdict !== 'RUNNING');
+    const failed = isFailure(result?.verdict);
+    const time = done && Number.isFinite(result.elapsedMs) ? `${result.elapsedMs} ms` : '';
+    item.querySelector('.cfse-test-meta').textContent = result?.judgeFailed ? 'Not judged' : failed ? [result.verdict, time].filter(Boolean).join(' · ') : time;
+
+    const reason = item.querySelector('.cfse-reason');
+    reason.hidden = !failed;
+    if (failed) reason.textContent = result.reason || VERDICTS[result.verdict]?.label || result.verdict;
+
+    const actual = item.querySelector('[data-slot="actual"]');
+    actual.hidden = !done;
+    if (done) {
+      const canDiff = Boolean(test.expected);
+      const plain = !canDiff || (this.plainView.get(test.id) ?? result.verdict !== 'WA');
+      const button = (action, label, tip) => html`<button type="button" class="btn" data-variant="ghost" data-size="xs" data-do="${action}" data-tip="${tip}">${label}</button>`;
+      actual.innerHTML = block(
+        'actual',
+        html`${plain ? 'Output' : 'Difference'} <small>${formatBytes(result.memoryBytes)}</small>`,
+        [
+          canDiff && (plain ? button('view', 'Show diff', 'Compare with the expected output') : button('view', 'Show output', 'Only what your program printed')),
+          !canDiff && result.actual && button('accept', 'Use as expected', 'Makes this the expected output of the test'),
+        ],
+        plain
+          ? html`<pre class="cfse-well ${failed && result.verdict !== 'WA' ? 'bad' : ''}">${result.actual || '(no output)'}</pre>`
+          : raw(renderDiffHtml(test.expected, result.actual || ''))
+      );
+    }
+
+    const stderr = item.querySelector('[data-slot="stderr"]');
+    stderr.hidden = !(done && result.stderr?.trim());
+    if (!stderr.hidden) stderr.innerHTML = block('stderr', 'Debug output', '', html`<pre class="cfse-well log">${result.stderr}</pre>`);
+  }
+
+  updateLog(item) {
+    const { title, text, diagnostics } = this.log;
+    item.querySelector('.cfse-test-name').textContent = title;
+    item.querySelector('.cfse-ios').innerHTML = html`
+      ${diagnostics.length > 0 && html`<div class="cfse-diags">${diagnostics.map((d) => html`
+        <button type="button" class="${['error', 'warning'].includes(d.severity) ? d.severity : 'info'}" data-line="${d.line}" data-column="${d.col || 1}"><b>${d.line}:${d.col || 1}</b><span>${d.message}</span></button>`)}</div>`}
+      ${text && html`<details ${diagnostics.length ? '' : 'open'}><summary>${diagnostics.length ? 'Full compiler output' : 'Details'}</summary>${block('log', 'Output', '', html`<pre class="cfse-well" style="white-space:pre-wrap">${text}</pre>`)}</details>`}`;
+  }
+
+  renderSummary() {
+    const verdicts = this.tests.map((t) => this.results.get(t.id)?.verdict || '');
+    const passed = verdicts.filter((v) => v === 'AC').length;
+    const failed = verdicts.find(isFailure);
+    const finished = verdicts.some((v) => v && v !== 'RUNNING');
+    this.score.textContent = finished ? `${passed}/${this.tests.length}` : this.tests.length || '';
+    this.score.dataset.verdict = failed || (passed && passed === this.tests.length ? 'AC' : '');
+    this.strip.dataset.verdict = this.blocked();
+    if (this.strip.children.length !== this.tests.length) {
+      this.strip.innerHTML = html`${this.tests.map(() => html`<button type="button"></button>`)}`;
+    }
+    this.tests.forEach((t, i) => {
+      const segment = this.strip.children[i];
+      const label = verdicts[i] ? `${t.name}: ${VERDICTS[verdicts[i]]?.label || verdicts[i]}` : t.name;
+      Object.assign(segment.dataset, { jump: t.id, verdict: verdicts[i], tip: label });
+      segment.setAttribute('aria-label', label);
+    });
+  }
+
+  /** The line under the progress strip, coloured when it announces a verdict. */
+  say(text, verdict = '') {
+    this.text.textContent = text;
+    this.text.title = text;
+    this.text.dataset.verdict = verdict;
+  }
+
+  /** Unfolds a test (or the log), selects its tab and brings it into view. */
+  show(id, { scroll = true } = {}) {
+    this.panel.setMinimized(false);
+    this.open.add(id);
+    this.activeId = id;
+    this.render();
+    if (scroll) this.items.get(id)?.querySelector('.cfse-test-head').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+
+  // ---- Editing ----
+
+  onClick(e) {
+    const line = e.target.closest('[data-line]');
+    if (line) this.panel.editor.goToLine(Number(line.dataset.line), Number(line.dataset.column));
+    const jump = e.target.closest('[data-jump]');
+    if (jump) this.show(jump.dataset.jump);
+    const button = e.target.closest('.cfse-test [data-do]');
+    if (button) this[button.dataset.do](button.closest('.cfse-test').dataset.id, button);
+  }
+
+  onInput(e) {
+    const test = this.get(e.target.closest('.cfse-test')?.dataset.id);
+    const field = e.target.closest('[data-io]')?.dataset.io;
+    if (!test || !['input', 'expected'].includes(field)) return;
+    test[field] = fromField(e.target.value);
+    this.save();
+  }
+
+  toggle(id) {
+    this.activeId = id;
+    if (this.panel.isSide()) {
+      if (this.open.has(id)) this.open.delete(id);
+      else this.open.add(id);
+    }
+    this.render();
+  }
+
+  view(id) {
+    this.plainView.set(id, !(this.plainView.get(id) ?? this.results.get(id).verdict !== 'WA'));
+    this.updateItem(id);
+  }
+
+  copy(id, button) {
+    const io = button.closest('[data-io]').dataset.io;
+    const result = this.results.get(id);
+    const text = { input: this.get(id)?.input, expected: this.get(id)?.expected, actual: result?.actual, stderr: result?.stderr, log: this.log?.text }[io];
+    return copyFrom(button, text || '');
+  }
+
+  /** The runner only sends the start of a very long output along. This gets all of it, or explains why not. */
+  async fullOutput(id) {
+    const { actual, actualTruncated } = this.results.get(id);
+    if (!actualTruncated) return actual;
+    const res = await this.panel.daemon(`/run/output?testId=${encodeURIComponent(id)}`);
+    if (res?.ok && res.output.length <= MAX_EXPECTED_CHARS) return res.output;
+    this.panel.toast({
+      title: 'This output is too long to keep',
+      description: res?.ok ? 'Expected outputs can have up to 4 million characters.' : res?.error,
+      category: 'warning',
+    });
+    return null;
+  }
+
+  async accept(id) {
+    const test = this.get(id);
+    const output = await this.fullOutput(id);
+    if (output === null) return;
+    test.expected = output;
+    this.items.get(id).querySelector('[data-io="expected"] textarea').value = forField(test.expected);
+    this.results.set(id, { ...this.results.get(id), verdict: 'AC' });
+    this.save();
+    this.render();
+  }
+
+  async add(fields = {}) {
+    const number = this.tests.filter((t) => !t.isSample && !t.splitFrom).length + 1;
+    const test = { id: `custom-${Date.now()}`, name: `Custom ${number}`, input: '', expected: '', isSample: false, ...fields };
+    this.tests.push(test);
+    this.show(test.id);
+    this.items.get(test.id).querySelector('textarea').focus({ preventScroll: true });
+    await this.save();
+  }
+
+  /** Swaps in another list of tests; the toast can bring the old one back. */
+  replaceTests(next, message) {
+    const before = { tests: this.tests, results: this.results };
+    const apply = ({ tests, results }) => {
+      this.tests = tests;
+      this.results = results;
+      for (const item of this.items.values()) item.remove();
+      this.items.clear();
+      if (!tests.some((t) => results.has(t.id))) this.say(IDLE);
+      this.render();
+      this.save();
+    };
+    apply({ tests: next, results: new Map(this.results) });
+    this.panel.toast({ title: message, undo: () => apply(before) });
+  }
+
+  remove(id) {
+    this.replaceTests(this.tests.filter((t) => t.id !== id), `${this.get(id).name} deleted`);
+  }
+
+  resetToSamples() {
+    this.replaceTests(this.panel.problem.samples.map((s) => ({ ...s })), 'Back to the samples of this problem');
+    this.results.clear();
+    this.render();
+  }
+
+  // ---- Running ----
+
+  setLog(log) {
+    this.log = log && { text: '', diagnostics: [], ...log };
+    if (!log) this.open.delete(LOG);
+  }
+
+  async run(onlyId = null) {
+    if (this.runId) return;
+    const targets = onlyId ? [this.get(onlyId)] : [...this.tests];
+    if (!targets.length) {
+      this.add();
+      this.panel.toast({ title: 'Add an input first', description: 'Your program needs something to read.' });
+      return;
+    }
+    const { panel } = this;
+    const { settings, problem } = panel;
+    const code = panel.editor.getValue();
+    const runId = `run_${Date.now()}`;
+    this.runId = runId;
+    this.targets = targets;
+    panel.setMinimized(false);
+    panel.editor.clearDiagnostics();
+    panel.setRunning(true);
+    this.setLog(null);
+    if (!onlyId) this.results.clear();
+    for (const t of targets) this.results.set(t.id, { verdict: 'RUNNING' });
+    if (onlyId) this.open.add(onlyId);
+    this.render();
+    this.say('Compiling…');
+    this.current = { code, language: settings.language, onlyId };
+    panel.offered = false;
+    panel.features.emit('onRunStart', this.current);
+    await panel.saveDraftNow();
+    if (settings.autoSaveToDisk && panel.hostReady) panel.saveToDisk(code);
+
+    const res = await panel.send({
+      type: 'cfse:native-run',
+      payload: await panel.features.pipe('runRequest', {
+        runId,
+        language: settings.language,
+        code,
+        tests: targets.map(({ id, input, expected }) => ({ id, input, expected })),
+        timeLimitMs: problem.timeLimitMsOverride || problem.timeLimitMs || 2000,
+        memoryLimitMb: problem.memoryLimitMbOverride || problem.memoryLimitMb || 256,
+        compareMode: settings.compareMode || 'tokens',
+        floatEps: Number(settings.floatEps) || 1e-6,
+        settings: Object.fromEntries(['cppCompiler', 'cppStd', 'cCompiler', 'cStd', 'pythonBin', 'compileFlags', 'defineLocal', 'debugMode'].map((k) => [k, settings[k]])),
+      }),
+    });
+    if (!res?.ok) this.hostFailed(res?.error || 'The local runner did not answer.');
+  }
+
+  async cancel() {
+    await this.panel.send({ type: 'cfse:native-cancel' });
+    this.finish('Cancelled');
+  }
+
+  /** Ends the run. Tests that never got a result go back to not having one. */
+  finish(text, verdict = '', completed = false) {
+    this.runId = null;
+    for (const [id, r] of this.results) if (r.verdict === 'RUNNING') this.results.delete(id);
+    this.panel.setRunning(false);
+    this.say(text, verdict);
+    this.render();
+    this.panel.features.emit('onRunDone', { ...this.current, completed, passed: completed && verdict === 'AC', tests: this.tests, results: this.results });
+  }
+
+  /** The runner cannot be reached, or went away in the middle of a run. */
+  async hostFailed(text) {
+    await this.panel.pingHost();
+    if (this.panel.hostReady) {
+      this.setLog({ verdict: 'RE', title: 'The run was interrupted', text });
+      this.finish('Interrupted', 'RE');
+      this.show(LOG);
+    } else {
+      this.finish('The local runner is off', 'CE');
+      replay(this.panel.$('banner'), 'nudge');
+    }
+  }
+
+  /** Events streamed from the local runner. */
+  onEvent(ev) {
+    if (!ev || !this.runId || (ev.runId && ev.runId !== this.runId)) return;
+    const handler = {
+      host_error: () => this.hostFailed(ev.error || 'The connection to the local runner was lost.'),
+      compile_start: () => this.say(`Compiling with ${ev.compiler}…`),
+      compile_error: () => {
+        // The checker or the interactor does not compile. Its lines are not lines of the solution.
+        if (ev.part) {
+          this.panel.setHost(true);
+          this.setLog({ verdict: 'CE', title: `The ${ev.part} does not compile`, text: ev.output || 'Compilation failed.' });
+          this.finish(`The ${ev.part} does not compile`, 'CE');
+          this.show(LOG);
+          return;
+        }
+        const diagnostics = ev.diagnostics || [];
+        const errors = diagnostics.filter((d) => d.severity === 'error').length;
+        this.panel.setHost(true);
+        this.panel.editor.setDiagnostics(diagnostics);
+        this.setLog({ verdict: 'CE', title: 'Compilation error', text: ev.output || 'Compilation failed.', diagnostics });
+        this.finish(errors ? `Does not compile · ${errors} error${errors > 1 ? 's' : ''}` : 'Does not compile', 'CE');
+        this.show(LOG);
+      },
+      compile_done: () => {
+        this.panel.setHost(true);
+        if (ev.diagnostics?.length) this.panel.editor.setDiagnostics(ev.diagnostics);
+        if (ev.warnings) this.setLog({ verdict: 'WARN', title: 'Compiler warnings', text: ev.warnings, diagnostics: ev.diagnostics || [] });
+        this.say('Running…');
+        this.render();
+      },
+      test_start: () => {
+        this.results.set(ev.testId, { verdict: 'RUNNING' });
+        this.say(`Running ${this.get(ev.testId)?.name || `test ${ev.index + 1}`}…`);
+        this.render();
+      },
+      test_result: () => {
+        this.results.set(ev.testId, ev);
+        if (ev.verdict === 'WA') this.plainView.delete(ev.testId);
+        if (ev.diagnostics?.length) this.panel.editor.setDiagnostics(ev.diagnostics);
+        this.render();
+      },
+      run_complete: () => {
+        const cost = [`${ev.maxTimeMs ?? 0} ms`, formatBytes(ev.maxMemoryBytes)].filter(Boolean).join(' · ');
+        const failed = this.targets.find((t) => isFailure(this.results.get(t.id)?.verdict));
+        if (failed) {
+          const { verdict } = this.results.get(failed.id);
+          const label = this.results.get(failed.id).judgeFailed ? 'Not judged' : `${VERDICTS[verdict].label} on ${failed.name}`;
+          this.finish(label, verdict, true);
+          this.show(failed.id);
+          return;
+        }
+        const passed = this.targets.every((t) => this.results.get(t.id)?.verdict === 'AC');
+        this.finish(`${!passed ? 'Finished' : this.targets.length > 1 ? 'All passed' : 'Passed'} · ${cost}`, passed ? 'AC' : '', true);
+        if (this.tests.every((t) => this.results.get(t.id)?.verdict === 'AC')) this.panel.suggestSubmit();
+      },
+      run_cancelled: () => this.finish('Cancelled'),
+      run_error: () => {
+        this.setLog({ verdict: 'RE', title: 'Runner error', text: ev.error || 'Unknown error' });
+        this.finish('Runner error', 'RE');
+        this.show(LOG);
+      },
+    }[ev.type];
+    handler?.();
+  }
+}
+return { TestsPane, mark };
+})();
+
+// --- extension/src/features/stress.js ---
+const __mod_19 = (() => {
+const { CodeEditor } = __mod_17;
+const { getActiveSnippetItems } = __mod_14;
+const { INSTALL_CMD, LANGUAGES, LANGUAGE_ORDER, expandTemplatePlaceholders } = __mod_10;
+const { getDefaultTemplateForLang, loadValue, saveValue } = __mod_11;
+const { renderDiffHtml } = __mod_5;
+const { copyFrom, html, icon, iconButton, raw, replay } = __mod_6;
+const { mark } = __mod_18;
+const SAVE_DELAY_MS = 400;
+/** Longer texts are cut on screen only. */
+const MAX_SHOWN_CHARS = 40_000;
+const LIMITS = { stressRuns: [1, 100_000], stressSeconds: [1, 3600] };
+/** What the runner needs to know from the settings, as for a normal run. */
+const RUNNER_SETTINGS = ['cppCompiler', 'cppStd', 'cCompiler', 'cStd', 'pythonBin', 'compileFlags', 'defineLocal', 'debugMode'];
+const HELPERS = {
+  brute: { label: 'Brute force', hint: 'Slow, but surely right' },
+  generator: { label: 'Generator', hint: 'Prints one random input' },
+};
+const PARTS = { solution: 'your solution', brute: 'the brute force', generator: 'the generator', checker: 'the checker' };
+const VERDICTS = { WA: 'Wrong answer', RE: 'Runtime error', TLE: 'Time limit exceeded', MLE: 'Memory limit exceeded', OLE: 'Output limit exceeded' };
+
+/** In Java and C, neighbouring seeds start with nearly the same numbers. The extra steps there mix them up. */
+const GENERATORS = {
+  cpp: `// Prints one random input. Every test has its own
+// seed, and a seed always prints the same input:
+// take all randomness from rng.
+#include <bits/stdc++.h>
+using namespace std;
+
+int main(int argc, char** argv) {
+    mt19937 rng(argc > 1 ? stoul(argv[1]) : 1);
+    auto random = [&](int low, int high) {
+        return uniform_int_distribution(low, high)(rng);
+    };
+
+    // Print what the problem reads. Small numbers
+    // find mistakes sooner and are easy to check.
+    // If the number of test cases comes first,
+    // print 1 before the rest.
+    int n = random(1, 6);
+    cout << n << '\\n';
+    for (int i = 0; i < n; i++) {
+        cout << random(1, 10) << ' ';
+    }
+    cout << '\\n';
+}
+`,
+  c: `// Prints one random input. Every test has its own
+// seed, and a seed always prints the same input:
+// take all randomness from pick().
+#include <stdio.h>
+#include <stdlib.h>
+
+int pick(int low, int high) { return low + rand() % (high - low + 1); }
+
+int main(int argc, char** argv) {
+    srand(argc > 1 ? atoi(argv[1]) : 1);
+    for (int i = 0; i < 10; i++) rand();
+
+    // Print what the problem reads. Small numbers
+    // find mistakes sooner and are easy to check.
+    // If the number of test cases comes first,
+    // print 1 before the rest.
+    int n = pick(1, 6);
+    printf("%d\\n", n);
+    for (int i = 0; i < n; i++) printf("%d ", pick(1, 10));
+    printf("\\n");
+    return 0;
+}
+`,
+  python: `# Prints one random input. Every test has its own
+# seed, and a seed always prints the same input.
+import random
+import sys
+
+random.seed(int(sys.argv[1]) if len(sys.argv) > 1 else 1)
+
+# Print what the problem reads. Small numbers
+# find mistakes sooner and are easy to check.
+# If the number of test cases comes first,
+# print 1 before the rest.
+n = random.randint(1, 6)
+print(n)
+print(*[random.randint(1, 10) for _ in range(n)])
+`,
+  java: `// Prints one random input. Every test has its own
+// seed, and a seed always prints the same input:
+// take all randomness from random.
+import java.util.Random;
+
+public class Main {
+    public static void main(String[] args) {
+        long seed = args.length > 0 ? Long.parseLong(args[0]) : 1;
+        Random random = new Random(seed * 0x9E3779B97F4A7C15L);
+
+        // Print what the problem reads. Small numbers
+        // find mistakes sooner and are easy to check.
+        // If the number of test cases comes first,
+        // print 1 before the rest.
+        int n = 1 + random.nextInt(6);
+        System.out.println(n);
+        for (int i = 0; i < n; i++) {
+            System.out.print((1 + random.nextInt(10)) + " ");
+        }
+        System.out.println();
+    }
+}
+`,
+};
+
+/** What a helper starts with: `{ code, cursorOffset }`. */
+function starterCode(helper, language, templates, problem) {
+  if (helper === 'generator') return { code: GENERATORS[language], cursorOffset: 0 };
+  const { commentPrefix } = LANGUAGES[language];
+  const intro = `${commentPrefix} A slow solution that is surely right, such as one\n${commentPrefix} that tries everything. Small inputs are enough.\n`;
+  const template = getDefaultTemplateForLang(templates, language);
+  const { code, cursorOffset } = template ? expandTemplatePlaceholders(template.code, problem) : { code: '', cursorOffset: null };
+  return { code: `${intro}${code}`, cursorOffset: intro.length + (cursorOffset ?? 0) };
+}
+
+const count = (n, noun) => `${n} ${noun}${n === 1 ? '' : 's'}`;
+const seconds = (ms) => count(Math.max(1, Math.round(ms / 1000)), 'second');
+
+/** The line beside the progress bar. `job` is the current run, `outcome` how the last one ended. */
+function statusText(job, outcome) {
+  if (job?.phase === 'compiling') return 'Compiling the three programs…';
+  if (job?.phase === 'searching') return `Test ${job.done} fails. Looking for a shorter input…`;
+  if (job) return `${job.done} of ${count(job.runs, 'test')} agree`;
+  if (!outcome) return '';
+  const { kind, done } = outcome;
+  if (kind === 'found') return `Test ${done} fails`;
+  if (kind === 'stopped') return [outcome.text || 'Stopped', done && (done === 1 ? 'The only test so far agreed' : `All ${done} tests so far agreed`)].filter(Boolean).join('. ');
+  if (kind === 'agree') {
+    const all = done < outcome.runs ? `Time is up. ${done === 1 ? 'The only test agrees' : `All ${done} tests so far agree`}` : done === 1 ? 'The test agrees' : `All ${done} tests agree`;
+    return `${all}, in ${seconds(outcome.elapsedMs)}`;
+  }
+  return '';
+}
+
+/** How far the run is, in percent. It ends with the tests or with the time, whichever comes first. */
+const progressOf = ({ done, runs, elapsedMs, seconds: limit }) => Math.min(100, Math.round(100 * Math.max(done / runs, elapsedMs / (limit * 1000))));
+
+/** An advice when the generator hardly varies, or ''. */
+function varietyNote({ done, different }) {
+  if (done < 10 || different * 4 > done) return '';
+  return different === 1
+    ? 'The generator printed the same input every time. Take the random numbers from the seed.'
+    : `Only ${different} of the inputs were different. Let the generator vary more, for example with larger numbers.`;
+}
+
+/** Shown in place of a run: an interactive solution talks to a judge, so there are no answers to compare. */
+const INTERACTIVE = {
+  kind: 'error',
+  part: 'interactive',
+  title: 'Stress tests do not work for interactive problems',
+  note: 'Your program talks to a judge here, so there are no two answers to compare. Is this problem not interactive? Then turn that off under “Interactive problem” in the menu over the tests.',
+};
+
+/** Turns a `stress_error` event into what the sheet shows. */
+function errorOutcome({ part, stage, seed, input = '', reason = '', output = '', diagnostics = [] }) {
+  const name = PARTS[part] || part;
+  const capital = name[0].toUpperCase() + name.slice(1);
+  const title = stage === 'compile' ? `${capital} does not compile` : `${capital} failed on test ${seed}`;
+  // A checker already says in its own words that it is the one that failed.
+  const note = stage === 'compile' ? '' : part === 'checker' ? reason : `${reason ? `${reason}. ` : ''}This is a mistake in ${name}, not in your solution.`;
+  return { kind: 'error', part, title, note, input, output, diagnostics };
+}
+
+const shorten = (text) => (text.length > MAX_SHOWN_CHARS ? `${text.slice(0, MAX_SHOWN_CHARS)}\n…` : text);
+const block = (kind, title, content) => html`<div class="cfse-io" data-io="${kind}"><header><span>${title}</span>${iconButton('copy', 'Copy', `data-copy="${kind}"`)}</header>${content}</div>`;
+const well = (text, className = '') => html`<pre class="cfse-well ${className}" tabindex="0">${shorten(text) || '(nothing)'}</pre>`;
+
+const CSS = `
+.cfse-stress { container: cfse-stress / inline-size; display: flex; flex: 1; flex-direction: column; gap: 10px; min-height: 0; padding: 12px 14px 14px; }
+.cfse-stress > * { flex: none; }
+.cfse-stress > .cfse-stress-editors { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; flex: 1; min-height: 210px; }
+.cfse-stress-editors > section { display: flex; flex-direction: column; gap: 6px; min-width: 0; min-height: 0; }
+.cfse-stress-editors header { display: flex; align-items: center; gap: 8px; flex: none; }
+.cfse-stress-editors h3 { margin: 0; font-size: 12.5px; font-weight: 600; }
+.cfse-stress-editors header .cfse-note { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cfse-stress-editors select.select { flex: none; width: 118px; }
+.cfse-stress-bar { display: flex; align-items: center; gap: 12px; }
+.cfse-stress-bar label { display: flex; align-items: center; gap: 7px; color: var(--muted-foreground); font-size: 12px; }
+.cfse-stress-bar .input { width: 78px; }
+.cfse-stress-state { display: grid; flex: 1; gap: 5px; min-width: 0; }
+.cfse-stress-state p { margin: 0; overflow: hidden; font-size: 12px; font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
+.cfse-stress-state p[data-verdict="AC"], .cfse-stress-state p[data-verdict="WA"] { color: var(--tone); }
+.cfse-stress > .cfse-stress-result { flex: 0 1 auto; min-height: 0; max-height: 46%; overflow: auto; border: 1px solid var(--border); border-radius: 11px; background: var(--popover); }
+.cfse-stress-result > header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 9px; min-height: 42px; padding: 5px 7px 5px 12px; background: inherit; }
+.cfse-stress-result > header > div { flex: 1; min-width: 0; }
+.cfse-stress-result > header b { font-weight: 600; }
+.cfse-stress-result > header p { margin: 0; color: var(--muted-foreground); font-size: 12px; overflow-wrap: anywhere; }
+.cfse-stress-result .cfse-ios { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); padding: 0 12px 12px; }
+.cfse-stress-wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
+.cfse-stress-result :is(.cfse-diags, [data-io="output"]) { grid-column: 1 / -1; }
+@container cfse-stress (width < 640px) {
+  .cfse-stress > .cfse-stress-editors { grid-template-columns: 1fr; grid-auto-rows: 230px; flex: none; }
+  .cfse-stress-bar { flex-wrap: wrap; }
+  .cfse-stress-state { flex: 1 0 100%; }
+  .cfse-stress > .cfse-stress-result { flex: none; max-height: none; }
+}
+`;
+
+/** Runs the solution against a brute force on random inputs until they disagree. */
+class StressTest {
+  constructor(panel) {
+    this.panel = panel;
+    this.editors = {};
+    this.job = null; // { runId, phase: 'compiling'|'running'|'searching', done, runs, seconds, elapsedMs, tried }
+    this.outcome = null; // { kind: 'agree'|'found'|'error'|'stopped', … }
+    this.finished = null; // the programs that agreed last time, and the seed to go on with
+    this.saved = null; // { brute: { language, code: { [language]: text } }, generator: … }
+  }
+
+  // ---- Places in the panel ----
+
+  testsMenu() {
+    return [{ title: 'Stress test', icon: 'dice', note: this.job ? 'running' : '', run: () => this.open() }];
+  }
+
+  commands() {
+    return [
+      { title: 'Stress test', icon: 'dice', words: 'random tests brute force generator compare find counterexample', run: () => this.open() },
+      ...(this.job ? [{ title: 'Stop the stress test', icon: 'stop', run: () => this.stop() }] : []),
+    ];
+  }
+
+  chips() {
+    if (this.job) return [{ of: 'stress', label: this.chipLabel(), icon: 'dice', tip: 'Open the stress test', run: () => this.open(), clear: () => this.stop() }];
+    if (this.outcome?.kind !== 'found' || this.outcome.added) return [];
+    return [{ of: 'stress', label: 'Stress test: failing input found', icon: 'dice', tip: 'Show the input', run: () => this.open(), clear: () => { this.outcome = null; this.render(); } }];
+  }
+
+  chipLabel() {
+    const { phase, done, runs } = this.job;
+    return phase === 'compiling' ? 'Stress test: compiling' : phase === 'searching' ? 'Stress test: failing input found' : `Stress test: ${done} of ${runs}`;
+  }
+
+  /** Changes the text of the chip in place. Drawing it again ten times a second would swallow clicks. */
+  updateChip() {
+    const { panel } = this;
+    const at = panel.features.shownChips.findIndex((chip) => chip.of === 'stress');
+    const button = panel.$('chips').querySelector(`[data-chip="${at}"][data-does="run"]`);
+    if (button) button.lastChild.textContent = this.chipLabel();
+  }
+
+  // ---- The two programs beside the solution ----
+
+  get storageKey() {
+    return `stress:${this.panel.problem.key}`;
+  }
+
+  async load() {
+    if (this.saved) return;
+    const stored = await loadValue(this.storageKey, {});
+    this.saved ??= Object.fromEntries(Object.keys(HELPERS).map((helper) => {
+      const { language, code } = stored[helper] || {};
+      return [helper, { language: LANGUAGES[language] ? language : 'cpp', code: code || {} }];
+    }));
+  }
+
+  starter(helper) {
+    return starterCode(helper, this.saved[helper].language, this.panel.templates, this.panel.problem);
+  }
+
+  /** The text of a helper, its starter as long as nobody has changed it. */
+  codeOf(helper) {
+    const { language, code } = this.saved[helper];
+    return code[language] ?? this.starter(helper).code;
+  }
+
+  changed(helper) {
+    const { language } = this.saved[helper];
+    this.saved[helper].code[language] = this.editors[helper].getValue();
+    clearTimeout(this.saveTimer);
+    this.saveTimer = setTimeout(() => this.save(), SAVE_DELAY_MS);
+  }
+
+  async save() {
+    clearTimeout(this.saveTimer);
+    this.saveTimer = null;
+    try {
+      await saveValue(this.storageKey, this.saved);
+    } catch {
+      this.say('Not saved. The extension was updated: copy your changes and reload this page.', 'WA');
+    }
+  }
+
+  // ---- The sheet ----
+
+  build() {
+    this.sheet = this.panel.sheet({ id: 'stress', title: 'Stress test', width: 1080, height: 760 });
+    const { dialog, body } = this.sheet;
+    const number = (key, label) => html`<label>${label}<input type="number" class="input" data-setting="${key}" min="${LIMITS[key][0]}" max="${LIMITS[key][1]}" step="1" /></label>`;
+    body.innerHTML = html`<div class="cfse-stress">
+      <p class="cfse-note">Runs your solution and a brute force on random inputs until their answers differ, then shows you that input.</p>
+      <div class="cfse-stress-editors">${Object.entries(HELPERS).map(([helper, { label, hint }]) => html`<section data-helper="${helper}">
+        <header><h3>${label}</h3><span class="cfse-note">${hint}</span>
+          <select class="select" data-size="sm" data-language aria-label="Language of the ${label.toLowerCase()}">${LANGUAGE_ORDER.map((id) => html`<option value="${id}">${LANGUAGES[id].label}</option>`)}</select>
+          ${iconButton('eraser', 'Start over', 'data-do="startOver"')}</header>
+        <div class="cfse-field-editor"></div>
+      </section>`)}</div>
+      <div class="cfse-stress-bar">
+        <button type="button" class="btn" data-do="toggle"></button>
+        ${number('stressRuns', 'Tests')}${number('stressSeconds', 'Seconds')}
+        <div class="cfse-stress-state">
+          <p role="status"></p>
+          <div class="progress" role="progressbar" aria-label="Progress of the stress test" aria-valuemin="0" aria-valuemax="100"><span></span></div>
+        </div>
+      </div>
+      <section class="cfse-stress-result" aria-label="Result" aria-live="polite" hidden></section>
+    </div>`;
+    body.addEventListener('click', (e) => this.onClick(e));
+    body.addEventListener('change', (e) => this.onChange(e));
+    dialog.addEventListener('close', () => this.closeEditors());
+    window.addEventListener('pagehide', () => { if (this.saveTimer) this.save(); });
+  }
+
+  async open() {
+    await this.load();
+    if (!this.sheet) this.build();
+    this.sheet.open();
+    for (const helper of Object.keys(HELPERS)) this.mountEditor(helper);
+    if (!this.job && this.isInteractive() !== (this.outcome === INTERACTIVE)) this.outcome = this.isInteractive() ? INTERACTIVE : null;
+    this.render();
+    // The first thing left to write
+    this.editors[this.outcome?.part in HELPERS ? this.outcome.part : 'brute'].focus();
+  }
+
+  isOpen() {
+    return Boolean(this.sheet?.dialog.open);
+  }
+
+  section(helper) {
+    return this.sheet.body.querySelector(`[data-helper="${helper}"]`);
+  }
+
+  mountEditor(helper) {
+    const { settings, snippetPacks } = this.panel;
+    const { language, code } = this.saved[helper];
+    this.editors[helper]?.destroy();
+    const section = this.section(helper);
+    section.querySelector('select').value = language;
+    const editor = new CodeEditor({
+      parent: section.querySelector('.cfse-field-editor'),
+      initialCode: this.codeOf(helper),
+      language,
+      tabSize: settings.tabSize,
+      wordWrap: settings.wordWrap,
+      autoSuggest: settings.autoSuggest !== false,
+      onChange: () => this.changed(helper),
+      onSave: () => this.save(),
+      onRun: () => this.toggle(),
+    });
+    editor.setSnippets(getActiveSnippetItems(snippetPacks, language));
+    this.editors[helper] = editor;
+    if (code[language] === undefined) editor.setValue(this.codeOf(helper), { cursorOffset: this.starter(helper).cursorOffset });
+  }
+
+  closeEditors() {
+    if (this.saveTimer) this.save();
+    for (const editor of Object.values(this.editors)) editor.destroy();
+    this.editors = {};
+  }
+
+  onChange({ target }) {
+    const { setting } = target.dataset;
+    if (setting) {
+      const [low, high] = LIMITS[setting];
+      const value = Math.max(low, Math.min(high, Math.round(Number(target.value)) || this.panel.settings[setting]));
+      target.value = value;
+      this.panel.update({ [setting]: value });
+    } else if ('language' in target.dataset) {
+      const { helper } = target.closest('[data-helper]').dataset;
+      this.saved[helper].language = target.value;
+      this.save();
+      this.mountEditor(helper);
+      this.editors[helper].focus();
+    }
+  }
+
+  onClick(e) {
+    const target = e.target.closest('[data-do], [data-copy], [data-line]');
+    if (!target) return;
+    const { copy, line, column } = target.dataset;
+    if (copy) copyFrom(target, this.outcome[copy] || '');
+    else if (line) this.goTo(Number(line), Number(column));
+    else this[target.dataset.do](target);
+  }
+
+  startOver(button) {
+    const { helper } = button.closest('[data-helper]').dataset;
+    const editor = this.editors[helper];
+    const { code, cursorOffset } = this.starter(helper);
+    if (editor.getValue() === code) return;
+    editor.setValue(code, { cursorOffset, recordHistory: true });
+    delete this.saved[helper].code[this.saved[helper].language];
+    this.save();
+    editor.focus();
+    this.panel.toast({ title: `${HELPERS[helper].label} reset`, undo: () => { this.editors[helper]?.run('undo'); } });
+  }
+
+  goTo(line, column) {
+    const { part } = this.outcome;
+    if (part === 'checker') {
+      this.openChecker();
+    } else if (this.editors[part]) {
+      this.editors[part].goToLine(line, column);
+    } else {
+      this.sheet.close();
+      this.panel.editor.goToLine(line, column);
+    }
+  }
+
+  // ---- Running ----
+
+  toggle() {
+    if (this.job) this.stop();
+    else this.start();
+  }
+
+  isInteractive() {
+    return Boolean(this.panel.features.get('judge')?.interactorFor?.());
+  }
+
+  /** Why it cannot start yet, and the helper to look at. */
+  obstacle(code) {
+    const { panel } = this;
+    if (panel.tests.runId) return ['Your tests are still running. Wait for them, or stop them first.'];
+    if (!code.trim()) return ['Write your solution in the editor first.'];
+    for (const [helper, { label }] of Object.entries(HELPERS)) {
+      if (!this.codeOf(helper).trim()) return [`The ${label.toLowerCase()} is empty.`, helper];
+    }
+    if (this.codeOf('brute') === this.starter('brute').code) return ['Write the brute force first: a slow solution that is surely right.', 'brute'];
+    return null;
+  }
+
+  async start() {
+    const { panel } = this;
+    const { settings, problem } = panel;
+    if (this.job) return;
+    if (this.isInteractive()) {
+      this.outcome = INTERACTIVE;
+      this.render();
+      return;
+    }
+    const code = panel.editor.getValue();
+    const [obstacle, helper] = this.obstacle(code) || [];
+    if (obstacle) {
+      this.say(obstacle, 'WA');
+      this.editors[helper]?.focus();
+      return;
+    }
+    const programs = {
+      solution: { language: settings.language, code },
+      ...Object.fromEntries(Object.keys(HELPERS).map((each) => [each, { language: this.saved[each].language, code: this.codeOf(each) }])),
+    };
+    // Unchanged programs would only agree on the same inputs again, so they go on with new ones.
+    const tried = JSON.stringify(programs);
+    const firstSeed = this.finished?.tried === tried ? this.finished.nextSeed : 1;
+    const job = { runId: `stress_${Date.now()}`, phase: 'compiling', done: 0, runs: settings.stressRuns, seconds: settings.stressSeconds, elapsedMs: 0, tried };
+    this.job = job;
+    this.outcome = null;
+    panel.setBusy('stress', true);
+    this.render();
+    if (this.saveTimer) this.save();
+
+    if (!panel.hostReady) await panel.pingHost();
+    const checker = panel.hostReady ? await panel.features.get('judge')?.checkerFor?.() : null;
+    if (this.job !== job) return;
+    const res = panel.hostReady && await panel.daemon('/stress', {
+      runId: job.runId,
+      ...programs,
+      runs: job.runs,
+      seconds: job.seconds,
+      firstSeed,
+      timeLimitMs: problem.timeLimitMsOverride || problem.timeLimitMs || 2000,
+      memoryLimitMb: problem.memoryLimitMbOverride || problem.memoryLimitMb || 256,
+      compareMode: settings.compareMode || 'tokens',
+      floatEps: Number(settings.floatEps) || 1e-6,
+      checker,
+      settings: Object.fromEntries(RUNNER_SETTINGS.map((key) => [key, settings[key]])),
+    }, { stream: true });
+    if (this.job === job && !res?.ok) this.hostFailed(res?.error || '');
+  }
+
+  stop() {
+    this.panel.send({ type: 'cfse:native-cancel' });
+    this.end({ kind: 'stopped', done: this.agreed() });
+  }
+
+  /** Tests that agreed. The one that is being shortened did not. */
+  agreed() {
+    return this.job.phase === 'searching' ? 0 : this.job.done;
+  }
+
+  end(outcome) {
+    // Stopped while looking for a shorter input: the first one is still worth a lot.
+    if (outcome.kind === 'stopped' && this.outcome?.kind === 'found') outcome = this.outcome;
+    this.job = null;
+    this.outcome = outcome;
+    this.panel.setBusy('stress', false);
+    this.render();
+    if (this.isOpen()) return;
+    const show = { label: 'Show', run: () => this.open() };
+    if (outcome.kind === 'found') this.panel.toast({ title: 'The stress test found a failing input', description: `${VERDICTS[outcome.verdict]}. ${outcome.reason}`, category: 'error', action: show });
+    if (outcome.kind === 'agree') this.panel.toast({ title: statusText(null, outcome), description: varietyNote(outcome) || 'The stress test found no difference.', category: 'success' });
+    if (outcome.kind === 'error') this.panel.toast({ title: outcome.title, description: outcome.note, category: 'error', action: show });
+  }
+
+  async hostFailed(error) {
+    const { panel, job } = this;
+    await panel.pingHost();
+    if (this.job !== job) return;
+    if (/context invalidated/i.test(error) || !chrome.runtime?.id) this.end({ kind: 'error', title: 'The extension was updated', note: 'Reload this page to go on.' });
+    else if (!panel.hostReady) this.end({ kind: 'error', title: 'The local runner is off', note: 'Start it once in Terminal, then try again:', command: INSTALL_CMD });
+    else if (/^not found/i.test(error)) this.end({ kind: 'error', title: 'The local runner is out of date', note: 'Update it once in Terminal, then try again:', command: INSTALL_CMD });
+    else this.end({ kind: 'error', title: 'The stress test was interrupted', note: error || 'The local runner did not answer.' });
+  }
+
+  /** The runner does one thing at a time, and the user has just asked for the other one. */
+  onRunStart() {
+    if (this.job) this.end({ kind: 'stopped', text: 'Stopped, because you ran your tests', done: this.agreed() });
+  }
+
+  onNativeEvent(ev) {
+    const { job } = this;
+    if (!job || ev?.runId !== job.runId) return;
+    const { type, ...fields } = ev;
+    if (type === 'stress_compiled') Object.assign(job, { phase: 'running' });
+    else if (type === 'stress_progress') Object.assign(job, { done: ev.done, elapsedMs: ev.elapsedMs });
+    else if (type === 'stress_found') {
+      if (!ev.searching) {
+        this.end({ kind: 'found', part: 'solution', ...fields });
+        return;
+      }
+      Object.assign(job, { phase: 'searching', done: ev.done });
+      this.outcome = { kind: 'found', part: 'solution', ...fields };
+    } else if (type === 'stress_done') {
+      this.finished = { tried: job.tried, nextSeed: ev.nextSeed };
+      this.end({ kind: 'agree', ...fields, runs: job.runs });
+      return;
+    } else if (type === 'stress_error') {
+      this.end(errorOutcome(ev));
+      if (this.isOpen()) this.editors[ev.part]?.setDiagnostics(ev.diagnostics || []);
+      if (ev.part === 'solution') this.panel.editor.setDiagnostics(ev.diagnostics || []);
+      return;
+    } else if (type === 'run_cancelled') {
+      this.end({ kind: 'stopped', text: 'Stopped, because something else ran', done: this.agreed() });
+      return;
+    } else if (type === 'host_error' || type === 'run_error') {
+      this.hostFailed(ev.error || '');
+      return;
+    }
+    if (type === 'stress_progress') this.renderProgress();
+    else this.render();
+  }
+
+  // ---- Drawing ----
+
+  say(text, verdict = '') {
+    if (!this.sheet) return;
+    const line = this.sheet.body.querySelector('.cfse-stress-state p');
+    line.textContent = text;
+    line.title = text;
+    line.dataset.verdict = verdict;
+  }
+
+  render() {
+    this.panel.features.refresh();
+    if (!this.isOpen()) return;
+    const { settings } = this.panel;
+    const { body } = this.sheet;
+    const button = body.querySelector('[data-do="toggle"]');
+    button.dataset.variant = this.job ? 'secondary' : 'primary';
+    button.innerHTML = this.job ? html`${icon('stop')}Stop` : html`${icon('play')}Start<kbd class="kbd">⌘'</kbd>`;
+    for (const input of body.querySelectorAll('[data-setting]')) {
+      input.value = settings[input.dataset.setting];
+      input.disabled = Boolean(this.job);
+    }
+    this.renderProgress();
+    this.renderResult();
+  }
+
+  renderProgress() {
+    if (this.job) this.updateChip();
+    if (!this.isOpen()) return;
+    const { job, outcome } = this;
+    const bar = this.sheet.body.querySelector('.progress');
+    const percent = job ? progressOf(job) : 0;
+    bar.hidden = !job;
+    bar.setAttribute('aria-valuenow', percent);
+    bar.firstElementChild.style.width = `${percent}%`;
+    this.say(statusText(job, outcome), outcome?.kind === 'agree' ? 'AC' : outcome?.kind === 'found' ? 'WA' : '');
+  }
+
+  renderResult() {
+    const { outcome, job } = this;
+    const el = this.sheet.body.querySelector('.cfse-stress-result');
+    const note = outcome?.kind === 'agree' ? varietyNote(outcome) : '';
+    const shown = outcome && (['found', 'error'].includes(outcome.kind) || note);
+    const appeared = el.hidden;
+    el.hidden = !shown;
+    if (!shown) {
+      el.replaceChildren();
+      return;
+    }
+    el.innerHTML = outcome.kind === 'found' ? this.foundHtml(outcome, Boolean(job)) : outcome.kind === 'error' ? this.errorHtml(outcome) : html`<header>${icon('info')}<div><p>${note}</p></div></header>`;
+    el.dataset.verdict = outcome.kind === 'found' ? outcome.verdict : outcome.kind === 'error' ? 'CE' : '';
+    el.scrollTop = 0;
+    if (appeared) el.scrollIntoView({ block: 'nearest' });
+    if (appeared && outcome.kind === 'found') replay(el.querySelector('.cfse-mark'), 'landed');
+  }
+
+  foundHtml({ verdict, reason, input, expected, actual, stderr, complete, added, diagnostics }, searching) {
+    const add = added
+      ? html`<button type="button" class="btn" data-variant="outline" disabled>${icon('check')}Added</button>`
+      : html`<button type="button" class="btn" data-variant="outline" data-do="addTest" ${searching || !complete ? 'disabled' : ''}>${icon('filePlus')}Add to my tests</button>`;
+    return html`<header><span class="cfse-mark">${mark(verdict)}</span>
+        <div><b>${VERDICTS[verdict]}</b><p>${reason}${!complete && html`. This input is too long to keep as a test. Let the generator print shorter ones.`}</p></div>${add}</header>
+      <div class="cfse-ios">
+        ${this.diagnosticsHtml(diagnostics)}
+        ${block('input', 'Input', well(input))}
+        ${verdict === 'WA'
+          ? block('actual', 'Difference', raw(renderDiffHtml(shorten(expected), shorten(actual))))
+          : html`${block('expected', 'Expected output', well(expected))}${actual.trim() && block('actual', 'Output', well(actual, 'bad'))}`}
+        ${stderr?.trim() && block('stderr', 'Debug output', well(stderr, 'log'))}
+      </div>`;
+  }
+
+  errorHtml({ part, title, note, command, input, output, diagnostics = [] }) {
+    return html`<header><span class="cfse-mark">${mark('CE')}</span><div><b>${title}</b><p>${note}${command && html` <code>${command}</code>`}</p></div>${command && html`<button type="button" class="btn" data-variant="outline" data-do="copyCommand">${icon('copy')}Copy</button>`}${part === 'checker' && html`<button type="button" class="btn" data-variant="outline" data-do="openChecker">${icon('gavel')}Open the checker</button>`}</header>
+      ${(diagnostics.length > 0 || output || input) && html`<div class="cfse-ios">
+        ${this.diagnosticsHtml(diagnostics)}
+        ${input && block('input', 'Input', well(input))}
+        ${output && block('output', 'What it reported', well(output, 'cfse-stress-wrap'))}
+      </div>`}`;
+  }
+
+  diagnosticsHtml(diagnostics) {
+    return diagnostics?.length > 0 && html`<div class="cfse-diags">${diagnostics.map((d) => html`
+      <button type="button" class="${['error', 'warning'].includes(d.severity) ? d.severity : 'info'}" data-line="${d.line}" data-column="${d.col || 1}"><b>${d.line}:${d.col || 1}</b><span>${d.message}</span></button>`)}</div>`;
+  }
+
+  copyCommand(button) {
+    copyFrom(button, INSTALL_CMD);
+  }
+
+  openChecker() {
+    this.sheet.close();
+    this.panel.features.get('judge')?.openChecker?.();
+  }
+
+  async addTest() {
+    const { panel, outcome } = this;
+    const names = panel.tests.tests.map((t) => t.name);
+    let number = 1;
+    while (names.includes(`Stress ${number}`)) number += 1;
+    const name = `Stress ${number}`;
+    const { input, expected } = outcome;
+    outcome.added = true;
+    this.sheet.close();
+    this.render();
+    await panel.tests.add({ name, input, expected });
+    const { id } = panel.tests.tests.find((t) => t.name === name);
+    panel.toast({ title: `Added as ${name}`, description: 'Fix your solution, then run it on this test.', category: 'success', action: { label: 'Run it', run: () => panel.tests.run(id) } });
+  }
+}
+
+function stress(panel) {
+  const test = new StressTest(panel);
+  return {
+    id: 'stress',
+    css: CSS,
+    testsMenu: () => test.testsMenu(),
+    commands: () => test.commands(),
+    chips: () => test.chips(),
+    onRunStart: () => test.onRunStart(),
+    onNativeEvent: (ev) => test.onNativeEvent(ev),
+  };
+}
+return { starterCode, statusText, varietyNote, errorOutcome, stress, progressOf, INTERACTIVE };
+})();
+
+// --- extension/src/ui/settingsDialog.js ---
+const __mod_20 = (() => {
+const { HEADERS_DIR, INSTALL_CMD, LANGUAGES, pickBestCfProgramType } = __mod_10;
+const { saveCachedCompilers, saveProblemMeta } = __mod_11;
+const { copyFrom, html, icon, iconButton } = __mod_6;
+const SECTIONS = [
+  ['appearance', 'Appearance', 'palette'],
+  ['editor', 'Editor', 'code'],
+  ['runner', 'Running tests', 'terminal'],
+  ['submit', 'Submitting', 'send'],
+  ['keys', 'Shortcuts', 'keyboard'],
+];
+
+const toggle = (key, label, hint) => ({ key, label, hint, type: 'switch' });
+const choice = (key, label, options, hint) => ({ key, label, hint, type: 'select', options });
+
+const PAGE_FIELDS = [
+  toggle('autoOpen', 'Open on every problem', 'The editor appears as soon as a problem page loads.'),
+  toggle('hideSidebar', 'Hide the Codeforces sidebar', 'Leaves more room for the problem.'),
+  toggle('variableHints', 'Explain variables on hover', 'Point at a variable in the problem to see its limits and everywhere it is used.'),
+  choice('testsPosition', 'Tests', [['side', 'Beside the editor'], ['bottom', 'Below the editor']], 'A narrow editor always shows them below the code.'),
+];
+const EDITOR_FIELDS = [
+  choice('fontFamily', 'Font', [['auto', 'Best installed'], ['fira', 'Fira Code'], ['jetbrains', 'JetBrains Mono'], ['sfmono', 'SF Mono'], ['menlo', 'Menlo']], 'Fira Code and JetBrains Mono are used when they are installed on this Mac.'),
+  { key: 'fontSize', label: 'Font size', type: 'number', min: 10.5, max: 20, step: 0.5, hint: '⌘= and ⌘- change it while you type.' },
+  toggle('fontLigatures', 'Ligatures', 'Draws <=, !=, -> and == as single symbols, if the font has them.'),
+  choice('tabSize', 'Indentation', [['2', '2 spaces'], ['4', '4 spaces']]),
+  toggle('wordWrap', 'Wrap long lines'),
+  toggle('minimap', 'Minimap', 'A small overview of the code at the right edge.'),
+  toggle('autoSuggest', 'Suggestions while typing', 'Snippets, macros, names from your code and the standard library. ⌃Space opens them any time.'),
+  toggle('clangdEnabled', 'Smarter C++ suggestions', 'Adds results from clangd. Slower, but it knows the types of your variables.'),
+  toggle('liveDiagnostics', 'Check the code while typing', 'Underlines errors, warnings and unused variables.'),
+];
+const RUNNER_FIELDS = [
+  choice('cppStd', 'C++ standard', [['c++23', 'C++23'], ['c++20', 'C++20'], ['c++17', 'C++17']]),
+  toggle('defineLocal', 'Define LOCAL', 'Lets #ifdef LOCAL code run here but not on the judge.'),
+  { key: 'compileFlags', label: 'Compiler flags', type: 'text', placeholder: '-O3 -Wshadow', hint: 'Added to the usual -O2 -Wall -Wextra. Where two disagree, yours wins.' },
+  choice('compareMode', 'Compare output', [['tokens', 'By token, like Codeforces'], ['lines', 'By line, ignoring edges'], ['float', 'Numbers within 1e-6'], ['exact', 'Exactly']]),
+];
+const DISK_FIELDS = [
+  toggle('syncTemplatesToDisk', 'Keep a copy of the templates', '~/.cf-side-editor/templates.json'),
+  toggle('autoSaveToDisk', 'Save the solution when running or pressing ⌘S'),
+  { key: 'solutionsDir', label: 'Folder for solutions', type: 'text', placeholder: '~/.cf-side-editor/solutions' },
+];
+const SUBMIT_FIELDS = [
+  choice('submitMode', 'When you submit', [['background', 'Send it, show the verdict here'], ['background_open', 'Send it, open the submission'], ['open', 'Only fill in the form']]),
+  toggle('openSubmissionOnFail', 'Open the submission if it fails', 'In a new tab, when the verdict is anything but Accepted.'),
+  toggle('confetti', 'Confetti for Accepted'),
+  toggle('autoTimer', 'Start the stopwatch with each new problem', 'It stops by itself when the solution is accepted.'),
+];
+const KEYS = [
+  ['Run tests', "⌘'"], ['Submit', '⌘↵'], ['Do anything', '⌘K'], ['Show or hide the editor', '⌘⇧E'], ['Save', '⌘S'], ['Go to line', '⌃G'],
+  ['Find, replace', '⌘F  ⌥⌘F'], ['Next, previous match', '⌘G  ⌘⇧G'], ['Select word, then the next one', '⌘D'], ['Edit every occurrence', '⌘⇧L'], ['Select line', '⌘L'], ['Toggle comment', '⌘/'],
+  ['Block comment', '⌥⇧A'], ['Move line', '⌥↑  ⌥↓'], ['Copy line', '⌥⇧↑  ⌥⇧↓'], ['Delete line', '⌘⇧K'], ['New line below, above', '⌥⌘↵  ⇧⌘↵'], ['Indent, outdent', '⌘]  ⌘['],
+  ['Matching bracket', '⇧⌘\\'], ['Suggestions', '⌃Space'], ['Next problem in the code', 'F8'], ['Text size', '⌘=  ⌘-'],
+];
+
+function field({ key, label, hint, type, options, ...attributes }, value) {
+  const id = `cfse-set-${key}`;
+  const control = {
+    switch: () => html`<input type="checkbox" role="switch" class="input" data-size="sm" id="${id}" data-setting="${key}" ${value ? 'checked' : ''} />`,
+    select: () => html`<select class="select" id="${id}" data-setting="${key}">${options.map(([v, text]) => html`<option value="${v}" ${String(value ?? '') === v ? 'selected' : ''}>${text}</option>`)}</select>`,
+    number: () => html`<input type="number" class="input" id="${id}" data-setting="${key}" value="${value}" min="${attributes.min}" max="${attributes.max}" step="${attributes.step}" />`,
+    text: () => html`<input type="text" class="input" id="${id}" data-setting="${key}" value="${value || ''}" placeholder="${attributes.placeholder}" spellcheck="false" autocomplete="off" />`,
+  }[type]();
+  return row(label, hint, control, id);
+}
+
+const row = (label, hint, control, id = '') => html`<div class="field" data-orientation="horizontal"><section>${id ? html`<label for="${id}">${label}</label>` : html`<label>${label}</label>`}${hint && html`<p>${hint}</p>`}</section>${control}</div>`;
+
+/** All options in one place. Everything applies at once, so there is nothing to confirm. */
+class SettingsDialog {
+  constructor(panel, dialog) {
+    this.panel = panel;
+    this.dialog = dialog;
+    dialog.innerHTML = html`<div>
+      <header><h2>Settings</h2></header>
+      <div class="tabs cfse-settings-tabs">
+        <nav role="tablist" aria-orientation="vertical" aria-label="Settings">${SECTIONS.map(([id, label, name], i) => html`<button type="button" role="tab" id="cfse-tab-${id}" aria-controls="cfse-section-${id}" aria-selected="${i === 0}">${icon(name)}${label}</button>`)}</nav>
+        ${SECTIONS.map(([id], i) => html`<div role="tabpanel" id="cfse-section-${id}" aria-labelledby="cfse-tab-${id}" class="cfse-rows" tabindex="-1" ${i === 0 ? '' : 'hidden'}></div>`)}
+      </div>
+      <button type="button" class="btn cfse-close" data-variant="ghost" data-size="icon-sm" data-close aria-label="Close">${icon('close')}</button>
+    </div>`;
+    dialog.addEventListener('change', (e) => this.onChange(e));
+    dialog.addEventListener('click', (e) => this.onClick(e));
+    this.part('appearance').innerHTML = html`<div class="cfse-appearance-body" id="cfse-appearance-settings"></div><div class="cfse-rows" data-part="page"></div>`;
+  }
+
+  part(id) {
+    return this.dialog.querySelector(`#cfse-section-${id}`);
+  }
+
+  open(section = null) {
+    this.render();
+    if (!this.dialog.open) this.dialog.showModal();
+    if (section) this.dialog.querySelector('.tabs').select(this.dialog.querySelector(`#cfse-tab-${section}`));
+    this.dialog.querySelector('[role="tab"][aria-selected="true"]').focus({ preventScroll: true });
+  }
+
+  render() {
+    const { settings, problem, toolchains, hostReady, compilers, site } = this.panel;
+    const fields = (list) => list.map((f) => field(f, settings[f.key]));
+    const groups = this.panel.features.collect('settings');
+    // Groups without a heading come first, or they would seem to belong to the heading before them.
+    const added = (section) => groups.filter((g) => g.section === section).sort((a, b) => Boolean(a.title) - Boolean(b.title)).map((g) => html`${g.title && html`<h3>${g.title}</h3>`}${fields(g.fields || [])}${g.body}`);
+    this.dialog.querySelector('[data-part="page"]').innerHTML = html`${fields(PAGE_FIELDS)}${added('appearance')}`;
+    this.part('editor').innerHTML = html`${fields(EDITOR_FIELDS)}
+      ${row('Snippets and headers', `Your VS Code snippets, and files like debug.h from ${HEADERS_DIR}.`, html`<div class="cfse-pair"><button type="button" class="btn" data-variant="outline" data-library="snippets">Snippets</button><button type="button" class="btn" data-variant="outline" data-library="headers">Headers</button></div>`)}${added('editor')}`;
+
+    this.part('keys').innerHTML = html`<div class="cfse-keys">${[...KEYS, ...this.panel.features.collect('keys')].map(([label, key]) => html`<div><span>${label}</span><kbd class="kbd">${key}</kbd></div>`)}</div><p class="cfse-note" style="margin-top:14px">⌃ also works in place of ⌘, except in ⌘K.</p>`;
+    const compilerRow = (key, label, tools) => {
+      const options = tools?.options?.map((o) => [o.path, o.label]) || [];
+      return field(choice(key, label, options.length ? options : [['', 'None found']]), settings[key] || tools?.default || '');
+    };
+    this.part('runner').innerHTML = html`
+      ${row(
+        'Local runner',
+        hostReady ? `Connected. ${toolchains?.python?.options?.[0]?.version || 'Python not found'}, Java ${toolchains?.java?.available ? 'found' : 'not installed'}.` : html`Not running. Start it once in Terminal:<br /><code>${INSTALL_CMD}</code>`,
+        html`<div class="cfse-pair">${!hostReady && html`<button type="button" class="btn" data-variant="outline" data-copy-install>${icon('copy')}Copy command</button>`}<button type="button" class="btn" data-variant="outline" data-ping>${icon('reset')}${hostReady ? 'Check again' : 'Retry'}</button></div>`
+      )}
+      ${row('Limits for this problem', 'Milliseconds and megabytes. Taken from the page unless you change them.', html`<div class="cfse-pair">
+        <input type="number" class="input" data-limit="timeLimitMs" aria-label="Time limit in milliseconds" min="100" max="30000" step="100" value="${problem.timeLimitMsOverride || problem.timeLimitMs}" />
+        <input type="number" class="input" data-limit="memoryLimitMb" aria-label="Memory limit in megabytes" min="16" max="2048" value="${problem.memoryLimitMbOverride || problem.memoryLimitMb}" /></div>`)}
+      ${compilerRow('cppCompiler', 'C++ compiler', toolchains?.cpp)}
+      ${compilerRow('cCompiler', 'C compiler', toolchains?.c)}
+      ${fields(RUNNER_FIELDS)}
+      ${added('runner')}
+      <h3>Files on this Mac</h3>
+      ${fields(DISK_FIELDS)}`;
+
+    const { language } = settings;
+    const saved = settings[site.languageSetting]?.[language] || '';
+    const best = compilers.find((c) => c.value === pickBestCfProgramType(compilers, language, '', site.languagePatterns))?.label;
+    this.part('submit').innerHTML = html`${fields(SUBMIT_FIELDS)}
+      ${row(`${site.name} compiler for ${LANGUAGES[language].label}`, best && `Automatic picks ${best}.`, html`<div class="cfse-pair">
+        <select class="select" data-program-type aria-label="${site.name} compiler">
+          <option value="">Automatic</option>
+          ${compilers.map((c) => html`<option value="${c.value}" ${String(c.value) === String(saved) ? 'selected' : ''}>${c.label}</option>`)}
+        </select>
+        ${iconButton('reset', `Get the current list from ${site.name}`, 'data-refresh-compilers')}</div>`)}
+      ${row('Your submissions to this contest', '', html`<a class="btn" data-variant="outline" href="${problem.mySubmissionsUrl}" target="_blank" rel="noopener noreferrer">Open${icon('external')}</a>`)}
+      ${added('submit')}
+      `;
+  }
+
+  onChange({ target }) {
+    const { panel } = this;
+    const { setting, limit } = target.dataset;
+    if (setting) {
+      const value = target.type === 'checkbox' ? target.checked
+        : target.type === 'number' ? Math.min(Number(target.max), Math.max(Number(target.min), Number(target.value) || panel.settings[setting]))
+          : setting === 'tabSize' ? Number(target.value) : target.value;
+      if (target.type === 'number') target.value = value;
+      panel.update({ [setting]: value });
+    } else if (limit) {
+      const value = Math.min(Number(target.max), Math.max(Number(target.min), Number(target.value) || panel.problem[limit]));
+      target.value = value;
+      panel.problem[`${limit}Override`] = value === panel.problem[limit] ? 0 : value;
+      saveProblemMeta(panel.problem.key, { [limit]: panel.problem[`${limit}Override`] });
+      panel.renderLimits();
+    } else if ('programType' in target.dataset) {
+      const key = panel.site.languageSetting;
+      panel.update({ [key]: { ...panel.settings[key], [panel.settings.language]: target.value } });
+    }
+  }
+
+  async onClick(e) {
+    const button = e.target.closest('button');
+    if (!button) return;
+    const { panel } = this;
+    if (button.dataset.library) {
+      this.dialog.close();
+      panel.library.open(button.dataset.library);
+    } else if ('copyInstall' in button.dataset) {
+      copyFrom(button, INSTALL_CMD);
+    } else if ('ping' in button.dataset) {
+      button.disabled = true;
+      await panel.pingHost(true);
+      this.render();
+    } else if ('refreshCompilers' in button.dataset) {
+      button.disabled = true;
+      const list = await panel.site.fetchCompilers(panel.problem);
+      if (list.length) {
+        panel.compilers = list;
+        saveCachedCompilers(panel.site.id, list);
+      }
+      panel.toast(list.length ? { title: `Found ${list.length} compilers`, category: 'success' } : { title: `No list from ${panel.site.name}`, description: 'Are you logged in there?', category: 'warning' });
+      this.render();
+    }
+  }
+}
+return { SettingsDialog, toggle, choice, row };
+})();
+
+// --- extension/src/features/judge.js ---
+const __mod_21 = (() => {
+const { CodeEditor } = __mod_17;
+const { loadValue, saveValue } = __mod_11;
+const { html, icon } = __mod_6;
+const { row } = __mod_20;
+const AUTOSAVE_MS = 400;
+const OFFER_DELAY_MS = 900;
+const LANGUAGES_HERE = [['cpp', 'C++'], ['python', 'Python']];
+
+/** Checkers to choose from. `example` shows one expected output and another one that is accepted too. */
+const CHECKERS = {
+  standard: { title: 'Standard', note: 'One right answer' },
+  case: {
+    title: 'Any letter case', note: 'Yes, YES and yes', chip: 'any letter case',
+    text: 'Compares word by word, without telling capital letters from small ones.', example: ['YES\nNO', 'yes\nNo'],
+  },
+  lines: {
+    title: 'Any order of lines', note: 'Lines may be shuffled', chip: 'any order of lines',
+    text: 'All expected lines have to be there, each as often as expected, in whatever order. The order inside a line still counts.', example: ['1 2\n3 4', '3 4\n1 2'],
+  },
+  tokens: {
+    title: 'Any order of words', note: 'Numbers may be shuffled', chip: 'any order of words',
+    text: 'All expected numbers and words have to be there, each as often as expected, in whatever order and on whatever line.', example: ['1 2 3', '3 1 2'],
+  },
+  numbers: {
+    title: 'Close numbers', note: 'With a tolerance you choose', chip: 'close numbers',
+    text: 'Numbers may differ by the tolerance, absolute or relative to the expected number. Everything else has to be the same.', example: ['0.333333', '0.3333334'],
+  },
+  custom: { title: 'My own checker', note: 'A small program decides', chip: 'my own' },
+};
+const TOLERANCES = ['1e-3', '1e-4', '1e-5', '1e-6', '1e-7', '1e-8', '1e-9'];
+const COMPARE_MODES = {
+  tokens: 'Compares word by word. Spaces and line breaks do not matter.',
+  lines: 'Compares line by line. Spaces at the end of a line do not matter.',
+  float: 'Compares word by word. Numbers may differ a little.',
+  exact: 'Every character has to be the same, spaces and line breaks included.',
+};
+
+/** What a new checker or interactor starts from. */
+const STARTERS = {
+  checker: {
+    cpp: String.raw`#include "testlib.h"
+
+// Example problem: read s, print two positive numbers whose sum is s.
+//   inf  what your program read (the input of the test)
+//   ouf  what your program printed
+//   ans  the expected output of the test
+int main(int argc, char* argv[]) {
+    registerTestlibCmd(argc, argv);
+
+    int s = inf.readInt();
+    int a = ouf.readInt(1, s);  // wrong answer if it is not between 1 and s
+    int b = ouf.readInt(1, s);
+
+    if (a + b != s) quitf(_wa, "%d + %d is not %d", a, b, s);
+
+    // For "find the best answer" also read the expected one from ans:
+    //   int best = ans.readInt();
+
+    quitf(_ok, "%d + %d = %d", a, b, s);
+}
+`,
+    python: String.raw`import sys
+
+# Example problem: read s, print two positive numbers whose sum is s.
+# Called with three files: what your program read, what it printed, the expected output.
+# Exit code 0 means right, 1 wrong, 2 wrong format, 3 the checker cannot tell.
+read_text, printed_text, expected_text = (open(name).read() for name in sys.argv[1:4])
+
+
+def verdict(code, message):
+    print(message, file=sys.stderr)
+    sys.exit(code)
+
+
+s = int(read_text)
+try:
+    a, b = map(int, printed_text.split())
+except ValueError:
+    verdict(2, "Two numbers were expected")
+
+if a < 1 or b < 1:
+    verdict(1, "Both numbers have to be positive")
+if a + b != s:
+    verdict(1, f"{a} + {b} is not {s}")
+verdict(0, "ok")
+`,
+  },
+  interactor: {
+    cpp: String.raw`#include "testlib.h"
+#include <iostream>
+using namespace std;
+
+// Example problem: guess a number from 1 to 100 with at most 7 questions.
+//   Your program prints "? x". It gets "<", ">" or "=": how the hidden number compares to x.
+//   At the end it prints "! x".
+//
+//   inf   the input of the test, here only the hidden number. Your program never sees it.
+//   ouf   what your program prints
+//   cout  what your program reads. End every message with endl, which also sends it.
+int main(int argc, char* argv[]) {
+    registerInteraction(argc, argv);
+
+    int hidden = inf.readInt(1, 100);
+
+    for (int questions = 0; ; questions++) {
+        string kind = ouf.readToken("[?!]");
+        int x = ouf.readInt(1, 100);
+
+        if (kind == "!") {
+            if (x == hidden) quitf(_ok, "found %d with %d questions", hidden, questions);
+            quitf(_wa, "the hidden number is %d, not %d", hidden, x);
+        }
+
+        if (questions == 7) quitf(_wa, "more than 7 questions");
+        cout << (hidden < x ? "<" : hidden > x ? ">" : "=") << endl;
+    }
+}
+`,
+    python: String.raw`import sys
+
+# Example problem: guess a number from 1 to 100 with at most 7 questions.
+#   Your program prints "? x". It gets "<", ">" or "=": how the hidden number compares to x.
+#   At the end it prints "! x".
+#
+# The first file is the input of the test, here only the hidden number. Your program never sees it.
+# input() reads what your program prints, print(..., flush=True) sends an answer.
+hidden = int(open(sys.argv[1]).read())
+
+
+def verdict(code, message):  # 0 right, 1 wrong, 2 wrong format, 3 the interactor cannot tell
+    print(message, file=sys.stderr)
+    sys.exit(code)
+
+
+questions = 0
+while True:
+    try:
+        kind, x = input().split()
+        x = int(x)
+    except EOFError:
+        verdict(2, "Unexpected end of file: a question or an answer was expected")
+    except ValueError:
+        verdict(2, 'Expected "? x" or "! x"')
+
+    if kind == "!":
+        if x == hidden:
+            verdict(0, f"Found {hidden} with {questions} questions")
+        verdict(1, f"The hidden number is {hidden}, not {x}")
+
+    if questions == 7:
+        verdict(1, "More than 7 questions")
+    questions += 1
+    print("<" if hidden < x else ">" if hidden > x else "=", flush=True)
+`,
+  },
+};
+
+const ANY_CASE = /\bany (?:letter )?case\b|\bcase[- ]insensitive/i;
+const SEVERAL = [
+  /\b(?:multiple|several|many|more than one) (?:(?:possible|valid|correct|suitable|optimal|such) )*(?:answers?|solutions?|outputs?)\b/i,
+  /\b(?:print|output|report|find) any(?: one)?(?: of (?:them|these|those))?\s*(?:[.,;)]|$)/i,
+  /\b(?:print|output|report|find) any (?:valid|correct|possible|suitable|optimal|such)\b/i,
+  /\bany of them (?:will be|is|are) (?:accepted|acceptable|considered)/i,
+  /\b(?:print|output)\b[^.]*\bin any order\b/i,
+];
+
+/** Whether a statement takes several answers for right: 'several', only 'case', or null. */
+function acceptsSeveralAnswers(text) {
+  return SEVERAL.some((pattern) => pattern.test(text)) ? 'several' : ANY_CASE.test(text) ? 'case' : null;
+}
+
+function isInteractive({ headings, text }) {
+  return headings.some((h) => /^\s*interaction\s*$/i.test(h)) || /\binteractive (?:problem|task)\b/i.test(text);
+}
+
+function readStatement() {
+  const el = document.querySelector('.problem-statement, #task-statement');
+  return { headings: [...(el?.querySelectorAll('.section-title, h3') || [])].map((h) => h.textContent), text: (el?.textContent || '').replace(/\s+/g, ' ') };
+}
+
+const sameInAnyCase = (a, b) => {
+  const words = (text) => (text || '').toLowerCase().split(/\s+/).filter(Boolean).join(' ');
+  return words(a) === words(b);
+};
+
+const fresh = () => ({
+  checker: 'standard',
+  tolerance: '1e-6',
+  interactive: null, // null until the user has decided
+  checkerLanguage: 'cpp',
+  checkerCode: {},
+  interactorLanguage: 'cpp',
+  interactorCode: {},
+});
+
+const talk = (messages) => html`<div class="cfse-io"><header><span>Conversation</span></header>
+  <ol class="cfse-well cfse-judge-talk" tabindex="0" aria-label="Conversation">${messages.map(({ from, text }) => (from === 'cut'
+    ? html`<li class="cut">${text}</li>`
+    : html`<li data-from="${from}"><b>${from === 'solution' ? 'You' : 'Judge'}</b><pre>${text.replace(/\n$/, '')}</pre></li>`))}
+    ${messages.length === 0 && html`<li class="cut">Nothing was sent</li>`}</ol></div>`;
+
+/** A sheet with a program in it that saves itself. */
+class ProgramSheet {
+  constructor(feature, { part, title }) {
+    this.feature = feature;
+    this.part = part;
+    const { panel } = feature;
+    this.sheet = panel.sheet({ id: `judge-${part}`, title, width: 980, height: 680 });
+    this.el = this.sheet.body;
+    this.el.addEventListener('click', (e) => {
+      const target = e.target.closest('[data-do]');
+      if (target) this[target.dataset.do](target);
+    });
+    this.el.addEventListener('change', (e) => { if (e.target.dataset.field) this.changeField(e.target.dataset.field, e.target); });
+    this.sheet.dialog.addEventListener('close', () => this.leave());
+  }
+
+  get state() {
+    return this.feature.state;
+  }
+
+  open() {
+    this.render();
+    this.sheet.open();
+  }
+
+  language() {
+    return this.state[`${this.part}Language`];
+  }
+
+  code() {
+    return this.state[`${this.part}Code`][this.language()] ?? STARTERS[this.part][this.language()];
+  }
+
+  languageSelect() {
+    return html`<select class="select" data-field="language" aria-label="Language of the ${this.part}">${LANGUAGES_HERE.map(([id, label]) => html`<option value="${id}" ${id === this.language() ? 'selected' : ''}>${label}</option>`)}</select>`;
+  }
+
+  editorFooter(extra = '') {
+    return html`<footer>${extra}<button type="button" class="btn" data-variant="ghost" data-do="startOver">${icon('reset')}Back to the example</button>
+      <span class="cfse-spacer"></span><span class="cfse-note" data-status role="status"></span></footer>`;
+  }
+
+  mountEditor() {
+    this.editor = new CodeEditor({
+      parent: this.el.querySelector('.cfse-field-editor'),
+      initialCode: this.code(),
+      language: this.language(),
+      tabSize: this.feature.panel.settings.tabSize,
+      autoSuggest: false,
+      onChange: () => this.saveSoon(),
+      onSave: () => this.flush(),
+    });
+    const { broken } = this.feature;
+    if (broken?.part === this.part && broken.code === this.code()) this.editor.setDiagnostics(broken.diagnostics);
+  }
+
+  dropEditor() {
+    this.flush();
+    this.editor?.destroy();
+    this.editor = null;
+  }
+
+  leave() {
+    this.dropEditor();
+    this.el.replaceChildren();
+  }
+
+  saveSoon() {
+    this.pending = true;
+    this.say('');
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.flush(), AUTOSAVE_MS);
+  }
+
+  /** The text is read before the first await, so the editor may go away. */
+  async flush() {
+    clearTimeout(this.timer);
+    if (!this.pending || !this.editor) return;
+    this.pending = false;
+    const key = `${this.part}Code`;
+    this.edited?.();
+    try {
+      await this.feature.change({ [key]: { ...this.state[key], [this.language()]: this.editor.getValue() } });
+      this.say('Saved');
+    } catch (err) {
+      this.say(`Not saved yet: ${err.message}`);
+    }
+  }
+
+  say(text) {
+    const status = this.el.querySelector('[data-status]');
+    if (status) status.textContent = text;
+  }
+
+  startOver() {
+    const before = this.editor.getValue();
+    const example = STARTERS[this.part][this.language()];
+    if (before === example) {
+      this.say('This is the example');
+      return;
+    }
+    this.editor.setValue(example, { recordHistory: true });
+    this.saveSoon();
+    this.feature.panel.toast({ title: 'Back to the example', undo: () => { this.editor?.setValue(before, { recordHistory: true }); this.saveSoon(); } });
+  }
+
+  async changeField(field, target) {
+    this.flush();
+    if (field === 'language') await this.feature.change({ [`${this.part}Language`]: target.value });
+    if (field === 'tolerance') await this.feature.change({ tolerance: target.value });
+    if (field === 'interactive') await this.feature.change({ interactive: target.checked });
+    if (field === 'language') this.render();
+  }
+}
+
+class CheckerSheet extends ProgramSheet {
+  constructor(feature) {
+    super(feature, { part: 'checker', title: 'Checker' });
+  }
+
+  render() {
+    this.dropEditor();
+    const chosen = this.state.checker;
+    this.el.innerHTML = html`<div class="cfse-split">
+      <div class="cfse-side">
+        <div class="cfse-side-list">${Object.entries(CHECKERS).map(([id, { title, note }]) => html`
+          <button type="button" class="cfse-entry cfse-judge-entry" data-do="choose" data-id="${id}" aria-current="${id === chosen}"><b>${title}</b>${id === chosen && icon('check')}<small>${note}</small></button>`)}</div>
+        <p class="cfse-note">For this problem only. It decides whether an output here is right, not on ${this.feature.panel.site.name}.</p>
+      </div>
+      <div class="cfse-work">${this.work(chosen)}</div>
+    </div>`;
+    if (chosen === 'custom') this.mountEditor();
+  }
+
+  work(chosen) {
+    const { title, text, example } = CHECKERS[chosen];
+    if (chosen === 'custom') {
+      return html`<header><p class="cfse-note cfse-judge-lead">Gets what your program read, what it printed and the expected output, and says whether that is right.</p>${this.languageSelect()}</header>
+        <div class="cfse-field-editor"></div>
+        ${this.editorFooter()}`;
+    }
+    if (chosen === 'standard') {
+      return html`<div class="cfse-judge-about"><h3>${title}</h3><p>${COMPARE_MODES[this.feature.panel.settings.compareMode] || COMPARE_MODES.tokens}</p>
+        <p class="cfse-note">When a problem takes any of several answers, choose another checker on the left. How the standard one compares is under Settings, for all problems.</p></div>`;
+    }
+    return html`<div class="cfse-judge-about"><h3>${title}</h3><p>${text}</p>
+      ${chosen === 'numbers' && html`<div class="cfse-rows">${row('Tolerance', 'The statement usually names it.', html`<select class="select" id="cfse-judge-tolerance" data-field="tolerance">${TOLERANCES.map((t) => html`<option ${t === this.state.tolerance ? 'selected' : ''}>${t}</option>`)}</select>`, 'cfse-judge-tolerance')}</div>`}
+      <div class="cfse-judge-example"><div class="cfse-io"><header><span>Expected</span></header><pre class="cfse-well">${example[0]}</pre></div><div class="cfse-io"><header><span>Right as well</span></header><pre class="cfse-well">${example[1]}</pre></div></div></div>`;
+  }
+
+  async choose(target) {
+    this.flush();
+    await this.feature.change({ checker: target.dataset.id });
+    this.render();
+    this.el.querySelector('[aria-current="true"]')?.focus();
+  }
+}
+
+class InteractorSheet extends ProgramSheet {
+  constructor(feature) {
+    super(feature, { part: 'interactor', title: 'Interactive problem' });
+  }
+
+  render() {
+    this.dropEditor();
+    this.el.innerHTML = html`<div class="cfse-work cfse-judge-interactor">
+      <div class="cfse-rows">${row('Let my program talk to a judge', 'The judge is a small program of yours, called an interactor. It reads what your program prints, and answers.', html`<input type="checkbox" role="switch" class="input" data-size="sm" id="cfse-judge-interactive" data-field="interactive" ${this.state.interactive ? 'checked' : ''} />`, 'cfse-judge-interactive')}</div>
+      <div class="alert cfse-judge-alert">${icon('info')}<h2>The input of a test belongs to the judge</h2><section>Put in what the interactor has to know, such as the hidden number. Your program never sees it. The samples of the statement show a conversation, so they do not work as they are.</section></div>
+      <header><p class="cfse-note cfse-judge-lead">The example plays “guess the number”. Change it to fit the problem.</p>${this.languageSelect()}</header>
+      <div class="cfse-field-editor"></div>
+      ${this.editorFooter(html`<button type="button" class="btn" data-variant="outline" data-do="addTest">${icon('plus')}Add a test for it</button>`)}
+    </div>`;
+    this.mountEditor();
+  }
+
+  /** Whoever writes an interactor wants to use it, unless they have already said no. */
+  edited() {
+    if (this.state.interactive !== null) return;
+    this.feature.change({ interactive: true });
+    this.el.querySelector('[data-field="interactive"]').checked = true;
+  }
+
+  addTest() {
+    this.sheet.close();
+    this.feature.change({ interactive: true });
+    this.feature.panel.tests.add();
+  }
+}
+
+/** Checkers for problems with several right answers, and interactors for interactive problems. */
+function judge(panel) {
+  const key = `judge:${panel.problem.key}`;
+  let ready = Promise.resolve();
+  let sheets = {};
+  let offeredChecker = false;
+
+  const feature = {
+    id: 'judge',
+    panel,
+    state: fresh(),
+    broken: null, // what the last run said about a checker or an interactor that does not compile
+
+    css: `
+      .cfse-entry.cfse-judge-entry svg { color: var(--primary-text); fill: none; }
+      .cfse-judge-lead { flex: 1; }
+      .cfse-judge-about { display: grid; gap: 10px; padding: 6px 4px; }
+      .cfse-judge-about :is(h3, p) { margin: 0; }
+      .cfse-judge-about h3 { font-size: 13.5px; font-weight: 650; }
+      .cfse-judge-about .cfse-rows { padding: 0; }
+      .cfse-judge-example { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 460px; }
+      .cfse-judge-example pre { margin: 0; }
+      .cfse-judge-interactor { flex: 1; }
+      .cfse-judge-interactor > .cfse-rows { flex: none; padding: 0 4px; }
+      .cfse-judge-alert { flex: none; font-size: 12px; }
+      .cfse-judge-alert h2 { font-size: 12.5px; }
+      .cfse-judge-interactor .cfse-field-editor { min-height: 150px; }
+      .cfse-judge-talk { display: grid; gap: 4px; max-height: 340px; margin: 0; padding: 8px; overflow: auto; list-style: none; }
+      .cfse-judge-talk li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 8px; width: fit-content; max-width: 88%; padding: 2px 8px; border-left: 2px solid var(--primary-text); border-radius: 0 6px 6px 0; background: var(--card); }
+      .cfse-judge-talk li[data-from="interactor"] { grid-template-columns: minmax(0, 1fr) auto; justify-self: end; border-right: 2px solid var(--success); border-left: 0; border-radius: 6px 0 0 6px; }
+      .cfse-judge-talk b { color: var(--primary-text); font: 600 11px/1.75 var(--font-ui); }
+      .cfse-judge-talk [data-from="interactor"] b { order: 1; color: var(--success); }
+      .cfse-judge-talk pre { margin: 0; font: inherit; overflow-wrap: anywhere; white-space: pre-wrap; }
+      .cfse-judge-talk li.cut { display: block; justify-self: center; padding: 2px; border: 0; background: none; color: var(--muted-foreground); font: 11.5px/1.5 var(--font-ui); }
+      /* What the program printed is in the conversation, and there is no expected output to compare it with. */
+      .cfse-test:has(> .cfse-test-body [data-slot="transcript"]:not([hidden])) [data-slot="actual"] { display: none; }
+      .cfse-ios:has(> [data-slot="transcript"]:not([hidden])) { grid-template-columns: minmax(0, 1fr); }
+    `,
+
+    async change(patch) {
+      Object.assign(feature.state, patch);
+      panel.features.refresh();
+      await saveValue(key, feature.state);
+    },
+
+    start() {
+      ready = loadValue(key).then((saved) => {
+        Object.assign(feature.state, saved);
+        panel.features.refresh();
+        feature.offerInteractive();
+      });
+      // The list of tests makes its items anew now and then, and the conversation is not part of what it draws.
+      new MutationObserver(() => feature.drawTalks()).observe(panel.tests.list, { childList: true });
+    },
+
+    openChecker() {
+      sheets.checker ||= new CheckerSheet(feature);
+      sheets.checker.open();
+    },
+
+    openInteractive() {
+      sheets.interactor ||= new InteractorSheet(feature);
+      sheets.interactor.open();
+    },
+
+    testsMenu() {
+      return [
+        { title: 'Checker', icon: 'gavel', note: CHECKERS[feature.state.checker].title, run: feature.openChecker },
+        { title: 'Interactive problem', icon: 'messages', checked: Boolean(feature.state.interactive), run: feature.openInteractive },
+      ];
+    },
+
+    commands() {
+      return [
+        { title: 'Choose a checker', icon: 'gavel', words: 'several answers any order testlib compare', run: feature.openChecker },
+        { title: 'Set up an interactive problem', icon: 'messages', words: 'interactor testlib flush conversation', run: feature.openInteractive },
+      ];
+    },
+
+    chips() {
+      const { checker, interactive, tolerance } = feature.state;
+      // The interactor decides on its own, so a checker has nothing to say meanwhile.
+      if (interactive) return [{ label: 'Interactive', icon: 'messages', tip: 'Your program talks to your interactor. Click to change it.', run: feature.openInteractive, clear: () => feature.change({ interactive: false }) }];
+      if (checker === 'standard') return [];
+      const label = checker === 'numbers' ? `numbers within ${tolerance}` : CHECKERS[checker].chip;
+      return [{ label: `Checker: ${label}`, icon: 'gavel', tip: 'Decides which outputs are right. Click to change it.', run: feature.openChecker, clear: () => feature.change({ checker: 'standard' }) }];
+    },
+
+    /** `request.checker` for whoever judges outputs, or null for the standard comparison. */
+    checkerFor() {
+      const { checker, tolerance, checkerLanguage, checkerCode } = feature.state;
+      if (checker === 'standard') return null;
+      if (checker === 'custom') return { kind: 'custom', language: checkerLanguage, code: checkerCode[checkerLanguage] ?? STARTERS.checker[checkerLanguage] };
+      return { kind: 'builtin', name: checker, ...(checker === 'numbers' ? { tolerance: Number(tolerance) } : {}) };
+    },
+
+    /** `request.interactor`, or null when the problem is not an interactive one. */
+    interactorFor() {
+      const { interactive, interactorLanguage: language, interactorCode } = feature.state;
+      return interactive ? { language, code: interactorCode[language] ?? STARTERS.interactor[language] } : null;
+    },
+
+    async runRequest(payload) {
+      await ready;
+      const interactor = feature.interactorFor();
+      return interactor ? { ...payload, interactor } : { ...payload, checker: feature.checkerFor() };
+    },
+
+    // ---- Conversations ----
+
+    drawTalks() {
+      for (const item of panel.tests.list.querySelectorAll('.cfse-test')) {
+        const slot = item.querySelector('[data-slot="transcript"]');
+        const messages = panel.tests.results.get(item.dataset.id)?.transcript;
+        if (!slot || slot.shown === messages) continue;
+        slot.shown = messages;
+        slot.hidden = !messages;
+        slot.innerHTML = messages ? talk(messages) : '';
+        const list = slot.querySelector('ol');
+        if (list) list.scrollTop = list.scrollHeight; // what went wrong is at the end
+      }
+    },
+
+    onRunStart() {
+      feature.broken = null;
+      feature.drawTalks();
+    },
+
+    onNativeEvent(ev) {
+      if (ev?.type === 'test_result') feature.drawTalks();
+      if (ev?.type === 'compile_error' && ev.part) {
+        const program = ev.part === 'checker' ? feature.checkerFor() : feature.interactorFor();
+        feature.broken = { part: ev.part, code: program?.code, diagnostics: ev.diagnostics || [] };
+        panel.toast({ title: `The ${ev.part} does not compile`, category: 'warning', action: { label: `Open the ${ev.part}`, run: ev.part === 'checker' ? feature.openChecker : feature.openInteractive } });
+      }
+      if (ev?.type === 'run_complete' && ev.overallVerdict === 'WARN') {
+        panel.tests.say(`The ${feature.state.interactive ? 'interactor' : 'checker'} failed`, 'WARN');
+      }
+    },
+
+    // ---- Offers ----
+
+    offerInteractive() {
+      if (!panel.isOpen || feature.state.interactive !== null || feature.state.offeredInteractive || !isInteractive(readStatement())) return;
+      setTimeout(() => {
+        // Once per problem: whoever ignores it finds it in the menu.
+        feature.change({ offeredInteractive: true });
+        panel.toast({ title: 'This is an interactive problem', description: 'Write a small judge for it, and your program can talk to it here.', action: { label: 'Set up', run: feature.openInteractive } });
+      }, OFFER_DELAY_MS);
+    },
+
+    onRunDone({ completed, passed, tests, results }) {
+      if (!completed || passed || offeredChecker || feature.state.checker !== 'standard' || feature.state.interactive) return;
+      const wrong = tests.map((t) => ({ expected: t.expected, ...results.get(t.id) })).filter((r) => r.verdict === 'WA');
+      if (!wrong.length) return;
+      const accepts = acceptsSeveralAnswers(readStatement().text);
+      // Most problems with a yes or no take any letter case, so that is only worth a word when it is the difference.
+      const onlyCase = ANY_CASE.test(readStatement().text) && wrong.every((r) => sameInAnyCase(r.expected, r.actual));
+      if (!onlyCase && accepts !== 'several') return;
+      offeredChecker = panel.offer(onlyCase
+        ? { title: 'Only the letter case differs', description: 'This problem accepts any.', action: { label: 'Accept any case', run: () => feature.change({ checker: 'case' }) } }
+        : { title: 'Several answers may be right here', description: 'The statement accepts more than the expected output. A checker can tell.', action: { label: 'Choose a checker', run: feature.openChecker } });
+    },
+  };
+  return feature;
+}
+return { acceptsSeveralAnswers, isInteractive, judge, STARTERS };
+})();
+
+// --- extension/src/features/debug.js ---
+const __mod_22 = (() => {
+const { loadValue, saveValue } = __mod_11;
+const { toggle } = __mod_20;
+const COMPILED = ['cpp', 'c'];
+const EXPLAINED = 'debug:explained';
+
+/** Whether debug mode could tell more about how this run ended: a crash of a C or C++ program that ran without it. */
+function wantsDebugRun({ completed, language, onlyId, results }, settings) {
+  if (!completed || settings.debugMode || !COMPILED.includes(language)) return false;
+  const ran = onlyId ? [results.get(onlyId)] : [...results.values()];
+  return ran.some((r) => r?.verdict === 'RE');
+}
+
+/** Extra checks compiled into the program. The work is done by native-host/sanitize.js. */
+function debugMode(panel) {
+  const available = () => COMPILED.includes(panel.settings.language);
+  const set = (on) => panel.update({ debugMode: on });
+
+  const explainOnce = async () => {
+    if (await loadValue(EXPLAINED)) return;
+    saveValue(EXPLAINED, true);
+    panel.toast({
+      title: 'Debug mode is on',
+      description: 'Programs run slower now, so the time limit is 5 times as long. Memory is not checked.',
+      duration: 6000,
+    });
+  };
+
+  const offer = ({ tests, results, onlyId }) => {
+    const crashed = tests.filter((t) => (!onlyId || t.id === onlyId) && results.get(t.id)?.verdict === 'RE');
+    // A single case of a sample is quicker to look at than all of it.
+    const test = crashed.find((t) => t.splitFrom) || crashed[0];
+    if (!test) return;
+    panel.offer({
+      title: 'Runtime error',
+      description: 'Debug mode can tell why, and on which line.',
+      category: 'error',
+      action: {
+        label: 'Run in debug mode',
+        run: () => {
+          if (panel.tests.runId) return;
+          set(true);
+          panel.tests.run(panel.tests.get(test.id) ? test.id : null);
+        },
+      },
+    });
+  };
+
+  return {
+    id: 'debug',
+    testsMenu: () => (available() ? [{ title: 'Debug mode', icon: 'bug', checked: panel.settings.debugMode, run: () => set(!panel.settings.debugMode) }] : []),
+    commands: () => (available()
+      ? [{ title: `${panel.settings.debugMode ? 'Turn off' : 'Turn on'} debug mode`, icon: 'bug', words: 'sanitizer asan ubsan overflow crash runtime error', run: () => set(!panel.settings.debugMode) }]
+      : []),
+    chips: () => (available() && panel.settings.debugMode
+      ? [{ label: 'Debug mode', icon: 'bug', tip: 'Finds wrong indexes, overflows and bad memory use. Slower: 5 times the time limit, memory is not checked.', run: () => panel.settingsDialog.open('runner'), clear: () => set(false) }]
+      : []),
+    settings: () => [{
+      section: 'runner',
+      fields: [toggle('debugMode', 'Debug mode for C and C++', 'Finds wrong indexes, integer overflows and bad memory use, with the line. Runs are slower: the time limit is 5 times as long and memory is not checked.')],
+    }],
+    onSettings: (patch) => { if (patch.debugMode) explainOnce(); },
+    onRunDone: (run) => {
+      // When the sample is about to be split, the run of its single cases comes first.
+      if (wantsDebugRun(run, panel.settings) && !panel.features.get('split')?.willSplit(run)) offer(run);
+    },
+  };
+}
+return { wantsDebugRun, debugMode };
+})();
+
+// --- extension/src/features/split.js ---
+const __mod_23 = (() => {
+const { toggle } = __mod_20;
+const { wantsDebugRun } = __mod_22;
+/** More tests than this make the list hard to read and the run slow. */
+const MAX_CASES = 60;
+
+const FOLD_MS = 350;
+const LABELS = { WA: 'Wrong answer', RE: 'Runtime error', TLE: 'Time limit exceeded', MLE: 'Memory limit exceeded', OLE: 'Output limit exceeded' };
+const failed = (result) => Boolean(LABELS[result?.verdict]);
+
+/** Lines without the empty ones at the end, which mean nothing in a sample. */
+const linesOf = (text) => {
+  const lines = String(text || '').replace(/\r/g, '').split('\n');
+  while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+  return lines;
+};
+
+const MANY_CASES = /(?:number of|multiple|several|\bT) (?:independent )?(?:test ?cases|testcases)|\beach (?:of the )?test ?case|набор\S* входных данных|テストケース/i;
+const INTERACTIVE = /interactive problem|интерактивн|インタラクティブ/i;
+/** Cases with a different number of lines each, or which might have. */
+const VARYING_LINES = /\blines?\b[^.]{0,30}\b(?:follow|describe|contain each)|\b(?:next|following|then|each of the)\b[^.]{0,50}\blines\b|\blines,|vdots|⋮|\bline of the next\b/i;
+
+/**
+ * The input lines of each test case, or null when that is not certain.
+ * `marks` are the numbers Codeforces gives the lines: 0 for the line with t, then 1, 2, … for each case.
+ */
+function groupInput(input, { marks = null, statement = '' } = {}) {
+  const lines = linesOf(input);
+  const count = /^\s*\d{1,6}\s*$/.test(lines[0] || '') ? Number(lines[0]) : 0;
+  if (count < 2) return null;
+
+  if (marks && marks.length >= lines.length) {
+    const groups = [];
+    for (let i = 1; i < lines.length; i++) {
+      if (marks[i] !== groups.length && marks[i] !== groups.length + 1) return null;
+      if (marks[i] === groups.length + 1) groups.push([]);
+      if (!groups.length) return null;
+      groups[groups.length - 1].push(lines[i]);
+    }
+    return marks[0] === 0 && groups.length === count ? groups : null;
+  }
+
+  // Without marks, a first line of 3 may as well be the 3 points that follow. Only the statement can tell.
+  const rest = lines.slice(1);
+  if (!MANY_CASES.test(statement) || rest.length % count !== 0 || rest.some((line) => !line.trim())) return null;
+  const size = rest.length / count;
+  if (size < 1) return null;
+  const groups = Array.from({ length: count }, (_, i) => rest.slice(i * size, (i + 1) * size));
+  if (size === 1) return groups;
+  return !VARYING_LINES.test(statement) && sameShape(groups) ? groups : null;
+}
+
+/** Whether each line has the same number of values in every case, or as many as an earlier line of its case says. */
+function sameShape(groups) {
+  const values = groups.map((group) => group.map((line) => line.trim().split(/\s+/)));
+  return values[0].every((_, row) => {
+    const width = values[0][row].length;
+    return values.every((group) => group[row].length === width)
+      || values.every((group) => group.slice(0, row).flat().includes(String(group[row].length)));
+  });
+}
+
+const VERDICT_LINE = /^\s*(?:yes|no|possible|impossible)\s*$/i;
+const COUNTS = { two: 2, 2: 2, three: 3, 3: 3, four: 4, 4: 4 };
+
+/** The output of each of `count` cases, or null when it is not certain which line belongs to which. */
+function groupOutput(expected, count, statement = '') {
+  const lines = linesOf(expected);
+  const join = (groups) => groups.map((group) => `${group.join('\n')}\n`);
+  if (lines.length < count) return null;
+  // A case on its own is always number 1, so "Case #2" would be wrong there.
+  if (lines.some((line) => /\bcase\s*#?\s*\d/i.test(line))) return null;
+
+  if (lines.length === count) {
+    // Every case prints at least one line, so each prints exactly one, unless some may print nothing at all.
+    const maySkip = /\b(?:print|output|display) nothing|(?:do not|don't|not) (?:print|output) any|ничего не (?:выводите|печатайте)|何も出力/i.test(statement);
+    const lostLine = /\b(?:empty|blank) line|пуст\S+ строк|空行/i.test(statement) && lines.every((line) => line.trim());
+    return maySkip || lostLine ? null : join(lines.map((line) => [line]));
+  }
+
+  // YES or NO first, details below it for some.
+  if (VERDICT_LINE.test(lines[0]) && lines.filter((line) => VERDICT_LINE.test(line)).length === count) {
+    const groups = [];
+    for (const line of lines) {
+      if (VERDICT_LINE.test(line)) groups.push([]);
+      groups[groups.length - 1].push(line);
+    }
+    return join(groups);
+  }
+
+  // The statement asks for the same number of lines in all cases, without exceptions.
+  const rules = statement.replace(/\bif (?:there (?:are|is|exists?)\b[^.]*\b)?(?:multiple|several|many|more than one)\b[^.]*\./gi, '');
+  const size = COUNTS[/\b(?:print|output)\b[^.]{0,40}\b(two|three|four|[234]) lines\b/i.exec(rules)?.[1].toLowerCase()];
+  if (!size || lines.length !== size * count || /\bif\b|\botherwise\b|impossible|-1|−1|\bcases? where\b/i.test(rules)) return null;
+  return join(Array.from({ length: count }, (_, i) => lines.slice(i * size, (i + 1) * size)));
+}
+
+/**
+ * Takes a test with many cases apart. Returns `{ total, known, cases: [{ number, input, expected }] }`, or null when it
+ * has only one case or it is not certain where each begins. `known` is false when the expected outputs had to stay empty.
+ */
+function splitTest({ input, expected }, { marks, statement = '', inputRules = statement, outputRules = statement } = {}) {
+  if (INTERACTIVE.test(statement)) return null;
+  const groups = groupInput(input, { marks, statement: inputRules });
+  if (!groups) return null;
+  const outputs = expected?.trim() ? groupOutput(expected, groups.length, outputRules) : null;
+  return {
+    total: groups.length,
+    known: Boolean(outputs),
+    cases: groups.slice(0, MAX_CASES).map((lines, i) => ({ number: i + 1, input: `1\n${lines.join('\n')}\n`, expected: outputs?.[i] ?? '' })),
+  };
+}
+
+/** Whether `tests` already holds every case of `plan`. */
+const isSplit = (tests, test, plan) => {
+  const inputs = new Set(tests.filter((t) => t.splitFrom === test.id).map((t) => t.input));
+  return plan.cases.every((c) => inputs.has(c.input));
+};
+
+/** `tests` with the cases of each plan right below the test they come from, in place of those of an earlier split. */
+function withCases(tests, plans) {
+  const split = new Set(plans.map(({ test }) => test.id));
+  return tests.filter((t) => !split.has(t.splitFrom)).flatMap((test) => {
+    const plan = plans.find((p) => p.test.id === test.id)?.plan;
+    return !plan ? [test] : [test, ...plan.cases.map(({ number, input, expected }) => ({
+      id: `${test.id}-case-${number}`, name: `${test.name}, case ${number}`, input, expected, isSample: false, splitFrom: test.id,
+    }))];
+  });
+}
+
+/** What the page knows about a test: its marked lines, if this is a sample nobody has changed, and the rules. */
+function readPage(test) {
+  const text = (selector) => document.querySelector(selector)?.textContent || '';
+  const statement = text('.problem-statement') || text('#task-statement .lang-en') || text('#task-statement');
+  const context = {
+    statement,
+    inputRules: text('.problem-statement .input-specification') || statement,
+    outputRules: text('.problem-statement .output-specification') || statement,
+  };
+  for (const pre of document.querySelectorAll('.sample-tests .sample-test .input pre')) {
+    const marked = [...pre.querySelectorAll('.test-example-line')];
+    const lines = marked.map((el) => el.textContent.replace(/\u00a0/g, ' ').replace(/\r/g, ''));
+    if (!lines.length || linesOf(lines.join('\n')).join('\n') !== linesOf(test.input).join('\n')) continue;
+    const marks = marked.map((el) => Number(/\btest-example-line-(\d+)\b/.exec(el.className)?.[1] ?? NaN));
+    return { ...context, marks };
+  }
+  return context;
+}
+
+/** Splits samples with many test cases into one test for each, to see which one fails. */
+function splitSamples(panel) {
+  const offered = new Set();
+  let splitRun = false; // the current run is the first one with the single cases
+
+  const planFor = (test) => {
+    if (!test || test.splitFrom) return null;
+    const plan = splitTest(test, readPage(test));
+    return plan && !isSplit(panel.tests.tests, test, plan) ? plan : null;
+  };
+
+  /** What can be split, or only `test`. */
+  const plansFor = (tests) => tests.map((test) => ({ test, plan: planFor(test) })).filter(({ plan }) => plan);
+  const samples = () => plansFor(panel.tests.tests.filter((t) => t.isSample));
+
+  const split = (plans) => {
+    const shown = plans.reduce((sum, { plan }) => sum + plan.cases.length, 0);
+    const total = plans.reduce((sum, { plan }) => sum + plan.total, 0);
+    const what = plans.length > 1 ? `${plans.length} samples` : plans[0].test.name;
+    const known = plans.filter(({ plan }) => plan.known).length;
+    const doubt = known === plans.length ? '' : known ? '. Some have no expected output: it is not clear which lines are theirs' : '. They have no expected output: it is not clear which lines are theirs';
+    for (const { test } of plans) for (const t of panel.tests.tests) if (t.splitFrom === test.id) panel.tests.results.delete(t.id);
+    panel.tests.replaceTests(
+      withCases(panel.tests.tests, plans),
+      `${what} split into ${shown < total ? `the first ${shown} of ${total}` : total} cases${doubt}`
+    );
+    panel.features.refresh();
+  };
+
+  const splitAndRun = (id) => {
+    const plans = plansFor([panel.tests.get(id)]);
+    if (panel.tests.runId || !plans.length) return;
+    split(plans);
+    splitRun = true;
+    panel.tests.run();
+  };
+
+  /** The test a run failed on, and how to split it if that helps. Without expected outputs, a wrong answer stays hidden. */
+  const failure = ({ completed, onlyId, tests, results }) => {
+    const test = completed && tests.find((t) => (!onlyId || t.id === onlyId) && failed(results.get(t.id)));
+    const verdict = test && results.get(test.id).verdict;
+    if (!['WA', 'RE', 'TLE'].includes(verdict)) return null;
+    const plan = planFor(test);
+    return plan && (plan.known || verdict !== 'WA') ? { test, plan } : null;
+  };
+
+  /** After a run of everything: shows the case that fails in place of the sample it is from. */
+  const pointToCase = ({ tests, results }) => {
+    const first = tests.find((t) => failed(results.get(t.id)));
+    const cases = first ? tests.filter((t) => t.splitFrom === first.id) : [];
+    const failing = cases.find((t) => failed(results.get(t.id)));
+    if (failing) {
+      const { verdict } = results.get(failing.id);
+      // The panel shows the sample right after this.
+      setTimeout(() => {
+        if (panel.tests.runId || !panel.tests.get(failing.id)) return;
+        panel.tests.open.delete(first.id);
+        panel.tests.show(failing.id, { scroll: false });
+        // The sample folds away above it. Scrolling before that has ended would stop at the wrong place.
+        setTimeout(() => panel.tests.items?.get(failing.id)?.querySelector('.cfse-test-head').scrollIntoView({ block: 'nearest', behavior: 'smooth' }), FOLD_MS);
+        panel.tests.say(`${LABELS[verdict]} on ${failing.name}`, verdict);
+      });
+    } else if (splitRun && cases.length && cases.every((t) => results.get(t.id)?.verdict === 'AC')) {
+      const { total } = splitTest(first, readPage(first)) || {};
+      if (total === cases.length) panel.toast({ title: 'Every case passes on its own', description: 'So one case changes the next. Look for something that is not cleared between cases.', category: 'warning', duration: 9000 });
+    }
+  };
+
+  return {
+    id: 'split',
+    /** Whether the cases of a failed run are about to be run one by one. */
+    willSplit: (run) => Boolean(panel.settings.autoSplitSamples && failure(run)),
+    testsMenu: () => {
+      const plans = samples();
+      return plans.length ? [{ title: 'Split samples into single cases', icon: 'split', run: () => split(plans) }] : [];
+    },
+    commands: () => {
+      const plans = samples();
+      return plans.length ? [{ title: 'Split samples into single cases', icon: 'split', words: 'test cases multitest separate', run: () => split(plans) }] : [];
+    },
+    settings: () => [{
+      section: 'runner',
+      fields: [toggle('autoSplitSamples', 'Split a failing sample into its cases', 'When a sample with several test cases fails, each case becomes a test of its own and is run, to show which one fails.')],
+    }],
+    onRunDone: (run) => {
+      if (!run.completed) {
+        splitRun = false;
+        return;
+      }
+      if (!run.onlyId) pointToCase(run);
+      splitRun = false;
+      const found = failure(run);
+      if (!found) return;
+      const { test, plan } = found;
+      if (panel.settings.autoSplitSamples) {
+        setTimeout(() => splitAndRun(test.id));
+        return;
+      }
+      // One offer at a time. A crash is better looked at in debug mode, and one with a known line needs no search.
+      if (wantsDebugRun(run, panel.settings) || run.results.get(test.id).diagnostics?.length || offered.has(test.id)) return;
+      const shown = panel.offer({
+        title: `${test.name} holds ${plan.total} test cases`,
+        description: 'Run each on its own to see which one fails.',
+        action: { label: 'Split it', run: () => splitAndRun(test.id) },
+      });
+      if (shown) offered.add(test.id);
+    },
+  };
+}
+return { groupInput, groupOutput, splitTest, withCases, splitSamples, MAX_CASES, isSplit };
+})();
+
+// --- extension/src/contest.js ---
+const __mod_24 = (() => {
+const { readStatus } = __mod_3;
+const { loadValue, saveValue } = __mod_11;
+const STORE = 'contests';
+const FRESH_MS = 3 * 60 * 1000;
+/** An old list of problems is still better than none when the site is too busy to answer. */
+const KEEP_MS = 24 * 60 * 60 * 1000;
+const RECHECK_MS = 60 * 1000;
+const RECHECK_TESTING_MS = 5 * 60 * 1000;
+/** AtCoder keeps its practice contests "running" for a thousand years. */
+const LONGEST_CONTEST_MS = 366 * 24 * 60 * 60 * 1000;
+const UNKNOWN = { phase: 'unknown', virtual: false, name: '', startsAt: null, endsAt: null };
+
+// ---- Reading: pure, or given the document ----
+
+/** What Codeforces calls the state of a contest, in English or Russian. `timed` says that the time beside it runs to the start or the end. */
+function phaseOf(text) {
+  const t = String(text || '').toLowerCase();
+  const virtual = /virtual|виртуал/.test(t);
+  if (/testing|hack|challenge|тестирован|взлом/.test(t)) return { phase: 'running', virtual, timed: false };
+  if (/before|до начала|до соревнован|перед/.test(t)) return { phase: 'before', virtual, timed: true };
+  if (/finished|practice|заверш|законч|дорешив/.test(t)) return { phase: 'over', virtual: false, timed: false };
+  if (virtual || /running|coding|ид[её]т|кодинг/.test(t)) return { phase: 'running', virtual, timed: true };
+  return { phase: 'unknown', virtual: false, timed: false };
+}
+
+/** "1:02:03" in milliseconds. Null for anything else, such as "2 days", which is too vague to count down from. */
+function parseClock(text) {
+  const m = String(text || '').trim().match(/^(\d+):([0-5]\d):([0-5]\d)$/);
+  return m ? ((Number(m[1]) * 60 + Number(m[2])) * 60 + Number(m[3])) * 1000 : null;
+}
+
+/** The answer of contest.standings. Its relative time makes it independent of this computer's clock. */
+function readStandings(json, now = Date.now()) {
+  const contest = json?.status === 'OK' && json.result?.contest;
+  if (!contest) return null;
+  const { phase, startTimeSeconds: start, durationSeconds: duration, relativeTimeSeconds: elapsed } = contest;
+  const at = (seconds) => (Number.isFinite(elapsed) ? now + (seconds - elapsed) * 1000 : Number.isFinite(start) ? (start + seconds) * 1000 : null);
+  return {
+    phase: { BEFORE: 'before', CODING: 'running', PENDING_SYSTEM_TEST: 'running', SYSTEM_TEST: 'running', FINISHED: 'over' }[phase] || 'unknown',
+    virtual: false,
+    name: contest.name || '',
+    startsAt: at(0),
+    endsAt: phase === 'CODING' || phase === 'BEFORE' ? at(duration) : null, // after that it is up to the system tests
+    problems: (json.result.problems || []).filter((p) => /^\w+$/.test(p.index)).map((p) => ({ id: p.index, index: p.index, name: p.name || '', status: '' })),
+  };
+}
+
+/** Puts together what the page and the public API say. The page knows about the user, so it wins. */
+function settle(page, api) {
+  if (!api || api.phase === 'unknown') return page;
+  const { phase, virtual, name, startsAt, endsAt } = api;
+  if (page.phase === 'unknown') return { phase, virtual, name: page.name || name, startsAt, endsAt };
+  if (page.phase === 'over') return page;
+  // Going on for this user but over for everybody else: a virtual participation. The times of the real contest do not count then.
+  if (page.virtual || phase === 'over') return { ...page, name: page.name || name, virtual: true };
+  return { ...page, name: page.name || name, startsAt: page.startsAt ?? startsAt, endsAt: page.endsAt ?? (page.phase === phase ? endsAt : null) };
+}
+
+/** Start and end from the inline script of an AtCoder page, or from the times it shows ("2023-04-29 21:00:00+0900"). */
+function readAtCoderTimes(text) {
+  const scripted = ['startTime', 'endTime'].map((name) => String(text).match(new RegExp(`${name}\\s*=\\s*moment\\("([^"]+)"\\)`))?.[1]);
+  const shown = [...String(text).matchAll(/(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d)([+-]\d\d):?(\d\d)/g)].map((m) => `${m[1]}T${m[2]}${m[3]}:${m[4]}`);
+  const [startsAt, endsAt] = [0, 1].map((i) => Date.parse(scripted[i] || shown[i] || '')).map((ms) => (Number.isFinite(ms) ? ms : null));
+  return { startsAt, endsAt };
+}
+
+/** `ahead` is how far the clock of the server is ahead of this computer's. */
+function phaseByTime({ startsAt, endsAt }, { now = Date.now(), ahead = 0 } = {}) {
+  if (startsAt === null || endsAt === null || endsAt <= startsAt || endsAt - startsAt > LONGEST_CONTEST_MS) return { phase: 'unknown', startsAt, endsAt: null };
+  const times = { startsAt: startsAt - ahead, endsAt: endsAt - ahead };
+  return { phase: now < times.startsAt ? 'before' : now < times.endsAt ? 'running' : 'over', ...times };
+}
+
+/** From the [task, status] pairs of a list of submissions to the best status of each task. */
+function statusesFrom(pairs) {
+  const found = new Map();
+  for (const [task, text] of pairs) {
+    const { terminal, cls } = readStatus(text);
+    if (!task || !terminal || cls === 'ce' || found.get(task) === 'solved') continue;
+    found.set(task, cls === 'ac' ? 'solved' : 'tried');
+  }
+  return found;
+}
+
+/** True once the time has come at which `phase` ends. */
+function hasPassed({ phase, startsAt, endsAt }, now = Date.now()) {
+  const until = { before: startsAt, running: endsAt }[phase] ?? null;
+  return until !== null && now >= until;
+}
+
+/** True when a contest that was on should be looked at again. System tests take a while, so they are not asked about too often. */
+function isDue(info, readAt, now = Date.now()) {
+  if (info.phase === 'running' && info.endsAt === null) return now - readAt >= RECHECK_TESTING_MS;
+  return now - readAt >= RECHECK_MS && hasPassed(info, now);
+}
+
+const textOf = (el) => (el?.textContent || '').replace(/\s+/g, ' ').trim();
+
+/** The box in the sidebar that is about this contest. Others announce the next round with the same classes. */
+function readCodeforcesState(doc, problem) {
+  const ownLink = new RegExp(`/(?:contest|gym)/${problem.contestId}/?$`);
+  const states = [...doc.querySelectorAll('.contest-state-phase')].flatMap((el) => {
+    const box = el.closest('.sidebox') || el.closest('table');
+    const link = [...(box?.querySelectorAll('a[href]') || [])].find((a) => ownLink.test(a.getAttribute('href')));
+    if (!link) return [];
+    const regular = [...box.querySelectorAll('.contest-state-regular, .countdown, .countdown [title]')];
+    const { phase, virtual, timed } = phaseOf(textOf(el));
+    const left = timed ? regular.flatMap((e) => [parseClock(e.getAttribute('title')), parseClock(textOf(e))]).find((ms) => ms !== null) : undefined;
+    const at = left === undefined ? null : Date.now() + left;
+    return [{
+      phase,
+      virtual: virtual || (phase !== 'over' && regular.some((e) => /virtual|виртуал/i.test(textOf(e)))),
+      name: textOf(link),
+      startsAt: phase === 'before' ? at : null,
+      endsAt: phase === 'running' ? at : null,
+    }];
+  });
+  return ['running', 'before', 'over'].map((phase) => states.find((s) => s.phase === phase)).find(Boolean) || { ...UNKNOWN, name: states[0]?.name || '' };
+}
+
+function readCodeforcesProblems(doc, problem) {
+  const path = new RegExp(`/${problem.contestId}/problem/(\\w+)/?$`);
+  const found = new Map();
+  for (const row of doc.querySelectorAll('table.problems tr')) {
+    const links = [...row.querySelectorAll('a[href]')].filter((a) => path.test(a.getAttribute('href')));
+    if (!links.length) continue;
+    const id = links[0].getAttribute('href').match(path)[1];
+    const status = row.classList.contains('accepted-problem') ? 'solved' : row.classList.contains('rejected-problem') ? 'tried' : '';
+    if (!found.has(id)) found.set(id, { id, index: id, name: links.map(textOf).find((t) => t && t !== id) || '', status });
+  }
+  return [...found.values()];
+}
+
+const taskIn = (el) => [...el.querySelectorAll('a[href]')].map((a) => a.getAttribute('href').match(/\/tasks\/([\w-]+)$/)?.[1]).find(Boolean);
+
+function readAtCoderTasks(doc) {
+  return [...doc.querySelectorAll('table tbody tr')].flatMap((row) => {
+    const id = taskIn(row);
+    const [index, name] = [...row.cells].map(textOf);
+    return id && index ? [{ id, index, name: name || '', status: '' }] : [];
+  });
+}
+
+const readAtCoderSubmissions = (doc) => [...doc.querySelectorAll('table tbody tr')].map((row) => [taskIn(row), textOf(row.querySelector('.label'))]);
+
+/** The part of an AtCoder page that names the times of the contest. */
+const atCoderTimesText = (doc) => {
+  const script = [...doc.scripts].find((s) => /startTime\s*=\s*moment/.test(s.textContent));
+  return script ? script.textContent : [...doc.querySelectorAll('time.fixtime')].map(textOf).join(' ');
+};
+
+// ---- Fetching ----
+
+/** One page of the site as the user sees it, and how far the server's clock is ahead. */
+async function getPage(url) {
+  const res = await fetch(url, { credentials: 'include', cache: 'no-store', signal: AbortSignal.timeout(8000) });
+  if (!res.ok || (res.redirected && /^\/(?:login|enter)/.test(new URL(res.url).pathname))) throw new Error(`No access to ${url}`);
+  const ahead = Date.parse(res.headers.get('date') || '') - Date.now();
+  // The header counts whole seconds and took a moment to arrive, so a small difference means nothing.
+  return { doc: new DOMParser().parseFromString(await res.text(), 'text/html'), ahead: Math.abs(ahead) > 3000 ? ahead : 0 };
+}
+
+const softly = (promise) => promise.catch(() => null);
+
+const askStandings = (problem) => softly((async () => {
+  const res = await fetch(`${problem.origin}/api/contest.standings?contestId=${problem.contestId}&from=1&count=1`, { signal: AbortSignal.timeout(4000) });
+  return readStandings(await res.json());
+})());
+
+// ---- Keeping what was read, for all tabs ----
+
+const storeId = (site, problem) => `${site.id}:${problem.contestId}`;
+const recall = async (id) => (await loadValue(STORE, {}))[id] || null;
+
+async function keep(id, entry) {
+  const others = Object.entries(await loadValue(STORE, {})).filter(([, e]) => Date.now() - e.at < KEEP_MS);
+  await saveValue(STORE, { ...Object.fromEntries(others), [id]: entry });
+}
+
+const isFresh = (entry) => Boolean(entry) && Date.now() - entry.at < FRESH_MS;
+
+// ---- The sites ----
+
+async function loadCodeforces(id, problem, again) {
+  // Good enough to start with, but the browser may have restored an old copy, and the countdown in it.
+  const here = again ? UNKNOWN : readCodeforcesState(document, problem);
+  if (problem.kind === 'edu') return { ...here, problems: [] };
+  const url = problem.submissionBaseUrl.replace(/\/submission$/, '');
+  const askable = problem.kind !== 'group';
+  const old = await recall(id);
+  const agrees = isFresh(old) && !hasPassed(settle(old.page, old.api)) && [old.page.phase, 'unknown'].includes(here.phase);
+  let entry = again || !agrees ? null : old;
+  if (!entry) {
+    const early = askable && ['running', 'before'].includes(here.phase) ? askStandings(problem) : null;
+    const fetched = await softly(getPage(url));
+    const read = fetched ? readCodeforcesState(fetched.doc, problem) : UNKNOWN;
+    const page = read.phase === 'unknown' ? { ...here, name: here.name || read.name } : read;
+    const problems = fetched ? readCodeforcesProblems(fetched.doc, problem) : [];
+    const { problems: listed = [], ...api } = (await (early || (askable && (page.phase !== 'over' || !problems.length) ? askStandings(problem) : null))) || { phase: 'unknown' };
+    entry = { at: Date.now(), page, api, problems: problems.length ? problems : old?.problems || listed };
+    if (problems.length) await keep(id, entry);
+  }
+  return { ...settle(entry.page, entry.api), problems: entry.problems.map((p) => ({ ...p, url: `${url}/problem/${p.id}`, current: p.index.toUpperCase() === problem.index })) };
+}
+
+async function loadAtCoder(id, problem, again) {
+  const url = `${problem.origin}/contests/${problem.contestId}`;
+  const old = await recall(id);
+  let entry = !again && isFresh(old) ? old : null;
+  if (!entry) {
+    const loggedOut = [...document.scripts].some((s) => /userScreenName\s*=\s*""/.test(s.textContent));
+    const [tasks, mine] = await Promise.all([softly(getPage(`${url}/tasks`)), loggedOut ? null : softly(getPage(`${url}/submissions/me`))]);
+    const read = tasks ? readAtCoderTasks(tasks.doc) : [];
+    let pairs = mine ? readAtCoderSubmissions(mine.doc) : [];
+    // The list has 20 on a page. What was solved further back takes one more look.
+    if (mine?.doc.querySelector('.pagination a[href*="page=2"]')) {
+      const accepted = await softly(getPage(`${url}/submissions/me?f.Status=AC`));
+      if (accepted) pairs = [...pairs, ...readAtCoderSubmissions(accepted.doc)];
+    }
+    const statuses = statusesFrom(pairs);
+    const before = new Map((mine ? [] : old?.problems || []).map((p) => [p.id, p.status]));
+    const problems = (read.length ? read : old?.problems || []).map((p) => ({ ...p, status: statuses.get(p.id) || before.get(p.id) || '' }));
+    entry = { at: Date.now(), ahead: (tasks || mine)?.ahead || 0, problems };
+    if (read.length) await keep(id, entry);
+  }
+  return {
+    ...UNKNOWN,
+    name: textOf(document.querySelector('.contest-title')),
+    ...phaseByTime(readAtCoderTimes(atCoderTimesText(document)), { ahead: entry.ahead }),
+    problems: entry.problems.map((p) => ({ ...p, url: `${url}/tasks/${p.id}`, current: p.id === problem.taskId })),
+  };
+}
+
+/**
+ * What is known about the contest of a problem. Several features ask, so the answer is shared for the life of the page.
+ * `phase` is 'before', 'running', 'over' or 'unknown'. `virtual` is true while the user takes part virtually.
+ * Times are milliseconds since 1970 by this computer's clock, or null. System tests count as running, without an end.
+ * `problems` are { id, index, name, url, status, current }, and `status` is 'solved', 'tried' or ''.
+ * `again` asks the site even if the answer is known.
+ */
+async function loadContest(site, problem, { again = false } = {}) {
+  return (site.id === 'atcoder' ? loadAtCoder : loadCodeforces)(storeId(site, problem), problem, again);
+}
+
+let cached = null;
+let known = null; // { info, at }, once `cached` has settled
+
+function contestOf(panel) {
+  const last = known;
+  const again = Boolean(last) && isDue(last.info, last.at);
+  if (cached && !again) return cached;
+  known = null;
+  cached = loadContest(panel.site, panel.problem, { again })
+    .catch(() => ({ ...UNKNOWN, problems: [] }))
+    .then((info) => {
+      // A contest that was on is not suddenly a mystery because the site did not answer.
+      const kept = last && info.phase === 'unknown' ? last.info : info;
+      known = { info: kept, at: Date.now() };
+      return kept;
+    });
+  return cached;
+}
+
+/** Marks the current problem after a verdict, here and in the other tabs of the contest. */
+async function noteVerdict(panel, status) {
+  const { problems } = await contestOf(panel);
+  const problem = problems.find((p) => p.current);
+  if (!problem || problem.status === 'solved' || problem.status === status) return;
+  problem.status = status;
+  const id = storeId(panel.site, panel.problem);
+  const entry = await recall(id);
+  if (entry) await keep(id, { ...entry, problems: entry.problems.map((p) => (p.id === problem.id ? { ...p, status } : p)) });
+}
+
+/** Calls back when another tab learned that a problem was tried or solved. */
+function onContestChanged(panel, callback) {
+  chrome.storage.onChanged.addListener(async (changes, area) => {
+    const entry = area === 'local' && changes[`cfse:${STORE}`]?.newValue?.[storeId(panel.site, panel.problem)];
+    if (!entry) return;
+    const { problems } = await contestOf(panel);
+    let changed = false;
+    for (const { id, status } of entry.problems) {
+      const problem = problems.find((p) => p.id === id);
+      if (!problem || !status || problem.status === 'solved' || problem.status === status) continue;
+      problem.status = status;
+      changed = true;
+    }
+    if (changed) callback();
+  });
+}
+return { phaseOf, parseClock, readStandings, settle, readAtCoderTimes, phaseByTime, statusesFrom, hasPassed, isDue, loadContest, contestOf, noteVerdict, onContestChanged };
+})();
+
+// --- extension/src/features/contestBar.js ---
+const __mod_25 = (() => {
+const { contestOf, noteVerdict, onContestChanged } = __mod_24;
+const { formatDuration, html, icon } = __mod_6;
+const LAST_MINUTES_MS = 10 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+const STATUS_WORDS = { solved: 'solved', tried: 'tried, not solved yet' };
+
+/** What the clock shows, or null when there is no time that is known for sure. */
+function clockOf({ phase, virtual, startsAt, endsAt }, now = Date.now()) {
+  const at = { before: startsAt, running: endsAt }[phase];
+  if (!at || at <= now) return null;
+  const left = Math.ceil((at - now) / 1000) * 1000;
+  const hours = Math.floor(left / HOUR_MS);
+  const text = hours >= 48 ? `${Math.floor(hours / 24)} d ${hours % 24} h` : formatDuration(left);
+  const what = virtual ? 'virtual contest' : 'contest';
+  return phase === 'before'
+    ? { text: `Starts in ${text}`, tip: `Until the ${what} starts`, urgent: false, at }
+    : { text, tip: `Time left in the ${what}`, urgent: left <= LAST_MINUTES_MS, at };
+}
+
+/** The problem `step` places away, or null at either end. */
+function neighbour(problems, step) {
+  const at = problems.findIndex((p) => p.current);
+  return (at < 0 ? null : problems[at + step]) || null;
+}
+
+/** ⌃⌘← and ⌃⌘→ give -1 and 1. ⌥⌘ with arrows switches tabs in Chrome, and ⌃⌥ with arrows moves windows in Rectangle and Magnet. */
+function stepOf({ key, ctrlKey, metaKey, altKey, shiftKey }) {
+  if (!ctrlKey || !metaKey || altKey || shiftKey) return 0;
+  return { ArrowLeft: -1, ArrowRight: 1 }[key] || 0;
+}
+
+/** The problems of the contest under the header, and the time that is left. */
+function contestBar(panel) {
+  let el = null;
+  let info = null;
+  let timer = null;
+  const problems = () => info?.problems || [];
+  const hasTabs = () => problems().length > 1;
+
+  async function go(problem, sure = false) {
+    if (!sure && !chrome.runtime?.id) {
+      panel.toast({
+        title: 'Your last changes cannot be saved',
+        description: 'The extension was updated. Copy your code before you leave this page.',
+        category: 'warning',
+        action: { label: 'Leave anyway', run: () => go(problem, true) },
+      });
+      return;
+    }
+    try {
+      await panel.saveDraftNow();
+    } finally {
+      location.assign(problem.url);
+    }
+  }
+
+  function move(step) {
+    const next = neighbour(problems(), step);
+    if (next) go(next);
+    else panel.toast({ title: step > 0 ? 'This is the last problem' : 'This is the first problem' });
+  }
+
+  function tick() {
+    clearTimeout(timer);
+    const slot = el.querySelector('.cfse-contest-clock');
+    if (!slot || document.hidden) return;
+    const clock = clockOf(info);
+    slot.hidden = !clock;
+    if (!clock) return;
+    slot.lastElementChild.textContent = clock.text;
+    slot.dataset.tip = clock.tip;
+    slot.toggleAttribute('data-urgent', clock.urgent);
+    timer = setTimeout(tick, (clock.at - Date.now()) % 1000 || 1000);
+  }
+
+  /** Fades the edge behind which there are more problems. */
+  function markEdges() {
+    const tabs = el.querySelector('.cfse-contest-tabs');
+    if (!tabs) return;
+    tabs.toggleAttribute('data-before', tabs.scrollLeft > 1);
+    tabs.toggleAttribute('data-after', tabs.scrollLeft + tabs.clientWidth < tabs.scrollWidth - 1);
+  }
+
+  function render() {
+    if (!el) return;
+    clearTimeout(timer);
+    if (panel.settings.contestBar === false || !hasTabs()) {
+      el.innerHTML = '';
+      return;
+    }
+    const scrolled = el.querySelector('.cfse-contest-tabs')?.scrollLeft;
+    el.innerHTML = html`<div class="cfse-contest">
+      <nav class="cfse-contest-tabs" aria-label="Problems of this contest">${problems().map((p) => html`<a class="btn" data-variant="${p.current ? 'secondary' : 'ghost'}" data-size="sm" data-status="${p.status}" href="${p.url}" ${p.current ? html`aria-current="page"` : ''}
+        aria-label="${[`${p.index}: ${p.name}`, STATUS_WORDS[p.status]].filter(Boolean).join(', ')}" data-tip="${[p.name || p.index, STATUS_WORDS[p.status]].filter(Boolean).join(' · ')}">${p.index}${p.status === 'solved' ? icon('check') : p.status === 'tried' && html`<i></i>`}</a>`)}</nav>
+      <span class="cfse-contest-clock" role="timer" hidden>${icon('clock')}<span></span></span>
+    </div>`;
+    tick();
+    const tabs = el.querySelector('.cfse-contest-tabs');
+    const current = tabs.querySelector('[aria-current]');
+    tabs.scrollLeft = scrolled ?? (current ? current.offsetLeft - tabs.offsetLeft - (tabs.clientWidth - current.offsetWidth) / 2 : 0);
+    markEdges();
+  }
+
+  function mount(slot) {
+    el = slot;
+    el.addEventListener('click', (e) => {
+      const link = e.target.closest('.cfse-contest-tabs a');
+      if (!link || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // opening it elsewhere is up to the browser
+      e.preventDefault();
+      if (!link.hasAttribute('aria-current')) go(problems().find((p) => p.url === link.href) || { url: link.href });
+    });
+    el.addEventListener('scroll', markEdges, true);
+    el.addEventListener('wheel', (e) => {
+      const tabs = e.target.closest('.cfse-contest-tabs');
+      if (!tabs || tabs.scrollWidth <= tabs.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      tabs.scrollLeft += e.deltaY;
+    }, { passive: false });
+    new ResizeObserver(markEdges).observe(el);
+    document.addEventListener('visibilitychange', () => { if (info) tick(); });
+    onContestChanged(panel, render);
+    contestOf(panel).then((contest) => {
+      info = contest;
+      render();
+    });
+  }
+
+  return {
+    id: 'contestBar',
+    bar: { order: 10, mount },
+    css: `
+.cfse-contest { display: flex; align-items: center; gap: 10px; }
+.cfse-contest-tabs { display: flex; flex: 1; gap: 2px; min-width: 0; overflow: auto hidden; scrollbar-width: none !important; overscroll-behavior: contain; --before: 0px; --after: 0px; mask-image: linear-gradient(90deg, transparent, #000 var(--before), #000 calc(100% - var(--after)), transparent); }
+.cfse-contest-tabs[data-before] { --before: 26px; }
+.cfse-contest-tabs[data-after] { --after: 26px; }
+.cfse-contest-tabs .btn { flex: none; gap: 5px; min-width: 30px; height: 26px; padding: 0 9px; font-size: 12.5px; font-weight: 550; text-decoration: none; }
+.cfse-contest-tabs .btn:focus-visible { outline-offset: -2px; }
+.cfse-contest-tabs .btn svg { width: 13px; height: 13px; }
+.cfse-contest-tabs .btn i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.cfse-contest-tabs .btn[data-status="solved"] { color: var(--success); }
+.cfse-contest-tabs .btn[data-status="tried"] { color: var(--warning); }
+.cfse-contest-clock { display: flex; align-items: center; gap: 6px; flex: none; padding-right: 6px; color: var(--muted-foreground); font-size: 12.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cfse-contest-clock svg { width: 14px; height: 14px; }
+.cfse-contest-clock[data-urgent] { color: var(--warning); font-weight: 600; }`,
+    keys: [['Next, previous problem', '⌃⌘→  ⌃⌘←']],
+    onKey(e) {
+      const step = hasTabs() && stepOf(e);
+      return step ? () => move(step) : null;
+    },
+    commands: () => (!hasTabs() ? [] : [
+      { title: 'Next problem', icon: 'chevronRight', key: '⌃⌘→', words: 'contest', run: () => move(1) },
+      { title: 'Previous problem', icon: 'chevronLeft', key: '⌃⌘←', words: 'contest', run: () => move(-1) },
+      ...problems().filter((p) => !p.current).map((p) => ({ title: `Go to problem ${p.index}: ${p.name}`, icon: p.status === 'solved' ? 'check' : 'arrowRight', words: 'contest', typedOnly: true, run: () => go(p) })),
+    ]),
+    settings: () => [{
+      section: 'appearance',
+      fields: [{ key: 'contestBar', label: 'Problems of the contest', type: 'switch', hint: 'A row under the header with every problem, what you solved, and the time left.' }],
+    }],
+    onSettings(patch) {
+      if ('contestBar' in patch) render();
+    },
+    async onVerdict({ verdict, accepted }) {
+      if (verdict === 'CE') return; // no attempt on either site
+      await noteVerdict(panel, accepted ? 'solved' : 'tried');
+      render();
+    },
+  };
+}
+return { clockOf, neighbour, stepOf, contestBar };
+})();
+
+// --- extension/src/features/history.js ---
+const __mod_26 = (() => {
+const { CodeEditor } = __mod_17;
+const { LANGUAGES, expandTemplatePlaceholders } = __mod_10;
+const { loadValue, saveValue } = __mod_11;
+const { copyFrom, html, icon } = __mod_6;
+const { toggle } = __mod_20;
+const { mark } = __mod_18;
+const MAX_VERSIONS = 60;
+const MAX_PROBLEM_SIZE = 4_000_000;
+const MAX_TOTAL_SIZE = 20_000_000;
+const TYPING_INTERVAL_MS = 3 * 60_000;
+/** A version costs a little more than its code. */
+const OVERHEAD = 300;
+const CONTEXT_LINES = 3;
+const MAX_DIFF_CELLS = 4_000_000;
+const INDEX_KEY = 'historyIndex';
+
+// ---- Versions: { id, at, language, code, reason?, run?, sent?, submission? }, oldest first ----
+
+const sizeOf = (versions) => versions.reduce((sum, v) => sum + v.code.length + OVERHEAD, 0);
+/** Plain versions go first when room is needed, submissions last. */
+const worth = (v) => (v.submission ? 2 : v.run || v.reason || v.sent ? 1 : 0);
+const isTwin = (a, b) => a.language === b.language && a.code === b.code;
+
+/** Adds a version. When the newest one has the same code, that one learns what is new about it instead. */
+function addVersion(versions, version) {
+  // Kept only so that the text is not lost, and it is there already
+  if (!version.run && !version.sent && versions.some((v) => isTwin(v, version))) return versions;
+  const newest = versions.findLast((v) => v.language === version.language);
+  if (!newest || newest.code !== version.code) return [...versions, version];
+  return [...versions.filter((v) => v !== newest), { ...newest, ...version, id: newest.id }];
+}
+
+/** Notes how a run of this code went. */
+function recordRun(versions, { code, language, run }) {
+  const at = versions.findLastIndex((v) => isTwin(v, { code, language }));
+  return at < 0 ? versions : versions.with(at, { ...versions[at], run });
+}
+
+/** Marks the code as submitted. The same code sent twice is two versions, as each has its own verdict. */
+function recordSubmission(versions, { id, at, code, language, submission }) {
+  if (versions.some((v) => v.submission?.id === submission.id)) return versions;
+  const twin = versions.findLast((v) => isTwin(v, { code, language }) && !v.submission);
+  return [...versions.filter((v) => v !== twin), { id, ...twin, at, code, language, submission }];
+}
+
+function recordVerdict(versions, id, verdict) {
+  return versions.map((v) => (v.submission?.id === id ? { ...v, submission: { ...v.submission, ...verdict } } : v));
+}
+
+/** Drops the oldest versions of the least worth until the rest fits. The newest one always stays. */
+function trimVersions(versions, { count = MAX_VERSIONS, size = MAX_PROBLEM_SIZE } = {}) {
+  const kept = [...versions];
+  let total = sizeOf(kept);
+  while (kept.length > 1 && (kept.length > count || total > size)) {
+    const older = kept.slice(0, -1);
+    const least = Math.min(...older.map(worth));
+    const [dropped] = kept.splice(older.findIndex((v) => worth(v) === least), 1);
+    total -= sizeOf([dropped]);
+  }
+  return kept;
+}
+
+const onlySubmitted = (versions) => versions.filter((v) => v.submission);
+
+/** What the index remembers about a problem: `loose` is the part that may go when all problems together are too much. */
+const indexEntry = (versions, at) => ({ at, size: sizeOf(versions), loose: sizeOf(versions.filter((v) => !v.submission)) });
+
+/** The problems that have to give up what was not submitted, those not opened for longest first. */
+function problemsToTrim(index, current, limit = MAX_TOTAL_SIZE) {
+  let total = Object.values(index).reduce((sum, p) => sum + p.size, 0);
+  const keys = [];
+  for (const [key, { loose }] of Object.entries(index).sort(([, a], [, b]) => a.at - b.at)) {
+    if (total <= limit) break;
+    if (key === current || !loose) continue;
+    keys.push(key);
+    total -= loose;
+  }
+  return keys;
+}
+
+// ---- Judging texts ----
+
+/** Whether a change replaced most of the text, such as pasting over all of it. */
+function replacedMost(before, after) {
+  if (before.trim().length < 40) return false;
+  const most = Math.min(before.length, after.length);
+  let start = 0;
+  while (start < most && before[start] === after[start]) start += 1;
+  let end = 0;
+  while (end < most - start && before[before.length - 1 - end] === after[after.length - 1 - end]) end += 1;
+  return start + end < before.length * 0.4;
+}
+
+/** Templates can hold the date, which is no longer today's in a draft of yesterday. */
+const essence = (code) => code.replace(/\d{4}-\d\d-\d\d/g, '').replace(/[ \t]+$/gm, '').trim();
+
+function templateOf(code, templates, problem) {
+  return templates.find((t) => essence(expandTemplatePlaceholders(t.code, problem).code) === essence(code)) || null;
+}
+
+/** The way from one text to another: [{ kind: 'same' | 'removed' | 'added', text, line }]. `line` counts in the text that has it. */
+function diffLines(from, to) {
+  const a = from.replace(/\n$/, '').split('\n');
+  const b = to.replace(/\n$/, '').split('\n');
+  let start = 0;
+  while (start < a.length && start < b.length && a[start] === b[start]) start += 1;
+  let end = 0;
+  while (end < Math.min(a.length, b.length) - start && a[a.length - 1 - end] === b[b.length - 1 - end]) end += 1;
+  const rows = a.length - start - end;
+  const columns = b.length - start - end;
+  // common[i][j]: how many lines the rests from i and from j have in common. Skipped for huge texts, where all lines count as changed.
+  const known = rows * columns <= MAX_DIFF_CELLS;
+  const common = new Uint32Array(known ? (rows + 1) * (columns + 1) : 0);
+  const at = (i, j) => i * (columns + 1) + j;
+  if (known) {
+    for (let i = rows - 1; i >= 0; i -= 1) {
+      for (let j = columns - 1; j >= 0; j -= 1) {
+        common[at(i, j)] = a[start + i] === b[start + j] ? common[at(i + 1, j + 1)] + 1 : Math.max(common[at(i + 1, j)], common[at(i, j + 1)]);
+      }
+    }
+  }
+  const out = b.slice(0, start).map((text, i) => ({ kind: 'same', text, line: i + 1 }));
+  let i = 0;
+  let j = 0;
+  while (i < rows || j < columns) {
+    if (known && i < rows && j < columns && a[start + i] === b[start + j]) {
+      out.push({ kind: 'same', text: b[start + j], line: start + j + 1 });
+      i += 1;
+      j += 1;
+    } else if (i < rows && (j === columns || !known || common[at(i + 1, j)] >= common[at(i, j + 1)])) {
+      out.push({ kind: 'removed', text: a[start + i], line: start + i + 1 });
+      i += 1;
+    } else {
+      out.push({ kind: 'added', text: b[start + j], line: start + j + 1 });
+      j += 1;
+    }
+  }
+  return [...out, ...b.slice(b.length - end).map((text, k) => ({ kind: 'same', text, line: b.length - end + k + 1 }))];
+}
+
+/** Leaves out unchanged lines far from any change: `{ kind: 'gap', count }` stands for them. */
+function foldSame(lines, context = CONTEXT_LINES) {
+  const near = new Set();
+  lines.forEach((l, i) => { if (l.kind !== 'same') for (let k = i - context; k <= i + context; k += 1) near.add(k); });
+  const out = [];
+  lines.forEach((l, i) => {
+    if (near.has(i)) out.push(l);
+    else if (out.at(-1)?.kind === 'gap') out.at(-1).count += 1;
+    else out.push({ kind: 'gap', count: 1 });
+  });
+  return out;
+}
+
+// ---- Words ----
+
+function formatAgo(at, now = Date.now()) {
+  const minutes = Math.floor((now - at) / 60_000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 24 * 60) return `${Math.floor(minutes / 60)} h ago`;
+  return new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
+
+const lowerFirst = (text) => text.charAt(0).toLowerCase() + text.slice(1);
+
+/** What a run says about the code: { passed, total, single, broken }. One that was stopped halfway says nothing. */
+function summarizeRun({ onlyId, tests, results, completed, compileFailed }) {
+  const verdicts = tests.filter((t) => completed && (!onlyId || t.id === onlyId)).map((t) => results.get(t.id)?.verdict).filter((v) => v && v !== 'RAN');
+  return { passed: verdicts.filter((v) => v === 'AC').length, total: verdicts.length, single: Boolean(onlyId), broken: Boolean(compileFailed) };
+}
+
+function describeVersion({ submission, run, sent, reason }) {
+  if (submission) return submission.label ? `Submitted, ${lowerFirst(submission.label)}` : 'Submitted';
+  if (run?.broken) return 'Did not compile';
+  if (run?.total) return run.single ? `Ran one test, ${run.passed ? 'passed' : 'failed'}` : `Ran, ${run.passed} of ${run.total} passed`;
+  if (sent) return 'Before submitting';
+  if (run) return 'Ran';
+  return reason || 'While typing';
+}
+
+function markOf({ submission, run }) {
+  if (submission) return submission.verdict || '';
+  if (run?.broken) return 'CE';
+  return run?.total ? (run.passed === run.total ? 'AC' : 'WA') : '';
+}
+
+// ---- Storage ----
+
+const loadVersions = async (problemKey) => (await loadValue(`history:${problemKey}`))?.versions || [];
+const saveVersions = (problemKey, versions) => saveValue(`history:${problemKey}`, { versions });
+
+/** Keeps other tabs of the site out while a history is read and written back. A tab that does not answer is not waited for. */
+async function exclusively(action) {
+  let started = false;
+  const once = () => {
+    started = true;
+    return action();
+  };
+  if (!globalThis.navigator?.locks) return once();
+  try {
+    return await navigator.locks.request('cfse-history', { signal: AbortSignal.timeout(3000) }, once);
+  } catch (err) {
+    if (started) throw err;
+    return once();
+  }
+}
+
+let queue = Promise.resolve();
+
+/** Reads the versions of a problem, changes them and writes them back. One after another, so none undoes another. */
+function changeVersions(problemKey, edit, limits = {}) {
+  const change = queue.then(() => exclusively(async () => {
+    const before = await loadVersions(problemKey);
+    const edited = edit(before);
+    if (edited === before) return before;
+    const after = trimVersions(edited, limits);
+    await saveVersions(problemKey, after);
+    const index = { ...(await loadValue(INDEX_KEY, {})), [problemKey]: indexEntry(after, Date.now()) };
+    for (const key of problemsToTrim(index, problemKey, limits.total)) {
+      const submitted = onlySubmitted(await loadVersions(key));
+      await saveVersions(key, submitted);
+      if (submitted.length) index[key] = indexEntry(submitted, index[key].at);
+      else delete index[key];
+    }
+    await saveValue(INDEX_KEY, index);
+    return after;
+  }));
+  queue = change.catch(() => {});
+  return change;
+}
+
+// ---- The feature ----
+
+const CSS = `
+.cfse-history .cfse-split { flex: 1; grid-template-columns: minmax(200px, 292px) minmax(0, 1fr); min-height: 0; }
+.cfse-history .cfse-entry svg { color: var(--tone, var(--muted-foreground)); fill: none; width: 15px; height: 15px; }
+.cfse-history .cfse-empty { margin: auto; }
+.cfse-history .tabs { flex: 1; min-height: 0; gap: 9px; }
+.cfse-history .tabs > [role="tabpanel"]:not([hidden]) { display: flex; flex: 1; flex-direction: column; gap: 9px; min-height: 0; }
+.cfse-history-diff { flex: 1; min-height: 0; max-height: none; }
+.cfse-history-diff .diff-ln { min-width: 3ch; white-space: nowrap; }
+.cfse-history-diff .cfse-history-sign { width: 1%; padding-right: 0; user-select: none; }
+.cfse-history-diff .cfse-history-gap td { padding-block: 5px; color: var(--muted-foreground); font-family: var(--font-ui); font-size: 11.5px; }
+`;
+const SIGNS = { same: ['diff-eq', '', ' '], removed: ['diff-neq', 'diff-act', '−'], added: ['diff-neq', 'diff-exp', '+'] };
+
+function renderDiff(lines) {
+  return html`<div class="diff-wrap cfse-history-diff" tabindex="0" role="region" aria-label="Changes"><table class="diff-table"><tbody>${foldSame(lines).map((l) => {
+    if (l.kind === 'gap') return html`<tr class="cfse-history-gap"><td class="diff-ln">⋯</td><td colspan="2">${l.count === 1 ? '1 line' : `${l.count} lines`} the same</td></tr>`;
+    const [row, cell, sign] = SIGNS[l.kind];
+    return html`<tr class="${row}"><td class="diff-ln">${l.kind !== 'removed' && l.line}</td><td class="${cell} cfse-history-sign">${sign}</td><td class="diff-cell ${cell}">${l.text}</td></tr>`;
+  })}</tbody></table></div>`;
+}
+
+class CodeHistory {
+  constructor(panel) {
+    this.panel = panel;
+    this.id = 'history';
+    this.css = CSS;
+    this.sentHere = []; // submissions of this visit, known even when no history is kept
+    this.keptAt = Date.now();
+    this.nextReason = '';
+  }
+
+  get on() {
+    // After an update of the extension this old page can no longer save anything. The panel says so.
+    return this.panel.settings.keepHistory !== false && Boolean(chrome.runtime?.id);
+  }
+
+  settings() {
+    return [{ section: 'editor', fields: [toggle('keepHistory', 'Keep a history of your code', 'Versions from your runs and submissions, and from before something replaces all of it. They stay on this Mac.')] }];
+  }
+
+  commands() {
+    return this.panel.settings.keepHistory === false ? [] : [{ title: 'History of your code', icon: 'history', words: 'versions older previous restore bring back', run: () => this.open() }];
+  }
+
+  codeMenu() {
+    return this.panel.settings.keepHistory === false ? [] : [{ title: 'History', icon: 'history', run: () => this.open() }];
+  }
+
+  // ---- Keeping versions ----
+
+  start() {
+    const { editor } = this.panel;
+    this.remember();
+    // Templates, "start over" and other features replace the code without onCodeChange, so this listens at the source.
+    const setValue = editor.setValue.bind(editor);
+    editor.setValue = (code, options) => {
+      const { language } = this.panel.settings;
+      // After a change of language the text on screen is the other language's draft, which is saved.
+      if (language === this.last.language) this.keepReplaced(editor.getValue(), String(code ?? ''));
+      setValue(code, options);
+      this.remember();
+    };
+  }
+
+  remember() {
+    this.last = { code: this.panel.editor.getValue(), language: this.panel.settings.language };
+  }
+
+  onCodeChange() {
+    if (!this.last) return;
+    const { code, language } = this.last;
+    this.remember();
+    if (language === this.last.language && replacedMost(code, this.last.code)) this.keepReplaced(code, this.last.code);
+    else this.keepNowAndThen(this.last.code);
+  }
+
+  keepNowAndThen(code) {
+    if (Date.now() - this.keptAt >= TYPING_INTERVAL_MS) this.keep(code);
+  }
+
+  keepReplaced(before, after) {
+    const { templates, problem } = this.panel;
+    if (before === after || templateOf(before, templates, problem)) return;
+    const reason = this.nextReason || (!after.trim() ? 'Before it was cleared' : templateOf(after, templates, problem) ? 'Before the template' : replacedMost(before, after) && 'Before it was replaced');
+    if (reason) this.keep(before, { reason });
+    else this.keepNowAndThen(before); // small changes, such as those that come from VS Code
+  }
+
+  keep(code, facts = {}, language = this.panel.settings.language) {
+    if (!this.on || !code.trim()) return null;
+    this.keptAt = Date.now();
+    return this.change((versions) => addVersion(versions, { id: crypto.randomUUID(), at: this.keptAt, language, code, ...facts }));
+  }
+
+  async change(edit) {
+    this.versions = await changeVersions(this.panel.problem.key, edit);
+    if (this.sheet?.dialog.open) this.renderList();
+    return this.versions;
+  }
+
+  onRunStart({ code, language }) {
+    return this.keep(code, { run: { passed: 0, total: 0 } }, language);
+  }
+
+  onRunDone(run) {
+    if (!this.on) return null;
+    const compileFailed = !run.completed && didNotCompile(this.panel);
+    const summary = summarizeRun({ ...run, compileFailed });
+    return this.change((versions) => recordRun(versions, { code: run.code, language: run.language, run: summary }));
+  }
+
+  /** Runs after the submit guard, so the code is really about to be sent. Its number is known later. */
+  beforeSubmit({ code, language }) {
+    // Not awaited: a slow disk must not hold up a submission.
+    this.keep(code, { sent: true }, language)?.catch((err) => console.error('[CF Side Editor] history:', err));
+  }
+
+  onSubmitted({ id, url, code, language }) {
+    const sent = { id: crypto.randomUUID(), at: Date.now(), code, language, submission: { id, url } };
+    this.sentHere = recordSubmission(this.sentHere, sent);
+    return this.on ? this.change((versions) => recordSubmission(versions, sent)) : null;
+  }
+
+  onVerdict({ id, verdict, label, accepted }) {
+    this.sentHere = recordVerdict(this.sentHere, id, { verdict, label, accepted });
+    return this.on ? this.change((versions) => recordVerdict(versions, id, { verdict, label, accepted })) : null;
+  }
+
+  /** Every known submission of this problem, oldest first, also those sent from other tabs. */
+  async submissions() {
+    await queue;
+    const stored = chrome.runtime?.id ? onlySubmitted(await loadVersions(this.panel.problem.key)) : [];
+    const known = new Set(stored.map((v) => v.submission.id));
+    return [...stored, ...this.sentHere.filter((v) => !known.has(v.submission.id))].sort((a, b) => a.at - b.at);
+  }
+
+  // ---- The dialog ----
+
+  createSheet() {
+    this.sheet = this.panel.sheet({ id: 'history', title: 'History of your code', width: 1000, height: 660 });
+    const { dialog, body } = this.sheet;
+    dialog.classList.add('cfse-history');
+    dialog.addEventListener('close', () => {
+      this.viewer?.destroy();
+      this.viewer = null;
+    });
+    body.addEventListener('click', (e) => {
+      const entry = e.target.closest('[data-version]');
+      if (entry) this.select(entry.dataset.version);
+      const action = e.target.closest('[data-do]');
+      if (action?.dataset.do === 'restore') this.restore(this.selected());
+      if (action?.dataset.do === 'copy') copyFrom(action, this.selected().code);
+    });
+    body.addEventListener('keydown', (e) => {
+      const entry = e.target.closest('[data-version]');
+      const next = entry && { ArrowDown: entry.nextElementSibling, ArrowUp: entry.previousElementSibling }[e.key];
+      if (!next) return;
+      e.preventDefault();
+      this.select(next.dataset.version);
+    });
+  }
+
+  async open() {
+    if (!chrome.runtime?.id) {
+      this.panel.toast({ title: 'The extension was updated', description: 'Reload this page to see the history of your code.', category: 'warning' });
+      return;
+    }
+    if (!this.sheet) this.createSheet();
+    await queue;
+    this.versions = await loadVersions(this.panel.problem.key);
+    this.selectedId = this.versions.at(-1)?.id;
+    this.sheet.body.innerHTML = this.versions.length
+      ? html`<div class="cfse-split"><nav class="cfse-side" aria-label="Versions"><div class="cfse-side-list"></div></nav><div class="cfse-work"></div></div>`
+      : html`<div class="cfse-empty">${icon('history')}<b>No versions yet</b><p>Your code is kept here when you run it, submit it or replace all of it.</p></div>`;
+    this.sheet.open();
+    if (this.versions.length) this.select(this.selectedId);
+  }
+
+  selected() {
+    return this.versions.find((v) => v.id === this.selectedId);
+  }
+
+  select(id) {
+    this.selectedId = id;
+    this.renderList();
+    this.renderVersion();
+    this.sheet.body.querySelector('[aria-current="true"]')?.focus();
+  }
+
+  renderList() {
+    const list = this.sheet.body.querySelector('.cfse-side-list');
+    if (!list) return;
+    const mixed = new Set(this.versions.map((v) => v.language)).size > 1 || this.versions[0]?.language !== this.panel.settings.language;
+    const focused = Boolean(list.querySelector(':focus'));
+    list.innerHTML = html`${this.versions.toReversed().map((v) => {
+      const verdict = markOf(v);
+      return html`<button type="button" class="cfse-entry" data-version="${v.id}" data-verdict="${verdict}" aria-current="${v.id === this.selectedId}" title="${new Date(v.at).toLocaleString()}">
+        <b>${describeVersion(v)}</b>${verdict ? mark(verdict) : v.submission && icon('send')}<small>${[formatAgo(v.at), mixed && LANGUAGES[v.language]?.label].filter(Boolean).join(', ')}</small></button>`;
+    })}`;
+    if (focused) list.querySelector('[aria-current="true"]')?.focus();
+  }
+
+  renderVersion() {
+    const version = this.selected();
+    const { code, language, submission } = version;
+    const { panel } = this;
+    const work = this.sheet.body.querySelector('.cfse-work');
+    const current = panel.editor.getValue();
+    const same = code === current && language === panel.settings.language;
+    const changes = work.querySelector('#cfse-history-changes')?.getAttribute('aria-selected') === 'true';
+    const tab = (id, label, on) => html`<button type="button" role="tab" id="cfse-history-${id}" aria-controls="cfse-history-${id}-panel" aria-selected="${on}">${label}</button>`;
+    this.viewer?.destroy();
+    work.innerHTML = html`
+      <div class="tabs">
+        <nav role="tablist" aria-orientation="horizontal" aria-label="How to look at it">${tab('code', 'Code', !changes)}${tab('changes', 'Compare with now', changes)}</nav>
+        <div role="tabpanel" id="cfse-history-code-panel" aria-labelledby="cfse-history-code" ${changes ? 'hidden' : ''}><div class="cfse-field-editor"></div></div>
+        <div role="tabpanel" id="cfse-history-changes-panel" aria-labelledby="cfse-history-changes" ${changes ? '' : 'hidden'}>
+          ${same ? html`<div class="cfse-empty">${icon('circleCheck')}<b>Nothing changed</b><p>This is the code you have in the editor.</p></div>`
+    : html`<p class="cfse-note">Bringing it back adds the green lines and removes the red ones.</p>${renderDiff(diffLines(current, code))}`}
+        </div>
+      </div>
+      <footer>
+        <button type="button" class="btn" data-variant="primary" data-do="restore" ${same ? 'disabled' : ''}>${icon('reset')}Bring it back</button>
+        <button type="button" class="btn" data-variant="outline" data-do="copy">${icon('copy')}Copy</button>
+        <span class="cfse-spacer"></span>
+        ${submission?.url && html`<a class="btn" data-variant="ghost" href="${submission.url}" target="_blank" rel="noopener noreferrer">Open the submission${icon('external')}</a>`}
+      </footer>`;
+    panel.startComponents(work);
+    this.viewer = new CodeEditor({ parent: work.querySelector('.cfse-field-editor'), initialCode: code, language, tabSize: panel.settings.tabSize, readOnly: true });
+  }
+
+  async restore(version) {
+    const { panel } = this;
+    const { language } = panel.settings;
+    this.sheet.close();
+    if (version.language !== language) await panel.switchLanguage(version.language);
+    const before = panel.editor.getValue();
+    this.replace(version.code, 'Before an older version');
+    panel.toast({
+      title: 'Brought back an older version',
+      description: `${describeVersion(version)}, ${formatAgo(version.at)}`,
+      undo: async () => {
+        this.replace(before, 'Before undoing');
+        if (language !== panel.settings.language) await panel.switchLanguage(language);
+      },
+    });
+  }
+
+  replace(code, reason) {
+    const { panel } = this;
+    this.nextReason = reason;
+    panel.editor.setValue(code, { recordHistory: true });
+    this.nextReason = '';
+    panel.saveDraftNow();
+    panel.lintSoon(150);
+    panel.editor.focus();
+  }
+}
+
+/** The last run stopped because the solution (not a checker) did not compile. */
+const didNotCompile = (panel) => panel.tests.log?.verdict === 'CE' && panel.tests.log.title === 'Compilation error';
+
+function codeHistory(panel) {
+  return new CodeHistory(panel);
+}
+return { addVersion, recordRun, recordSubmission, recordVerdict, trimVersions, problemsToTrim, replacedMost, templateOf, diffLines, foldSame, formatAgo, summarizeRun, describeVersion, changeVersions, renderDiff, codeHistory, onlySubmitted, indexEntry, lowerFirst, didNotCompile };
+})();
+
+// --- extension/src/features/submitGuard.js ---
+const __mod_27 = (() => {
+const { html, icon } = __mod_6;
+const { toggle } = __mod_20;
+const { didNotCompile, formatAgo, lowerFirst, templateOf } = __mod_26;
+const FAILURES = { WA: 'wrong answer', TLE: 'too slow', MLE: 'too much memory', OLE: 'too much output', RE: 'it crashed' };
+const PASSABLE = ['', 'AC', 'RAN'];
+/** The judge's own trouble says nothing about the code, so sending it again is right. */
+const JUDGE_TROUBLE = /judge?ment failed|internal error|denial of judge?ment/i;
+
+/**
+ * Why this code should perhaps not be sent yet: [{ id, text, run }], the weightiest first, none when all is well.
+ * `run` says that running the tests helps. `tests` are [{ name, verdict }] with the verdict of exactly this code, or ''.
+ */
+function reasonsToAsk({ code, language, untouched, submissions = [], tests = [], running, compileFailed, hostReady, now = Date.now() }) {
+  const reasons = [];
+  if (untouched) reasons.push({ id: 'template', text: 'This is still your template, without a solution in it.' });
+
+  const same = submissions.findLast((v) => v.language === language && v.code.trimEnd() === code.trimEnd());
+  if (same && !JUDGE_TROUBLE.test(same.submission.label || '')) {
+    const { label } = same.submission;
+    reasons.push({ id: 'repeat', text: `You already sent exactly this code ${formatAgo(same.at, now)}${label ? `: ${lowerFirst(label)}` : ', and its verdict is not known yet'}.` });
+  }
+
+  const failed = tests.filter((t) => !PASSABLE.includes(t.verdict));
+  if (compileFailed) reasons.push({ id: 'compile', text: 'This code does not compile here.' });
+  else if (failed.length) {
+    const [{ name, verdict }] = failed;
+    reasons.push({ id: 'failed', text: failed.length > 1 ? `${failed.length} of ${tests.length} tests fail with this code.` : `${name} fails with this code: ${FAILURES[verdict] || 'it did not pass'}.`, run: hostReady });
+  } else if (hostReady && tests.length) {
+    const missing = tests.filter((t) => !t.verdict).length;
+    const done = tests.length - missing;
+    if (running && missing) reasons.push({ id: 'running', text: 'The tests of this code are still running.', run: true });
+    else if (missing && !done) reasons.push({ id: 'notRun', text: 'You have not run the tests on this code yet.', run: true });
+    else if (missing) reasons.push({ id: 'partly', text: `Only ${done} of ${tests.length} tests ${done === 1 ? 'was' : 'were'} run on this code.`, run: true });
+  }
+  return reasons;
+}
+
+/** Whether a result still counts: the test must be the one that ran. "Use as expected" changes both the test and its verdict. */
+const stillCounts = (ran, test, verdict) => ran.input === test.input && (ran.expected === test.expected || ran.verdict !== verdict);
+
+const CSS = `
+.cfse-guard > div { left: calc(100vw - var(--cfse-width) / 2); width: min(430px, var(--cfse-width) - 24px); }
+.cfse-guard footer { flex-flow: row wrap; justify-content: flex-end; }
+.cfse-guard footer .btn:first-child:nth-last-child(3) { margin-right: auto; }
+`;
+
+class SubmitGuard {
+  constructor(panel) {
+    this.panel = panel;
+    this.id = 'submitGuard';
+    this.css = CSS;
+    this.about = null; // { code, language } that the results below belong to
+    this.ran = new Map(); // test id -> { input, expected, verdict }
+    this.compileFailed = false;
+    this.waiting = null; // { code, language } to submit once its tests have passed
+  }
+
+  settings() {
+    return [{ section: 'submit', fields: [toggle('submitGuard', 'Ask before a doubtful submission', 'When tests fail or were not run on this code, or you already sent it. ⌘↵ again submits anyway.')] }];
+  }
+
+  isAbout({ code, language }) {
+    return this.about?.code === code && this.about.language === language;
+  }
+
+  onRunStart({ code, language }) {
+    if (!this.isAbout({ code, language })) this.ran.clear();
+    this.about = { code, language };
+    this.compileFailed = false;
+  }
+
+  onRunDone(run) {
+    const { tests, results, onlyId, completed, passed } = run;
+    this.compileFailed = !completed && didNotCompile(this.panel);
+    for (const t of tests) {
+      const verdict = results.get(t.id)?.verdict;
+      if (onlyId && t.id !== onlyId) continue;
+      if (verdict) this.ran.set(t.id, { input: t.input, expected: t.expected, verdict });
+      else this.ran.delete(t.id);
+    }
+    if (!this.waiting) return;
+    const { code, language } = this.waiting;
+    this.waiting = null;
+    const { editor, settings } = this.panel;
+    const problem = editor.getValue() !== code || settings.language !== language ? 'the code changed in the meantime'
+      : this.compileFailed ? 'the code does not compile'
+        : !completed ? 'the tests did not finish'
+          : !passed ? (this.testStates({ code, language }).some((t) => !PASSABLE.includes(t.verdict)) ? 'a test failed' : 'not every test has an expected output to compare with')
+            : '';
+    if (problem) this.panel.toast({ title: 'Not submitted', description: `${problem.charAt(0).toUpperCase()}${problem.slice(1)}.`, category: 'warning', duration: 6000 });
+    // The run is still being wound up here.
+    else setTimeout(() => this.panel.submission.submit());
+  }
+
+  /** The tests with something in them, and how exactly this code did on each. */
+  testStates(job) {
+    const { tests, results } = this.panel.tests;
+    return tests.filter((t) => t.input.trim() || t.expected.trim()).map((t) => {
+      const ran = this.isAbout(job) && this.ran.get(t.id);
+      const verdict = results.get(t.id)?.verdict;
+      return { name: t.name, verdict: ran && verdict && verdict !== 'RUNNING' && stillCounts(ran, t, verdict) ? verdict : '' };
+    });
+  }
+
+  /** The current run covers all tests with exactly this code. */
+  isRunning(job) {
+    const { runId, current } = this.panel.tests;
+    return Boolean(runId) && !current.onlyId && current.code === job.code && current.language === job.language;
+  }
+
+  async beforeSubmit(job) {
+    const { panel } = this;
+    this.waiting = null;
+    if (panel.settings.submitGuard === false) return true;
+    const template = templateOf(job.code, panel.templates, panel.problem);
+    const [reason] = reasonsToAsk({
+      ...job,
+      // Only a template with a place to write in is unfinished for certain. Any other may be a whole solution.
+      untouched: Boolean(template?.code.includes('{{CURSOR}}')),
+      submissions: await panel.features.get('history').submissions(),
+      tests: this.testStates(job),
+      running: this.isRunning(job),
+      compileFailed: this.isAbout(job) && this.compileFailed,
+      hostReady: panel.hostReady,
+    });
+    if (!reason) return true;
+    const choice = await this.ask(reason);
+    if (choice === 'run') this.runFirst(job);
+    return choice === 'submit';
+  }
+
+  async runFirst(job) {
+    const { tests } = this.panel;
+    if (!this.isRunning(job)) {
+      if (tests.runId) await tests.cancel();
+      tests.run();
+    }
+    this.waiting = { code: job.code, language: job.language };
+    this.panel.toast({ title: 'Your code is submitted if all tests pass' });
+  }
+
+  /** Resolves to 'submit', 'run' or 'cancel', however the dialog is closed. */
+  ask({ id, text, run }) {
+    if (!this.dialog) this.createDialog();
+    const { dialog } = this;
+    const failed = id === 'failed';
+    const safeRun = run && !failed; // running again what has just failed is not the likely wish
+    const button = (choice, label, key, primary) => html`<button type="button" class="btn" data-variant="${primary ? 'primary' : choice === 'cancel' ? 'ghost' : 'outline'}" data-choice="${choice}" ${primary ? 'autofocus' : ''}>${label}${key && html`<kbd class="kbd">${key}</kbd>`}</button>`;
+    const cancel = button('cancel', 'Cancel', safeRun ? 'esc' : '↵', !safeRun);
+    const tests = run && button('run', failed ? 'Run again' : id === 'running' ? 'Wait for the tests' : 'Run the tests first', safeRun ? '↵' : '', safeRun);
+    const submit = button('submit', 'Submit anyway', '⌘↵');
+    // What Enter does is always the last one, in the corner.
+    dialog.innerHTML = html`<div><header><h2>Submit this code?</h2><p>${text}</p></header><footer>${safeRun ? [cancel, submit, tests] : [tests, submit, cancel]}</footer></div>`;
+    this.choice = 'cancel';
+    return new Promise((resolve) => {
+      dialog.addEventListener('close', () => {
+        this.panel.editor.focus();
+        resolve(this.choice);
+      }, { once: true });
+      dialog.showModal();
+      dialog.querySelector('[autofocus]').focus();
+    });
+  }
+
+  createDialog() {
+    this.dialog = Object.assign(document.createElement('dialog'), { className: 'dialog cfse-guard', id: 'cfse-guard' });
+    this.dialog.setAttribute('aria-label', 'Submit this code?');
+    const choose = (choice) => {
+      this.choice = choice;
+      this.dialog.close();
+    };
+    this.dialog.addEventListener('click', (e) => {
+      const button = e.target.closest('[data-choice]');
+      if (button) choose(button.dataset.choice);
+    });
+    this.dialog.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || !(e.metaKey || e.ctrlKey)) return;
+      e.preventDefault();
+      // Holding the shortcut a little too long is not a second press.
+      if (!e.repeat) choose('submit');
+    });
+    this.panel.app.append(this.dialog);
+  }
+}
+
+function submitGuard(panel) {
+  return new SubmitGuard(panel);
+}
+return { reasonsToAsk, submitGuard, stillCounts };
+})();
+
+// --- extension/src/features/notify.js ---
+const __mod_28 = (() => {
+const { formatBytes, formatDuration } = __mod_6;
+const { toggle } = __mod_20;
+/** "Wrong answer on test 2" becomes a title and the test it failed on. */
+function describeVerdict({ label, timeMs, memoryBytes, solvedIn }, problem) {
+  const [, verdict, where] = /^(.*?)(?:\s+on\s+((?:pre)?test\s+\d+))?$/i.exec(label);
+  const name = (problem.name || problem.title || '').replace(/^(?:[A-Z]\d*|Ex)\.\s*/, '');
+  return {
+    title: `${verdict}: ${problem.label || `${problem.contestId}${problem.index}`} ${name}`.trim(),
+    message: [where && `On ${where}`, Number.isFinite(timeMs) && `${timeMs} ms`, formatBytes(memoryBytes), solvedIn > 0 && `solved in ${formatDuration(solvedIn)}`].filter(Boolean).join(', '),
+  };
+}
+
+/** Tells about a verdict with a notification of the system, when it comes while the user is somewhere else. */
+function verdictNotifications(panel) {
+  let shown = false;
+  const isAway = () => document.hidden || !document.hasFocus();
+  const back = () => {
+    if (!shown || isAway()) return;
+    shown = false;
+    panel.send({ type: 'cfse:notify-clear' });
+  };
+  return {
+    id: 'notify',
+    settings: () => [{ section: 'submit', fields: [toggle('notifyVerdict', 'Notify me about the verdict', 'When you are in another tab or app. A click on the notification brings you back here.')] }],
+    start() {
+      window.addEventListener('focus', back);
+      document.addEventListener('visibilitychange', back);
+    },
+    async onVerdict(job) {
+      if (!panel.settings.notifyVerdict || !isAway()) return;
+      shown = true;
+      await panel.send({ type: 'cfse:notify', url: job.url, ...describeVerdict(job, panel.problem) });
+      // Back while the notification was still on its way
+      back();
+    },
+  };
+}
+return { describeVerdict, verdictNotifications };
+})();
+
+// --- extension/src/features/vscode.js ---
+const __mod_29 = (() => {
+const { LANGUAGES } = __mod_10;
+const { loadDraft, loadValue, saveValue, slugifyFilename } = __mod_11;
+const { html } = __mod_6;
+const POLL_MS = 1000;
+const OFFLINE_POLL_MS = 5000;
+/** Typing rests this long before the file is written. */
+const PAUSE_MS = 500;
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const plain = (text) => String(text ?? '').replace(/\r\n?/g, '\n');
+const isOffline = (res) => Boolean(res?.hostMissing) || /context invalidated|receiving end|message (channel|port)/i.test(res?.error || '');
+
+/** Where the caret belongs after the text around it was replaced: next to the same characters as before, if they are still there. */
+function caretAfter(before, after, caret) {
+  const most = Math.min(before.length, after.length);
+  let start = 0;
+  while (start < most && before[start] === after[start]) start += 1;
+  if (caret <= start) return caret;
+  let end = 0;
+  while (end < most - start && before[before.length - 1 - end] === after[after.length - 1 - end]) end += 1;
+  return caret >= before.length - end ? after.length - (before.length - caret) : Math.min(caret, after.length - end);
+}
+
+/**
+ * One file in the user's folder that the page and VS Code both write. `base` is the text both sides had last, and `hash` that of the
+ * file then, so each side can tell what the other one did. The runner refuses to write over a version the page has not seen.
+ */
+class SharedFile {
+  constructor(panel) {
+    this.panel = panel;
+    this.link = null; // { language, folder, fileName, editor, base, hash }
+    this.typedAt = 0;
+  }
+
+  key(language) {
+    return `vscode:${this.panel.problem.key}:${language}`;
+  }
+
+  /** What the panel's file would be right now. */
+  target() {
+    const { problem, settings } = this.panel;
+    return { language: settings.language, folder: settings.vscodeFolder, fileName: slugifyFilename(problem, LANGUAGES[settings.language].ext) };
+  }
+
+  remember(link, linked = true) {
+    const { language, ...rest } = link;
+    return saveValue(this.key(language), { ...rest, linked });
+  }
+
+  ask(path, link, body = {}) {
+    return this.panel.daemon(path, { folder: link.folder, fileName: link.fileName, ...body });
+  }
+
+  // ---- Opening ----
+
+  async open() {
+    if (this.opening) return;
+    this.opening = true;
+    try {
+      await this.openNow();
+    } finally {
+      this.opening = false;
+    }
+  }
+
+  async openNow() {
+    const { panel } = this;
+    const failed = (res) => panel.toast(isOffline(res)
+      ? { title: 'VS Code cannot be opened', description: 'It is opened by the local runner, which is off.', category: 'warning' }
+      : { title: 'VS Code was not opened', description: res.error, category: 'error', duration: 7000 });
+    if (this.link) {
+      await this.sync({ now: true });
+      const again = this.link && (await this.ask('/vscode/open', this.link));
+      if (again && !again.ok) failed(again);
+      if (again?.ok) panel.saved(`Opened in ${again.editor}`);
+      return;
+    }
+
+    const link = this.target();
+    await panel.saveDraftNow();
+    const found = await this.ask('/vscode/read', link);
+    if (!found.ok) {
+      failed(found);
+      return;
+    }
+    const stored = await loadValue(this.key(link.language));
+    const seen = stored?.folder === link.folder ? stored : null;
+    let mine = panel.editor.getValue();
+    const theirs = plain(found.code);
+    if (found.exists && theirs !== mine) {
+      const choice = seen?.hash === found.hash ? 'page' : seen?.base === mine ? 'disk' : await this.choose(mine, found);
+      if (!choice) return;
+      const undo = () => panel.editor.run('undo');
+      if (choice === 'disk') {
+        this.show(theirs);
+        panel.toast({ title: 'Now using the code from the file', undo });
+      } else if (seen?.hash !== found.hash) {
+        // The version that is about to be replaced on disk stays within reach.
+        this.show(theirs);
+        this.show(mine);
+        panel.toast({ title: 'Now using the code from this page', description: 'Undo brings back the one from the file.', undo });
+      }
+      mine = panel.editor.getValue();
+    }
+    link.base = mine;
+    link.hash = found.hash || '';
+    if (!found.exists || theirs !== mine) {
+      const res = await this.ask('/vscode/write', link, { code: mine, hash: link.hash });
+      if (!res.ok || !res.written) {
+        failed(res.ok ? { error: 'The file changed at the same moment. Try again.' } : res);
+        return;
+      }
+      link.hash = res.hash;
+    }
+    const opened = await this.ask('/vscode/open', link);
+    if (!opened.ok) {
+      failed(opened.missing ? { error: `${opened.error} Your code is saved in ${found.path}.` } : opened);
+      return;
+    }
+    link.editor = opened.editor;
+    if (panel.settings.language !== link.language) return;
+    this.start(link);
+    panel.toast({ title: `Opened in ${link.editor}`, description: `Saved changes appear on both sides. The file is ${link.fileName}.`, category: 'success' });
+  }
+
+  /** Two versions that do not know each other: only the user can tell which one to go on with. */
+  choose(mine, found) {
+    this.sheet?.dialog.remove();
+    this.sheet = this.panel.sheet({ id: 'vscode', title: 'Which version do you want to keep?', width: 880, height: 560 });
+    const { dialog, body } = this.sheet;
+    const date = new Date(found.changedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+    const side = (id, title, note, code) => html`<section class="cfse-vscode-side">
+      <header><div><b>${title}</b><p class="cfse-note">${note}</p></div><button type="button" class="btn" data-variant="${id === 'page' ? 'primary' : 'outline'}" data-size="sm" data-keep="${id}">Keep this one</button></header>
+      <pre class="cfse-well" tabindex="0" aria-label="${title}">${code || '(empty)'}</pre></section>`;
+    body.innerHTML = html`<p class="cfse-note cfse-vscode-why">The folder already has a file for this problem, with other code: ${found.path}</p>
+      <div class="cfse-vscode-sides">${side('page', 'On this page', 'What the editor shows now', mine)}${side('disk', 'In the file', `Changed ${date}`, plain(found.code))}</div>`;
+    return new Promise((resolve) => {
+      body.addEventListener('click', (e) => {
+        const { keep } = e.target.closest('[data-keep]')?.dataset || {};
+        if (!keep) return;
+        resolve(keep);
+        dialog.close();
+      });
+      dialog.addEventListener('close', () => resolve(null));
+      this.sheet.open();
+    });
+  }
+
+  // ---- Keeping both sides the same ----
+
+  start(link) {
+    this.link = link;
+    this.missing = 0;
+    this.offline = false;
+    this.remember(link);
+    this.schedule(POLL_MS);
+  }
+
+  /** Ends the link. What both sides had last stays known, so that opening it again needs no question. */
+  stop(reason = null) {
+    const { link } = this;
+    if (!link) return;
+    this.link = null;
+    clearTimeout(this.timer);
+    this.remember(link, false);
+    this.panel.toast({ title: `No longer syncing with ${link.editor}`, description: reason || `${link.fileName} stays in your folder.`, category: reason ? 'warning' : 'info' });
+  }
+
+  /** Goes on after a reload, or after the user came back to this language. */
+  async resume() {
+    const target = this.target();
+    const stored = await loadValue(this.key(target.language));
+    if (!stored?.linked || stored.folder !== target.folder || stored.fileName !== target.fileName) return;
+    const { panel } = this;
+    for (;;) {
+      const draft = await loadDraft(panel.problem.key, target.language);
+      if (panel.settings.language !== target.language || this.link || draft === null) return;
+      // Right after a change of language the editor still shows the code of the other one, which must not get into this file.
+      if (draft === panel.editor.getValue()) break;
+      await sleep(PAUSE_MS);
+    }
+    const { linked, ...link } = stored;
+    this.start({ ...link, language: target.language });
+    await this.sync();
+  }
+
+  schedule(delay) {
+    clearTimeout(this.timer);
+    this.timer = setTimeout(async () => {
+      if (!this.link || document.visibilityState === 'hidden') return;
+      await this.sync();
+      if (this.link) this.schedule(this.offline ? OFFLINE_POLL_MS : POLL_MS);
+    }, delay);
+  }
+
+  /** `now` does not wait for a pause in typing. */
+  async sync({ now = false } = {}) {
+    if (this.syncing) {
+      await this.syncing;
+      if (!now) return;
+    }
+    const { link } = this;
+    if (!link) return;
+    this.syncing = this.exchange(link, now);
+    try {
+      await this.syncing;
+    } finally {
+      this.syncing = null;
+    }
+  }
+
+  async exchange(link, now) {
+    const { panel } = this;
+    const mine = panel.editor.getValue();
+    const changed = mine !== link.base;
+    if (changed && !now && Date.now() - this.typedAt < PAUSE_MS) return;
+    const res = changed
+      ? await this.ask('/vscode/write', link, { code: mine, hash: link.hash })
+      : await this.ask('/vscode/read', link, { hash: link.hash });
+    // The link may have ended while the runner answered.
+    if (this.link !== link) return;
+    if (!res.ok) {
+      this.trouble(res);
+      return;
+    }
+    if (this.offline) {
+      this.offline = false;
+      panel.saved(`Syncing with ${link.editor} again`);
+    }
+    if (changed && res.written) {
+      Object.assign(link, { base: mine, hash: res.hash });
+      this.remember(link);
+      panel.saved(`Synced with ${link.editor}`);
+      return;
+    }
+    if (!changed && !res.exists) {
+      this.missing += 1; // some editors replace a file instead of writing it, so it can be away for a moment
+      if (this.missing > 1) this.stop(`${link.fileName} is gone from the folder. Your code is still here.`);
+      return;
+    }
+    this.missing = 0;
+    if (changed || res.changed) this.receive(link, res);
+  }
+
+  /** The file has something new. */
+  receive(link, res) {
+    const { panel } = this;
+    const mine = panel.editor.getValue();
+    const theirs = plain(res.code);
+    const conflict = mine !== link.base && mine !== theirs;
+    if (mine !== theirs) this.show(theirs);
+    Object.assign(link, { base: theirs, hash: res.hash });
+    this.remember(link);
+    if (!conflict) {
+      if (mine !== theirs) panel.saved(`Updated from ${link.editor}`);
+      return;
+    }
+    panel.toast({
+      title: 'The code changed on both sides',
+      description: `You now see the one from ${link.editor}. Yours is one undo away.`,
+      category: 'warning',
+      duration: 15000,
+      action: {
+        label: 'Use mine',
+        run: () => {
+          if (panel.settings.language !== link.language) return;
+          this.show(mine);
+          this.sync({ now: true });
+        },
+      },
+    });
+  }
+
+  show(code) {
+    const { editor } = this.panel;
+    const before = editor.getValue();
+    const caret = editor.view?.state.selection.main.head ?? 0;
+    editor.setValue(code, { cursorOffset: caretAfter(before, code, caret), recordHistory: true });
+    this.panel.saveDraftNow();
+    this.panel.lintSoon(150);
+  }
+
+  trouble(res) {
+    if (!isOffline(res)) {
+      this.stop(res.error);
+      return;
+    }
+    if (!this.offline) this.panel.toast({ title: `Not syncing with ${this.link.editor} right now`, description: 'The local runner does not answer. It goes on by itself once the runner is back.', category: 'warning' });
+    this.offline = true;
+  }
+
+  // ---- What happens in the panel ----
+
+  onCodeChange() {
+    this.typedAt = Date.now();
+    if (this.link && !this.offline) this.schedule(PAUSE_MS + 30);
+  }
+
+  onSettings(patch) {
+    if ('vscodeFolder' in patch) this.stop('The folder is another one now. Open the code again to sync it there.');
+    if ('language' in patch) {
+      this.link = null; // each language has its own file
+      clearTimeout(this.timer);
+      this.resume();
+    }
+  }
+
+  onVisibility() {
+    if (!this.link) return;
+    // Someone who types here and then turns to VS Code expects to find it there.
+    if (document.visibilityState === 'hidden') this.sync({ now: true });
+    else this.schedule(0);
+  }
+}
+
+function vscode(panel) {
+  const file = new SharedFile(panel);
+  const entries = () => [
+    { title: 'Open in VS Code', icon: 'openFile', words: 'cursor external editor file sync', note: file.link ? 'Linked' : '', run: () => file.open() },
+    ...(file.link ? [{ title: `Stop syncing with ${file.link.editor}`, icon: 'close', words: 'vs code unlink disconnect', run: () => file.stop() }] : []),
+  ];
+  return {
+    id: 'vscode',
+    css: `
+      .cfse-vscode-why { padding: 14px 18px 0; }
+      .cfse-vscode-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; flex: 1; min-height: 0; padding: 14px 18px 18px; }
+      .cfse-vscode-side { display: flex; flex-direction: column; gap: 9px; min-width: 0; min-height: 160px; }
+      .cfse-vscode-side header { display: flex; align-items: center; gap: 10px; }
+      .cfse-vscode-side header > div { flex: 1; min-width: 0; font-size: 12.5px; }
+      .cfse-vscode-side pre { flex: 1; min-height: 0; max-height: none; margin: 0; overflow: auto; }`,
+    codeMenu: entries,
+    commands: entries,
+    settings: () => [{
+      section: 'editor',
+      fields: [{ key: 'vscodeFolder', label: 'Folder for VS Code', type: 'text', placeholder: '~/.cf-side-editor/workspace', hint: '“Open in VS Code” saves your code here. From then on, changes on either side appear on the other.' }],
+    }],
+    start() {
+      document.addEventListener('visibilitychange', () => file.onVisibility());
+      return file.resume();
+    },
+    onCodeChange: () => file.onCodeChange(),
+    onSettings: (patch) => file.onSettings(patch),
+  };
+}
+return { caretAfter, vscode, SharedFile };
+})();
+
+// --- extension/src/features/github.js ---
+const __mod_30 = (() => {
+const { contestOf } = __mod_24;
+const { LANGUAGES } = __mod_10;
+const { loadValue, saveValue } = __mod_11;
+const { html, icon } = __mod_6;
+const { row, toggle } = __mod_20;
+const HOLDS = 'github:holds';
+const UNPUSHED = 'github:unpushed';
+/** Rounds are sometimes made longer at the last minute, so a stored end time only counts a while after it. */
+const MARGIN_MS = 15 * 60 * 1000;
+const LONGEST_WAIT_MS = 24 * 60 * 60 * 1000;
+
+// ---- Fair play: a solution must not be public while its contest runs. A push sends the whole branch, so one that waits holds back all. ----
+
+/** Whether solutions to this contest may be public. Anything not known for sure is a no. */
+function mayPublish({ phase, endsAt }, now = Date.now()) {
+  return phase === 'over' || (Number.isFinite(endsAt) && endsAt > 0 && now > endsAt + MARGIN_MS);
+}
+
+/** What still has to wait. `here` is the contest of this page, `contest` what is known about it; a newer end time replaces the stored one. */
+function stillHeld(holds, here, contest, now = Date.now()) {
+  return holds
+    .map((hold) => (hold.contest === here ? { ...hold, phase: contest.phase === 'unknown' ? hold.phase : contest.phase, endsAt: contest.endsAt ?? hold.endsAt } : hold))
+    .filter((hold) => !mayPublish(hold, now));
+}
+
+/** How the user's repository names a problem. */
+function describe(site, problem) {
+  const name = problem.name || problem.title.replace(/^(?:[A-Z]\d*|Ex)\.\s*/, '');
+  const label = problem.label || `${problem.contestId}${problem.index}`;
+  return {
+    judge: site.id,
+    contest: `${problem.kind === 'gym' ? 'gym' : ''}${problem.contestId}`,
+    index: problem.index || problem.taskId || '',
+    name,
+    label: `${label} ${name}`,
+  };
+}
+
+const exclusive = (task) => (globalThis.navigator?.locks ? navigator.locks.request('cfse-github', task) : task());
+const joined = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
+
+class Repository {
+  constructor(panel) {
+    this.panel = panel;
+    this.contestKey = `${panel.site.id}:${panel.problem.contestId}`;
+    this.found = null; // the last answer of /github/check
+  }
+
+  /** The contest of this page. The courses of Codeforces have no contest to be fair to. */
+  contest() {
+    return this.panel.problem.kind === 'edu' ? { phase: 'over', endsAt: null } : contestOf(this.panel);
+  }
+
+  /** Drops the holds whose contest is over by now, and returns the others. */
+  async holds() {
+    const stored = await loadValue(HOLDS, []);
+    if (!stored.length) return stored;
+    const contest = stored.some((h) => h.contest === this.contestKey) ? await this.contest() : { phase: 'unknown', endsAt: null };
+    const held = stillHeld(stored, this.contestKey, contest);
+    if (JSON.stringify(held) !== JSON.stringify(stored)) await saveValue(HOLDS, held);
+    return held;
+  }
+
+  /** Commits the code, and pushes if that is wanted and fair. `solved` is false for code that was not accepted just now. */
+  save(code, language, { solved, byHand }) {
+    return exclusive(() => this.saveNow(code, language, { solved, byHand }));
+  }
+
+  async saveNow(code, language, { solved, byHand }) {
+    const { panel } = this;
+    const { githubFolder: folder, githubPush } = panel.settings;
+    const { label, ...place } = describe(panel.site, panel.problem);
+    const again = { label: 'Try again', run: () => this.save(code, language, { solved, byHand }) };
+    const contest = await this.contest();
+    const before = await loadValue(HOLDS, []);
+    const fair = mayPublish(contest);
+    if (!fair) {
+      // Noted before the commit exists, so that no push of another tab can slip in between.
+      const others = before.filter((h) => h.key !== panel.problem.key);
+      await saveValue(HOLDS, [...others, { key: panel.problem.key, contest: this.contestKey, label, url: panel.problem.problemUrl, phase: contest.phase, endsAt: contest.endsAt ?? null }]);
+    }
+    const res = await panel.daemon('/github/save', { folder, ...place, ext: LANGUAGES[language].ext, code, message: `${solved ? 'Solve' : 'Add'} ${label} (${panel.site.name})` });
+    if (!res.ok) {
+      if (!fair) await saveValue(HOLDS, before);
+      panel.toast({ title: 'Not saved to your repository', description: res.hostMissing ? 'The local runner is off.' : res.error, category: 'warning', action: again, duration: 9000 });
+      return;
+    }
+    const known = { title: res.committed ? 'Saved to your repository' : 'Already in your repository', description: res.file, category: res.committed ? 'success' : 'info' };
+    if (res.committed) await saveValue(UNPUSHED, true);
+    else if (!fair) await saveValue(HOLDS, before); // committed earlier, so whatever was decided then still holds
+    if (!githubPush) {
+      if (res.committed || byHand) panel.toast(known);
+      return;
+    }
+    const sent = await this.push();
+    if (!res.committed && !byHand && !sent.pushed) return;
+    if (sent.held) {
+      const reason = fair ? 'It is pushed together with others that still wait for the end of their contest.'
+        : contest.phase === 'unknown' ? 'It is not pushed yet, as it is not clear whether the contest is over.' : 'It is pushed once the contest is over.';
+      panel.toast({ ...known, description: `${res.file}. ${reason}`, duration: 7000 });
+      this.wakeUp(sent.held);
+    } else if (sent.error) {
+      panel.toast({ title: res.committed ? 'Saved to your repository, but not pushed' : 'Already in your repository, but not pushed', description: `${sent.error} The next push takes it along.`, category: 'warning', duration: 9000 });
+    } else {
+      panel.toast({ ...known, description: sent.pushed ? `${res.file}, pushed to ${sent.remote}` : sent.noRemote ? `${res.file}. The repository has no remote to push to.` : res.file });
+    }
+  }
+
+  /** Pushes the branch if there is something to push and nothing has to wait. */
+  async push() {
+    const held = await this.holds();
+    if (held.length) return { held };
+    if (!(await loadValue(UNPUSHED, false))) return {};
+    const res = await this.panel.daemon('/github/push', { folder: this.panel.settings.githubFolder });
+    if (res.ok && (res.pushed || res.noRemote)) await saveValue(UNPUSHED, false);
+    return { pushed: res.pushed, noRemote: res.noRemote, remote: res.remote, error: res.error || (res.ok ? '' : 'The push failed.') };
+  }
+
+  /** What had to wait goes out as soon as it may. Quiet when it does not work, as the next page tries again. */
+  catchUp() {
+    return exclusive(async () => {
+      const { githubSync, githubPush, githubFolder } = this.panel.settings;
+      if (!githubSync || !githubPush || !githubFolder) return;
+      const waited = await loadValue(HOLDS, []);
+      if (!waited.length && !(await loadValue(UNPUSHED, false))) return;
+      const { held, pushed, remote } = await this.push();
+      if (held) this.wakeUp(held);
+      else if (pushed && waited.length) this.panel.toast({ title: 'Your solutions are pushed', description: `The contest is over: ${joined(waited.map((h) => h.label))} went to ${remote}.`, category: 'success', duration: 7000 });
+    });
+  }
+
+  /** For a page that stays open past the end of the contest. */
+  wakeUp(held) {
+    clearTimeout(this.timer);
+    const next = Math.min(...held.map((h) => (h.endsAt ? h.endsAt + MARGIN_MS : Infinity))) - Date.now() + 1000;
+    if (next < LONGEST_WAIT_MS) this.timer = setTimeout(() => this.catchUp(), Math.max(1000, next));
+  }
+
+  // ---- By hand ----
+
+  saveByHand() {
+    const { panel } = this;
+    const code = panel.editor.getValue();
+    if (!panel.settings.githubFolder) {
+      panel.toast({ title: 'Choose your repository first', description: 'It is the folder where your solutions are committed.', action: { label: 'Open settings', run: () => panel.settingsDialog.open('submit') } });
+      return;
+    }
+    if (!code.trim()) {
+      panel.toast({ title: 'There is no code to save yet' });
+      return;
+    }
+    this.save(code, panel.settings.language, { solved: code === this.acceptedCode, byHand: true });
+  }
+
+  /** The user says that the contests we know nothing about are over. Those known to be on are not theirs to release here. */
+  release() {
+    return exclusive(async () => {
+      await saveValue(HOLDS, (await loadValue(HOLDS, [])).filter((h) => h.phase !== 'unknown'));
+      const { held, pushed, error } = await this.push();
+      if (pushed) this.panel.toast({ title: 'Your solutions are pushed', category: 'success' });
+      else if (error && !held) this.panel.toast({ title: 'Not pushed', description: error, category: 'warning' });
+    }).then(() => this.check());
+  }
+
+  // ---- What the settings say about the folder ----
+
+  async check() {
+    const { panel } = this;
+    const folder = panel.settings.githubFolder;
+    const turn = (this.turn = (this.turn || 0) + 1);
+    if (!folder) this.found = null;
+    else {
+      const found = await panel.daemon('/github/check', { folder });
+      if (turn !== this.turn) return;
+      this.found = found;
+    }
+    this.held = await this.holds();
+    const place = panel.root.querySelector('#cfse-github-state');
+    if (place) place.innerHTML = this.stateMarkup();
+  }
+
+  stateMarkup() {
+    const { found, held = [] } = this;
+    const { githubFolder: folder, githubPush } = this.panel.settings;
+    const command = (text) => html`<br /><code>${text}</code>`;
+    const quoted = /^[\w~/.-]+$/.test(folder) ? folder : `"${folder.replace(/["\\`$]/g, '\\$&').replace(/^~(?=\/|$)/, '$HOME')}"`;
+    const branch = html`Solutions are committed to ${found?.branch} as ${found?.name}`;
+    const [title, text] = !folder ? ['No repository yet', 'Enter the folder of a git repository on this Mac, such as a clone of one of yours on GitHub.']
+      : !found ? ['Looking at the folder…', '']
+        : !found.ok ? ['The folder could not be checked', found.hostMissing ? 'The local runner is off.' : found.error]
+          : {
+            ok: () => (!githubPush ? ['Ready', html`${branch}. They stay on this Mac.`]
+              : found.remote ? ['Ready', html`${branch} and pushed to ${found.address || found.remote}, together with any other commits on that branch.`]
+                : ['Ready, but there is nowhere to push to', html`${branch}. To push them too, make an empty repository on GitHub and connect it in Terminal:${command(`git -C ${quoted} remote add origin <address>`)}`]),
+            git: () => ['Git is not installed', html`Install it in Terminal:${command('xcode-select --install')}`],
+            folder: () => ['There is no such folder', html`Check the path, or make a new repository there in Terminal:${command(`git init ${quoted}`)}`],
+            repository: () => ['This folder is not a git repository yet', html`Make it one in Terminal:${command(`git init ${quoted}`)}`],
+            branch: () => ['The repository is not on a branch', html`Switch to one in Terminal, for example:${command(`git -C ${quoted} switch main`)}`],
+            identity: () => ['Git does not know who you are yet', html`Tell it in Terminal:${command('git config --global user.name "Your Name"')}${command('git config --global user.email "you@example.com"')}`],
+            other: () => ['This folder cannot be used', found.error],
+          }[found.state]();
+    const unknown = held.filter((h) => h.phase === 'unknown');
+    return html`
+      ${row(title, text, folder && html`<button type="button" class="btn" data-variant="outline" data-github="check">${icon('reset')}Check again</button>`)}
+      ${held.length > 0 && row('Not pushed yet', html`${held.map((h, i) => html`${i > 0 && ', '}<a href="${h.url}" target="_blank" rel="noopener noreferrer">${h.label}</a>`)}. ${unknown.length
+        ? 'It is not known whether the contest is over. Open the problem again to check, or push if you know that it is.' : 'This waits until the contest is over, so that nobody can copy from you.'}`,
+        unknown.length > 0 && html`<button type="button" class="btn" data-variant="outline" data-github="release">The contest is over</button>`)}`;
+  }
+}
+
+function githubSync(panel) {
+  const repository = new Repository(panel);
+  return {
+    id: 'github',
+    css: `
+      #cfse-github-state { border-top: 1px solid var(--border); }
+      #cfse-github-state > .field { padding: 10px 0; }
+      #cfse-github-state > .field + .field { border-top: 1px solid var(--border); }
+      #cfse-github-state code { display: inline-block; margin-top: 4px; font-size: 11.5px; overflow-wrap: anywhere; user-select: all; }
+      #cfse-github-state a { color: var(--primary-text); }`,
+    commands: () => [{ title: 'Save this solution to my repository', icon: 'branch', words: 'github git commit push', run: () => repository.saveByHand() }],
+    settings: () => {
+      repository.check();
+      return [{
+        section: 'submit',
+        title: 'Your solutions on GitHub',
+        fields: [
+          toggle('githubSync', 'Save accepted solutions to my repository', 'Each one becomes a commit in your name.'),
+          { key: 'githubFolder', label: 'Folder of the repository', type: 'text', placeholder: '~/code/solutions' },
+          toggle('githubPush', 'Push after each commit', 'Waits until the contest is over.'),
+        ],
+        body: html`<div id="cfse-github-state">${repository.stateMarkup()}</div>`,
+      }];
+    },
+    start() {
+      panel.root.addEventListener('click', (e) => {
+        const button = e.target.closest?.('[data-github]');
+        if (!button) return;
+        button.disabled = true;
+        if (button.dataset.github === 'release') repository.release();
+        else repository.check();
+      });
+      return repository.catchUp();
+    },
+    onSettings(patch) {
+      if ('githubFolder' in patch || 'githubPush' in patch) repository.check();
+    },
+    onVerdict(job) {
+      if (!job.accepted) return null;
+      repository.acceptedCode = job.code;
+      const { githubSync: on, githubFolder } = panel.settings;
+      return on && githubFolder ? repository.save(job.code, job.language, { solved: true, byHand: false }) : null;
+    },
+  };
+}
+return { mayPublish, stillHeld, describe, githubSync, Repository };
+})();
+
+// --- extension/src/features/bundle.js ---
+const __mod_31 = (() => {
+const { toggle } = __mod_20;
+/** The most source code each judge takes, in bytes. */
+const SOURCE_LIMITS = { codeforces: 64 * 1024, atcoder: 512 * 1024 };
+/** Headers every compiler brings along, which people also write in quotes. */
+const STANDARD = /^(?:bits|ext|sys)\/|^[a-z_]+$|^(?:assert|ctype|errno|float|limits|locale|math|setjmp|signal|stdarg|stddef|stdio|stdlib|string|time|wchar|stdint|inttypes|stdbool|complex|immintrin|unistd)\.h$/;
+
+// ---- Reading the code: just enough of the preprocessor to find the includes that count ----
+
+/**
+ * The preprocessor lines of a text: [{ from, to, text }], where `from` and `to` span the whole line, with its line break, and `text` is
+ * the line without comments. Lines inside comments and raw strings do not count, and `\` at the end of a line joins it with the next.
+ */
+function directives(code) {
+  const found = [];
+  const n = code.length;
+  let at = 0;
+  while (at < n) {
+    const from = at;
+    let text = '';
+    let start = true; // nothing but blanks and comments so far
+    let isDirective = false;
+    while (at < n && code[at] !== '\n') {
+      const c = code[at];
+      const two = code.slice(at, at + 2);
+      if (two === '\\\n' || code.startsWith('\\\r\n', at)) {
+        at += c === '\\' && code[at + 1] === '\r' ? 3 : 2;
+      } else if (two === '//') {
+        while (at < n && code[at] !== '\n') at += code.startsWith('\\\n', at) ? 2 : 1;
+      } else if (two === '/*') {
+        const end = code.indexOf('*/', at + 2);
+        at = end < 0 ? n : end + 2;
+        text += ' ';
+      } else if (c === '"' || c === "'") {
+        const word = text.slice(-32).match(/[\w']*$/)[0];
+        const rawString = c === '"' && /^(?:u8|[uUL])?R$/.test(word) && code.slice(at + 1, at + 20).match(/^([^\s()\\]{0,16})\(/);
+        let end;
+        if (rawString && !isDirective) {
+          const close = code.indexOf(`)${rawString[1]}"`, at);
+          end = close < 0 ? n : close + rawString[1].length + 2;
+        } else if (c === "'" && /^\d/.test(word)) {
+          end = at + 1; // 1'000'000
+        } else {
+          end = at + 1;
+          while (end < n && code[end] !== c && code[end] !== '\n') end += code[end] === '\\' ? 2 : 1;
+          if (code[end] === c) end += 1;
+        }
+        end = Math.min(end, n);
+        text += code.slice(at, end).replace(/\n/g, ' ');
+        at = end;
+        start = false;
+      } else {
+        if (start && c === '#') isDirective = true;
+        if (!/\s/.test(c)) start = false;
+        text += c;
+        at += 1;
+      }
+    }
+    if (at < n) at += 1;
+    if (isDirective) found.push({ from, to: at, text: text.trim() });
+  }
+  return found;
+}
+
+const valueOf = (macros, name) => (Object.hasOwn(macros, name) ? macros[name] : null);
+
+/**
+ * The value of an #if on the judge: true, false, or null when it cannot be told. `macros` maps names to true (defined), false (not
+ * defined) or null (unknown).
+ */
+function evaluate(condition, macros) {
+  const tokens = condition.match(/"[^"]*"|'[^']*'|&&|\|\||[=!<>]=|<<|>>|[A-Za-z_]\w*|\d[\w'.]*|\S/g) || [];
+  let i = 0;
+  const known = (name) => valueOf(macros, name);
+  const skipGroup = () => {
+    let depth = 0;
+    do {
+      if (tokens[i] === '(') depth += 1;
+      if (tokens[i] === ')') depth -= 1;
+      i += 1;
+    } while (depth > 0 && i < tokens.length);
+  };
+  const operand = () => {
+    const token = tokens[i];
+    i += 1;
+    if (token === '!') {
+      const value = operand();
+      return value === null ? null : !value;
+    }
+    if (token === '(') {
+      const value = either();
+      i += 1;
+      return value;
+    }
+    if (token === 'defined') {
+      const wrapped = tokens[i] === '(';
+      const name = tokens[wrapped ? i + 1 : i];
+      i += wrapped ? 3 : 1;
+      return known(name);
+    }
+    if (/^[A-Za-z_]/.test(token || '')) {
+      if (tokens[i] === '(') {
+        skipGroup();
+        return null;
+      }
+      return known(token);
+    }
+    if (/^\d+[uUlL]*$/.test(token || '')) return Number.parseInt(token, 10) !== 0;
+    if (token === '-' || token === '+' || token === '~') operand();
+    return null;
+  };
+  /** Comparisons and sums are more than this needs to know. */
+  const term = () => {
+    let value = operand();
+    while (i < tokens.length && !['&&', '||', ')'].includes(tokens[i])) {
+      i += 1;
+      if (i < tokens.length) operand();
+      value = null;
+    }
+    return value;
+  };
+  const both = () => {
+    let value = term();
+    while (tokens[i] === '&&') {
+      i += 1;
+      const right = term();
+      value = value === false || right === false ? false : value === null || right === null ? null : true;
+    }
+    return value;
+  };
+  function either() {
+    let value = both();
+    while (tokens[i] === '||') {
+      i += 1;
+      const right = both();
+      value = value === true || right === true ? true : value === null || right === null ? null : false;
+    }
+    return value;
+  }
+  return tokens.length ? either() : null;
+}
+
+const and = (a, b) => (a === false || b === false ? false : a === null || b === null ? null : true);
+const not = (a) => (a === null ? null : !a);
+
+/** The includes in quotes and the `#pragma once` lines: [{ kind, name, from, to, active }]. `active` is false for what the judge skips. */
+function includesOf(code, macros = { LOCAL: false, ONLINE_JUDGE: true }) {
+  const lines = directives(code).map((d) => ({ ...d, parts: d.text.match(/^#\s*(\w+)\s*([\s\S]*)$/) })).filter((d) => d.parts);
+  const known = { ...macros };
+  const guard = guardOf(code, lines);
+  const stack = []; // { outer, taken, active } for each open #if
+  const found = [];
+  const active = () => (stack.length ? stack.at(-1).active : true);
+  const open = (value) => {
+    const outer = active();
+    stack.push({ outer, taken: value, active: and(outer, value) });
+  };
+  for (const { from, to, parts: [, word, rest] } of lines) {
+    const name = rest.match(/^\w+/)?.[0];
+    const top = stack.at(-1);
+    if (word === 'if') open(evaluate(rest, known));
+    // The first time a header is included, its own guard lets it through.
+    else if (word === 'ifndef') open(guard && !stack.length && name === guard ? true : not(valueOf(known, name)));
+    else if (word === 'ifdef') open(valueOf(known, name));
+    else if (/^elif/.test(word) && top) {
+      const value = word === 'elif' ? evaluate(rest, known) : word === 'elifdef' ? valueOf(known, name) : not(valueOf(known, name));
+      top.active = and(top.outer, and(not(top.taken), value));
+      top.taken = top.taken === true || value === true ? true : top.taken === null || value === null ? null : false;
+    } else if (word === 'else' && top) top.active = and(top.outer, not(top.taken));
+    else if (word === 'endif') stack.pop();
+    else if ((word === 'define' || word === 'undef') && Object.hasOwn(known, name) && active() !== false) known[name] = active() === null ? null : word === 'define';
+    else if (word === 'include' && /^"[^"]+"/.test(rest)) found.push({ kind: 'include', name: rest.match(/^"([^"]+)"/)[1], from, to, active: active() });
+    else if (word === 'pragma' && name === 'once') found.push({ kind: 'once', name: '', from, to, active: active() });
+  }
+  return found;
+}
+
+/** The name of a classic include guard around a whole header, or ''. */
+function guardOf(code, lines) {
+  const [first, second] = lines.map((l) => l.parts);
+  const name = first?.[1] === 'ifndef' ? first[2].match(/^\w+/)?.[0] : first?.[1] === 'if' ? first[2].match(/^!\s*defined\s*\(?\s*(\w+)\s*\)?\s*$/)?.[1] : '';
+  return name && second?.[1] === 'define' && second[2].match(/^\w+/)?.[0] === name && lines.at(-1).parts[1] === 'endif' ? name : '';
+}
+
+/** "a/../b.h" as "b.h", or '' for a path that leaves the folder. */
+function tidy(name) {
+  const parts = [];
+  for (const part of name.split('/')) {
+    if (part === '..') {
+      if (!parts.length) return '';
+      parts.pop();
+    } else if (part && part !== '.') parts.push(part);
+  }
+  return name.startsWith('/') ? '' : parts.join('/');
+}
+
+/** Where a header may be, as the compiler looks: first beside the file that includes it, then in the folder itself. */
+const placesOf = (name, from) => [...new Set([tidy(`${from.split('/').slice(0, -1).join('/')}/${name}`.replace(/^\//, '')), tidy(name)])].filter(Boolean);
+
+/**
+ * Puts the user's own headers into the code. `files` maps names to their text, or null for those that do not exist.
+ * Returns { code, included, missing, wanted }; `wanted` are names that `files` does not know about yet.
+ */
+function bundle(code, files, { judgeHas = () => false } = {}) {
+  const included = [];
+  const missing = [];
+  const wanted = new Set();
+  const done = new Map(); // name → true once it is in the code for sure, false when only under a condition nobody can tell
+  const add = (list, item) => { if (!list.includes(item)) list.push(item); };
+
+  function expand(text, file, outer, stack) {
+    let out = '';
+    let last = 0;
+    for (const { kind, name, from, to, active: own } of includesOf(text)) {
+      const active = and(outer, own);
+      if (kind === 'once') {
+        if (!file) continue;
+        out += text.slice(last, from);
+        last = to;
+        continue;
+      }
+      if (active === false || /^(?:bits|ext)\//.test(name) || judgeHas(name)) continue;
+      const places = placesOf(name, file);
+      const unknown = places.filter((p) => !Object.hasOwn(files, p));
+      unknown.forEach((p) => wanted.add(p));
+      const found = places.find((p) => typeof files[p] === 'string');
+      if (!found) {
+        if (!unknown.length && !STANDARD.test(name)) add(missing, name);
+        continue;
+      }
+      out += text.slice(last, from);
+      last = to;
+      if (stack.includes(found) || done.get(found) === true) continue;
+      const again = done.has(found);
+      done.set(found, active === true);
+      add(included, found);
+      const body = files[found].replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+      let inner = expand(body.endsWith('\n') || !body ? body : `${body}\n`, found, active, [...stack, found]);
+      // Under a condition nobody can tell here, the header may have to come twice. A guard of its own lets it count once.
+      if (again || active === null) {
+        const guard = `CFSE_${found.replace(/\W/g, '_').toUpperCase()}`;
+        inner = `#ifndef ${guard}\n#define ${guard}\n${inner}#endif\n`;
+      }
+      out += inner;
+    }
+    return out + text.slice(last);
+  }
+
+  const result = expand(code, '', true, []);
+  return { code: result, included, missing, wanted: [...wanted] };
+}
+
+/** `read(names)` resolves to { name: text or null }. Asks again until the headers of the headers are there too. */
+async function bundleWith(code, read, options) {
+  const files = {};
+  for (;;) {
+    const result = bundle(code, files, options);
+    if (!result.wanted.length) return result;
+    const answer = await read(result.wanted);
+    for (const name of result.wanted) files[name] = typeof answer[name] === 'string' ? answer[name] : null;
+  }
+}
+
+const byteLength = (text) => new TextEncoder().encode(text).length;
+const joined = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
+
+function headerBundling(panel) {
+  /** The code with the headers in it, or null after saying why not. */
+  async function prepare(code) {
+    try {
+      const result = await bundleWith(code, async (names) => {
+        const res = await panel.daemon('/bundle/headers', { names });
+        if (!res.ok) throw new Error(res.hostMissing ? 'The local runner is off, so they could not be read.' : res.error);
+        return res.files;
+      }, { judgeHas: (name) => panel.site.id === 'atcoder' && name.startsWith('atcoder/') });
+      const limit = SOURCE_LIMITS[panel.site.id];
+      return { ...result, tooLong: result.included.length > 0 && byteLength(result.code) > limit, limit };
+    } catch (err) {
+      return { code, included: [], missing: [], error: err.message };
+    }
+  }
+
+  const notFound = (missing) => `${joined(missing)} ${missing.length > 1 ? 'are' : 'is'} not in your headers folder, and ${panel.site.name} does not have ${missing.length > 1 ? 'them' : 'it'}.`;
+  const tooLongText = ({ limit }) => `With your headers it is longer than the ${limit / 1024} KB that ${panel.site.name} takes.`;
+
+  async function copy() {
+    const code = panel.editor.getValue();
+    if (!['cpp', 'c'].includes(panel.settings.language)) {
+      panel.toast({ title: 'Only C and C++ have headers to include' });
+      return;
+    }
+    const result = await prepare(code);
+    if (result.error) {
+      panel.toast({ title: 'Your headers could not be included', description: result.error, category: 'warning' });
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(result.code);
+    } catch {
+      panel.toast({ title: 'The code could not be copied', description: 'Click into the page and try again.', category: 'warning' });
+      return;
+    }
+    const { included, missing } = result;
+    const notes = [included.length > 0 && `Included ${joined(included)}.`, missing.length > 0 && notFound(missing), result.tooLong && tooLongText(result)].filter(Boolean);
+    panel.toast({ title: 'Copied', description: notes.join(' ') || 'The code uses none of your headers.', category: missing.length || result.tooLong ? 'warning' : 'success', duration: 5000 });
+  }
+
+  return {
+    id: 'bundle',
+    commands: () => [{ title: 'Copy the code with my headers included', icon: 'package', words: 'bundle inline debug.h library clipboard', run: () => copy() }],
+    settings: () => [{ section: 'submit', fields: [toggle('bundleHeaders', 'Include my own headers', 'Puts files such as debug.h from your headers folder into the code you send, as the judge does not have them.')] }],
+    async transformSubmit(code, { language }) {
+      if (panel.settings.bundleHeaders === false || !['cpp', 'c'].includes(language)) return code;
+      const result = await prepare(code);
+      const { included, missing, error, tooLong } = result;
+      if (error || tooLong) {
+        panel.toast({ title: 'Sent without your headers', description: error || tooLongText(result), category: 'warning', duration: 8000 });
+        return code;
+      }
+      if (missing.length) panel.toast({ title: `${joined(missing)} may be missing on ${panel.site.name}`, description: `${notFound(missing)}${included.length ? ` Included: ${joined(included)}.` : ''}`, category: 'warning', duration: 8000 });
+      else if (included.length) panel.toast({ title: `Included ${joined(included)}` });
+      return result.code;
+    },
+  };
+}
+return { directives, evaluate, includesOf, bundle, bundleWith, headerBundling, SOURCE_LIMITS, byteLength };
+})();
+
+// --- extension/src/features/insight.js ---
+const __mod_32 = (() => {
+const { contestOf, loadContest } = __mod_24;
+const { loadValue, saveValue } = __mod_11;
+const { html, icon } = __mod_6;
+const EXPERIMENTAL_NOTE = 'It is marked as experimental, so take it as a rough guess.';
+/** The rating from which on a name and colour applies. The colours are theme variables, so they are readable in every theme. */
+const LEVELS = {
+  codeforces: [
+    [0, 'newbie', 'grey'], [1200, 'pupil', 'green'], [1400, 'specialist', 'cyan'], [1600, 'expert', 'blue'], [1900, 'candidate master', 'violet'],
+    [2100, 'master', 'orange'], [2300, 'international master', 'orange'], [2400, 'grandmaster', 'red'],
+  ],
+  atcoder: [
+    [0, 'grey', 'grey'], [400, 'brown', 'brown'], [800, 'green', 'green'], [1200, 'cyan', 'cyan'], [1600, 'blue', 'blue'],
+    [2000, 'yellow', 'yellow'], [2400, 'orange', 'orange'], [2800, 'red', 'red'],
+  ],
+};
+const LEVEL_COLORS = {
+  grey: 'var(--muted-foreground)',
+  brown: 'color-mix(in srgb, var(--orange) 55%, var(--muted-foreground))',
+  green: 'var(--success)',
+  cyan: 'var(--cyan)',
+  blue: 'var(--info)',
+  violet: 'var(--purple)',
+  yellow: 'var(--warning)',
+  orange: 'var(--orange)',
+  red: 'var(--destructive)',
+};
+
+/** AtCoder Problems squeezes low estimates into 0 to 400, so that none is negative. */
+const clipDifficulty = (d) => Math.round(d >= 400 ? d : 400 / Math.exp(1 - d / 400));
+
+/** The name and the colour that go with a rating. */
+function levelOf(siteId, rating) {
+  const [, name, color] = LEVELS[siteId].findLast(([from]) => rating >= from) || LEVELS[siteId][0];
+  return { name, color };
+}
+
+const UNSURE = 'Could not tell whether the contest is over.';
+const RECHECK_MS = 60 * 1000;
+
+/**
+ * Why hints are off right now, or ''. What is given away here would be cheating during a contest, so one that cannot be read
+ * counts as possibly running until the user says `anyway`. Only the phase counts: system tests go on after the end.
+ */
+function closedBecause(contest, anyway = false) {
+  switch (contest?.phase) {
+    case 'over': return '';
+    case 'before': return 'Not available before the contest.';
+    case 'running': return contest.virtual ? 'Not available until your virtual contest is over.' : 'Not available until the contest is over.';
+    default: return anyway ? '' : UNSURE;
+  }
+}
+
+const gates = new WeakMap();
+
+/**
+ * Decides for everything that gives hints whether it may. `check()` looks at the contest again and resolves to the reason
+ * against, or ''. One "Show anyway" opens all of them, for as long as the page is open.
+ */
+function gateOf(panel) {
+  if (gates.has(panel)) return gates.get(panel);
+  const listeners = [];
+  let anyway = false;
+  let own = null; // { contest, at }: what another try found out, as `contestOf` keeps its first "unknown"
+  const askAgain = async () => {
+    const contest = await loadContest(panel.site, panel.problem, { again: true }).catch(() => null);
+    if (contest && contest.phase !== 'unknown') own = { contest, at: Date.now() };
+  };
+  const gate = {
+    closed: '',
+    async check() {
+      let contest = await contestOf(panel);
+      if (contest.phase === 'unknown' && own) {
+        if (own.contest.phase !== 'over' && Date.now() - own.at > RECHECK_MS) await askAgain();
+        contest = own.contest;
+      }
+      const before = gate.closed;
+      gate.closed = closedBecause(contest, anyway);
+      if (gate.closed !== before) listeners.forEach((listener) => listener());
+      return gate.closed;
+    },
+    allow() {
+      anyway = true;
+      return gate.check();
+    },
+    async retry() {
+      await askAgain();
+      return gate.check();
+    },
+    onChange: (listener) => listeners.push(listener),
+    /** What a section shows instead of its contents. AtCoder's times are on the open page, so asking again would not change them. */
+    markup: () => html`<p class="cfse-note">${gate.closed}</p>${gate.closed === UNSURE && html`<div class="cfse-insight-gate">
+      <button type="button" class="btn" data-variant="outline" data-size="sm" data-gate="allow">${icon('eye')}Show anyway</button>
+      ${panel.site.id !== 'atcoder' && html`<button type="button" class="btn" data-variant="ghost" data-size="sm" data-gate="retry">${icon('reset')}Check again</button>`}</div>`}`,
+    /** Handles clicks on that. */
+    onClick(e) {
+      const button = e.target.closest('[data-gate]');
+      if (!button) return;
+      e.stopPropagation(); // or it would count as a click outside the popover once the section is drawn again
+      button.disabled = true;
+      gate[button.dataset.gate]().then(() => { button.disabled = false; });
+    },
+    /** Says why nothing happens, for commands. `go` runs if the user wants to go on. */
+    tell(go) {
+      panel.toast({ title: gate.closed, action: gate.closed === UNSURE ? { label: 'Show anyway', run: async () => { if (!(await gate.allow())) go(); } } : undefined });
+    },
+  };
+  gates.set(panel, gate);
+  return gate;
+}
+
+/** Rating and tags from the texts of the tag boxes in Codeforces' sidebar. Null when it shows none, which can also be a setting there. */
+function readTagBoxes(boxes) {
+  const texts = boxes.map((el) => ({ text: el.textContent.replace(/\s+/g, ' ').trim(), title: el.getAttribute('title') || '' })).filter(({ text }) => text);
+  if (!texts.length) return null;
+  const difficulty = texts.find(({ text, title }) => /^\*\d+$/.test(text) || (title === 'Difficulty' && /\d/.test(text)));
+  return {
+    rating: difficulty ? Number(difficulty.text.replace(/\D/g, '')) : 0,
+    tags: texts.filter((each) => each !== difficulty).map(({ text }) => text),
+  };
+}
+
+const CSS_TEXT = `
+.cfse-insight-row { display: flex; align-items: center; gap: 6px; min-height: 28px; }
+.cfse-insight-row + .cfse-insight-row { margin-top: 6px; }
+.cfse-insight-row > span:first-child { flex: none; width: 62px; color: var(--muted-foreground); font-size: 12px; }
+.cfse-insight-row > div { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 5px 6px; min-width: 0; }
+.cfse-insight-row b { font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.cfse-insight-level { display: inline-flex; align-items: center; gap: 6px; font-weight: 550; }
+.cfse-insight-level::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.cfse-practice h3 > .cfse-insight-again { margin: -4px -4px -4px auto; }
+section[data-feature="insight"] > .cfse-insight-row ~ .cfse-note { margin-top: 8px; }
+.cfse-insight-gate { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+`;
+
+/**
+ * Codeforces shows the tags beside the statement. They go only while the panel is open and its sidebar is not hidden:
+ * `cfse-split-open` leaves with the panel, and then the page is as it was.
+ */
+const PAGE_CSS = `
+html.cfse-split-open .cfse-spoiler { display: none !important; }
+.cfse-show-spoilers { display: none; }
+html.cfse-split-open .cfse-show-spoilers { display: inline-block; }
+`;
+
+/** Rating and tags of the problem, hidden until the user asks for them. */
+function insight(panel) {
+  const { site, problem } = panel;
+  const onAtCoder = site.id === 'atcoder';
+  const key = `insight:${problem.key}`;
+  const what = onAtCoder ? 'difficulty' : 'rating';
+  /** `tags` counts the revealed ones. */
+  const shown = { rating: false, tags: 0 };
+  let section = null;
+  const gate = gateOf(panel);
+  let facts;
+  let busy = '';
+  let error = '';
+  let boxes = [];
+  let pageButton = null;
+
+  /** Codeforces' own page is the quickest source. Its list is for when the user has the tags switched off there. */
+  async function loadFacts() {
+    if (facts !== undefined) return;
+    facts = onAtCoder ? undefined : readTagBoxes(boxes) || undefined;
+    if (facts) return;
+    const name = problem.title.replace(/^[A-Z]\d*\.\s*/, '');
+    const res = await panel.send({ type: 'cfse:problem-rating', site: site.id, contestId: problem.contestId, index: problem.index, name, taskId: problem.taskId });
+    if (!res?.ok) throw new Error(/context invalidated/i.test(res?.error) ? 'The extension was updated. Reload this page to go on.' : res?.error || 'Could not load it.');
+    facts = res.found;
+    if (facts && onAtCoder) facts = { ...facts, rating: clipDifficulty(facts.rating), rated: true };
+  }
+
+  const isRated = () => Boolean(facts && (facts.rated || facts.rating));
+  const missing = () => {
+    if (onAtCoder) return 'AtCoder Problems has no estimate for this problem yet.';
+    if (!['contest', 'problemset'].includes(problem.kind) && !facts) return 'Codeforces rates only problems of its regular rounds.';
+    return 'Codeforces has not rated this problem yet. That takes a few days after a contest.';
+  };
+
+  /** Shows more, and remembers it. Resolves to false when there is nothing to show now. */
+  async function reveal(change, from) {
+    if (busy) return false;
+    busy = from;
+    error = '';
+    render();
+    if (!(await gate.check())) {
+      try {
+        await loadFacts();
+        Object.assign(shown, change(shown));
+        saveValue(key, { ...shown }).catch(() => {}); // the extension was reloaded: it still shows, for this page
+      } catch (err) {
+        error = err.message;
+      }
+    }
+    busy = '';
+    render();
+    renderPage();
+    return !gate.closed && !error;
+  }
+
+  /** What was revealed before is shown again without asking, once it may be. */
+  async function recall() {
+    if (!gate.closed && (shown.rating || shown.tags)) await loadFacts().catch(() => {});
+    render();
+    renderPage();
+  }
+
+  const showRating = () => ({ rating: true });
+  const showTag = ({ tags }) => ({ tags: Math.min(tags + 1, facts?.tags.length || 1) });
+  const showTags = () => ({ tags: facts?.tags.length || 1 });
+
+  // ---- The section in the popover ----
+
+  const button = (action, label) => html`<button type="button" class="btn" data-variant="outline" data-size="sm" data-insight="${action}" ${busy ? 'disabled' : ''}>${busy === action ? html`<span class="cfse-spin">${icon('loader')}</span>` : icon(action === 'rating' ? 'eye' : 'tag')}${label}</button>`;
+
+  function ratingRow() {
+    if (!shown.rating || facts === undefined) return button('rating', `Show ${what}`);
+    if (!isRated()) return html`<span class="cfse-note">${missing()}</span>`;
+    const level = levelOf(site.id, facts.rating);
+    return html`<b>${facts.rating}</b><span class="cfse-insight-level" style="color:${LEVEL_COLORS[level.color]}">${level.name}</span>`;
+  }
+
+  function tagsRow() {
+    if (!shown.tags || facts === undefined) return [button('tag', 'Show a tag'), button('tags', 'Show all')];
+    const tags = facts?.tags || [];
+    if (!tags.length) return html`<span class="cfse-note">Codeforces lists no tags for this problem.</span>`;
+    return [
+      tags.slice(0, shown.tags).map((tag) => html`<span class="badge" data-variant="secondary">${tag}</span>`),
+      shown.tags < tags.length && [button('tag', 'Show another'), tags.length - shown.tags > 1 && button('tags', 'Show all')],
+    ];
+  }
+
+  function note() {
+    if (onAtCoder && shown.rating && isRated()) {
+      return html`<p class="cfse-note">Estimate by <a href="https://kenkoooo.com/atcoder/" target="_blank" rel="noopener noreferrer">AtCoder Problems</a>.${facts.experimental && ` ${EXPERIMENTAL_NOTE}`}</p>`;
+    }
+    return !onAtCoder && shown.rating && isRated() && html`<p class="cfse-note">About half of the people with this rating solve it in the contest.</p>`;
+  }
+
+  function render() {
+    if (!section) return;
+    const focused = section.getRootNode().activeElement?.dataset?.insight;
+    const heading = onAtCoder ? 'Difficulty' : 'Rating and tags';
+    const anything = !gate.closed && facts !== undefined && (shown.rating || shown.tags > 0);
+    section.innerHTML = html`<h3>${icon('chart')}${heading}${anything && html`<button type="button" class="btn cfse-insight-again" data-variant="ghost" data-size="sm" data-insight="hide">Hide again</button>`}</h3>
+      ${gate.closed ? gate.markup() : html`
+        <div class="cfse-insight-row"><span>${onAtCoder ? 'Estimate' : 'Rating'}</span><div>${ratingRow()}</div></div>
+        ${!onAtCoder && html`<div class="cfse-insight-row"><span>Tags</span><div>${tagsRow()}</div></div>`}
+        ${error ? html`<p class="cfse-note" role="alert">${error} Try again in a moment.</p>` : note()}`}`;
+    if (focused) (section.querySelector(`[data-insight="${focused}"]`) || section.querySelector('[data-insight]'))?.focus();
+  }
+
+  // ---- The tags on Codeforces' own page ----
+
+  function mountPage() {
+    if (onAtCoder) return;
+    boxes = [...document.querySelectorAll('#sidebar .tag-box')];
+    const box = boxes[0]?.closest('.sidebox');
+    if (!box) return;
+    const style = document.createElement('style');
+    style.id = 'cfse-spoiler-style';
+    style.textContent = PAGE_CSS;
+    document.getElementById(style.id)?.remove();
+    document.head.append(style);
+    pageButton = document.createElement('a'); // Codeforces styles buttons for its forms
+    pageButton.href = '#';
+    pageButton.setAttribute('role', 'button');
+    pageButton.className = 'cfse-show-spoilers';
+    pageButton.addEventListener('click', (e) => {
+      e.preventDefault();
+      const showAll = async () => {
+        if (await reveal(() => ({ rating: true, ...showTags() }), 'tags')) return;
+        if (gate.closed) gate.tell(showAll);
+        else panel.toast({ title: error });
+      };
+      showAll();
+    });
+    boxes[0].parentElement.before(pageButton);
+  }
+
+  /** Each tag comes back to the page as it is revealed. */
+  function renderPage() {
+    if (!pageButton) return;
+    let tag = 0;
+    let hidden = 0;
+    for (const el of boxes) {
+      const isRating = /^\s*\*\d+\s*$/.test(el.textContent);
+      const visible = !gate.closed && (isRating ? shown.rating : tag < shown.tags);
+      if (!isRating) tag += 1;
+      if (!visible) hidden += 1;
+      // Every tag sits in a rounded box of its own, which would stay behind empty.
+      const own = el.parentElement.querySelectorAll('.tag-box').length === 1 ? el.parentElement : el;
+      own.classList.toggle('cfse-spoiler', !visible);
+    }
+    pageButton.style.display = hidden ? '' : 'none';
+    pageButton.textContent = hidden === boxes.length ? 'Show rating and tags' : 'Show the rest';
+  }
+
+  // ---- From the command palette ----
+
+  async function tellRating() {
+    if (!(await reveal(showRating, 'rating'))) {
+      if (gate.closed) gate.tell(tellRating);
+      else panel.toast({ title: `Could not load the ${what}`, description: error, category: 'warning' });
+      return;
+    }
+    if (!isRated()) panel.toast({ title: missing() });
+    else {
+      const level = levelOf(site.id, facts.rating).name;
+      panel.toast({
+        title: onAtCoder ? `Difficulty ${facts.rating}, ${level}` : `Rated ${facts.rating}, ${level}`,
+        description: onAtCoder ? `Estimate by AtCoder Problems.${facts.experimental ? ` ${EXPERIMENTAL_NOTE}` : ''}` : undefined,
+      });
+    }
+  }
+
+  async function tellTag() {
+    const before = shown.tags;
+    if (!(await reveal(showTag, 'tag'))) {
+      if (gate.closed) gate.tell(tellTag);
+      else panel.toast({ title: 'Could not load the tags', description: error, category: 'warning' });
+      return;
+    }
+    const tags = facts?.tags || [];
+    if (!tags.length) panel.toast({ title: 'Codeforces lists no tags for this problem' });
+    else panel.toast({ title: tags.slice(0, shown.tags).join(', '), description: before >= tags.length ? 'That is all of them.' : `${shown.tags} of ${tags.length} tags` });
+  }
+
+  return {
+    id: 'insight',
+    css: CSS_TEXT,
+    commands: () => [
+      { title: `Show ${what}`, icon: 'chart', words: 'rating difficulty hint practice', run: tellRating },
+      !onAtCoder && { title: 'Show a tag', icon: 'tag', words: 'tags hint practice topic', run: tellTag },
+    ].filter(Boolean),
+    practice: {
+      order: 10,
+      mount(el) {
+        section = el;
+        section.addEventListener('click', (e) => {
+          const action = e.target.closest('[data-insight]')?.dataset.insight;
+          // The section is drawn again at once. A click that is no longer in it would count as one outside and close the popover.
+          if (action) e.stopPropagation();
+          if (action === 'rating') reveal(showRating, action);
+          if (action === 'tag') reveal(showTag, action);
+          if (action === 'tags') reveal(showTags, action);
+          if (action === 'hide') reveal(() => ({ rating: false, tags: 0 }), action);
+        });
+        // The contest may have ended since the page was opened.
+        section.closest('.popover').firstElementChild.addEventListener('click', () => gate.check());
+        section.addEventListener('click', gate.onClick);
+        gate.onChange(recall);
+        mountPage();
+        render();
+        renderPage();
+      },
+    },
+    async start() {
+      Object.assign(shown, await loadValue(key));
+      await gate.check();
+      await recall();
+    },
+  };
+}
+return { levelOf, closedBecause, gateOf, readTagBoxes, insight, LEVEL_COLORS, clipDifficulty, UNSURE };
+})();
+
+// --- extension/src/features/editorial.js ---
+const __mod_33 = (() => {
+const { CodeEditor } = __mod_17;
+const { loadValue, saveValue } = __mod_11;
+const { copyFrom, html, icon } = __mod_6;
+const { gateOf } = __mod_32;
+/**
+ * The editorial of the problem, one paragraph at a time.
+ *
+ * Pages of the judges are read through `childNodes`, `localName` and `getAttribute` only, and what is shown is written
+ * anew from an allow list, so nothing of a page gets into the panel as markup.
+ */
+
+// ---------------------------------------------------------------- Reading a page
+
+const isElement = (node) => node?.nodeType === 1;
+const attribute = (el, name) => el.getAttribute(name) || '';
+const hasClass = (el, name) => ` ${attribute(el, 'class').replace(/\s+/g, ' ')} `.includes(` ${name} `);
+const plain = (node) => (node.textContent || '').replace(/[\s\u00a0]+/g, ' ').trim();
+
+/** Every element under a node that passes the test, in the order of the page. */
+function findAll(node, test, found = []) {
+  for (const child of node.childNodes || []) {
+    if (!isElement(child)) continue;
+    if (test(child)) found.push(child);
+    findAll(child, test, found);
+  }
+  return found;
+}
+
+/** The address when it leads somewhere on the web, else ''. */
+function webAddress(href, base) {
+  try {
+    const url = new URL(String(href).trim(), base);
+    return /^https?:$/.test(url.protocol) ? url.href : '';
+  } catch {
+    return '';
+  }
+}
+
+// ---------------------------------------------------------------- Formulas
+
+const SYMBOLS = {
+  le: '≤', leq: '≤', leqslant: '≤', ge: '≥', geq: '≥', geqslant: '≥', lt: '<', gt: '>', ne: '≠', neq: '≠', equiv: '≡', approx: '≈', sim: '∼', simeq: '≃', propto: '∝', ll: '≪', gg: '≫',
+  times: '×', div: '÷', pm: '±', mp: '∓', cup: '∪', cap: '∩', setminus: '∖', oplus: '⊕', otimes: '⊗', wedge: '∧', land: '∧', vee: '∨', lor: '∨', to: '→', rightarrow: '→', leftarrow: '←', gets: '←',
+  longrightarrow: '⟶', Rightarrow: '⇒', implies: '⇒', Leftarrow: '⇐', Leftrightarrow: '⇔', iff: '⇔', leftrightarrow: '↔', mapsto: '↦', in: '∈', notin: '∉', ni: '∋', subset: '⊂', subseteq: '⊆', supset: '⊃', supseteq: '⊇',
+  mid: '|', nmid: '∤', parallel: '∥', perp: '⊥', colon: ':',
+};
+/** These sit close to what is around them. */
+const LETTERS = {
+  cdot: '·', ast: '∗', star: '⋆', circ: '∘', bullet: '•', ldots: '…', dots: '…', cdots: '⋯', dotsc: '…', dotsb: '⋯', vdots: '⋮', ddots: '⋱', sum: '∑', prod: '∏', int: '∫', bigcup: '⋃', bigcap: '⋂', bigoplus: '⨁', bigvee: '⋁', bigwedge: '⋀',
+  infty: '∞', emptyset: '∅', varnothing: '∅', forall: '∀', exists: '∃', nexists: '∄', neg: '¬', lnot: '¬', partial: '∂', nabla: '∇', prime: '′', angle: '∠', triangle: '△', square: '□', checkmark: '✓', ell: 'ℓ', aleph: 'ℵ',
+  lfloor: '⌊', rfloor: '⌋', lceil: '⌈', rceil: '⌉', langle: '⟨', rangle: '⟩', lbrace: '{', rbrace: '}', lbrack: '[', rbrack: ']', lvert: '|', rvert: '|', vert: '|', lVert: '‖', rVert: '‖', Vert: '‖', backslash: '\\', therefore: '∴', because: '∵',
+  alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ϵ', varepsilon: 'ε', zeta: 'ζ', eta: 'η', theta: 'θ', vartheta: 'ϑ', iota: 'ι', kappa: 'κ', lambda: 'λ', mu: 'μ', nu: 'ν', xi: 'ξ', pi: 'π', rho: 'ρ', sigma: 'σ', tau: 'τ', upsilon: 'υ', phi: 'ϕ', varphi: 'φ', chi: 'χ', psi: 'ψ', omega: 'ω',
+  Gamma: 'Γ', Delta: 'Δ', Theta: 'Θ', Lambda: 'Λ', Xi: 'Ξ', Pi: 'Π', Sigma: 'Σ', Upsilon: 'Υ', Phi: 'Φ', Psi: 'Ψ', Omega: 'Ω',
+};
+const FUNCTIONS = new Set('log ln lg exp min max gcd lcm sin cos tan cot arcsin arccos arctan sinh cosh tanh lim limsup liminf det dim deg arg argmin argmax Pr sup inf ker hom'.split(' '));
+const BLACKBOARD = { R: 'ℝ', Z: 'ℤ', N: 'ℕ', Q: 'ℚ', C: 'ℂ', P: 'ℙ', E: '𝔼', F: '𝔽' };
+const UPRIGHT = new Set(['text', 'textrm', 'textnormal', 'mathrm', 'textsf', 'mathsf', 'operatorname', 'mbox', 'hbox']);
+const STYLED = { textbf: 'b', mathbf: 'b', boldsymbol: 'b', bm: 'b', textit: 'i', mathit: 'i', emph: 'i', texttt: 'tt', mathtt: 'tt' };
+const ACCENTS = { hat: '\u0302', widehat: '\u0302', tilde: '\u0303', widetilde: '\u0303', vec: '\u20d7', dot: '\u0307', ddot: '\u0308' };
+const IGNORED = new Set('left right middle big Big bigg Bigg bigl bigr Bigl Bigr biggl biggr Biggl Biggr displaystyle textstyle scriptstyle limits nolimits rm it bf tt cal normalsize large Large nonumber notag'.split(' '));
+const SPACES = { ',': '\u2009', ':': '\u2005', ';': '\u2004', ' ': ' ', '~': ' ', '!': '', quad: '\u2003', qquad: '\u2003\u2003', enspace: '\u2002', thinspace: '\u2009' };
+const ROWS = new Set(['aligned', 'align', 'align*', 'gathered', 'gather', 'gather*', 'split', 'equation', 'equation*', 'cases']);
+
+/** Reads TeX left to right. Anything it does not know makes it give up, as half a formula would be a wrong formula. */
+class TexReader {
+  constructor(tex) {
+    this.tokens = tex.match(/\\[a-zA-Z]+\*?|\\[\s\S]|\s+|[\s\S]/gu) || [];
+    this.at = 0;
+  }
+
+  peek() {
+    return this.tokens[this.at];
+  }
+
+  skipSpace() {
+    while (/^\s/.test(this.peek() || '')) this.at += 1;
+  }
+
+  /** Up to the token that closes this part, which is taken too. */
+  until(end) {
+    const out = [];
+    while (this.at < this.tokens.length) {
+      if (this.peek() === end) {
+        this.at += 1;
+        return out;
+      }
+      out.push(this.next());
+    }
+    if (end) throw new Error('Unfinished formula');
+    return out;
+  }
+
+  /** The text in braces as it is. */
+  verbatim() {
+    this.skipSpace();
+    if (this.peek() !== '{') return this.tokens[this.at++] || '';
+    let depth = 0;
+    let text = '';
+    do {
+      const token = this.tokens[this.at++];
+      if (token === undefined) throw new Error('Unfinished formula');
+      depth += token === '{' ? 1 : token === '}' ? -1 : 0;
+      text += token;
+    } while (depth);
+    return text.slice(1, -1);
+  }
+
+  argument() {
+    this.skipSpace();
+    if (this.at >= this.tokens.length) throw new Error('Unfinished formula');
+    return this.next();
+  }
+
+  /** An argument that becomes part of a line, in brackets unless it is a single number or name. */
+  operand() {
+    this.skipSpace();
+    const start = this.at;
+    const value = this.argument();
+    const source = this.tokens.slice(start, this.at).join('').replace(/^\{([\s\S]*)\}$/, '$1').trim();
+    return /^(?:\w+|\\[a-zA-Z]+)$/.test(source) ? value : html`(${value})`;
+  }
+
+  next() {
+    const token = this.tokens[this.at++];
+    if (token === '{') return this.until('}');
+    if (token === '}') throw new Error('Unexpected }');
+    if (token === '^' || token === '_') {
+      const value = this.argument();
+      return token === '^' ? html`<sup>${value}</sup>` : html`<sub>${value}</sub>`;
+    }
+    if (token === '&') return ' ';
+    if (token === "'") return '′';
+    if (token === '~') return ' ';
+    if (/^\s/.test(token)) return '';
+    if (token.startsWith('\\')) return this.command(token.slice(1));
+    if (token === '-') return this.isSign() ? '−' : ' − ';
+    if (/^[+=<>]$/.test(token)) return this.isSign() && token === '+' ? token : ` ${token} `;
+    if (token === ',') return ', ';
+    return /^[a-zA-Z]$/.test(token) ? html`<i>${token}</i>` : token;
+  }
+
+  /** A minus with nothing before it belongs to the number behind it. */
+  isSign() {
+    let i = this.at - 2;
+    while (i >= 0 && /^\s/.test(this.tokens[i])) i -= 1;
+    const before = this.tokens[i];
+    return before === undefined || /^(?:[{([,=<>+\-*^_&|]|\\(?:le|ge|leq|geq|lt|gt|cdot|times|\\|left|to))$/.test(before);
+  }
+
+  command(name) {
+    if (name in SPACES) return SPACES[name];
+    if (name in SYMBOLS) return ` ${SYMBOLS[name]} `;
+    if (name in LETTERS) return LETTERS[name];
+    if (/^[{}%_#$&]$/.test(name)) return name;
+    if (name === '|') return '‖';
+    if (name === '\\') return html`<br>`;
+    if (name === '-' || name === '/') return '';
+    if (FUNCTIONS.has(name)) {
+      const before = /[\w)\]}|!]$/.test(this.tokens.slice(0, this.at - 1).join('').trimEnd()) ? ' ' : '';
+      return `${before}${name}${/^[({^_]/.test(this.peek() || '') ? '' : ' '}`;
+    }
+    if (name === 'bmod') return ' mod ';
+    if (name === 'mod') return ' mod ';
+    if (name === 'pmod') return html` (mod ${this.argument()})`;
+    if (IGNORED.has(name)) {
+      this.skipSpace();
+      if (/^(?:left|right|middle|[bB]ig)/.test(name) && this.peek() === '.') this.at += 1; // an invisible bracket
+      return '';
+    }
+    if (/^[dtc]?frac$/.test(name)) {
+      const top = this.operand();
+      return html`${top}/${this.operand()}`;
+    }
+    if (/^[dt]?binom$/.test(name)) {
+      const top = this.argument();
+      return html`C(${top}, ${this.argument()})`;
+    }
+    if (name === 'sqrt') {
+      this.skipSpace();
+      let degree = '';
+      if (this.peek() === '[') {
+        this.at += 1;
+        degree = html`<sup>${this.until(']')}</sup>`;
+      }
+      return html`${degree}√${this.operand()}`;
+    }
+    if (UPRIGHT.has(name)) return this.verbatimText();
+    if (name in STYLED) {
+      const text = this.verbatimText();
+      return STYLED[name] === 'b' ? html`<b>${text}</b>` : STYLED[name] === 'i' ? html`<i>${text}</i>` : html`<code>${text}</code>`;
+    }
+    if (name === 'mathcal' || name === 'mathscr' || name === 'mathfrak') return html`<i>${this.argument()}</i>`;
+    if (name === 'mathbb') {
+      const letter = this.verbatim().trim();
+      if (!(letter in BLACKBOARD)) throw new Error('Unknown set');
+      return BLACKBOARD[letter];
+    }
+    if (name === 'overline' || name === 'bar') return html`<span class="cfse-editorial-over">${this.argument()}</span>`;
+    if (name === 'underline') return html`<u>${this.argument()}</u>`;
+    if (name in ACCENTS) {
+      const text = this.verbatim().trim();
+      if (!/^[a-zA-Z]$/.test(text)) throw new Error('Accent over more than a letter');
+      return html`<i>${text}${ACCENTS[name]}</i>`;
+    }
+    if (name === 'color') {
+      this.verbatim();
+      return '';
+    }
+    if (name === 'textcolor') {
+      this.verbatim();
+      return this.argument();
+    }
+    if (name === 'boxed') return this.argument();
+    if (name === 'begin') return this.rows(this.verbatim());
+    throw new Error(`Unknown command ${name}`);
+  }
+
+  /** Words inside a formula. They may hold a formula again, which is rare enough to give up on. */
+  verbatimText() {
+    const text = this.verbatim();
+    if (/[\\$^{}]/.test(text.replace(/\\[_%#&$ ,]/g, ''))) throw new Error('Formula inside words');
+    return text.replace(/\\([_%#&$ ,])/g, '$1');
+  }
+
+  rows(name) {
+    if (!ROWS.has(name)) throw new Error(`Unknown block ${name}`);
+    this.skipSpace();
+    const out = [];
+    while (this.peek() !== '\\end') {
+      if (this.at >= this.tokens.length) throw new Error('Unfinished block');
+      out.push(this.next());
+    }
+    this.at += 1;
+    if (this.verbatim() !== name) throw new Error('Unfinished block');
+    return name === 'cases' ? html`<span class="cfse-editorial-cases">${out}</span>` : html`${out}`;
+  }
+}
+
+/** Simple TeX as HTML with sub- and superscripts. Falls back to the TeX itself, which competitive programmers can read. */
+function texToHtml(tex) {
+  const source = String(tex).trim();
+  try {
+    return html`<span class="cfse-editorial-math">${new TexReader(source).until()}</span>`;
+  } catch {
+    return html`<code>${source.replace(/\s+/g, ' ')}</code>`;
+  }
+}
+
+/** Codeforces writes $$$n$$$ and $$$$$$n$$$$$$, AtCoder \(n\) and \[n\]. The longer ones stand on a line of their own. */
+const FORMULA = /\$\$\$\$\$\$([\s\S]+?)\$\$\$\$\$\$|\$\$\$([\s\S]+?)\$\$\$|\\\(([\s\S]+?)\\\)|\\\[([\s\S]+?)\\\]/g;
+
+function renderText(text) {
+  const out = [];
+  let end = 0;
+  for (const m of text.matchAll(FORMULA)) {
+    out.push(text.slice(end, m.index));
+    const display = m[1] ?? m[4];
+    out.push(display !== undefined ? html`<span class="cfse-editorial-display">${texToHtml(display)}</span>` : texToHtml(m[2] ?? m[3]));
+    end = m.index + m[0].length;
+  }
+  out.push(text.slice(end));
+  return html`${out}`;
+}
+
+// ---------------------------------------------------------------- Writing it anew
+
+const DROPPED = new Set(['script', 'style', 'template', 'iframe', 'object', 'embed', 'svg', 'math', 'form', 'input', 'button', 'textarea', 'select', 'noscript', 'link', 'meta', 'audio', 'video', 'canvas']);
+const KEPT = {
+  p: (inner) => html`<p>${inner}</p>`,
+  ul: (inner) => html`<ul>${inner}</ul>`,
+  ol: (inner) => html`<ol>${inner}</ol>`,
+  li: (inner) => html`<li>${inner}</li>`,
+  b: (inner) => html`<b>${inner}</b>`,
+  i: (inner) => html`<i>${inner}</i>`,
+  em: (inner) => html`<em>${inner}</em>`,
+  strong: (inner) => html`<strong>${inner}</strong>`,
+  s: (inner) => html`<s>${inner}</s>`,
+  sub: (inner) => html`<sub>${inner}</sub>`,
+  sup: (inner) => html`<sup>${inner}</sup>`,
+  blockquote: (inner) => html`<blockquote>${inner}</blockquote>`,
+  table: (inner) => html`<table>${inner}</table>`,
+  thead: (inner) => html`<thead>${inner}</thead>`,
+  tbody: (inner) => html`<tbody>${inner}</tbody>`,
+  tr: (inner) => html`<tr>${inner}</tr>`,
+  th: (inner) => html`<th>${inner}</th>`,
+  td: (inner) => html`<td>${inner}</td>`,
+};
+const JUDGE_PICTURES = /^https:\/\/(?:[a-z0-9-]+\.)*(?:codeforces\.com|codeforces\.org|atcoder\.jp)\//i;
+
+/** The text of a listing. Line breaks can be tags, and prettifiers make list items of the lines. */
+function listingText(el) {
+  const lines = findAll(el, (e) => e.localName === 'li');
+  if (lines.length && attribute(el, 'class').includes('prettyprint')) return lines.map((li) => li.textContent.replace(/\u00a0/g, ' ')).join('\n');
+  const text = (node) => (node.nodeType === 3 ? node.nodeValue : node.localName === 'br' ? '\n' : [...(node.childNodes || [])].map(text).join(''));
+  return text(el).replace(/\u00a0/g, ' ').replace(/\r\n?/g, '\n').replace(/^\n+|\s+$/g, '');
+}
+
+/** Safe markup for a node of a foreign page. `base` completes relative addresses. */
+function rewrite(node, base) {
+  if (node.nodeType === 3) return renderText(node.nodeValue);
+  if (!isElement(node)) return '';
+  const name = node.localName;
+  if (DROPPED.has(name)) return '';
+  const inner = () => [...node.childNodes].map((child) => rewrite(child, base));
+  if (name === 'br') return html`<br>`;
+  if (name === 'hr') return html`<hr>`;
+  if (name === 'var') return texToHtml(node.textContent);
+  if (name === 'pre') return html`<pre class="cfse-well">${listingText(node)}</pre>`;
+  if (name === 'code' || name === 'tt' || name === 'kbd') return html`<code>${node.textContent}</code>`;
+  if (/^h[1-6]$/.test(name)) return html`<h4>${inner()}</h4>`;
+  if (name === 'img') {
+    const src = webAddress(attribute(node, 'src'), base);
+    if (JUDGE_PICTURES.test(src)) return html`<img src="${src}" alt="${attribute(node, 'alt')}" loading="lazy" referrerpolicy="no-referrer">`;
+    return src && html`<a href="${src}" target="_blank" rel="noopener noreferrer">Picture on another site</a>`;
+  }
+  if (name === 'a') {
+    const href = webAddress(attribute(node, 'href'), base);
+    return href ? html`<a href="${href}" target="_blank" rel="noopener noreferrer">${inner()}</a>` : html`${inner()}`;
+  }
+  return Object.hasOwn(KEPT, name) ? KEPT[name](inner()) : html`${inner()}`;
+}
+
+// ---------------------------------------------------------------- From a page to blocks
+
+const INLINE = new Set(['a', 'b', 'i', 'em', 'strong', 'span', 'sub', 'sup', 'code', 'tt', 'var', 'img', 'br', 'u', 's', 'font', 'small', 'kbd', 'mark', 'big', 'abbr', 'del', 'ins', 'label', 'q', 'cite', 'center']);
+const LEAVES = new Set(['p', 'ul', 'ol', 'pre', 'table', 'blockquote', 'dl', 'hr']);
+const BLOCKS_INSIDE = new Set(['p', 'ul', 'ol', 'pre', 'table', 'blockquote', 'div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'details']);
+
+/** Loose text and inline elements side by side, treated as one paragraph. */
+const looseParagraph = (nodes) => ({ nodeType: 1, localName: 'p', childNodes: nodes, textContent: nodes.map((n) => n.textContent ?? n.nodeValue ?? '').join(''), getAttribute: () => null });
+
+/**
+ * A page as a flat list: `{ type: 'title' | 'tutorial' | 'block', el, text, inside }`. A title is a heading (`level` 1 to 6) or the
+ * caption of a spoiler (`level` 7). `tutorial` is a part that Codeforces loads by script, with the `code` of its problem.
+ * `inside` lists the containers around it.
+ */
+function flatten(root, inside = [], out = []) {
+  let loose = [];
+  const flush = () => {
+    const el = looseParagraph(loose);
+    if (plain(el) || findAll(el, (e) => e.localName === 'img').length) out.push({ type: 'block', el, text: plain(el), inside });
+    loose = [];
+  };
+  for (const node of root.childNodes || []) {
+    const isCaption = isElement(node) && (hasClass(node, 'spoiler-title') || node.localName === 'summary');
+    if (node.nodeType === 3 || (isElement(node) && !isCaption && INLINE.has(node.localName) && !findAll(node, (e) => BLOCKS_INSIDE.has(e.localName)).length)) {
+      loose.push(node);
+      continue;
+    }
+    if (!isElement(node) || DROPPED.has(node.localName)) continue;
+    flush();
+    const name = node.localName;
+    if (/^h[1-6]$/.test(name)) out.push({ type: 'title', level: Number(name[1]), el: node, text: plain(node), inside });
+    else if (isCaption) out.push({ type: 'title', level: 7, el: node, text: plain(node), inside });
+    else if (hasClass(node, 'problemTutorial')) {
+      const code = attribute(node, 'problemcode').toUpperCase();
+      out.push({ type: 'tutorial', code, el: node, text: '', inside });
+      if (!/loading|загруж/i.test(plain(node).slice(0, 60))) flatten(node, [...inside, node], out);
+    } else if (LEAVES.has(name)) {
+      if (plain(node) || findAll(node, (e) => e.localName === 'img').length) out.push({ type: 'block', el: node, text: plain(node), inside });
+    } else flatten(node, [...inside, node], out);
+  }
+  flush();
+  return out;
+}
+
+// ---------------------------------------------------------------- Finding the problem in a round's blog post
+
+const fold = (name) => String(name || '').normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+const PROBLEM_LINK = /\/(?:contest|gym)\/(\d+)\/problem\/([A-Za-z]\d?)(?![\w/])|\/problemset\/problem\/(\d+)\/([A-Za-z]\d?)(?![\w/])/;
+/** "1999C - Showering", "Problem C. Showering", "Div. 2 C: Showering" */
+const PROBLEM_TITLE = /^(?:\[?div\.?\s*\d\]?\s*[:,-]?\s*)?(?:(problem|задача)\s+)?(?:(?:cf)?\s*(\d{3,6})\s*\/?\s*)?([A-Z]\d?)(?:\s*[-–—.:)\]]+\s*(.*)|\s*)$/i;
+const SHORT = 140;
+
+/** `{ contestId, index, name }` of a problem link, or null. */
+function readProblemLink(href) {
+  const m = PROBLEM_LINK.exec(href);
+  return m && { contestId: m[1] || m[3], index: (m[2] || m[4]).toUpperCase() };
+}
+
+/**
+ * The problem a block announces, or null: `{ contestId, index, name, sure }`. Only `sure` ones may start the part of a
+ * problem; the others can still end one. A paragraph that merely mentions a problem is neither.
+ */
+function announces(block) {
+  if (block.type === 'tutorial') {
+    const m = /^(\d+)([A-Z]\d?)$/.exec(block.code);
+    return m && { contestId: m[1], index: m[2], name: '', sure: true };
+  }
+  if (!block.text || block.text.length > SHORT || (block.type === 'block' && block.el.localName !== 'p')) return null;
+
+  const link = findAll(block.el, (e) => e.localName === 'a' && readProblemLink(attribute(e, 'href')))[0];
+  if (link) {
+    const text = plain(link);
+    const before = block.text.slice(0, block.text.indexOf(text));
+    const after = block.text.slice(before.length + text.length);
+    // At the start of a line, and not followed by a sentence.
+    if (/^(?:problem|задача|div\.?\s*\d|[\s\W\d])*$/i.test(before) && (after.length < 50 || block.type === 'title') && !/[a-z]{2,}[.!?]$/i.test(after)) {
+      const title = PROBLEM_TITLE.exec(text);
+      return { ...readProblemLink(attribute(link, 'href')), name: title ? title[4] || '' : text, sure: true };
+    }
+  }
+
+  const m = PROBLEM_TITLE.exec(block.text);
+  if (!m) return null;
+  const [, word, contestId, index, name = ''] = m;
+  const bold = block.type === 'block' && findAll(block.el, (e) => e.localName === 'b' || e.localName === 'strong').some((e) => plain(e) === block.text);
+  const standsOut = block.type === 'title' || bold;
+  if (index !== index.toUpperCase() && !contestId) return null; // "a) …"
+  if (!standsOut && (name.length > 70 || /[.!?,;:]$/.test(name) || !(name || word || contestId))) return null;
+  return { contestId: contestId || null, index: index.toUpperCase(), name, sure: Boolean(standsOut || contestId || word) };
+}
+
+/** Whether an announcement is about our problem: 'yes', 'no', or 'maybe' for a name-less letter. */
+function matches(found, problem) {
+  const sameName = found.name && problem.name && (fold(found.name) === fold(problem.name) || fold(found.name).startsWith(fold(problem.name)));
+  const samePlace = found.index === problem.index && found.contestId === String(problem.contestId);
+  if (sameName || samePlace) return 'yes';
+  if (found.contestId || found.index !== problem.index) return 'no';
+  return found.name ? 'no' : 'maybe';
+}
+
+const SECTION_WORDS = /hint|solution|tutorial|editorial|code|proof|implement|complex|idea|approach|bonus|observ|step|subtask|claim|lemma|analysis|explan|note|remark|answer|case|part|problem|подсказ|решен|разбор|код/i;
+
+/**
+ * The blocks about one problem, or null when they cannot be told apart from the rest with confidence.
+ * They start at an announcement of this problem and end at that of the next, or where the box around them ends.
+ */
+function partOfProblem(blocks, problem) {
+  const marks = blocks.map((block) => announces(block));
+  // A bare "C" is enough only when each letter comes once, so that it cannot be the C of another division.
+  const letters = marks.filter((m) => m && m.sure && !m.contestId && !m.name).map((m) => m.index);
+  const lettersAreUnique = new Set(letters).size === letters.length && !blocks.some((b, i) => marks[i] && /div\.?\s*\d/i.test(b.text)) && !marks.some((m) => m?.contestId && m.contestId !== String(problem.contestId));
+  const isOurs = (mark) => {
+    const answer = matches(mark, problem);
+    return answer === 'yes' || (answer === 'maybe' && lettersAreUnique);
+  };
+
+  const parts = [];
+  for (let i = 0; i < blocks.length; i += 1) {
+    const mark = marks[i];
+    if (!mark || !isOurs(mark) || !(mark.sure || matches(mark, problem) === 'yes')) continue;
+    // The box around the announcement counts only when more than the announcement is in it. A spoiler's caption stands for its box.
+    const scope = blocks[i].inside.findLast((box) => blocks.some((b, j) => j > i && b.inside.includes(box) && !(marks[j] && isOurs(marks[j]) && b.type !== 'tutorial')));
+    const level = blocks[i].type === 'title' ? blocks[i].level : 7;
+    const part = [];
+    let j = blocks[i].type === 'tutorial' ? i : i + 1;
+    for (; j < blocks.length; j += 1) {
+      const block = blocks[j];
+      if (scope && !block.inside.includes(scope)) break;
+      if (marks[j] && !isOurs(marks[j])) break;
+      if (block.type === 'title' && !marks[j] && block.level < 7 && block.level <= level && !SECTION_WORDS.test(block.text)) break;
+      if (!marks[j] || block.type === 'tutorial') part.push(block);
+    }
+    if (part.some((b) => b.type !== 'title')) parts.push(part);
+    i = j - 1;
+  }
+  // A table of contents, too, names every problem. The part that says most is the editorial.
+  const weight = (part) => part.reduce((sum, b) => sum + (b.type === 'tutorial' ? 5000 : b.type === 'block' ? b.text.length : 0), 0);
+  return parts.sort((a, b) => weight(b) - weight(a))[0] || null;
+}
+
+// ---------------------------------------------------------------- From blocks to steps
+
+const CODE_CAPTION = /^\W*(?:sample |example |reference |solution |my |full |the )*(?:code|source|implementation|submission|solution)s?(?:\s+code)?(?:\s*\(.{1,24}\)|\s+in\s+\S+)?\W*$|^\W*(?:код|実装例|コード)|サンプルコード|解答例|code \(|(?:c\+\+|python|java|rust)(?: code| solution)?\W*$/i;
+const PROGRAM = /#\s*include\s*[<"]|\busing\s+namespace\b|\bint\s+main\s*\(|\bpublic\s+static\s+void\b|\bfn\s+main\s*\(|^\s*(?:from\s+\w+\s+)?import\s+\w+|\binput\s*\(\)|\bdef\s+\w+\s*\(|\bsys\.stdin\b/m;
+const CREDITS = /^\W*(?:idea|author|authors|setter|problem by|prepared|preparation|developed|development|written by|tutorial by|editorial by|editorialist|first (?:solve|blood|ac)|tester|translat(?:ed|or)|автор)\b[^.]*$/i;
+const FEEDBACK = /^\W*(?:rate (?:the|this)|feedback|did you like|how was|vote)/i;
+
+/** Whether a listing gives the solution away, unlike a drawing or a piece of input. */
+const isProgram = (text) => PROGRAM.test(text) && text.split('\n').length > 3;
+
+/** `{ steps: [{ title, parts: [markup] }], codes: [{ title, text }], waiting }`. `waiting` when Codeforces has yet to load a part of it. */
+function toSteps(blocks, base) {
+  const steps = [];
+  const codes = [];
+  let title = '';
+  let waiting = false;
+  let skipped = null;
+  let last = null; // the text of the step before, while it can still grow
+  let afterFormula = false;
+  for (const block of blocks) {
+    if (skipped && block.inside.includes(skipped)) continue;
+    if (block.type === 'tutorial') {
+      waiting ||= !blocks.some((b) => b.inside.includes(block.el));
+      continue;
+    }
+    if (block.type === 'title') {
+      if (FEEDBACK.test(block.text)) skipped = block.level === 7 ? block.inside.at(-1) : null;
+      else title = block.text;
+      last = null;
+      continue;
+    }
+    if (block.el.localName === 'hr' || (block.text.length < SHORT && CREDITS.test(block.text))) continue;
+    const listing = block.el.localName === 'pre' ? listingText(block.el) : '';
+    if (listing && isProgram(listing)) {
+      let caption = title;
+      const before = steps.at(-1);
+      if (last !== null && last.length < 60 && CODE_CAPTION.test(last)) {
+        caption = last.replace(/^[\s\-–—•*]+|[\s:：]+$/g, '');
+        before.parts.pop();
+        if (!before.parts.length) steps.pop();
+      }
+      codes.push({ title: caption && !/^(?:solution|code|tutorial|editorial)$/i.test(caption) ? caption : '', text: listing });
+      title = '';
+      last = null;
+      continue;
+    }
+    const markup = rewrite(block.el, base);
+    const bare = block.text.replace(FORMULA, '').trim();
+    // A formula on its own line, or the list after "as follows:", belongs to the sentence it comes from.
+    const goesOn = last !== null && ((!bare && block.text) || (afterFormula && /^[a-zа-я,.;]/.test(block.text)) || (/[:：]$/.test(last) && block.el.localName !== 'p'));
+    if (goesOn) steps.at(-1).parts.push(markup);
+    else {
+      steps.push({ title, parts: [markup] });
+      title = '';
+    }
+    last = block.text;
+    afterFormula = !bare;
+  }
+  return { steps, codes, waiting };
+}
+
+// ---------------------------------------------------------------- Codeforces
+
+/** Addresses of the editorial's blog posts among a page's links, the English one first. */
+function tutorialLinks(doc) {
+  const links = findAll(doc, (e) => e.localName === 'a' && /\/blog\/entry\/\d+/.test(attribute(e, 'href'))).map((a) => ({
+    path: /\/blog\/entry\/\d+/.exec(attribute(a, 'href'))[0],
+    text: plain(a),
+    title: attribute(a, 'title'),
+  }));
+  const isTutorial = /tutorial|editorial|разбор/i;
+  const named = links.filter((l) => isTutorial.test(l.text));
+  const titled = links.filter((l) => isTutorial.test(l.title) && !/announcement|анонс|объявление/i.test(l.text));
+  const english = (l) => (/\((?:en|eng)\)|tutorial$/i.test(l.text) ? 0 : 1);
+  const found = (named.length ? named : titled).sort((a, b) => english(a) - english(b));
+  return [...new Set(found.map((l) => l.path))];
+}
+
+/** The post itself, without the comments under it. */
+function blogText(doc) {
+  const topic = findAll(doc, (e) => hasClass(e, 'topic'))[0];
+  return topic ? findAll(topic, (e) => hasClass(e, 'ttypography'))[0] || null : null;
+}
+
+const parse = (text) => new DOMParser().parseFromString(text, 'text/html');
+
+async function fetchPage(url, siteName) {
+  const res = await fetch(url, { credentials: 'include', signal: AbortSignal.timeout(20000) }).catch((err) => {
+    throw new Error(err?.name === 'TimeoutError' ? `${siteName} took too long to answer.` : `${siteName} could not be reached.`);
+  });
+  if (!res.ok) throw new Error(`${siteName} did not send the page (HTTP ${res.status}).`);
+  return parse(await res.text());
+}
+
+/** Codeforces' own pages fill these parts in by script. This asks the way they do, with the token of the open page. */
+async function loadTutorial(problem, code) {
+  const token = document.querySelector('meta[name="X-Csrf-Token"]')?.content || document.querySelector('.csrf-token[data-csrf]')?.dataset.csrf;
+  if (!token) return null;
+  try {
+    const res = await fetch(`${problem.origin}/data/problemTutorial`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'X-Csrf-Token': token, 'X-Requested-With': 'XMLHttpRequest' },
+      body: new URLSearchParams({ problemCode: code, csrf_token: token }),
+      signal: AbortSignal.timeout(15000),
+    });
+    const answer = await res.json();
+    return String(answer?.success) === 'true' && answer.html ? parse(answer.html).body : null;
+  } catch {
+    return null;
+  }
+}
+
+/** `{ url, sources: [{ url, label, load }], links: [{ url, label }] }`; `load` resolves to steps, or null when unsure. */
+async function findOnCodeforces(problem) {
+  const contestUrl = problem.statusUrl.replace(/\/my$/, '');
+  let paths = tutorialLinks(document);
+  if (!paths.length) paths = tutorialLinks(await fetchPage(contestUrl, 'Codeforces'));
+  const name = problem.title.replace(/^[A-Z]\d*\.\s*/, '');
+  const sources = paths.map((path, i) => {
+    const url = `${problem.origin}${path}`;
+    return {
+      url,
+      label: paths.length > 1 ? `Editorial ${i + 1}` : 'Editorial',
+      async load() {
+        const post = blogText(await fetchPage(url, 'Codeforces'));
+        if (!post) throw new Error('Codeforces sent a page without the editorial.');
+        const part = partOfProblem(flatten(post), { ...problem, name });
+        if (!part) return null;
+        const blocks = [];
+        for (const block of part) {
+          blocks.push(block);
+          if (block.type !== 'tutorial' || part.some((b) => b.inside.includes(block.el))) continue;
+          const loaded = await loadTutorial(problem, block.code);
+          if (loaded) blocks.push(...flatten(loaded, [...block.inside, block.el]));
+        }
+        return toSteps(blocks, url);
+      },
+    };
+  });
+  return { url: sources[0]?.url || '', sources, links: [] };
+}
+
+// ---------------------------------------------------------------- AtCoder
+
+const JAPANESE = /[\u3040-\u30ff\u3400-\u9fff]/;
+
+/** The editorials AtCoder lists for a task: `[{ url, title, by, official, japanese, onSite, overall }]`, the best to read first. */
+function editorialList(doc, contestId) {
+  const base = `https://atcoder.jp/contests/${contestId}/`;
+  const sections = findAll(doc, (e) => hasClass(e, 'editorial-section'));
+  const list = sections.flatMap((section, at) => findAll(section, (e) => e.localName === 'li').flatMap((li) => {
+    const link = findAll(li, (e) => e.localName === 'a' && !/\/print$|^\/users\//.test(attribute(e, 'href')))[0];
+    let url = link && webAddress(attribute(link, 'href'), base);
+    if (!url) return [];
+    if (new URL(url).pathname === '/jump') url = webAddress(new URL(url).searchParams.get('url') || '', base);
+    if (!url) return [];
+    const title = plain(link);
+    return [{
+      url,
+      title,
+      by: plain(findAll(li, (e) => hasClass(e, 'username'))[0] || { textContent: '' }),
+      official: findAll(li, (e) => hasClass(e, 'label')).some((e) => /official|公式/i.test(plain(e))),
+      japanese: JAPANESE.test(title),
+      onSite: new RegExp(`^https://atcoder\\.jp/contests/${contestId}/editorial/\\d+$`).test(url),
+      overall: at > 0, // the second list is about the whole contest
+    }];
+  }));
+  const rank = (e) => (e.overall ? 8 : 0) + (e.onSite ? 0 : 4) + (e.japanese ? 2 : 0) + (e.official ? 0 : 1);
+  return list.sort((a, b) => rank(a) - rank(b));
+}
+
+/** The text of an editorial's page, or null when its heading names another task or none. */
+function editorialText(doc, taskId) {
+  const heading = findAll(doc, (e) => e.localName === 'h2' && findAll(e, (a) => a.localName === 'a' && attribute(a, 'href').endsWith(`/tasks/${taskId}`)).length)[0];
+  const siblings = heading ? [...heading.parentNode.childNodes].filter(isElement) : [];
+  return siblings.slice(siblings.indexOf(heading) + 1).find((e) => e.localName === 'div' && !hasClass(e, 'clearfix')) || null;
+}
+
+const editorialLabel = (e) => [e.japanese ? `${e.title} (Japanese)` : e.title, e.by && `by ${e.by}`, e.official && 'official'].filter(Boolean).join(', ');
+
+async function findOnAtCoder(problem) {
+  const url = `${problem.problemUrl}/editorial`;
+  const list = editorialList(await fetchPage(url, 'AtCoder'), problem.contestId);
+  const readable = list.filter((e) => e.onSite && !e.overall);
+  return {
+    url,
+    sources: readable.map((e) => ({
+      url: e.url,
+      label: editorialLabel(e),
+      async load() {
+        const text = editorialText(await fetchPage(e.url, 'AtCoder'), problem.taskId);
+        return text && toSteps(flatten(text), e.url);
+      },
+    })),
+    links: list.filter((e) => !readable.includes(e)).map((e) => ({ url: e.url, label: `${editorialLabel(e)}${e.overall ? ', whole contest' : ''}` })),
+  };
+}
+
+// ---------------------------------------------------------------- The feature
+
+const CSS_TEXT = `
+.cfse-editorial-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+section[data-feature="editorial"] > .cfse-note + .cfse-editorial-actions { margin-top: 9px; }
+section[data-feature="editorial"] > .cfse-editorial-actions + .cfse-note { margin-top: 8px; }
+.cfse-editorial-source { flex: none; padding: 10px 20px 0; }
+.cfse-editorial-source select.select { max-width: 100%; }
+.cfse-editorial-text { flex: 1; min-height: 0; overflow: auto; padding: 16px 20px 20px; font-size: 14px; line-height: 1.65; overflow-wrap: break-word; outline: none; }
+.cfse-editorial-step + .cfse-editorial-step { margin-top: 14px; }
+.cfse-editorial-step.fresh { animation: cfse-rise .3s var(--ease-out-4); }
+.cfse-editorial-text h4 { margin: 0 0 6px; font-size: 13px; font-weight: 650; }
+.cfse-editorial-step + .cfse-editorial-step > h4 { margin-top: 22px; }
+.cfse-editorial-text p { margin: 0; }
+.cfse-editorial-text p + *, .cfse-editorial-text * + p { margin-top: 10px; }
+.cfse-editorial-text :is(ul, ol) { margin: 0; padding-left: 22px; }
+.cfse-editorial-text ul { list-style: disc; }
+.cfse-editorial-text ol { list-style: decimal; }
+.cfse-editorial-text li + li { margin-top: 4px; }
+.cfse-editorial-text blockquote { margin: 0; padding-left: 14px; border-left: 3px solid var(--border); }
+.cfse-editorial-text pre { max-height: none; }
+.cfse-editorial-text table { border-collapse: collapse; }
+.cfse-editorial-text :is(th, td) { padding: 4px 10px; border: 1px solid var(--border); text-align: left; }
+/* Pictures of editorials are drawn for white paper, often without a background of their own. */
+.cfse-editorial-text img { display: inline-block; max-width: 100%; height: auto; border-radius: 6px; background: white; vertical-align: middle; }
+.cfse-editorial-math { font-family: "STIX Two Text", "Cambria", "Times New Roman", serif; font-size: 1.08em; }
+.cfse-editorial-math :is(sub, sup), .cfse-editorial-text :is(sub, sup) { font-size: .72em; line-height: 0; }
+.cfse-editorial-display { display: block; overflow-x: auto; margin: 10px 0; padding: 3px 0; line-height: 1.9; text-align: center; }
+.cfse-editorial-over { text-decoration: overline; }
+.cfse-editorial-cases { display: inline-block; padding-left: 10px; border-left: 2px solid var(--muted-foreground); text-align: left; vertical-align: middle; }
+.cfse-editorial-code { margin-top: 18px; }
+.cfse-editorial-code > header { display: flex; align-items: center; justify-content: space-between; min-height: 30px; font-size: 13px; font-weight: 650; }
+.cfse-editorial-code .cfse-field-editor { max-height: 460px; overflow: auto; }
+.cfse-editorial-code .cm-content { padding-bottom: 10px !important; } /* no room to scroll past the end */
+.cfse-editorial-text .cfse-editorial-links { display: grid; gap: 4px; margin: 6px 0 0; padding: 0; list-style: none; }
+.cfse-editorial-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: none; min-height: 52px; box-sizing: border-box; padding: 9px 14px 9px 20px; border-top: 1px solid var(--border); }
+.cfse-editorial-foot > .cfse-note { flex: 1; }
+.cfse-editorial-text > .cfse-empty { padding: 60px 18px; }
+`;
+
+const languageOf = (code) => (/#\s*include|\busing\s+namespace\b/.test(code) ? 'cpp' : /\bpublic\s+static\s+void\b/.test(code) ? 'java' : 'python');
+
+function editorial(panel) {
+  const { site, problem } = panel;
+  const key = `editorial:${problem.key}`;
+  let section = null;
+  const gate = gateOf(panel);
+  let notice = '';
+  let opening = false;
+  let sheet = null;
+  let found = null; // what findOn… answered
+  let current = null; // the source on show: { url, label, steps, codes, waiting }
+  let shown = 0;
+  let codeShown = false;
+  let progress = {}; // paragraphs already seen, by address
+
+  const find = async () => {
+    found ??= await (site.id === 'atcoder' ? findOnAtCoder : findOnCodeforces)(problem);
+    return found;
+  };
+
+  // ---- The section in the popover ----
+
+  function renderSection() {
+    if (!section) return;
+    section.innerHTML = html`<h3>${icon('book')}Editorial</h3>
+      ${gate.closed ? gate.markup() : html`
+        <div class="cfse-editorial-actions">
+          <button type="button" class="btn" data-variant="secondary" data-size="sm" data-editorial="hints">${icon('lightbulb')}Hint by hint</button>
+          <button type="button" class="btn" data-variant="outline" data-size="sm" data-editorial="open" ${opening ? 'disabled' : ''}>${opening ? html`<span class="cfse-spin">${icon('loader')}</span>` : icon('external')}Open the editorial</button>
+        </div>
+        <p class="cfse-note">${notice || 'Hint by hint shows one paragraph at a time, and the code last.'}</p>`}`;
+  }
+
+  async function openInTab() {
+    if (opening || (await gate.check())) return;
+    opening = true;
+    notice = '';
+    renderSection();
+    try {
+      const url = site.id === 'atcoder' ? `${problem.problemUrl}/editorial` : (await find()).url;
+      if (!url) notice = 'Codeforces links no editorial for this contest yet.';
+      else if (!(await panel.send({ type: 'cfse:open-url', url }))?.ok) window.open(url, '_blank', 'noopener');
+    } catch (err) {
+      notice = `${err.message} Try again in a moment.`;
+    }
+    opening = false;
+    renderSection();
+  }
+
+  // ---- The sheet ----
+
+  const part = (name) => sheet.body.querySelector(`.cfse-editorial-${name}`);
+  const message = (glyph, title, text, extra = '') => html`<div class="cfse-empty">${glyph}<b>${title}</b><p>${text}</p>${extra}</div>`;
+  const openLink = (url, label) => html`<a class="btn" data-variant="outline" data-size="sm" href="${url}" target="_blank" rel="noopener noreferrer">${icon('external')}${label}</a>`;
+  const otherLinks = () => found?.links.length > 0 && html`<ul class="cfse-editorial-links">${found.links.map((l) => html`<li><a href="${l.url}" target="_blank" rel="noopener noreferrer">${l.label}</a></li>`)}</ul>`;
+
+  function buildSheet() {
+    sheet = panel.sheet({ id: 'editorial', title: 'Editorial, hint by hint', width: 740, height: 700, actions: html`<a class="btn" data-variant="outline" data-size="sm" target="_blank" rel="noopener noreferrer" hidden>Open on ${site.name}${icon('external')}</a>` });
+    sheet.body.innerHTML = html`<div class="cfse-editorial-source" hidden></div>
+      <div class="cfse-editorial-text" aria-live="polite" tabindex="-1"></div>
+      <footer class="cfse-editorial-foot" hidden></footer>`;
+    sheet.body.addEventListener('click', (e) => {
+      const action = e.target.closest('[data-editorial]');
+      if (action?.dataset.editorial === 'next') showNext();
+      if (action?.dataset.editorial === 'code') showCode();
+      if (action?.dataset.editorial === 'again') startOver();
+      if (action?.dataset.editorial === 'retry') load();
+      if (action?.dataset.copy) copyFrom(action, current.codes[Number(action.dataset.copy)].text);
+    });
+    sheet.body.addEventListener('change', (e) => { if (e.target.matches('.cfse-editorial-source select')) show(found.sources[Number(e.target.value)]); });
+    sheet.dialog.addEventListener('keydown', (e) => {
+      if (e.key !== ' ' && e.key !== 'ArrowRight') return;
+      if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || !current || shown >= current.steps.length) return;
+      // Space keeps its meaning on every other control.
+      const control = e.target.closest('button, a, select, summary, .cm-editor');
+      if (control && control.dataset.editorial !== 'next') return;
+      e.preventDefault();
+      if (!e.repeat) showNext();
+    });
+  }
+
+  async function openSheet() {
+    if (await gate.check()) {
+      gate.tell(openSheet);
+      return;
+    }
+    if (!sheet) buildSheet();
+    panel.closeMenus();
+    sheet.open();
+    if (!current) await load();
+    else part('foot').querySelector('.btn[data-editorial="next"], .btn[data-editorial="code"]')?.focus();
+  }
+
+  function wait() {
+    current = null;
+    part('foot').hidden = true;
+    part('text').innerHTML = message(html`<span class="cfse-mark"><span class="cfse-spin">${icon('loader')}</span></span>`, '', `Loading it from ${site.name}…`);
+  }
+
+  function failed(err, url) {
+    part('text').innerHTML = message(icon('cloud'), 'The editorial did not load', err.message,
+      html`<div class="cfse-editorial-actions"><button type="button" class="btn" data-variant="outline" data-size="sm" data-editorial="retry">${icon('reset')}Try again</button>${url && openLink(url, `Open on ${site.name}`)}</div>`);
+  }
+
+  async function load() {
+    wait();
+    try {
+      [progress] = await Promise.all([loadValue(key, {}).catch(() => ({})), find()]);
+    } catch (err) {
+      failed(err, '');
+      return;
+    }
+    const { sources, links, url } = found;
+    const link = sheet.dialog.querySelector('header a.btn');
+    link.hidden = !url;
+    link.href = url;
+    const picker = part('source');
+    picker.hidden = sources.length < 2;
+    picker.innerHTML = html`<select class="select" data-size="sm" aria-label="Which editorial">${sources.map((s, i) => html`<option value="${i}">${s.label}</option>`)}</select>`;
+    if (sources.length) {
+      await show(sources[0]);
+      return;
+    }
+    part('text').innerHTML = links.length
+      ? message(icon('book'), 'Nothing to show step by step', 'The editorials for this problem are a video, a PDF or a page on another site:', otherLinks())
+      : message(icon('book'), 'No editorial yet', `${site.name} links no editorial for this ${site.id === 'atcoder' ? 'problem' : 'contest'}. It usually comes soon after the contest.`);
+  }
+
+  async function show(source) {
+    wait();
+    const link = sheet.dialog.querySelector('header a.btn');
+    link.href = source.url;
+    link.hidden = false;
+    let content;
+    try {
+      source.loaded ??= await source.load();
+      content = source.loaded;
+    } catch (err) {
+      failed(err, source.url);
+      return;
+    }
+    if (link.href !== source.url) return; // another one was picked meanwhile
+    if (!content || !(content.steps.length || content.codes.length)) {
+      const [title, text] = content?.waiting
+        ? ['Codeforces did not send this part', 'It loads the text of this editorial separately, and that did not work from here.']
+        : ['Could not find this problem in the editorial', `The part about ${problem.label || `${problem.contestId}${problem.index}`} cannot be told apart from the rest for certain, and showing another solution would be worse.`];
+      part('text').innerHTML = message(icon('book'), title, text, html`${openLink(source.url, 'Open the editorial')}${otherLinks()}`);
+      return;
+    }
+    current = { url: source.url, ...content };
+    shown = Math.min(Math.max(1, Number(progress[source.url]) || 1), current.steps.length);
+    codeShown = false;
+    part('text').innerHTML = html`${current.steps.slice(0, shown).map((s) => stepMarkup(s))}`;
+    part('text').scrollTop = 0;
+    renderFoot(true);
+  }
+
+  const stepMarkup = ({ title, parts }, fresh = false) => html`<div class="cfse-editorial-step ${fresh ? 'fresh' : ''}">${title && html`<h4>${title}</h4>`}${parts}</div>`;
+
+  function renderFoot(focus = false) {
+    const { steps, codes, waiting } = current;
+    const foot = part('foot');
+    const done = shown >= steps.length;
+    const position = steps.length ? `Paragraph ${shown} of ${steps.length}` : 'There is only code';
+    const end = !done ? position : waiting ? 'Codeforces did not send all of it. The rest is in the editorial.' : codes.length ? position : `${position}. That is all of it.`;
+    foot.hidden = false;
+    foot.innerHTML = html`<p class="cfse-note">${end}</p>
+      ${(shown > 1 || codeShown) && html`<button type="button" class="btn" data-variant="ghost" data-size="sm" data-editorial="again">${icon('reset')}Hide it again</button>`}
+      ${!done && html`<button type="button" class="btn" data-variant="primary" data-size="sm" data-editorial="next">Show the next paragraph<kbd class="kbd">Space</kbd></button>`}
+      ${done && codes.length > 0 && !codeShown && html`<button type="button" class="btn" data-variant="outline" data-size="sm" data-editorial="code">${icon('code')}Show the solution code</button>`}`;
+    // Not the button with the code: a space too many must not give it away.
+    if (focus) (foot.querySelector('[data-editorial="next"]') || part('text')).focus({ preventScroll: true });
+  }
+
+  function remember() {
+    progress = { ...progress, [current.url]: shown };
+    saveValue(key, progress).catch(() => {}); // the extension was reloaded: reading on still works
+  }
+
+  function showNext() {
+    if (!current || shown >= current.steps.length) return;
+    part('text').insertAdjacentHTML('beforeend', stepMarkup(current.steps[shown], true));
+    shown += 1;
+    remember();
+    renderFoot(true);
+    part('text').lastElementChild.scrollIntoView({ block: 'nearest' });
+  }
+
+  function showCode() {
+    codeShown = true;
+    current.codes.forEach(({ title, text }, i) => {
+      part('text').insertAdjacentHTML('beforeend', html`<div class="cfse-editorial-code"><header><span>${title || (current.codes.length > 1 ? `Solution code ${i + 1}` : 'Solution code')}</span>
+        <button type="button" class="btn" data-variant="ghost" data-size="sm" data-copy="${i}">${icon('copy')}Copy</button></header><div class="cfse-field-editor"></div></div>`);
+      const holder = part('text').lastElementChild;
+      new CodeEditor({ parent: holder.querySelector('.cfse-field-editor'), initialCode: text, language: languageOf(text), readOnly: true });
+      if (i === 0) holder.scrollIntoView({ block: 'start' });
+    });
+    renderFoot();
+    part('text').focus({ preventScroll: true });
+  }
+
+  function startOver() {
+    shown = Math.min(1, current.steps.length);
+    codeShown = false;
+    remember();
+    part('text').innerHTML = html`${current.steps.slice(0, shown).map((s) => stepMarkup(s))}`;
+    part('text').scrollTop = 0;
+    renderFoot(true);
+  }
+
+  return {
+    id: 'editorial',
+    css: CSS_TEXT,
+    commands: () => [{ title: 'Editorial, hint by hint', icon: 'book', words: 'tutorial solution hints practice', run: openSheet }],
+    practice: {
+      order: 20,
+      mount(el) {
+        section = el;
+        section.addEventListener('click', (e) => {
+          const action = e.target.closest('[data-editorial]')?.dataset.editorial;
+          // As the section is drawn again, this would otherwise count as a click outside the popover and close it.
+          if (action) e.stopPropagation();
+          if (action === 'hints') openSheet();
+          if (action === 'open') openInTab();
+        });
+        section.addEventListener('click', gate.onClick);
+        gate.onChange(renderSection);
+        renderSection();
+      },
+    },
+  };
+}
+return { findAll, webAddress, texToHtml, renderText, listingText, rewrite, flatten, readProblemLink, announces, partOfProblem, toSteps, tutorialLinks, blogText, editorialList, editorialText, editorial, isProgram };
+})();
+
+// --- extension/src/state/practice.js ---
+const __mod_34 = (() => {
+const { loadValue, saveValue } = __mod_11;
+/**
+ * Notes and revisits, one record per problem under `cfse:practice:<problem key>`:
+ * { key, site, name, label, url, notes, reasons, verdicts, tries, due, interval, ease, history, updatedAt }.
+ * There is no index: the browser already keeps the list of keys, and an index of our own could lose entries
+ * when a Codeforces and an AtCoder tab write it at the same moment. The background worker reads the same records.
+ */
+const PREFIX = 'practice:';
+const STORED_PREFIX = `cfse:${PREFIX}`;
+const KEPT_VERDICTS = 8;
+const KEPT_REVIEWS = 40;
+const MAX_NOTES = 20000;
+const MAX_INTERVAL_DAYS = 365;
+const START_EASE = 2.5;
+const MIN_EASE = 1.3;
+const MAX_EASE = 3;
+const STRUGGLE_TRIES = 2;
+const LONG_SOLVE_MS = 60 * 60 * 1000;
+
+const REASONS = ['Misread the problem', 'Off by one', 'Overflow', 'Too slow', 'Wrong idea', 'Missed a case'];
+const CHOICES = [{ days: 1, label: 'Tomorrow' }, { days: 3, label: 'In 3 days' }, { days: 7, label: 'In a week' }, { days: 30, label: 'In a month' }];
+const GRADES = [{ id: 'again', label: 'Again' }, { id: 'hard', label: 'Hard' }, { id: 'good', label: 'Good' }, { id: 'easy', label: 'Easy' }];
+
+// ---- Days: "2026-01-31" in the user's own time zone, so that they compare as text ----
+
+const two = (n) => String(n).padStart(2, '0');
+const dayNumber = (day) => {
+  const [y, m, d] = day.split('-').map(Number);
+  return Date.UTC(y, m - 1, d) / 86400000;
+};
+const isDay = (text) => typeof text === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(text) && addDays(text, 0) === text;
+
+const dayOf = (date = new Date()) => `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+const daysBetween = (from, to) => dayNumber(to) - dayNumber(from);
+
+function addDays(day, count) {
+  const date = new Date((dayNumber(day) + count) * 86400000);
+  return Number.isNaN(date.getTime()) ? '' : date.toISOString().slice(0, 10);
+}
+
+function formatDay(day, today = dayOf()) {
+  const sameYear = day.slice(0, 4) === today.slice(0, 4);
+  return new Date(dayNumber(day) * 86400000).toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', ...(!sameYear && { year: 'numeric' }) });
+}
+
+/** "today", "tomorrow", "in 5 days", "2 days ago". */
+function relativeDay(day, today = dayOf()) {
+  const days = daysBetween(today, day);
+  if (days === 0) return 'today';
+  if (days === 1) return 'tomorrow';
+  if (days === -1) return 'yesterday';
+  return days > 0 ? `in ${days} days` : `${-days} days ago`;
+}
+
+// ---- Spaced repetition ----
+
+/**
+ * What an answer to "How did it go?" does to the days until the next time, a small version of SM-2.
+ * Again: tomorrow. Hard: a little longer than last time. Good: `ease` times as long (2.5 at first).
+ * Easy: longer still. Hard and Again lower the ease of the problem, Easy raises it, so problems that stay
+ * hard come back more often. A better answer never comes back earlier than a worse one, and nothing waits over a year.
+ */
+function nextInterval({ interval, ease }, grade) {
+  const last = Math.max(1, interval || 1);
+  const factor = ease || START_EASE;
+  const hard = Math.max(last + 1, Math.round(last * 1.2));
+  const good = Math.max(hard + 1, Math.round(last * factor));
+  const easy = Math.max(good + 1, Math.round(last * factor * 1.3));
+  return Math.min(MAX_INTERVAL_DAYS, { again: 1, hard, good, easy }[grade]);
+}
+
+function review(record, grade, today = dayOf()) {
+  const interval = nextInterval(record, grade);
+  const change = { again: -0.2, hard: -0.15, good: 0, easy: 0.15 }[grade];
+  return {
+    interval,
+    ease: Math.round(Math.min(MAX_EASE, Math.max(MIN_EASE, (record.ease || START_EASE) + change)) * 100) / 100,
+    due: addDays(today, interval),
+    history: [...(record.history || []), { day: today, grade, interval }].slice(-KEPT_REVIEWS),
+  };
+}
+
+const plan = (days, today = dayOf()) => ({ due: addDays(today, days), interval: days });
+const isDue = (record, today = dayOf()) => Boolean(record?.due) && record.due <= today;
+
+// ---- Verdicts ----
+
+/** What a verdict changes in the record, or null when it is already in there. */
+function withVerdict(record, { id, verdict, label }, at = Date.now()) {
+  const verdicts = record.verdicts || [];
+  if (id && verdicts.some((v) => v.id === String(id))) return null;
+  return {
+    verdicts: [...verdicts, { id: id ? String(id) : '', verdict, label: label || verdict, at }].slice(-KEPT_VERDICTS),
+    tries: (record.tries || 0) + (verdict === 'CE' ? 0 : 1),
+  };
+}
+
+/** Why a problem that was just accepted is worth another look, or '' when it went well. */
+function whyRevisit({ verdicts = [], solvedIn = 0, sawEditorial = false }) {
+  const before = verdicts.slice(0, -1);
+  const misses = before.slice(before.findLastIndex((v) => v.verdict === 'AC') + 1).filter((v) => v.verdict !== 'CE').length;
+  if (misses >= STRUGGLE_TRIES) return `It took ${misses + 1} tries.`;
+  if (sawEditorial) return 'You had a look at the editorial.';
+  if (solvedIn >= LONG_SOLVE_MS) return 'It took over an hour.';
+  return '';
+}
+
+/**
+ * Whether a contest, as contest.js describes it, may be going on. Only 'over' says for certain that it is not:
+ * the phase can be unknown, and after `endsAt` the system tests may still run.
+ */
+const inContest = (contest) => contest?.phase !== 'over';
+
+// ---- The list ----
+
+const byDue = (a, b) => (a.due || '9999').localeCompare(b.due || '9999') || a.name.localeCompare(b.name);
+const SORTS = {
+  due: byDue,
+  recent: (a, b) => b.updatedAt - a.updatedAt,
+  name: (a, b) => a.label.localeCompare(b.label, 'en', { numeric: true }) || a.name.localeCompare(b.name),
+};
+const hasNotes = (record) => Boolean(record.notes?.trim() || record.reasons?.length);
+
+function groupRecords(records, { query = '', sort = 'due', today = dayOf() } = {}) {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const found = records
+    .filter((r) => {
+      const text = `${r.label} ${r.name} ${r.site} ${r.notes} ${r.reasons.join(' ')}`.toLowerCase();
+      return words.every((word) => text.includes(word));
+    })
+    .sort(SORTS[sort] || byDue);
+  return { due: found.filter((r) => isDue(r, today)), soon: found.filter((r) => r.due && !isDue(r, today)), notes: found.filter(hasNotes) };
+}
+
+/** [['Overflow', 4], …], the most common first. */
+function commonReasons(records) {
+  const counts = new Map();
+  for (const reason of records.flatMap((r) => r.reasons)) counts.set(reason, (counts.get(reason) || 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+
+// ---- Export and import ----
+
+const SITE_OF_HOST = [[/^([a-z0-9-]+\.)?codeforces\.com$/i, 'codeforces'], [/^atcoder\.jp$/i, 'atcoder']];
+const text = (value, max) => (typeof value === 'string' ? value.slice(0, max) : '');
+const number = (value, min, max, fallback) => (Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback);
+const list = (value) => (Array.isArray(value) ? value : []);
+
+/** A record made only of what we expect, or null. Files and older versions may hold anything. */
+function cleanRecord(value, now = Date.now()) {
+  const key = text(value?.key, 200);
+  let url = null;
+  try {
+    url = new URL(value.url);
+  } catch {
+    return null;
+  }
+  const site = SITE_OF_HOST.find(([host]) => host.test(url.hostname))?.[1];
+  if (!/^[\w:.-]+$/.test(key) || url.protocol !== 'https:' || !site) return null;
+  const due = isDay(value.due) ? value.due : null;
+  return {
+    key,
+    site,
+    name: text(value.name, 300),
+    label: text(value.label, 60),
+    url: url.href,
+    notes: text(value.notes, MAX_NOTES),
+    reasons: [...new Set(list(value.reasons).map((r) => text(r, 60).trim()).filter(Boolean))].slice(0, 12),
+    verdicts: list(value.verdicts).filter((v) => typeof v?.verdict === 'string').map((v) => ({ id: text(v.id, 30), verdict: v.verdict.slice(0, 10), label: text(v.label, 80) || v.verdict.slice(0, 10), at: number(v.at, 0, now, 0) })).slice(-KEPT_VERDICTS),
+    tries: Math.round(number(value.tries, 0, 10000, 0)),
+    due,
+    interval: due ? Math.round(number(value.interval, 1, MAX_INTERVAL_DAYS, 1)) : 0,
+    ease: number(value.ease, MIN_EASE, MAX_EASE, START_EASE),
+    history: list(value.history).filter((h) => isDay(h?.day) && GRADES.some((g) => g.id === h.grade)).map((h) => ({ day: h.day, grade: h.grade, interval: Math.round(number(h.interval, 1, MAX_INTERVAL_DAYS, 1)) })).slice(-KEPT_REVIEWS),
+    // A date in the future would win over every later change.
+    updatedAt: number(value.updatedAt, 0, now, 0),
+  };
+}
+
+const exportText = (records) => JSON.stringify({ app: 'cf-side-editor', type: 'practice', version: 1, exportedAt: new Date().toISOString(), records }, null, 2);
+
+/** The records of an exported file, and how many entries could not be used. Throws a sentence for the user. */
+function parseExport(content, now = Date.now()) {
+  let data;
+  try {
+    data = JSON.parse(content);
+  } catch {
+    throw new Error('This is not a JSON file.');
+  }
+  if (data?.type !== 'practice' || !Array.isArray(data.records)) throw new Error('This file was not exported from My practice.');
+  const records = data.records.map((r) => cleanRecord(r, now)).filter(Boolean);
+  return { records, refused: data.records.length - records.length };
+}
+
+// ---- Storage ----
+
+let queue = Promise.resolve();
+
+/** Runs one change after another, in this tab and in the other tabs of the same site. */
+function alone(action) {
+  const locks = globalThis.navigator?.locks;
+  const run = queue.then(() => (locks ? locks.request('cfse:practice', action) : action()));
+  queue = run.catch(() => {});
+  return run;
+}
+
+const write = (record) => saveValue(PREFIX + record.key, record);
+const remove = (keys) => chrome.storage.local.remove(keys.map((key) => STORED_PREFIX + key));
+
+async function loadRecord(key) {
+  const stored = await loadValue(PREFIX + key);
+  return stored && cleanRecord({ ...stored, key });
+}
+
+async function loadRecords() {
+  const { local } = chrome.storage;
+  // getKeys came with Chrome 130. Without it everything is read, which is slower but the same.
+  const keys = (local.getKeys ? await local.getKeys() : Object.keys(await local.get(null))).filter((key) => key.startsWith(STORED_PREFIX));
+  const stored = keys.length ? await local.get(keys) : {};
+  return keys.map((key) => cleanRecord({ ...stored[key], key: key.slice(STORED_PREFIX.length) })).filter(Boolean);
+}
+
+/** What a record says about its problem. */
+const describeProblem = ({ site, problem }) => ({
+  key: problem.key,
+  site: site.id,
+  name: problem.name || (problem.title || '').replace(/^(?:[A-Z]\d*|Ex)\.\s*/, ''),
+  label: problem.label || `${problem.contestId}${problem.index}`,
+  url: problem.problemUrl,
+});
+
+/**
+ * Changes one record. `about` is what describeProblem gives, or a record. `change` gets the record as it is
+ * stored now and returns what differs, or null for nothing. Resolves to the record before and after.
+ */
+function changeRecord(about, change) {
+  return alone(async () => {
+    const before = await loadRecord(about.key);
+    const base = before || cleanRecord(about);
+    if (!base) return { before, after: null };
+    const patch = change(base);
+    if (!patch) return { before, after: before };
+    const { key, site, name, label, url } = about;
+    const after = cleanRecord({ ...base, key, site, name, label, url, ...patch, updatedAt: Date.now() });
+    await write(after);
+    return { before, after };
+  });
+}
+
+const deleteRecord = (key) => alone(async () => {
+  const record = await loadRecord(key);
+  await remove([key]);
+  return record;
+});
+
+/** Adds records from a file. Of two versions of a problem the one that changed last stays. `changed` is what undoImport needs. */
+const importRecords = (records) => alone(async () => {
+  const result = { added: 0, updated: 0, kept: 0, changed: [] };
+  for (const record of records) {
+    const before = await loadRecord(record.key);
+    if (before && before.updatedAt >= record.updatedAt) {
+      result.kept += 1;
+      continue;
+    }
+    await write(record);
+    result.changed.push({ before, after: record });
+    result[before ? 'updated' : 'added'] += 1;
+  }
+  return result;
+});
+
+/** Puts back what was there, except where something changed since. */
+const undoChanges = (changes) => alone(async () => {
+  for (const { before, after } of [...changes].reverse()) {
+    const now = await loadRecord(after?.key || before.key);
+    if (now?.updatedAt !== after?.updatedAt) continue;
+    if (before) await write(before);
+    else await remove([after.key]);
+  }
+});
+
+/** Calls back with the key and the new record (or null) when this or another tab changed one. */
+function onRecordsChanged(callback) {
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local') return;
+    for (const [key, { newValue }] of Object.entries(changes)) {
+      if (key.startsWith(STORED_PREFIX)) callback(key.slice(STORED_PREFIX.length), newValue ? cleanRecord({ ...newValue, key: key.slice(STORED_PREFIX.length) }) : null);
+    }
+  });
+}
+return { addDays, formatDay, relativeDay, nextInterval, review, withVerdict, whyRevisit, groupRecords, commonReasons, cleanRecord, parseExport, loadRecord, loadRecords, changeRecord, onRecordsChanged, REASONS, CHOICES, GRADES, dayOf, daysBetween, plan, isDue, inContest, hasNotes, exportText, describeProblem, deleteRecord, importRecords, undoChanges };
+})();
+
+// --- extension/src/features/notes.js ---
+const __mod_35 = (() => {
+const { contestOf } = __mod_24;
+const { REASONS, changeRecord, describeProblem, hasNotes, inContest, loadRecord, onRecordsChanged } = __mod_34;
+const { html, icon } = __mod_6;
+const SAVE_DELAY_MS = 350;
+/** Whatever was clicked must be over first: a click outside closes the popover, and ⌘K gives the focus back to the code. */
+const OPEN_DELAY_MS = 80;
+
+/**
+ * Opens the practice popover and focuses something in it. A narrow header has no room for its button;
+ * there the sections of notes.js and revisit.js move into a sheet until it is closed.
+ */
+function openPractice(panel, selector) {
+  if (!panel.isOpen) panel.toggleOpen(true);
+  setTimeout(() => {
+    const button = panel.$('practice-menu').querySelector(':scope > button');
+    if (button.getClientRects().length) {
+      if (button.getAttribute('aria-expanded') !== 'true') button.click();
+    } else {
+      openAsSheet(panel);
+    }
+    const target = panel.root.querySelector(selector);
+    target?.focus({ preventScroll: true });
+    target?.closest('section')?.scrollIntoView({ block: 'nearest' });
+  }, OPEN_DELAY_MS);
+}
+
+function openAsSheet(panel) {
+  let sheet = panel.practiceSheet;
+  if (!sheet) {
+    // High enough for a toast to fit under the buttons.
+    sheet = panel.sheet({ id: 'practice-sheet', title: 'Notes and revisits', width: 420, height: 540 });
+    panel.practiceSheet = sheet;
+    sheet.dialog.addEventListener('close', () => panel.$('practice').append(...sheet.body.children));
+  }
+  sheet.body.append(...['notes', 'revisit'].map((id) => panel.root.querySelector(`section[data-feature="${id}"]`)).filter(Boolean));
+  sheet.open();
+}
+
+/** A note per problem, and why it went wrong. Saved while typing. */
+function notes(panel) {
+  let el = null;
+  let record = null;
+  let timer = null;
+  let offered = false;
+  const field = () => el.querySelector('textarea');
+
+  const status = (text, bad = false) => {
+    const out = el.querySelector('.cfse-notes-status');
+    out.textContent = text;
+    out.toggleAttribute('data-bad', bad);
+  };
+
+  async function save(change) {
+    try {
+      ({ after: record } = await changeRecord(describeProblem(panel), change));
+      if (!timer) status('Saved');
+    } catch {
+      // After an update the old page can no longer reach the storage. The text is still in the field.
+      status('Not saved. Copy your note, then reload the page.', true);
+    }
+  }
+
+  function saveNotes() {
+    if (!timer) return;
+    clearTimeout(timer);
+    timer = null;
+    const text = field().value;
+    save((r) => (r.notes === text ? null : { notes: text }));
+  }
+
+  function drawReasons() {
+    const chosen = record?.reasons || [];
+    const shown = [...REASONS, ...chosen.filter((r) => !REASONS.includes(r))];
+    el.querySelector('.cfse-notes-reasons').innerHTML = html`${shown.map((reason) => html`<button type="button" class="btn" data-variant="outline" data-size="sm" aria-pressed="${chosen.includes(reason)}" data-reason="${reason}">${reason}</button>`)}`;
+  }
+
+  /** Never takes away what is being typed. */
+  function draw() {
+    if (!timer && panel.root.activeElement !== field()) field().value = record?.notes || '';
+    const focused = panel.root.activeElement?.dataset.reason;
+    drawReasons();
+    if (focused) [...el.querySelectorAll('[data-reason]')].find((b) => b.dataset.reason === focused)?.focus();
+  }
+
+  function toggleReason(reason) {
+    save((r) => ({ reasons: r.reasons.includes(reason) ? r.reasons.filter((other) => other !== reason) : [...r.reasons, reason] })).then(draw);
+  }
+
+  return {
+    id: 'notes',
+    css: `
+      .cfse-notes-status { margin-left: auto; color: var(--muted-foreground); font-size: 11.5px; font-weight: 400; }
+      .cfse-notes-status[data-bad] { color: var(--destructive); }
+      .cfse-notes-label { margin: 10px 0 6px; }
+      .cfse-notes-reasons { display: flex; flex-wrap: wrap; gap: 5px; }
+      .cfse-notes-reasons .btn { font-weight: 450; }
+      .cfse-notes-reasons .btn[aria-pressed="true"] { border-color: var(--primary-text); background: var(--accent); color: var(--primary-text); }
+      section[data-feature="notes"] textarea { max-height: 220px; font-size: 12.5px; line-height: 1.5; }
+      #cfse-practice-sheet section { padding: 14px 18px; }
+      #cfse-practice-sheet section + section { border-top: 1px solid var(--border); }
+      #cfse-practice-sheet h3 { display: flex; align-items: center; gap: 7px; margin: 0 0 8px; font-size: 12.5px; font-weight: 600; }
+      #cfse-practice-sheet h3 svg { color: var(--muted-foreground); }`,
+
+    practice: {
+      order: 30,
+      mount(section) {
+        el = section;
+        el.innerHTML = html`<h3>${icon('notebook')}Notes<span class="cfse-notes-status" role="status"></span></h3>
+          <textarea class="textarea" rows="3" aria-label="Notes about this problem" placeholder="What was the idea? What will you do differently?" maxlength="20000"></textarea>
+          <p class="cfse-note cfse-notes-label" id="cfse-notes-why">If it went wrong, why?</p>
+          <div class="cfse-notes-reasons" role="group" aria-labelledby="cfse-notes-why"></div>`;
+        drawReasons();
+        field().addEventListener('input', () => {
+          clearTimeout(timer);
+          timer = setTimeout(saveNotes, SAVE_DELAY_MS);
+          status('');
+        });
+        field().addEventListener('blur', saveNotes);
+        window.addEventListener('pagehide', saveNotes);
+        el.addEventListener('click', (e) => {
+          const button = e.target.closest('[data-reason]');
+          if (button) toggleReason(button.dataset.reason);
+        });
+        onRecordsChanged((key, next) => {
+          if (key !== panel.problem.key) return;
+          record = next;
+          draw();
+        });
+      },
+    },
+
+    async start() {
+      record = await loadRecord(panel.problem.key);
+      draw();
+    },
+
+    commands: () => [{ title: hasNotes(record || {}) ? 'Open my note about this problem' : 'Write a note about this problem', icon: 'notebook', words: 'notes why wrong mistake', run: () => openPractice(panel, 'section[data-feature="notes"] textarea') }],
+
+    async onVerdict({ verdict, accepted, label }) {
+      if (accepted || verdict === 'CE' || offered) return;
+      if (inContest(await contestOf(panel))) return;
+      offered = true;
+      panel.toast({ title: 'Remember why for next time?', description: label, action: { label: 'Note why', run: () => openPractice(panel, 'section[data-feature="notes"] textarea') } });
+    },
+  };
+}
+return { openPractice, notes };
+})();
+
+// --- extension/src/features/revisit.js ---
+const __mod_36 = (() => {
+const { contestOf } = __mod_24;
+const { CHOICES, GRADES, addDays, changeRecord, commonReasons, dayOf, daysBetween, deleteRecord, describeProblem, exportText, formatDay, groupRecords, hasNotes, importRecords, inContest, isDue, loadRecord, loadRecords, nextInterval, onRecordsChanged, parseExport, plan, relativeDay, review, undoChanges, whyRevisit, withVerdict } = __mod_34;
+const { loadProblemMeta, saveProblemMeta } = __mod_11;
+const { formatDuration, html, icon, iconButton } = __mod_6;
+const { toggle } = __mod_20;
+const { openPractice } = __mod_35;
+/** The reminder opens a problem with this at the end of its address (see background/revisit.js). */
+const LIST_HASH = '#cfse-my-practice';
+const OFFERED_DAYS = 7;
+const SHOWN_REASONS = 6;
+const LISTS = [
+  ['due', 'Due now', 'circleCheck', 'Nothing is due', 'Problems you planned to revisit show up here on their day.'],
+  ['soon', 'Coming up', 'calendar', 'Nothing is planned', 'Open a problem, click the light bulb at the top of the editor and pick a day.'],
+  ['notes', 'With notes', 'notebook', 'No notes yet', 'Open a problem, click the light bulb at the top of the editor and write down what you learned.'],
+];
+const SORTS = [['due', 'Due first'], ['recent', 'Changed last'], ['name', 'By number']];
+const JUDGES = { codeforces: 'Codeforces', atcoder: 'AtCoder' };
+const capital = (text) => text[0].toUpperCase() + text.slice(1);
+const days = (n) => (n === 1 ? '1 day' : `${n} days`);
+const times = (n) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
+const schedule = ({ due, interval, ease, history }) => ({ due, interval, ease, history });
+
+/** Brings problems back after a while, and lists everything that was noted or planned. */
+function revisit(panel) {
+  let el = null;
+  let record = null;
+  const about = () => describeProblem(panel);
+
+  // ---- This problem ----
+
+  function draw() {
+    const today = dayOf();
+    const focused = panel.root.activeElement?.closest('section[data-feature="revisit"]') && panel.root.activeElement.dataset;
+    const choice = (attribute, id, label, small) => html`<button type="button" class="btn" data-variant="outline" data-${attribute}="${id}"><span>${label}</span><small>${small}</small></button>`;
+    const choices = html`<div class="cfse-revisit-choices">${CHOICES.map(({ days: n, label }) => choice('days', n, label, formatDay(addDays(today, n), today).replace(/^\w+,? | \d{4}$/g, '')))}</div>`;
+    const cancel = html`<button type="button" class="btn" data-variant="ghost" data-size="sm" data-do="cancel">${icon('close')}Do not revisit</button>`;
+    const due = record?.due;
+    const content = isDue(record, today)
+      ? html`<h3>${icon('calendar')}How did it go?</h3>
+          <p class="cfse-note">You planned to solve this again ${due === today ? 'today' : `on ${formatDay(due, today)}`}. Solve it, then choose.</p>
+          <div class="cfse-revisit-choices">${GRADES.map(({ id, label }) => choice('grade', id, label, days(nextInterval(record, id))))}</div>
+          <p class="cfse-note">That is how long until it comes back. The better it goes, the longer the break.</p>`
+      : html`<h3>${icon('calendar')}${due ? `Comes back on ${formatDay(due, today)}` : 'Revisit this problem'}</h3>
+          <p class="cfse-note">${due ? `That is ${relativeDay(due, today)}. Pick another day to move it.` : 'Solving it again after a break shows whether it stuck. When should it come back?'}</p>
+          ${choices}`;
+    el.innerHTML = html`${content}<footer class="cfse-revisit-foot">${due && cancel}<span class="cfse-spacer"></span><button type="button" class="btn" data-variant="ghost" data-size="sm" data-do="list">${icon('checklist')}My practice</button></footer>`;
+    if (focused) (Object.entries(focused).map(([name, value]) => el.querySelector(`[data-${name}="${CSS.escape(value)}"]`)).find(Boolean) || el.querySelector('button')).focus({ preventScroll: true });
+  }
+
+  /** Changes when the problem comes back, says so, and can take it back without touching the notes. */
+  async function reschedule(change, title) {
+    let before = null;
+    try {
+      const result = await changeRecord(about(), (r) => {
+        before = schedule(r);
+        return change(r);
+      });
+      record = result.after;
+    } catch {
+      panel.toast({ title: 'Not saved', description: 'The extension was updated. Reload this page and try again.', category: 'warning' });
+      return;
+    }
+    draw();
+    panel.toast({ title: title(record), undo: () => changeRecord(about(), () => before) });
+  }
+
+  const comesBack = (r) => `${r.label} comes back ${relativeDay(r.due)}`;
+  const planIn = (count) => reschedule(() => plan(count), comesBack);
+  const openSection = () => openPractice(panel, 'section[data-feature="revisit"] .cfse-revisit-choices button');
+
+  function onSectionClick(e) {
+    const data = e.target.closest('button')?.dataset;
+    if (!data) return;
+    if (data.days) planIn(Number(data.days));
+    if (data.grade) reschedule((r) => review(r, data.grade), comesBack);
+    if (data.do === 'cancel') reschedule(() => ({ due: null, interval: 0 }), (r) => `${r.label} will not come back`);
+    if (data.do === 'list') {
+      panel.closeMenus();
+      panel.practiceSheet?.close();
+      openList();
+    }
+  }
+
+  // ---- My practice ----
+
+  let list = null; // { sheet, records, metas, changes }
+
+  function buildList() {
+    const sheet = panel.sheet({ id: 'my-practice', title: 'My practice', width: 880, height: 640 });
+    sheet.body.innerHTML = html`<div class="cfse-split cfse-revisit-split">
+      <div class="cfse-side">
+        <h3>Why it went wrong</h3>
+        <div class="cfse-revisit-reasons"></div>
+        <p class="cfse-note">Keep a copy, or move your list to another computer:</p>
+        <footer>
+          <button type="button" class="btn" data-variant="outline" data-size="sm" data-do="export">${icon('download')}Export</button>
+          <button type="button" class="btn" data-variant="outline" data-size="sm" data-do="import">${icon('upload')}Import</button>
+          <input type="file" accept=".json,application/json" hidden />
+        </footer>
+      </div>
+      <div class="cfse-work">
+        <header>
+          <input type="search" class="input" placeholder="Search names, notes and reasons" aria-label="Search" spellcheck="false" autocomplete="off" />
+          <select class="select" aria-label="Sort">${SORTS.map(([id, label]) => html`<option value="${id}">${label}</option>`)}</select>
+        </header>
+        <div class="tabs cfse-revisit-tabs">
+          <nav role="tablist" aria-orientation="horizontal" aria-label="Lists">${LISTS.map(([id, label], i) => html`<button type="button" role="tab" id="cfse-revisit-tab-${id}" aria-controls="cfse-revisit-${id}" aria-selected="${i === 0}">${label}<span class="badge" data-variant="secondary"></span></button>`)}</nav>
+          ${LISTS.map(([id], i) => html`<div role="tabpanel" id="cfse-revisit-${id}" aria-labelledby="cfse-revisit-tab-${id}" tabindex="-1" ${i === 0 ? '' : 'hidden'}></div>`)}
+        </div>
+      </div>
+    </div>`;
+    panel.startComponents(sheet.body);
+    sheet.body.querySelector('[type="search"]').addEventListener('input', drawList);
+    sheet.body.querySelector('select').addEventListener('change', drawList);
+    sheet.body.querySelector('[type="file"]').addEventListener('change', (e) => importFile(e.target));
+    sheet.body.addEventListener('click', (e) => {
+      const button = e.target.closest('button');
+      if (button?.dataset.delete) removeRecord(button.dataset.delete);
+      if (button?.dataset.do === 'export') exportFile();
+      if (button?.dataset.do === 'import') sheet.body.querySelector('[type="file"]').click();
+    });
+    return { sheet, records: [], metas: new Map() };
+  }
+
+  async function loadList() {
+    list.records = await loadRecords();
+    list.metas = new Map(await Promise.all(list.records.map(async ({ key }) => [key, await loadProblemMeta(key)])));
+    drawList();
+  }
+
+  async function openList() {
+    if (!panel.isOpen) panel.toggleOpen(true);
+    list ??= buildList();
+    try {
+      await loadList();
+    } catch {
+      panel.toast({ title: 'Your list cannot be read', description: 'The extension was updated. Reload this page and try again.', category: 'warning' });
+      return;
+    }
+    const groups = groupRecords(list.records);
+    const first = LISTS.find(([id]) => groups[id].length)?.[0] || 'due';
+    list.sheet.open();
+    const tab = panel.$(`revisit-tab-${first}`);
+    list.sheet.body.querySelector('.tabs').select(tab);
+    tab.focus({ preventScroll: true });
+  }
+
+  function item(record, today) {
+    const { timerMs = 0, solved = false } = list.metas.get(record.key) || {};
+    const last = record.verdicts.at(-1);
+    const facts = [
+      JUDGES[record.site],
+      record.due && (record.due < today ? `Due since ${formatDay(record.due, today)}` : capital(record.due === today ? 'due today' : `${relativeDay(record.due, today)}, ${formatDay(record.due, today)}`)),
+      last && last.label,
+      record.tries > 1 && `${record.tries} tries`,
+      timerMs >= 1000 && (solved ? `Solved in ${formatDuration(timerMs)}` : `${formatDuration(timerMs)} spent, not solved`),
+    ].filter(Boolean);
+    return html`<div class="item" role="listitem" data-variant="outline" data-size="sm">
+      <section>
+        <h3><a href="${record.url}" target="_blank" rel="noopener noreferrer">${record.label} ${record.name}</a></h3>
+        <p>${facts.join(' · ')}</p>
+        ${record.reasons.length > 0 && html`<div class="cfse-revisit-badges">${record.reasons.map((reason) => html`<span class="badge" data-variant="secondary">${reason}</span>`)}</div>`}
+        ${record.notes.trim() && html`<p class="cfse-revisit-note" title="${record.notes}">${record.notes.trim()}</p>`}
+      </section>
+      <div>${iconButton('trash', `Remove ${record.label} from My practice`, html`data-danger data-delete="${record.key}"`)}</div>
+    </div>`;
+  }
+
+  function drawList() {
+    const { body } = list.sheet;
+    const today = dayOf();
+    const query = body.querySelector('[type="search"]').value.trim();
+    const groups = groupRecords(list.records, { query, sort: body.querySelector('select').value, today });
+    for (const [id, , name, title, hint] of LISTS) {
+      const found = groups[id];
+      const badge = panel.$(`revisit-tab-${id}`).querySelector('.badge');
+      badge.textContent = found.length;
+      panel.$(`revisit-${id}`).innerHTML = found.length
+        ? html`<div class="item-group" role="list">${found.map((r) => item(r, today))}</div>`
+        : html`<div class="cfse-empty">${icon(query ? 'search' : name)}<b>${query ? 'Nothing found' : title}</b><p>${query ? `No problem here matches "${query}".` : hint}</p></div>`;
+    }
+    const reasons = commonReasons(list.records).slice(0, SHOWN_REASONS);
+    const most = reasons[0]?.[1] || 1;
+    body.querySelector('.cfse-revisit-reasons').innerHTML = reasons.length
+      ? html`${reasons.map(([reason, count]) => html`<div><span>${reason}</span><small>${times(count)}</small><div class="progress" aria-hidden="true"><span style="width:${Math.round((count / most) * 100)}%"></span></div></div>`)}`
+      : html`<p class="cfse-note">Mark the reason when a solution fails, and the most common ones show up here.</p>`;
+    body.querySelector('[data-do="export"]').disabled = !list.records.length;
+  }
+
+  async function removeRecord(key) {
+    const removed = await deleteRecord(key);
+    await loadList();
+    if (removed) panel.toast({ title: `${removed.label} removed`, description: 'With its notes and its next date.', undo: () => undoChanges([{ before: removed, after: null }]) });
+  }
+
+  function exportFile() {
+    const url = URL.createObjectURL(new Blob([exportText(list.records)], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `my-practice-${dayOf()}.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    panel.toast({ title: `Exported ${list.records.length === 1 ? '1 problem' : `${list.records.length} problems`}`, description: link.download, category: 'success' });
+  }
+
+  async function importFile(input) {
+    const [file] = input.files;
+    input.value = ''; // so that the same file can be picked again
+    if (!file) return;
+    try {
+      const { records, refused } = parseExport(await file.text());
+      const { added, updated, kept, changed } = await importRecords(records);
+      const parts = [added && `${added} added`, updated && `${updated} updated`, kept && `${kept} left alone, because yours is not older`, refused && `${refused} could not be read`].filter(Boolean);
+      panel.toast({ title: changed.length ? 'Import done' : 'Nothing new in this file', description: parts.length ? `${parts.join(', ')}.` : 'The file is empty.', category: refused ? 'warning' : 'success', undo: changed.length ? () => undoChanges(changed) : undefined });
+      await loadList();
+    } catch (err) {
+      panel.toast({ title: 'Could not import', description: err.message, category: 'warning' });
+    }
+  }
+
+  // ---- When to ask ----
+
+  async function askIfDue() {
+    if (!isDue(record) || inContest(await contestOf(panel))) return;
+    const today = dayOf();
+    const late = daysBetween(record.due, today);
+    panel.toast({ title: 'Time to revisit this problem', description: late ? `Planned for ${formatDay(record.due, today)}. Solve it, then say how it went.` : 'Solve it again, then say how it went.', action: { label: 'How did it go?', run: openSection } });
+  }
+
+  return {
+    id: 'revisit',
+    css: `
+      .cfse-revisit-choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 9px 0; }
+      .cfse-revisit-choices .btn { display: grid; justify-items: center; gap: 0; height: auto; padding: 5px 2px; font-size: 12px; line-height: 1.45; }
+      .cfse-revisit-choices small { color: var(--muted-foreground); font-size: 11px; font-weight: 400; }
+      .cfse-revisit-foot { display: flex; align-items: center; margin: 4px -8px -5px; }
+      .cfse-revisit-split { flex: 1; min-height: 0; }
+      .cfse-revisit-split h3 { margin: 4px 0 2px; font-size: 12.5px; font-weight: 600; }
+      .cfse-revisit-split .cfse-side { gap: 9px; padding: 12px 14px; }
+      .cfse-revisit-reasons { display: grid; align-content: start; gap: 11px; flex: 1; min-height: 0; overflow: auto; }
+      .cfse-revisit-reasons > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; font-size: 12px; overflow-wrap: anywhere; }
+      .cfse-revisit-reasons small { color: var(--muted-foreground); font-size: 11.5px; }
+      .cfse-revisit-reasons .progress { grid-column: 1 / -1; }
+      .cfse-revisit-tabs { flex: 1; min-height: 0; }
+      .cfse-revisit-tabs > [role="tablist"] { flex: none; }
+      .cfse-revisit-tabs [role="tab"] .badge { margin-left: 6px; font-variant-numeric: tabular-nums; }
+      .cfse-revisit-tabs > [role="tabpanel"] { min-height: 0; overflow: auto; }
+      .cfse-revisit-tabs .item-group { gap: 7px; }
+      .cfse-revisit-tabs .item { flex-wrap: nowrap; align-items: flex-start; }
+      .cfse-revisit-tabs .item > section { gap: 3px; min-width: 0; }
+      .cfse-revisit-tabs .item h3 { display: block; width: auto; margin: 0; font-size: 12.5px; font-weight: 600; overflow-wrap: anywhere; }
+      .cfse-revisit-tabs .item h3 a { color: var(--foreground); text-decoration: none; }
+      .cfse-revisit-tabs .item h3 a:hover { color: var(--primary-text); text-decoration: underline; }
+      .cfse-revisit-tabs .item p { margin: 0; }
+      .cfse-revisit-tabs .item .cfse-revisit-note { color: var(--foreground); white-space: pre-line; -webkit-line-clamp: 3; overflow-wrap: anywhere; }
+      .cfse-revisit-badges { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0; }
+      #cfse-my-practice .cfse-sheet-body { container: cfse-revisit / inline-size; }
+      @container cfse-revisit (width < 620px) {
+        .cfse-revisit-split { display: flex; flex-direction: column-reverse; height: auto; }
+        .cfse-revisit-split .cfse-work { flex: 1; }
+        .cfse-revisit-split .cfse-side { border-top: 1px solid var(--border); border-right: 0; }
+        .cfse-revisit-split .cfse-work > header { flex-wrap: wrap; }
+        .cfse-revisit-split .cfse-work > header .input { flex: 1 1 180px; }
+      }`,
+
+    practice: {
+      order: 40,
+      mount(section) {
+        el = section;
+        draw();
+        el.addEventListener('click', onSectionClick);
+        // Reading on in the editorial (editorial.js) is a reason to offer the problem again once it is solved.
+        panel.root.addEventListener('click', (e) => {
+          if (e.target.closest('[data-editorial="open"], [data-editorial="next"], [data-editorial="code"]')) saveProblemMeta(panel.problem.key, { editorialSeen: true }).catch(() => {});
+        });
+        // The page may have been open since yesterday.
+        panel.$('practice-menu').querySelector(':scope > button').addEventListener('click', draw);
+        onRecordsChanged((key, next) => {
+          if (key === panel.problem.key) {
+            record = next;
+            draw();
+          }
+          if (!list?.sheet.dialog.open) return;
+          clearTimeout(list.redraw);
+          list.redraw = setTimeout(loadList, 120);
+        });
+      },
+    },
+
+    settings: () => [{ section: 'appearance', title: 'Practice', fields: [toggle('revisitReminders', 'Remind me of problems to revisit', 'At most one notification a day, and the number of due problems on the toolbar icon.')] }],
+
+    commands: () => [
+      { title: isDue(record) ? 'How did it go?' : 'Revisit this problem', icon: 'calendar', words: 'revisit again later spaced repetition remind', run: openSection },
+      { title: 'My practice', icon: 'checklist', words: 'due revisit notes list mistakes export import', run: openList },
+    ],
+
+    async start() {
+      record = await loadRecord(panel.problem.key);
+      draw();
+      if (location.hash === LIST_HASH) {
+        history.replaceState(history.state, '', location.pathname + location.search);
+        await openList();
+        return;
+      }
+      await askIfDue();
+    },
+
+    /** Keeps the verdict, and asks one thing at most: how a due problem went, or whether a hard one should come back. */
+    async onVerdict(job) {
+      const { before, after } = await changeRecord(about(), (r) => withVerdict(r, job));
+      record = after;
+      if (!job.accepted || before === after) return; // the same submission, seen again
+      if (inContest(await contestOf(panel))) return;
+      if (isDue(after)) {
+        panel.toast({ title: 'Solved again. How did it go?', description: 'Your answer decides when it comes back.', action: { label: 'Answer', run: openSection } });
+        return;
+      }
+      const why = !after.due && whyRevisit({ verdicts: after.verdicts, solvedIn: job.solvedIn, sawEditorial: Boolean((await loadProblemMeta(panel.problem.key)).editorialSeen) });
+      if (why) panel.toast({ title: 'Solve this one again later?', description: `${why} The light bulb has more days.`, action: { label: 'In a week', run: () => planIn(OFFERED_DAYS) } });
+    },
+  };
+}
+return { revisit };
+})();
+
+// --- extension/src/features/index.js ---
+const __mod_37 = (() => {
+const { stress } = __mod_19;
+const { judge } = __mod_21;
+const { debugMode } = __mod_22;
+const { splitSamples } = __mod_23;
+const { contestBar } = __mod_25;
+const { submitGuard } = __mod_27;
+const { codeHistory } = __mod_26;
+const { verdictNotifications } = __mod_28;
+const { vscode } = __mod_29;
+const { githubSync } = __mod_30;
+const { headerBundling } = __mod_31;
+const { insight } = __mod_32;
+const { editorial } = __mod_33;
+const { notes } = __mod_35;
+const { revisit } = __mod_36;
+/** The order is the order of menu entries, and of `beforeSubmit` and `transformSubmit`. What the hooks mean is in registry.js. */
+const FEATURES = [
+  stress,
+  judge,
+  debugMode,
+  splitSamples,
+  contestBar,
+  submitGuard,
+  codeHistory,
+  verdictNotifications,
+  vscode,
+  githubSync,
+  headerBundling,
+  insight,
+  editorial,
+  notes,
+  revisit,
+];
+return { FEATURES };
+})();
+
+// --- extension/src/features/registry.js ---
+const __mod_38 = (() => {
+const { html, icon } = __mod_6;
+/**
+ * Runs the features listed in index.js. A feature is `(panel) => ({ id, ...hooks })`, all hooks optional:
+ *
+ * What it shows
+ *   css                      CSS text for the panel
+ *   commands()               entries for the ⌘K palette: [{ title, icon, key?, words?, run }]
+ *   testsMenu(), codeMenu()  entries of the "more" menus over the tests and over the code: [{ title, icon, note?, checked?, run }]
+ *   chips()                  what is switched on for the tests: [{ label, icon, tip, run, clear? }]
+ *   bar, practice            { order, mount(el) }: a row under the header, a section of the practice popover
+ *   settings()               [{ section, title?, fields: [...], body? }], fields as in settingsDialog.js
+ *   keys                     [[label, shortcut]] for the list of shortcuts
+ *
+ * What it hears
+ *   start()                  the code is loaded
+ *   onKey(e, { inside })     returns a function to run when the key is one of its shortcuts
+ *   onMessage(msg)           messages of the background worker; onNativeEvent(ev): events streamed by the local runner
+ *   onCodeChange()           the user typed; onSettings(patch): settings changed
+ *   onRunStart(run)          { code, language, onlyId }; onRunDone(run) adds { completed, passed, tests, results }
+ *   onSubmitted(job)         { id, code, sentCode, language, url }; onVerdict(job) adds { verdict, label, timeMs, memoryBytes, accepted, solvedIn }
+ *
+ * What it can change
+ *   runRequest(payload)      returns the payload for /run, changed or not
+ *   beforeSubmit(job)        { code, language }: resolves to false to stop the submission
+ *   transformSubmit(code, job)  returns the code to send
+ *
+ * A feature that throws is reported in the console and never takes the panel down with it.
+ */
+class Features {
+  constructor(panel, factories) {
+    this.panel = panel;
+    this.list = [];
+    for (const create of factories) {
+      const feature = this.guard(create.name, () => create(panel));
+      if (feature) this.list.push(feature);
+    }
+  }
+
+  guard(name, action, fallback) {
+    const failed = (err) => {
+      console.error(`[CF Side Editor] ${name}:`, err);
+      return fallback;
+    };
+    try {
+      const result = action();
+      return result instanceof Promise ? result.catch(failed) : result;
+    } catch (err) {
+      return failed(err);
+    }
+  }
+
+  get(id) {
+    return this.list.find((f) => f.id === id);
+  }
+
+  /** Everything the features offer under one name, as one list. */
+  collect(hook) {
+    return this.list.flatMap((f) => this.guard(f.id, () => (typeof f[hook] === 'function' ? f[hook]() : f[hook]), []) || []);
+  }
+
+  emit(hook, ...args) {
+    for (const f of this.list) if (f[hook]) this.guard(f.id, () => f[hook](...args));
+  }
+
+  /** The first answer that is not empty. */
+  first(hook, ...args) {
+    for (const f of this.list) {
+      const answer = f[hook] && this.guard(f.id, () => f[hook](...args));
+      if (answer) return answer;
+    }
+    return null;
+  }
+
+  /** Hands a value from feature to feature. Each may return a changed one. */
+  async pipe(hook, value, context) {
+    for (const f of this.list) if (f[hook]) value = (await this.guard(f.id, () => f[hook](value, context), value)) ?? value;
+    return value;
+  }
+
+  /** False as soon as one feature says no. */
+  async allow(hook, context) {
+    for (const f of this.list) if (f[hook] && (await this.guard(f.id, () => f[hook](context), true)) === false) return false;
+    return true;
+  }
+
+  // ---- Places in the panel ----
+
+  /** Puts styles, bars and practice sections in place, once. */
+  mount() {
+    const { panel } = this;
+    const style = document.createElement('style');
+    style.textContent = this.list.map((f) => f.css || '').join('\n');
+    panel.app.before(style);
+    for (const [hook, parent] of [['bar', panel.$('bars')], ['practice', panel.$('practice')]]) {
+      for (const f of this.list.filter((each) => each[hook]).sort((a, b) => a[hook].order - b[hook].order)) {
+        const el = document.createElement(hook === 'bar' ? 'div' : 'section');
+        el.dataset.feature = f.id;
+        parent.append(el);
+        this.guard(f.id, () => f[hook].mount(el));
+      }
+    }
+    panel.$('practice-menu').hidden = !this.list.some((f) => f.practice);
+    for (const [id, hook] of [['tests-menu', 'testsMenu'], ['code-menu', 'codeMenu']]) {
+      const menu = panel.$(id);
+      // The entries depend on what is going on, so they are drawn right before the menu opens.
+      menu.addEventListener('click', (e) => { if (e.target.closest('[aria-haspopup]')) this.renderMenu(menu, hook); }, true);
+      menu.addEventListener('keydown', (e) => { if (e.target.closest('[aria-haspopup]')) this.renderMenu(menu, hook); }, true);
+      menu.addEventListener('click', (e) => {
+        const entry = e.target.closest('[data-entry]');
+        if (entry) this.entries[hook][Number(entry.dataset.entry)].run();
+      });
+    }
+    panel.$('chips').addEventListener('click', (e) => {
+      const button = e.target.closest('[data-chip]');
+      if (button) this.shownChips[Number(button.dataset.chip)][button.dataset.does]();
+    });
+    this.refresh();
+  }
+
+  renderMenu(menu, hook) {
+    if (menu.querySelector('[aria-haspopup]').getAttribute('aria-expanded') === 'true') return;
+    this.entries = { ...this.entries, [hook]: this.collect(hook) };
+    menu.querySelector('[role="menu"]').innerHTML = html`${this.entries[hook].map((item, i) => html`
+      <div role="menuitem" data-entry="${i}">${icon(item.icon)}${item.title}${(item.checked || item.note) && html`<small>${item.checked ? icon('check') : item.note}</small>`}</div>`)}`;
+  }
+
+  /** Draws the menus and chips again after something they show has changed. */
+  refresh() {
+    const { panel } = this;
+    panel.$('tests-menu').hidden = !this.collect('testsMenu').length;
+    panel.$('code-menu').hidden = !this.collect('codeMenu').length;
+    this.shownChips = this.collect('chips');
+    panel.$('chips').innerHTML = html`${this.shownChips.map((chip, i) => html`<span class="cfse-chip">
+      <button type="button" data-chip="${i}" data-does="run" data-tip="${chip.tip}">${icon(chip.icon)}${chip.label}</button>${chip.clear && html`<button type="button" data-chip="${i}" data-does="clear" aria-label="Turn off ${chip.label}" data-tip="Turn off">${icon('close')}</button>`}</span>`)}`;
+  }
+}
+return { Features };
+})();
+
+// --- extension/src/vendor/basecoat.js ---
+const __mod_39 = (() => {
 // Generated by vendor.mjs from basecoat-css 1.5.0 (MIT, https://basecoatui.com). Do not edit.
 const BASECOAT_CSS = "@layer properties;@layer theme,base,components,utilities;@layer theme{:host{--font-sans: \"Geist\", \"Geist Sans\", ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\";--font-mono: \"Geist Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace;--color-black: #000;--color-white: #fff;--spacing: 4px;--container-xs: 320px;--container-sm: 384px;--text-xs: 12px;--text-xs--line-height: calc(1 / .75);--text-sm: 14px;--text-sm--line-height: calc(1.25 / .875);--font-weight-normal: 400;--font-weight-medium: 500;--font-weight-semibold: 600;--tracking-tight: -.025em;--tracking-widest: .1em;--leading-tight: 1.25;--leading-snug: 1.375;--leading-normal: 1.5;--leading-relaxed: 1.625;--radius-xs: 2px;--radius-sm: calc(var(--radius) - 4px);--radius-md: calc(var(--radius) - 2px);--radius-lg: var(--radius);--radius-xl: min(calc(var(--radius) * 100), calc(var(--radius) + 4px));--ease-out: cubic-bezier(0, 0, .2, 1);--ease-in-out: cubic-bezier(.4, 0, .2, 1);--animate-spin: spin 1s linear infinite;--animate-pulse: pulse 2s cubic-bezier(.4, 0, .6, 1) infinite;--blur-xs: 4px;--aspect-video: 16 / 9;--default-transition-duration: .15s;--default-transition-timing-function: cubic-bezier(.4, 0, .2, 1);--default-font-family: var(--font-sans);--default-mono-font-family: var(--font-mono);--color-background: var(--background);--color-foreground: var(--foreground);--color-card: var(--card);--color-card-foreground: var(--card-foreground);--color-popover: var(--popover);--color-popover-foreground: var(--popover-foreground);--color-primary: var(--primary);--color-primary-foreground: var(--primary-foreground);--color-secondary: var(--secondary);--color-secondary-foreground: var(--secondary-foreground);--color-muted: var(--muted);--color-muted-foreground: var(--muted-foreground);--color-accent: var(--accent);--color-accent-foreground: var(--accent-foreground);--color-destructive: var(--destructive);--color-border: var(--border);--color-input: var(--input);--color-ring: var(--ring);--color-sidebar: var(--sidebar);--color-sidebar-foreground: var(--sidebar-foreground);--color-sidebar-accent: var(--sidebar-accent);--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);--color-sidebar-border: var(--sidebar-border);--color-sidebar-ring: var(--sidebar-ring)}}@layer base{*,:after,:before,::backdrop,::file-selector-button{box-sizing:border-box;margin:0;padding:0;border:0 solid}:host{line-height:1.5;-webkit-text-size-adjust:100%;tab-size:4;font-family:var(--default-font-family, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", \"Noto Sans\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\");font-feature-settings:var(--default-font-feature-settings, normal);font-variation-settings:var(--default-font-variation-settings, normal);-webkit-tap-highlight-color:transparent}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;-webkit-text-decoration:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,samp,pre{font-family:var(--default-mono-font-family, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace);font-feature-settings:var(--default-mono-font-feature-settings, normal);font-variation-settings:var(--default-mono-font-variation-settings, normal);font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}:-moz-focusring:where(:not(iframe)){outline:auto}progress{vertical-align:baseline}summary{display:list-item}ol,ul,menu{list-style:none}img,svg,video,canvas,audio,iframe,embed,object{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}button,input,select,optgroup,textarea,::file-selector-button{font:inherit;font-feature-settings:inherit;font-variation-settings:inherit;letter-spacing:inherit;color:inherit;border-radius:0;background-color:transparent;opacity:1}:where(select:is([multiple],[size])) optgroup{font-weight:bolder}:where(select:is([multiple],[size])) optgroup option{padding-inline-start:20px}::file-selector-button{margin-inline-end:4px}::placeholder{opacity:1}@supports (not (-webkit-appearance: -apple-pay-button)) or (contain-intrinsic-size: 1px){::placeholder{color:currentcolor;@supports (color: color-mix(in lab,red,red)){color:color-mix(in oklab,currentcolor 50%,transparent)}}}textarea{resize:vertical}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-date-and-time-value{min-height:1lh;text-align:inherit}::-webkit-datetime-edit{display:inline-flex}::-webkit-datetime-edit-fields-wrapper{padding:0}::-webkit-datetime-edit,::-webkit-datetime-edit-year-field,::-webkit-datetime-edit-month-field,::-webkit-datetime-edit-day-field,::-webkit-datetime-edit-hour-field,::-webkit-datetime-edit-minute-field,::-webkit-datetime-edit-second-field,::-webkit-datetime-edit-millisecond-field,::-webkit-datetime-edit-meridiem-field{padding-block:0}::-webkit-calendar-picker-indicator{line-height:1}:-moz-ui-invalid{box-shadow:none}button,input:where([type=button],[type=reset],[type=submit]),::file-selector-button{appearance:button}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[hidden]:where(:not([hidden=until-found])){display:none!important}}@layer base{*{border-color:var(--color-border);outline-color:var(--color-ring);@supports (color: color-mix(in lab,red,red)){outline-color:color-mix(in oklab,var(--color-ring) 50%,transparent)}}hr:where([aria-orientation=vertical]){flex-shrink:0;align-self:stretch;inline-size:1px;block-size:auto;margin:0;border-block-start-width:0;border-inline-start-width:1px}}@layer components{.alert{position:relative;width:100%}.alert:has(>footer){padding-inline-end:72px}.alert>:is(h2,h3,h4,h5,h6,strong,[data-title]){min-height:calc(var(--spacing) * 4)}.alert>:is(h2,h3,h4,h5,h6,strong,[data-title],section,div,p) :where(a[href]:not(.btn)){text-decoration-line:underline;text-underline-offset:3px;&:hover{@media(hover:hover){color:var(--color-foreground)}}}.alert>:is(section,div):not([data-title]){display:grid;justify-items:start;gap:var(--spacing);:where(p,ul,ol){margin:0}:where(p,ul,ol):not(:last-child){margin-bottom:calc(var(--spacing) * 4)}ul{list-style-position:inside;list-style-type:disc}ol{list-style-position:inside;list-style-type:decimal}}.alert>footer{position:absolute}.badge{display:inline-flex;width:fit-content;flex-shrink:0;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;&:focus-visible{border-color:var(--color-ring)}&:focus-visible{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(3px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&:focus-visible{--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 50%, transparent)}}&[aria-invalid=true]{border-color:var(--color-destructive)}&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 20%, transparent)}}&:is(.dark *){&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 40%, transparent)}}}>svg{pointer-events:none}}.btn{display:inline-flex;flex-shrink:0;align-items:center;justify-content:center;white-space:nowrap;transition-property:all;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));--tw-outline-style: none;outline-style:none;-webkit-user-select:none;user-select:none;&:disabled{pointer-events:none}&:disabled{opacity:50%}& svg{pointer-events:none}& svg{flex-shrink:0}}.btn:has(>input:is([type=checkbox],[type=radio])){position:relative}.btn>input:is([type=checkbox],[type=radio]){position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border-width:0}@media(forced-colors:active){.btn:has(>input:checked):after{content:\"\";position:absolute;inset:4px;border:2px solid Highlight;pointer-events:none}.btn:focus-visible,.btn:has(>input:focus-visible){outline:2px solid Highlight;outline-offset:2px}}.btn:has(>input:disabled){pointer-events:none;opacity:50%}.button-group{isolation:isolate;display:inline-flex;width:fit-content;align-items:stretch;&:has(>:is(.dropdown-menu,.popover,.select)>[data-popover][aria-hidden=false]){position:relative;z-index:50}>.input{flex:1}>*:focus-visible,>.btn:has(>input:focus-visible),>:is(.dropdown-menu,.popover,.select)>button:focus-visible{position:relative;z-index:10}>hr[role=separator]{position:relative;margin-inline:0px;margin-block:1px;height:auto;width:1px;flex-shrink:0;align-self:stretch;border-style:var(--tw-border-style);border-width:0px}&:not([data-orientation=vertical]){>*:not(:first-child),>:is(.dropdown-menu,.popover,.select):not(:first-child)>button{border-start-start-radius:0;border-end-start-radius:0;border-inline-start-style:var(--tw-border-style);border-inline-start-width:0px}>*:not(:last-child),>:is(.dropdown-menu,.popover,.select):not(:last-child)>button{border-start-end-radius:0;border-end-end-radius:0}}&[data-orientation=vertical]{flex-direction:column;>hr[role=separator]{margin-inline:1px;margin-block:0px;height:1px;width:auto}>*:not(:first-child),>:is(.dropdown-menu,.popover,.select):not(:first-child)>button{border-top-left-radius:0;border-top-right-radius:0;border-top-style:var(--tw-border-style);border-top-width:0px}>*:not(:last-child),>:is(.dropdown-menu,.popover,.select):not(:last-child)>button{border-bottom-right-radius:0;border-bottom-left-radius:0}}}.button-group>:is(span,label,output):not(.btn){display:flex;align-items:center;& svg{pointer-events:none}}.card{display:flex;flex-direction:column;>header{container-type:inline-size;container-name:card-header;display:grid;grid-auto-rows:min-content;align-items:flex-start;&:has(>.card-action){grid-template-columns:1fr auto}&:has(>p){grid-template-rows:auto auto}}>header>:is(h2,h3,[data-title],.card-title){--tw-leading: 1;line-height:1}>header>.card-action{grid-column-start:2;grid-row:span 2 / span 2;grid-row-start:1;align-self:flex-start;justify-self:flex-end}>header>menu.card-action{margin:0;list-style-type:none;padding:0}>footer{display:flex;align-items:center}}}@layer components{.command-dialog{inset-block:0px;background-color:transparent;padding:0;color:inherit;opacity:0%;transition-property:all;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));transition-behavior:allow-discrete;@media(prefers-reduced-motion:reduce){transition-property:none}max-width:none;max-height:none;&:is([open],:popover-open){opacity:100%;&::backdrop{opacity:100%}>.command{--tw-scale-x: 100%;--tw-scale-y: 100%;--tw-scale-z: 100%;scale:var(--tw-scale-x) var(--tw-scale-y)}@starting-style{opacity:0%;&::backdrop{opacity:0%}>.command{--tw-scale-x: 95%;--tw-scale-y: 95%;--tw-scale-z: 95%;scale:var(--tw-scale-x) var(--tw-scale-y)}}}&::backdrop{opacity:0%;transition-property:all;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));transition-behavior:allow-discrete;@media(prefers-reduced-motion:reduce){transition-property:none}}>.command{position:fixed;top:calc(1 / 3 * 100%);left:50%;z-index:50;display:flex;max-height:min(640px,calc(100% - 32px));width:100%;max-width:calc(100% - 32px);--tw-translate-x: -50% ;--tw-translate-y: 0px;translate:var(--tw-translate-x) var(--tw-translate-y);--tw-scale-x: 95%;--tw-scale-y: 95%;--tw-scale-z: 95%;scale:var(--tw-scale-x) var(--tw-scale-y);flex-direction:column;overflow:hidden;transition-property:all;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));@media(prefers-reduced-motion:reduce){transition-property:none}@media(width>=640px){max-width:var(--container-sm)}}>.command>:is(button,form[method=dialog]){position:absolute}>.command>:is(button,form[method=dialog]>button){display:inline-flex;align-items:center;justify-content:center;opacity:70%;transition-property:opacity;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));&:hover{@media(hover:hover){opacity:100%}}&:focus-visible{--tw-outline-style: none;outline-style:none;@media(forced-colors:active){outline:2px solid transparent;outline-offset:2px}}&:disabled{pointer-events:none}& svg{pointer-events:none}& svg{flex-shrink:0}}>.command>:is(button,form[method=dialog]>button)>svg:not([class*=size-]){width:calc(var(--spacing) * 4);height:calc(var(--spacing) * 4)}}.command{display:flex;width:100%;flex-direction:column;overflow:hidden}.command>header{display:flex;align-items:center}.command>header svg{flex-shrink:0}.command>header input{width:100%;background-color:transparent;--tw-outline-style: none;outline-style:none;@media(forced-colors:active){outline:2px solid transparent;outline-offset:2px}&:disabled{cursor:not-allowed}&:disabled{opacity:50%}}.command :is([role=listbox],[role=menu]){overflow-x:hidden;overflow-y:auto;--tw-outline-style: none;outline-style:none;@media(forced-colors:active){outline:2px solid transparent;outline-offset:2px}scrollbar-width:none;&::-webkit-scrollbar{display:none}}.command :is([role=option],[role=menuitem]){position:relative;display:flex;width:100%;cursor:default;align-items:center;--tw-outline-style: none;outline-style:none;@media(forced-colors:active){outline:2px solid transparent;outline-offset:2px}-webkit-user-select:none;user-select:none;&:disabled{pointer-events:none}&:disabled{opacity:50%}&[aria-disabled=true]{pointer-events:none}&[aria-disabled=true]{opacity:50%}&[aria-hidden=true]{display:none}&[data-disabled=true]{pointer-events:none}&[data-disabled=true]{opacity:50%}& svg{pointer-events:none}& svg{flex-shrink:0}}.command :is([role=option],[role=menuitem]).active,.command :is([role=option],[role=menuitem])[data-selected=true]{background-color:var(--color-muted);color:var(--color-foreground)}.command [role=group]{overflow:hidden}.command [role=group]:not(:has(:is([role=option],[role=menuitem]):not([aria-hidden=true],[hidden],[hidden] *))){display:none}.command :is([data-group-label],[role=heading]){display:flex}.command [role=separator]{border-style:var(--tw-border-style);border-width:0px}.command [data-shortcut]{margin-inline-start:auto}.command [data-indicator]{margin-inline-start:auto;opacity:0%}.command :is([role=option],[role=menuitem])[data-checked=true] [data-indicator],.command :is([role=option],[role=menuitem])[aria-selected=true] [data-indicator],.command :is([role=option],[role=menuitem])[data-selected=true] [data-indicator]{opacity:100%}.command :is([role=option],[role=menuitem]):has([data-shortcut]) [data-indicator]{display:none}.command :is([role=listbox],[role=menu]):not(:has(:is([role=option],[role=menuitem]):not([aria-hidden=true],[hidden],[hidden] *))):before{display:flex;align-items:center;justify-content:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.command :is([role=listbox],[role=menu])[data-empty]:not(:has(:is([role=option],[role=menuitem]):not([aria-hidden=true],[hidden],[hidden] *))):before{--tw-content: attr(data-empty);content:var(--tw-content)}.command :is([role=listbox],[role=menu]):not([data-empty]):not(:has(:is([role=option],[role=menuitem]):not([aria-hidden=true],[hidden],[hidden] *))):before{--tw-content: \"No results found\";content:var(--tw-content)}.command:not([data-command-initialized]) :is([role=option],[role=menuitem]):not([aria-disabled=true]):not(:disabled):hover{background-color:var(--color-muted);color:var(--color-foreground)}.command:has(>header input:not(:placeholder-shown)){--_command-filtering: 1}@container style(--_command-filtering: 1){.command [role=separator]{display:none}}@supports not at-rule(@container){.command:has(>header input:not(:placeholder-shown)) [role=separator]{display:none}}}@layer components{.dialog{background-color:transparent;padding:0;color:inherit;opacity:0%;transition-property:all;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));transition-behavior:allow-discrete;&::backdrop{opacity:0%}&::backdrop{transition-property:all;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration))}&::backdrop{transition-behavior:allow-discrete}@media(prefers-reduced-motion:reduce){transition-property:none}@media(prefers-reduced-motion:reduce){&::backdrop{transition-property:none}}max-width:none;max-height:none;&:is([open],:popover-open){opacity:100%;&::backdrop{opacity:100%}>*{--tw-scale-x: 100%;--tw-scale-y: 100%;--tw-scale-z: 100%;scale:var(--tw-scale-x) var(--tw-scale-y)}@starting-style{opacity:0%;&::backdrop{opacity:0%}>*{--tw-scale-x: 95%;--tw-scale-y: 95%;--tw-scale-z: 95%;scale:var(--tw-scale-x) var(--tw-scale-y)}}}>*{position:fixed;top:50%;left:50%;z-index:50;display:flex;max-height:calc(100% - 32px);width:100%;--tw-translate-x: -50% ;--tw-translate-y: -50% ;translate:var(--tw-translate-x) var(--tw-translate-y);--tw-scale-x: 95%;--tw-scale-y: 95%;--tw-scale-z: 95%;scale:var(--tw-scale-x) var(--tw-scale-y);flex-direction:column;--tw-outline-style: none;outline-style:none;@media(forced-colors:active){outline:2px solid transparent;outline-offset:2px}transition-property:all;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));@media(prefers-reduced-motion:reduce){transition-property:none}}}.dialog>*>header{display:flex;flex-direction:column}.dialog>*>section{flex:1}.dialog>*>footer{display:flex;flex-direction:column-reverse;@media(width>=640px){flex-direction:row}@media(width>=640px){justify-content:flex-end}}.dialog>*>:is(button,form[method=dialog]){position:absolute}.dialog>*>:is(button,form[method=dialog]>button){display:inline-flex;align-items:center;justify-content:center;opacity:70%;transition-property:opacity;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));&:hover{@media(hover:hover){opacity:100%}}&:focus-visible{--tw-outline-style: none;outline-style:none;@media(forced-colors:active){outline:2px solid transparent;outline-offset:2px}}&:disabled{pointer-events:none}& svg{pointer-events:none}& svg{flex-shrink:0}}.dialog>*>:is(button,form[method=dialog]>button)>svg:not([class*=size-]){width:calc(var(--spacing) * 4);height:calc(var(--spacing) * 4)}}@layer components{.dropdown-menu{position:relative;display:inline-flex}.dropdown-menu>[data-popover]{min-width:anchor-size(width)}.dropdown-menu [role=menu]{--tw-outline-style: none;outline-style:none;@media(forced-colors:active){outline:2px solid transparent;outline-offset:2px}}:is(.dropdown-menu,.context-menu,.menubar) [role=menu] :is([data-group-label],[role=heading]){display:flex}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) :is([role=menuitem],[role=menuitemcheckbox],[role=menuitemradio]){position:relative;display:flex;width:100%;cursor:default;align-items:center;--tw-outline-style: none;outline-style:none;@media(forced-colors:active){outline:2px solid transparent;outline-offset:2px}-webkit-user-select:none;user-select:none;&:disabled{pointer-events:none}&:disabled{opacity:50%}&[aria-disabled=true]{pointer-events:none}&[aria-disabled=true]{opacity:50%}&[aria-hidden=true]{display:none}& svg{pointer-events:none}& svg{flex-shrink:0}}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) [role=separator]{border-style:var(--tw-border-style);border-width:0px}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) :is([data-shortcut],kbd:last-child,.kbd:last-child){margin-inline-start:auto;flex-shrink:0;text-align:end}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) [data-indicator]{pointer-events:none;visibility:hidden}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) :is([role=menuitemcheckbox],[role=menuitemradio])[aria-checked=true] [data-indicator]{visibility:visible}:is(.dropdown-menu,.context-menu>:where([role=menu])) :is([role=menuitem],[role=menuitemcheckbox],[role=menuitemradio]){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}:is(.dropdown-menu,.context-menu>:where([role=menu])) :is([data-shortcut],kbd:last-child,.kbd:last-child){padding-inline-start:calc(var(--spacing) * 8)}.dropdown-menu:not([data-dropdown-menu-initialized]) :is([role=menuitem],[role=menuitemcheckbox],[role=menuitemradio]):not([aria-disabled=true]):not(:disabled):hover{background-color:var(--color-accent);color:var(--color-accent-foreground)}.empty{display:flex;width:100%;min-width:0px;flex:1;flex-direction:column;align-items:center;justify-content:center;text-align:center;text-wrap:balance}.empty>header{display:flex;max-width:var(--container-sm);flex-direction:column;align-items:center}.empty figure{display:flex;flex-shrink:0;align-items:center;justify-content:center;& svg{pointer-events:none}& svg{flex-shrink:0}}.empty figure:has(img){overflow:hidden;& img{width:100%;height:100%}& img{object-fit:cover}}.empty>:is(section,div,footer){display:flex;width:100%;max-width:var(--container-sm);min-width:0px;flex-direction:column;align-items:center;text-wrap:balance}.empty>header>p>a{text-decoration-line:underline;text-underline-offset:4px}.empty>header>p>a:hover{color:var(--color-primary)}.fieldset{display:flex;flex-direction:column}.fieldset>:is([role=group],[role=radiogroup]):not(.field),.field>:is(fieldset,[role=group],[role=radiogroup]):not(.field){container-type:inline-size;container-name:field-group;display:flex;width:100%;flex-direction:column}.field{display:flex;width:100%;flex-direction:column;&[data-invalid]{color:var(--color-destructive)}&[data-invalid=true]{color:var(--color-destructive)}>*{width:100%}>.sr-only{width:auto}&[data-orientation=horizontal]{flex-direction:row;align-items:center;&:has(>section,>span>strong){align-items:flex-start}& p{text-wrap:balance}>*{width:auto}>label{flex:auto}}&[data-orientation=responsive]{flex-direction:column;@container field-group (width >= 448px){flex-direction:row}@container field-group (width >= 448px){align-items:center}@container field-group (width >= 448px){&:has(>section,>span>strong){align-items:flex-start}}@container field-group (width >= 448px){>*{width:auto}}@container field-group (width >= 448px){>label{flex:auto}}}--_field-checkbox-offset: initial;&[data-orientation=horizontal]:has(>section,>span>strong){--_field-checkbox-offset: 1px;--_field-radio-offset: 1px}&[data-orientation=responsive]:has(>section,>span>strong){@container field-group (width >= 448px){--_field-checkbox-offset: 1px}@container field-group (width >= 448px){--_field-radio-offset: 1px}}@supports (margin-top: revert-rule){>[type=checkbox]{margin-top:var(--_field-checkbox-offset, revert-rule)}[type=radio]{margin-top:var(--_field-radio-offset, revert-rule)}}@supports not (margin-top: revert-rule){&[data-orientation=horizontal]:has(>section,>span>strong){>[type=checkbox],[type=radio]{margin-top:1px}}&[data-orientation=responsive]:has(>section,>span>strong){>[type=checkbox],[type=radio]{@container field-group (width >= 448px){margin-top:1px}}}}section,>span:has(>strong){display:flex;flex:1;flex-direction:column;--tw-leading: var(--leading-snug);line-height:var(--leading-snug)}h2,h3{display:flex;width:fit-content;align-items:center}[role=alert]{--tw-font-weight: var(--font-weight-normal);font-weight:var(--font-weight-normal);ul{margin-inline-start:calc(var(--spacing) * 4);display:flex;list-style-type:disc;flex-direction:column;gap:var(--spacing)}}}.field>label,.field>section>label,label:has(>.field){width:fit-content}.field>label:has(>.field),label:has(>.field){width:100%;flex-direction:column}.fieldset legend+p,.field>p,.field section>p,label>.field strong+span{--tw-leading: var(--leading-normal);line-height:var(--leading-normal);--tw-font-weight: var(--font-weight-normal);font-weight:var(--font-weight-normal);>a{text-decoration-line:underline}>a{text-underline-offset:4px}>a:hover{color:var(--color-primary)}}:is(.field>p,.field section>p,label>.field strong+span):last-child{margin-top:0}:is(.field>p,.field section>p,label>.field strong+span):nth-last-child(2){margin-top:calc(var(--spacing) * -1)}.hover-card>[data-popover]{visibility:hidden;display:block;--tw-scale-x: 95%;--tw-scale-y: 95%;--tw-scale-z: 95%;scale:var(--tw-scale-x) var(--tw-scale-y);overflow:visible;opacity:0%;transition-delay:.15s;@media(prefers-reduced-motion:reduce){transition-property:visibility;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration))}&:before{position:absolute;inset:calc(var(--spacing) * -1);z-index:-1;--tw-content: \"\";content:var(--tw-content)}&:not([data-side]),&[data-side=bottom]{--tw-translate-y: calc(var(--spacing) * -2);translate:var(--tw-translate-x) var(--tw-translate-y)}&[data-side=top]{--tw-translate-y: calc(var(--spacing) * 2);translate:var(--tw-translate-x) var(--tw-translate-y)}&:not([data-align]):is(:not([data-side]),[data-side=top],[data-side=bottom]){inset-inline-start:50%;--tw-translate-x: -50% ;translate:var(--tw-translate-x) var(--tw-translate-y)}&:not([data-align]):is([data-side=left],[data-side=right],[data-side=inline-start],[data-side=inline-end]){top:50%;--tw-translate-y: -50% ;translate:var(--tw-translate-x) var(--tw-translate-y)}}.hover-card>:first-child:not(:disabled,[aria-disabled=true]):focus-visible~[data-popover],.hover-card>[data-popover]:focus-within{visibility:visible;--tw-scale-x: 100%;--tw-scale-y: 100%;--tw-scale-z: 100%;scale:var(--tw-scale-x) var(--tw-scale-y);opacity:100%;transition-delay:0ms;&:is(:not([data-side]),[data-side=top],[data-side=bottom]){--tw-translate-y: 0px;translate:var(--tw-translate-x) var(--tw-translate-y)}&:is([data-side=left],[data-side=right],[data-side=inline-start],[data-side=inline-end]){--tw-translate-x: 0px;translate:var(--tw-translate-x) var(--tw-translate-y)}}@media(hover:hover){.hover-card>:first-child:not(:disabled,[aria-disabled=true]):hover~[data-popover]{visibility:visible;--tw-scale-x: 100%;--tw-scale-y: 100%;--tw-scale-z: 100%;scale:var(--tw-scale-x) var(--tw-scale-y);opacity:100%;transition-delay:.2s;&:is(:not([data-side]),[data-side=top],[data-side=bottom]){--tw-translate-y: 0px;translate:var(--tw-translate-x) var(--tw-translate-y)}&:is([data-side=left],[data-side=right],[data-side=inline-start],[data-side=inline-end]){--tw-translate-x: 0px;translate:var(--tw-translate-x) var(--tw-translate-y)}}.hover-card>[data-popover]:hover{visibility:visible;--tw-scale-x: 100%;--tw-scale-y: 100%;--tw-scale-z: 100%;scale:var(--tw-scale-x) var(--tw-scale-y);opacity:100%;transition-delay:0ms;&:is(:not([data-side]),[data-side=top],[data-side=bottom]){--tw-translate-y: 0px;translate:var(--tw-translate-x) var(--tw-translate-y)}&:is([data-side=left],[data-side=right],[data-side=inline-start],[data-side=inline-end]){--tw-translate-x: 0px;translate:var(--tw-translate-x) var(--tw-translate-y)}}}.field>input[type=checkbox]:not([role=switch]),.input[type=checkbox]:not([role=switch]){position:relative;flex-shrink:0;appearance:none;--tw-outline-style: none;outline-style:none;&:disabled{cursor:not-allowed}&:disabled{opacity:50%}&:indeterminate:after{display:block;height:calc(var(--spacing) * .5);width:calc(var(--spacing) * 2.5);background-color:currentcolor;--tw-content: \"\";content:var(--tw-content)}&:checked:not(:indeterminate):after{display:block;background-color:currentcolor;--tw-content: \"\";content:var(--tw-content);mask-image:var(--check-icon);mask-size:14px;mask-position:center;mask-repeat:no-repeat}}.field>input:is([type=text],[type=search]):not(:is(.command>header input,.dialog>*>header input)),.field>input:is([type=email],[type=password],[type=number],[type=file],[type=tel],[type=url],[type=date],[type=datetime-local],[type=month],[type=week],[type=time]),.input:is([type=text],[type=email],[type=password],[type=number],[type=file],[type=tel],[type=url],[type=search],[type=date],[type=datetime-local],[type=month],[type=week],[type=time],:not([type])){width:100%;min-width:0px;--tw-outline-style: none;outline-style:none;&::file-selector-button{display:inline-flex}&::file-selector-button{border-style:var(--tw-border-style);border-width:0px}&::file-selector-button{background-color:transparent}&::file-selector-button{color:var(--color-foreground)}&::placeholder{color:var(--color-muted-foreground)}&:disabled{pointer-events:none}&:disabled{cursor:not-allowed}&:disabled{opacity:50%}}.item-group{display:flex;width:100%;flex-direction:column}.item-group>hr{width:100%;flex-shrink:0;border-style:var(--tw-border-style);border-width:0px;border-top-style:var(--tw-border-style);border-top-width:1px}.item{display:flex;width:100%;flex-wrap:wrap;align-items:center;border-style:var(--tw-border-style);border-width:1px;transition-property:color,background-color,border-color,outline-color,text-decoration-color,fill,stroke,--tw-gradient-from,--tw-gradient-via,--tw-gradient-to;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));--tw-duration: .1s;transition-duration:.1s;--tw-outline-style: none;outline-style:none;&:focus-visible{border-color:var(--color-ring)}&:focus-visible{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(3px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&:focus-visible{--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 50%, transparent)}}}@media(hover:hover){a.item:hover{background-color:var(--color-muted)}}.item>figure{display:flex;flex-shrink:0;align-items:center;justify-content:center;& svg{pointer-events:none}}.item>figure:has(>img){overflow:hidden}.item>figure>img{width:100%;height:100%;object-fit:cover}.item>section{display:flex;flex:1;flex-direction:column}.item>section+section{flex:none}.item>:is(aside,div){display:flex;align-items:center}.item>:is(header,footer){display:flex;flex-basis:100%;align-items:center;justify-content:space-between}.item>section>:is(h2,h3,h4){overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;display:flex;width:fit-content;align-items:center}.item>section>p{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;text-align:start;--tw-font-weight: var(--font-weight-normal);font-weight:var(--font-weight-normal);color:var(--color-muted-foreground);>a{text-decoration-line:underline}>a{text-underline-offset:4px}>a:hover{color:var(--color-primary)}}@media(forced-colors:active){a.item:focus-visible{outline:2px solid Highlight;outline-offset:2px}}.kbd{pointer-events:none;display:inline-flex;align-items:center;justify-content:center;-webkit-user-select:none;user-select:none}.field>label,.field>section>label,.label{display:flex;align-items:center;-webkit-user-select:none;user-select:none;:is(:where(.peer):disabled~&){pointer-events:none}&:has(>*:disabled),&:has(+*:disabled){pointer-events:none}}.field>select,select.select{min-width:0px;appearance:none;--tw-outline-style: none;outline-style:none;-webkit-user-select:none;user-select:none;&:disabled{cursor:not-allowed}&:disabled{opacity:50%}option,optgroup{background-color:Canvas;color:CanvasText}}.menubar>[role=none]>[role=menu][data-popover]{top:100%;margin-top:calc(var(--spacing) * 2);max-width:calc(100vw - 8px);min-width:min(var(--_menubar-min-width, 144px),calc(100vw - 8px));&:not([data-align]),&[data-align=start]{inset-inline-start:calc(var(--spacing) * -1)}}.navigation-menu>ul>li>[data-popover]{max-width:calc(100vw - 32px);min-width:0px;transform-origin:0 0;--tw-duration: .35s;transition-duration:.35s;--tw-ease: cubic-bezier(.22,1,.36,1);transition-timing-function:cubic-bezier(.22,1,.36,1)}.navigation-menu>ul>li>[data-popover][data-align=center]{transform-origin:top}.navigation-menu>ul>li>[data-popover][data-align=end]{transform-origin:100% 0}.navigation-menu>ul>li>[data-popover][aria-hidden=true]{--tw-translate-y: 0px;translate:var(--tw-translate-x) var(--tw-translate-y);--tw-scale-x: 90%;--tw-scale-y: 90%;--tw-scale-z: 90%;scale:var(--tw-scale-x) var(--tw-scale-y);--tw-duration: .15s;transition-duration:.15s}.navigation-menu>ul>li>[data-popover]:not([data-side]){margin-top:calc(var(--spacing) * 2)}.navigation-menu>ul>li>[data-popover][data-instant]{transition-property:none}[data-popover]{visibility:visible;position:absolute;z-index:50;width:max-content;min-width:100%;--tw-scale-x: 100%;--tw-scale-y: 100%;--tw-scale-z: 100%;scale:var(--tw-scale-x) var(--tw-scale-y);overflow-x:hidden;overflow-y:auto;opacity:100%;--tw-outline-style: none;outline-style:none;@media(forced-colors:active){outline:2px solid transparent;outline-offset:2px}transition-property:all;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));@media(prefers-reduced-motion:reduce){transition-property:none}&:where([aria-hidden=false]){transition-property:opacity,scale,translate;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));@media(prefers-reduced-motion:reduce){transition-property:none}}&[aria-hidden=true]{visibility:hidden;--tw-scale-x: 95%;--tw-scale-y: 95%;--tw-scale-z: 95%;scale:var(--tw-scale-x) var(--tw-scale-y);opacity:0%;&:not([data-side]),&[data-side=bottom]{--tw-translate-y: calc(var(--spacing) * -2);translate:var(--tw-translate-x) var(--tw-translate-y)}&[data-side=top]{--tw-translate-y: calc(var(--spacing) * 2);translate:var(--tw-translate-x) var(--tw-translate-y)}&[data-side=left]{--tw-translate-x: calc(var(--spacing) * 2);translate:var(--tw-translate-x) var(--tw-translate-y)}&[data-side=right]{--tw-translate-x: calc(var(--spacing) * -2);translate:var(--tw-translate-x) var(--tw-translate-y)}&[data-side=inline-start]{--tw-translate-x: calc(var(--spacing) * 2);translate:var(--tw-translate-x) var(--tw-translate-y)}&[data-side=inline-end]{--tw-translate-x: calc(var(--spacing) * -2);translate:var(--tw-translate-x) var(--tw-translate-y)}}&:not([data-side]),&[data-side=bottom]{top:100%;margin-top:var(--spacing)}&[data-side=top]{bottom:100%;margin-bottom:var(--spacing)}&[data-side=left]{inset-inline-end:100%;margin-inline-end:var(--spacing)}&[data-side=right]{inset-inline-start:100%;margin-inline-start:var(--spacing)}&[data-side=inline-start]{inset-inline-end:100%;margin-inline-end:var(--spacing)}&[data-side=inline-end]{inset-inline-start:100%;margin-inline-start:var(--spacing)}&:not([data-side]),&[data-side=bottom],&[data-side=top]{&:not([data-align]),&[data-align=start]{inset-inline-start:calc(var(--spacing) * 0)}&[data-align=end]{inset-inline-end:calc(var(--spacing) * 0)}&[data-align=center]{left:50%;--tw-translate-x: -50% ;translate:var(--tw-translate-x) var(--tw-translate-y)}}&[data-side=left],&[data-side=right],&[data-side=inline-start],&[data-side=inline-end]{&:not([data-align]),&[data-align=start]{top:0}&[data-align=end]{bottom:0}&[data-align=center]{top:50%;--tw-translate-y: -50% ;translate:var(--tw-translate-x) var(--tw-translate-y)}}}.popover{position:relative;display:inline-flex}.progress{display:flex;width:100%;align-items:center;overflow:hidden}.progress>span{height:100%;transition-property:all;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration))}.field>input[type=radio],.input[type=radio]{position:relative;flex-shrink:0;appearance:none;border-style:var(--tw-border-style);border-width:1px;--tw-outline-style: none;outline-style:none;&:disabled{cursor:not-allowed}&:disabled{opacity:50%}&:checked:before{position:absolute;top:50%;left:50%;--tw-translate-x: -50% ;--tw-translate-y: -50% ;translate:var(--tw-translate-x) var(--tw-translate-y);border-radius:calc(infinity * 1px);--tw-content: \"\";content:var(--tw-content)}}.field>input[type=range],.input[type=range]{display:flex;appearance:none;align-items:center;padding:0;--tw-outline-style: none;outline-style:none;&:disabled{pointer-events:none}&:disabled{opacity:50%}--slider-value: 20%;&::-webkit-slider-thumb{display:block;flex-shrink:0;appearance:none}&::-webkit-slider-runnable-track{width:100%;appearance:none;background:linear-gradient(to right,var(--primary) var(--slider-value),var(--muted) var(--slider-value))}&::-moz-range-thumb{display:block;flex-shrink:0;appearance:none}&::-moz-range-track{width:100%;appearance:none;background:linear-gradient(to right,var(--primary) var(--slider-value),var(--muted) var(--slider-value))}&::-ms-thumb{display:block;flex-shrink:0;appearance:none}&::-ms-track{width:100%;appearance:none}&::-ms-fill-lower{background-color:var(--color-primary)}&::-ms-fill-upper{background-color:var(--color-muted)}}@media(forced-colors:active){.field>input[type=range]:focus-visible,.input[type=range]:focus-visible{outline:2px solid Highlight;outline-offset:2px}}}@layer components{.skeleton{animation:var(--animate-pulse);@media(prefers-reduced-motion:reduce){animation:none}}.field>input[type=checkbox][role=switch],.input[type=checkbox][role=switch]{display:inline-flex;flex-shrink:0;appearance:none;align-items:center;transition-property:all;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));--tw-outline-style: none;outline-style:none;&:disabled{cursor:not-allowed}&:disabled{opacity:50%}&:before{content:var(--tw-content);pointer-events:none}&:before{content:var(--tw-content);display:block}&:before{content:var(--tw-content);--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(0px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&:before{content:var(--tw-content);transition-property:transform,translate,scale,rotate;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration))}&:before{--tw-content: \"\";content:var(--tw-content)}}.tabs:has([role=tablist]){display:flex;&:not(:has(>[role=tablist][aria-orientation=vertical])){flex-direction:column}&:has(>[role=tablist][aria-orientation=vertical]){flex-direction:row}>[role=tabpanel]{flex:1;--tw-outline-style: none;outline-style:none}}.tabs>[role=tablist],nav.tabs{display:inline-flex;width:fit-content;align-items:center;justify-content:center;color:var(--color-muted-foreground)}.tabs>[role=tablist][aria-orientation=vertical]{height:fit-content;flex-direction:column}.tabs>[role=tablist]>[role=tab],nav.tabs>a{position:relative;display:inline-flex;flex:1;align-items:center;justify-content:center;white-space:nowrap;transition-property:all;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));--tw-outline-style: none;outline-style:none;&:disabled{pointer-events:none}&:disabled{opacity:50%}&[aria-disabled=true]{pointer-events:none}&[aria-disabled=true]{opacity:50%}& svg{pointer-events:none}& svg{flex-shrink:0}}.field>textarea,.textarea{display:flex;field-sizing:content;min-height:calc(var(--spacing) * 16);width:100%;--tw-outline-style: none;outline-style:none;&::placeholder{color:var(--color-muted-foreground)}&:disabled{cursor:not-allowed}&:disabled{opacity:50%}}.input-group{position:relative;display:flex;width:100%;min-width:0px;align-items:center;--tw-outline-style: none;outline-style:none;&[data-orientation=vertical],&:has(>[data-align=block-start]),&:has(>[data-align=block-end]){height:auto;flex-direction:column;align-items:stretch}}.input-group>:is(input,textarea,select,[data-control]){display:block;min-width:0px;flex:1;appearance:none;border-radius:0;border-style:var(--tw-border-style);border-width:0px;background-color:transparent;color:var(--color-foreground);--tw-shadow: 0 0 #0000;--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(0px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);--tw-outline-style: none;outline-style:none;&::placeholder{color:var(--color-muted-foreground)}&:focus-visible{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(0px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&[aria-invalid=true]{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(0px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}}.input-group>:is(input,select,[data-control]){height:100%}.input-group>[data-control]{width:100%}.input-group[data-orientation=vertical]>:is(input,select,[data-control]),.input-group>:is([data-align=block-start],[data-align=block-end])~:is(input,select,[data-control]),.input-group>:is(input,select,[data-control]):has(~:is([data-align=block-start],[data-align=block-end])){height:auto;flex:none}.input-group[data-orientation=vertical]>footer[data-align=end]~:is(input,select,[data-control]),.input-group[data-orientation=vertical]>:is(input,select,[data-control]):has(~footer[data-align=end]),.input-group>[data-align=block-end]~:is(input,select,[data-control]),.input-group>:is(input,select,[data-control]):has(~[data-align=block-end]){padding-top:calc(var(--spacing) * 3)}.input-group[data-orientation=vertical]>header[data-align=start]~:is(input,select,[data-control]),.input-group[data-orientation=vertical]>:is(input,select,[data-control]):has(~header[data-align=start]),.input-group>[data-align=block-start]~:is(input,select,[data-control]),.input-group>:is(input,select,[data-control]):has(~[data-align=block-start]){padding-bottom:calc(var(--spacing) * 3)}.input-group>textarea{field-sizing:content;min-height:calc(var(--spacing) * 20);width:100%;resize:none}.input-group>:is(span,kbd,svg,[role=group],.popover,.dropdown-menu,button,footer,header,hr[role=separator]){flex-shrink:0}.input-group>:is(span,[role=group],footer,header){display:inline-flex;align-items:center}.input-group>svg{pointer-events:none}.input-group>:is([data-align=start],[data-align=inline-start],[data-align=block-start]){order:-9999}.input-group>:is([data-align=end],[data-align=inline-end],[data-align=block-end]){order:9999}.input-group>:is([data-align=block-start],[data-align=block-end]){width:100%;justify-content:flex-start}.input-group>button:is([data-align=start],[data-align=inline-start]){margin-inline-start:var(--spacing)}.input-group>button:is([data-align=end],[data-align=inline-end]){margin-inline-end:var(--spacing)}.toaster{pointer-events:none;position:fixed;inset-inline:calc(var(--spacing) * 4);bottom:calc(var(--spacing) * 4);z-index:50;margin:0;margin-inline:auto;height:0px;width:auto;max-width:var(--container-sm);list-style-type:none;padding:0;--tw-outline-style: none;outline-style:none;@media(width>=640px){margin-inline:0px}@media(width>=640px){width:100%}&:not([data-align]),&[data-align=end]{@media(width>=640px){inset-inline-start:auto}@media(width>=640px){inset-inline-end:calc(var(--spacing) * 4)}}&[data-align=start]{@media(width>=640px){inset-inline-start:calc(var(--spacing) * 4)}@media(width>=640px){inset-inline-end:auto}}&[data-align=center]{@media(width>=640px){inset-inline-start:50%}@media(width>=640px){inset-inline-end:auto}@media(width>=640px){--tw-translate-x: -50% ;translate:var(--tw-translate-x) var(--tw-translate-y)}}.toast{--toast-scale: max(0, calc(1 - var(--toast-index, 0) * .1));--toast-lift: calc(var(--toast-index, 0) * -12px - (1 - var(--toast-scale)) * var(--toast-front-height, 0px));--toast-swipe-x: 0px;--toast-swipe-y: 0px;pointer-events:auto;position:absolute;inset-inline:0px;bottom:0;width:100%;list-style-type:none;--tw-outline-style: none;outline-style:none;-webkit-user-select:none;user-select:none;height:var(--toast-front-height, auto);z-index:calc(1000 - var(--toast-index, 0));transform-origin:bottom center;transform:translate(var(--toast-swipe-x)) translateY(calc(var(--toast-lift) + var(--toast-swipe-y))) scale(var(--toast-scale));transition:transform .5s cubic-bezier(.22,1,.36,1),opacity .5s,height .15s;touch-action:none;@starting-style{transform:translateY(calc(var(--toast-swipe-y) + 150%))}&:after{content:\"\";position:absolute;inset-inline:0px;top:100%;height:13px}>.toast-content{display:flex;align-items:center;overflow:hidden;transition:opacity .25s cubic-bezier(.22,1,.36,1);>svg{pointer-events:none;flex-shrink:0}>section{display:flex;min-width:0px;flex:1;flex-direction:column;overflow-wrap:break-word}>footer{margin-inline-start:auto;display:flex;flex-shrink:0;align-items:center}>footer>.btn[data-size=icon-sm]{position:relative;&:after{content:var(--tw-content);position:absolute}&:after{content:var(--tw-content);inset:calc(var(--spacing) * -2)}&:after{--tw-content: \"\";content:var(--tw-content)}}}&:where(:has(~.toast:not([aria-hidden=true])))>.toast-content{opacity:0%}&[data-toast-stack-overflow]{pointer-events:none;opacity:0%}&[aria-hidden=true]{pointer-events:none}}&:where(:hover,:focus-within,:has([data-toast-swiping])) .toast:not([aria-hidden=true]){height:var(--toast-height);transform:translate(var(--toast-swipe-x)) translateY(calc(var(--toast-offset, 0px) * -1 + var(--toast-swipe-y)));>.toast-content{opacity:100%}}.toast[data-toast-expanded][aria-hidden=true]{height:var(--toast-height);>.toast-content{opacity:1}}.toast>.toast-content>footer>:is([data-toast-action],[data-toast-cancel]):not([data-size]){height:calc(var(--spacing) * 6);padding-inline:calc(var(--spacing) * 2.5);font-size:var(--text-xs);line-height:var(--tw-leading, var(--text-xs--line-height))}.toast[aria-hidden=true]:not([data-toast-stack-overflow]){transform:translateY(calc(var(--toast-swipe-y) + 150%))}.toast[aria-hidden=true][data-toast-swipe=x]{transform:translate(calc(var(--toast-swipe-x) + var(--toast-swipe-end))) translateY(calc(var(--toast-offset, 0px) * -1))}.toast[data-toast-swiping]{transition:none}.toast[data-category=loading]>.toast-content>svg{animation:var(--animate-spin)}@media(prefers-reduced-motion:reduce){.toast,.toast>.toast-content{transition:none}.toast[data-category=loading]>.toast-content>svg{animation:none}}}}@layer components{.date-picker [data-popover]{min-width:0px}}@layer components{:is(.card,[data-popover]) .calendar{background-color:transparent}.btn{border-radius:var(--radius-md);border-style:var(--tw-border-style);border-width:1px;border-color:transparent;background-clip:padding-box;font-size:var(--text-xs);line-height:var(--leading-relaxed);--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium);&:focus-visible{border-color:var(--color-ring)}&:focus-visible{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&:focus-visible{--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 30%, transparent)}}&:active{&:not(*[aria-haspopup]){--tw-translate-y: 1px;translate:var(--tw-translate-x) var(--tw-translate-y)}}&[aria-invalid=true]{border-color:var(--color-destructive)}&[aria-invalid=true]{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 20%, transparent)}}&:is(.dark *){&[aria-invalid=true]{border-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){border-color:color-mix(in oklab,var(--color-destructive) 50%,transparent)}}}&:is(.dark *){&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 40%, transparent)}}}& svg:not([class*=size-]){width:calc(var(--spacing) * 4);height:calc(var(--spacing) * 4)}}.btn:not([data-size]),.btn[data-size=default]{height:calc(var(--spacing) * 7);gap:var(--spacing);padding-inline:calc(var(--spacing) * 2);font-size:var(--text-xs);line-height:var(--leading-relaxed);&:has(*:is([data-icon=inline-end])){padding-inline-end:calc(var(--spacing) * 1.5)}&:has(*:is([data-icon=inline-start])){padding-inline-start:calc(var(--spacing) * 1.5)}}.btn[data-size=xs]{height:calc(var(--spacing) * 5);gap:var(--spacing);border-radius:var(--radius-sm);padding-inline:calc(var(--spacing) * 2);font-size:10px;&:has(*:is([data-icon=inline-end])){padding-inline-end:calc(var(--spacing) * 1.5)}&:has(*:is([data-icon=inline-start])){padding-inline-start:calc(var(--spacing) * 1.5)}& svg:not([class*=size-]){width:calc(var(--spacing) * 2.5);height:calc(var(--spacing) * 2.5)}}.btn[data-size=sm]{height:calc(var(--spacing) * 6);gap:var(--spacing);padding-inline:calc(var(--spacing) * 2);font-size:var(--text-xs);line-height:var(--leading-relaxed);&:has(*:is([data-icon=inline-end])){padding-inline-end:calc(var(--spacing) * 1.5)}&:has(*:is([data-icon=inline-start])){padding-inline-start:calc(var(--spacing) * 1.5)}& svg:not([class*=size-]){width:calc(var(--spacing) * 3);height:calc(var(--spacing) * 3)}}.btn[data-size=lg]{height:calc(var(--spacing) * 8);gap:var(--spacing);padding-inline:calc(var(--spacing) * 2.5);font-size:var(--text-xs);line-height:var(--leading-relaxed);&:has(*:is([data-icon=inline-end])){padding-inline-end:calc(var(--spacing) * 2)}&:has(*:is([data-icon=inline-start])){padding-inline-start:calc(var(--spacing) * 2)}}.btn[data-size=icon]{width:calc(var(--spacing) * 7);height:calc(var(--spacing) * 7);& svg:not([class*=size-]){width:calc(var(--spacing) * 3.5);height:calc(var(--spacing) * 3.5)}}.btn[data-size=icon-xs]{width:calc(var(--spacing) * 5);height:calc(var(--spacing) * 5);border-radius:var(--radius-sm);& svg:not([class*=size-]){width:calc(var(--spacing) * 2.5);height:calc(var(--spacing) * 2.5)}}.btn[data-size=icon-sm]{width:calc(var(--spacing) * 6);height:calc(var(--spacing) * 6);& svg:not([class*=size-]){width:calc(var(--spacing) * 3);height:calc(var(--spacing) * 3)}}.btn[data-size=icon-lg]{width:calc(var(--spacing) * 8);height:calc(var(--spacing) * 8);& svg:not([class*=size-]){width:calc(var(--spacing) * 4);height:calc(var(--spacing) * 4)}}.btn:not([data-variant]),.btn[data-variant=primary]{background-color:var(--color-primary);color:var(--color-primary-foreground);&:hover{@media(hover:hover){background-color:var(--color-primary);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-primary) 80%,transparent)}}}}.btn[data-variant=secondary]{background-color:var(--color-secondary);color:var(--color-secondary-foreground);&:hover{@media(hover:hover){background-color:var(--secondary);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklch,var(--secondary),var(--foreground) 5%)}}}&[aria-expanded=true]{background-color:var(--color-secondary)}&[aria-expanded=true]{color:var(--color-secondary-foreground)}}.btn[data-variant=outline]{border-color:var(--color-border);&:hover{@media(hover:hover){background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 50%,transparent)}}}&:hover{@media(hover:hover){color:var(--color-foreground)}}&[aria-expanded=true]{background-color:var(--color-muted)}&[aria-expanded=true]{color:var(--color-foreground)}&:is(.dark *){border-color:var(--color-input)}&:is(.dark *){background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 30%,transparent)}}}@media(hover:hover){.btn[data-variant=ghost]:hover{background-color:var(--color-muted);color:var(--color-foreground)}}.btn[data-variant=ghost][aria-expanded=true]{background-color:var(--color-muted);color:var(--color-foreground)}@media(hover:hover){.btn[data-variant=ghost]:is(.dark *):hover{background-color:var(--color-muted)}@supports (color: color-mix(in lab,red,red)){.btn[data-variant=ghost]:is(.dark *):hover{background-color:color-mix(in oklab,var(--color-muted) 50%,transparent)}}}.btn[data-variant=link]{color:var(--color-primary);text-underline-offset:4px;&:hover{@media(hover:hover){text-decoration-line:underline}}}.btn[data-variant=destructive]{background-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-destructive) 10%,transparent)}color:var(--color-destructive);&:hover{@media(hover:hover){background-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-destructive) 20%,transparent)}}}&:focus-visible{border-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){border-color:color-mix(in oklab,var(--color-destructive) 40%,transparent)}}&:focus-visible{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 20%, transparent)}}&:is(.dark *){background-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-destructive) 20%,transparent)}}&:is(.dark *){&:hover{@media(hover:hover){background-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-destructive) 30%,transparent)}}}}&:is(.dark *){&:focus-visible{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 40%, transparent)}}}}.btn:has(>input:checked){background-color:var(--color-muted);color:var(--color-foreground);&:hover{@media(hover:hover){background-color:var(--color-muted)}}&:is(.dark *){background-color:var(--color-muted)}&:is(.dark *){&:hover{@media(hover:hover){background-color:var(--color-muted)}}}}.btn:has(>input:focus-visible){border-color:var(--color-ring);--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 30%, transparent)}&:is(.dark *){border-color:var(--color-ring)}}.button-group:has(>.button-group){gap:calc(var(--spacing) * 2)}.button-group:not([data-orientation=vertical])>:last-child,.button-group:not([data-orientation=vertical])>:is(.dropdown-menu,.popover,.select):last-child>button{border-start-end-radius:var(--radius-md)!important;border-end-end-radius:var(--radius-md)!important}.button-group[data-orientation=vertical]>:last-child,.button-group[data-orientation=vertical]>:is(.dropdown-menu,.popover,.select):last-child>button{border-bottom-right-radius:var(--radius-md)!important;border-bottom-left-radius:var(--radius-md)!important}.button-group>:is(span,label,output):not(.btn){gap:calc(var(--spacing) * 2);border-radius:var(--radius-md);border-style:var(--tw-border-style);border-width:1px;background-color:var(--color-muted);padding-inline:calc(var(--spacing) * 2.5);font-size:var(--text-xs);line-height:var(--leading-relaxed);--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium);& svg:not([class*=size-]){width:calc(var(--spacing) * 4);height:calc(var(--spacing) * 4)}}.button-group>hr[role=separator]{background-color:var(--color-input)}.tabs:has([role=tablist]){gap:calc(var(--spacing) * 2)}.tabs>[role=tablist],nav.tabs{height:calc(var(--spacing) * 8);border-radius:var(--radius-lg);padding:3px}.tabs>[role=tablist]:not([data-variant=line]),nav.tabs:not([data-variant=line]){background-color:var(--color-muted)}.tabs>[role=tablist][data-variant=line],nav.tabs[data-variant=line]{gap:var(--spacing);border-radius:0;background-color:transparent}.tabs>[role=tablist][aria-orientation=vertical]{height:fit-content}.tabs>[role=tablist]>[role=tab],nav.tabs>a{gap:calc(var(--spacing) * 1.5);border-radius:var(--radius-md);border-style:var(--tw-border-style);border-width:1px;border-color:transparent;padding-inline:calc(var(--spacing) * 1.5);padding-block:calc(var(--spacing) * .5);font-size:var(--text-xs);line-height:var(--tw-leading, var(--text-xs--line-height));--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium);color:var(--color-foreground);@supports (color: color-mix(in lab,red,red)){color:color-mix(in oklab,var(--color-foreground) 60%,transparent)}&:hover{@media(hover:hover){color:var(--color-foreground)}}&:focus-visible{border-color:var(--color-ring)}&:focus-visible{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(3px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&:focus-visible{--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 50%, transparent)}}&:focus-visible{outline-style:var(--tw-outline-style);outline-width:1px}&:focus-visible{outline-color:var(--color-ring)}&:is(.dark *){color:var(--color-muted-foreground)}&:is(.dark *){&:hover{@media(hover:hover){color:var(--color-foreground)}}}& svg:not([class*=size-]){width:calc(var(--spacing) * 3.5);height:calc(var(--spacing) * 3.5)}&:after{content:var(--tw-content);position:absolute}&:after{content:var(--tw-content);background-color:var(--color-foreground)}&:after{content:var(--tw-content);opacity:0%}&:after{content:var(--tw-content);transition-property:opacity;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration))}}.tabs>[role=tablist][aria-orientation=vertical]>[role=tab]{width:100%;justify-content:flex-start;padding-block:calc(calc(var(--spacing) * 1.25))}.tabs>[role=tablist][data-variant=line][aria-orientation=horizontal]>[role=tab],nav.tabs[data-variant=line]>a{background-color:transparent;--tw-shadow: 0 0 #0000;box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);&:after{content:var(--tw-content);inset-inline:0px}&:after{content:var(--tw-content);bottom:-5px}&:after{content:var(--tw-content);height:calc(var(--spacing) * .5)}}.tabs>[role=tablist][data-variant=line][aria-orientation=vertical]>[role=tab]{background-color:transparent;--tw-shadow: 0 0 #0000;box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);&:after{content:var(--tw-content);inset-block:0px}&:after{content:var(--tw-content);inset-inline-end:-4px}&:after{content:var(--tw-content);width:calc(var(--spacing) * .5)}}.tabs>[role=tablist]:not([data-variant=line])>[role=tab][aria-selected=true],nav.tabs:not([data-variant=line])>a[aria-current]:not([aria-current=\"\"],[aria-current=false i]){background-color:var(--color-background);color:var(--color-foreground);--tw-shadow: 0 1px 3px 0 var(--tw-shadow-color, rgb(0 0 0 / .1)), 0 1px 2px -1px var(--tw-shadow-color, rgb(0 0 0 / .1));box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);&:is(.dark *){border-color:var(--color-input)}&:is(.dark *){background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 30%,transparent)}}&:is(.dark *){color:var(--color-foreground)}}.tabs>[role=tablist][data-variant=line]>[role=tab][aria-selected=true],nav.tabs[data-variant=line]>a[aria-current]:not([aria-current=\"\"],[aria-current=false i]){background-color:transparent;color:var(--color-foreground);--tw-shadow: 0 0 #0000;box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);&:after{content:var(--tw-content);opacity:100%}&:is(.dark *){border-color:transparent}&:is(.dark *){background-color:transparent}&:is(.dark *){color:var(--color-foreground)}}.tabs>[role=tablist]>[role=tab]:has(>svg:first-child),nav.tabs>a:has(>svg:first-child){padding-inline-start:var(--spacing)}.tabs>[role=tablist]>[role=tab]:has(>svg:last-child),nav.tabs>a:has(>svg:last-child){padding-inline-end:var(--spacing)}.tabs>[role=tabpanel]{font-size:var(--text-xs);line-height:var(--leading-relaxed)}.field>textarea,.textarea{resize:none;border-radius:var(--radius-md);border-style:var(--tw-border-style);border-width:1px;border-color:var(--color-input);background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 20%,transparent)}padding-inline:calc(var(--spacing) * 2);padding-block:calc(var(--spacing) * 2);font-size:var(--text-sm);line-height:var(--tw-leading, var(--text-sm--line-height));transition-property:color,background-color,border-color,outline-color,text-decoration-color,fill,stroke,--tw-gradient-from,--tw-gradient-via,--tw-gradient-to;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));&:focus-visible{border-color:var(--color-ring)}&:focus-visible{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&:focus-visible{--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 30%, transparent)}}&[aria-invalid=true]{border-color:var(--color-destructive)}&[aria-invalid=true]{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 20%, transparent)}}@media(width>=768px){font-size:var(--text-xs);line-height:var(--leading-relaxed)}&:is(.dark *){background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 30%,transparent)}}&:is(.dark *){&[aria-invalid=true]{border-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){border-color:color-mix(in oklab,var(--color-destructive) 50%,transparent)}}}&:is(.dark *){&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 40%, transparent)}}}}.field>input:is([type=text],[type=search]):not(:is(.command>header input,.dialog>*>header input)),.field>input:is([type=email],[type=password],[type=number],[type=file],[type=tel],[type=url],[type=date],[type=datetime-local],[type=month],[type=week],[type=time],:not([type])),.input:is([type=text],[type=email],[type=password],[type=number],[type=file],[type=tel],[type=url],[type=search],[type=date],[type=datetime-local],[type=month],[type=week],[type=time],:not([type])){height:calc(var(--spacing) * 7);border-radius:var(--radius-md);border-style:var(--tw-border-style);border-width:1px;border-color:var(--color-input);background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 20%,transparent)}padding-inline:calc(var(--spacing) * 2);padding-block:calc(var(--spacing) * .5);font-size:var(--text-sm);line-height:var(--tw-leading, var(--text-sm--line-height));transition-property:color,background-color,border-color,outline-color,text-decoration-color,fill,stroke,--tw-gradient-from,--tw-gradient-via,--tw-gradient-to;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));&::file-selector-button{height:calc(var(--spacing) * 6)}&::file-selector-button{font-size:var(--text-xs);line-height:var(--leading-relaxed)}&::file-selector-button{--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium)}&:focus-visible{border-color:var(--color-ring)}&:focus-visible{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&:focus-visible{--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 30%, transparent)}}&[aria-invalid=true]{border-color:var(--color-destructive)}&[aria-invalid=true]{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 20%, transparent)}}@media(width>=768px){font-size:var(--text-xs);line-height:var(--leading-relaxed)}&:is(.dark *){background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 30%,transparent)}}&:is(.dark *){&[aria-invalid=true]{border-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){border-color:color-mix(in oklab,var(--color-destructive) 50%,transparent)}}}&:is(.dark *){&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 40%, transparent)}}}}.field>select,select.select{height:calc(var(--spacing) * 7);width:fit-content;border-radius:var(--radius-md);border-style:var(--tw-border-style);border-width:1px;border-color:var(--color-input);background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 20%,transparent)}padding-block:calc(var(--spacing) * .5);padding-inline-start:calc(var(--spacing) * 2);padding-inline-end:calc(var(--spacing) * 6);font-size:var(--text-xs);line-height:var(--leading-relaxed);transition-property:color,background-color,border-color,outline-color,text-decoration-color,fill,stroke,--tw-gradient-from,--tw-gradient-via,--tw-gradient-to;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));& *::selection{background-color:var(--color-primary)}&::selection{background-color:var(--color-primary)}& *::selection{color:var(--color-primary-foreground)}&::selection{color:var(--color-primary-foreground)}&::placeholder{color:var(--color-muted-foreground)}&:focus-visible{border-color:var(--color-ring)}&:focus-visible{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&:focus-visible{--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 30%, transparent)}}&[aria-invalid=true]{border-color:var(--color-destructive)}&[aria-invalid=true]{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 20%, transparent)}}&[data-size=sm]{height:calc(var(--spacing) * 6)}&[data-size=sm]{font-size:10px}&:is(.dark *){background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 30%,transparent)}}&:is(.dark *){&:hover{@media(hover:hover){background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 50%,transparent)}}}}&:is(.dark *){&[aria-invalid=true]{border-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){border-color:color-mix(in oklab,var(--color-destructive) 50%,transparent)}}}&:is(.dark *){&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 40%, transparent)}}}background-image:var(--chevron-down-icon-50);background-size:14px;background-position:center right 6px;background-repeat:no-repeat;&[data-size=sm]{background-size:12px}}.alert{display:grid;gap:calc(var(--spacing) * .5);border-radius:var(--radius-lg);border-style:var(--tw-border-style);border-width:1px;padding-inline:calc(var(--spacing) * 2);padding-block:calc(var(--spacing) * 1.5);text-align:start;font-size:var(--text-xs);line-height:var(--leading-relaxed);&:has(>svg){grid-template-columns:auto 1fr}&:has(>svg){column-gap:calc(var(--spacing) * 1.5)}>svg{grid-row:span 2 / span 2}>svg{--tw-translate-y: calc(var(--spacing) * .5);translate:var(--tw-translate-x) var(--tw-translate-y)}>svg{color:currentcolor}>svg:not([class*=size-]){width:calc(var(--spacing) * 3.5);height:calc(var(--spacing) * 3.5)}background-color:var(--color-card);color:var(--color-card-foreground)}.alert[data-variant=destructive]{background-color:var(--color-card);color:var(--color-destructive);>svg{color:currentcolor}}.alert>:is(h2,h3,h4,h5,h6,strong,[data-title]),.alert[data-variant=destructive]>:is(h2,h3,h4,h5,h6,strong,[data-title]){--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium)}.alert>svg~:is(h2,h3,h4,h5,h6,strong,[data-title]){grid-column-start:2}.alert>:is(section,div,p):not([data-title]){font-size:var(--text-xs);line-height:var(--leading-relaxed);text-wrap:balance;color:var(--color-muted-foreground);@media(width>=768px){text-wrap:pretty}& p:not(:last-child){margin-bottom:calc(var(--spacing) * 4)}}.alert[data-variant=destructive]>:is(section,div,p):not([data-title]){font-size:var(--text-xs);line-height:var(--leading-relaxed);text-wrap:balance;color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){color:color-mix(in oklab,var(--color-destructive) 90%,transparent)}@media(width>=768px){text-wrap:pretty}& p:not(:last-child){margin-bottom:calc(var(--spacing) * 4)}}.alert>footer,.alert[data-variant=destructive]>footer{inset-inline-end:calc(var(--spacing) * 2);top:calc(var(--spacing) * 1.5)}.badge{height:calc(var(--spacing) * 5);gap:var(--spacing);border-radius:calc(infinity * 1px);border-style:var(--tw-border-style);border-width:1px;border-color:transparent;padding-inline:calc(var(--spacing) * 2);padding-block:calc(var(--spacing) * .5);font-size:10px;--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium);transition-property:all;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));&:has(*:is([data-icon=inline-end])){padding-inline-end:calc(var(--spacing) * 1.5)}&:has(*:is([data-icon=inline-start])){padding-inline-start:calc(var(--spacing) * 1.5)}>svg{width:calc(var(--spacing) * 2.5)!important;height:calc(var(--spacing) * 2.5)!important}}.badge:not([data-variant]),.badge[data-variant=primary]{background-color:var(--color-primary);color:var(--color-primary-foreground);&:is(a){&:hover{@media(hover:hover){background-color:var(--color-primary);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-primary) 80%,transparent)}}}}}.badge[data-variant=secondary]{background-color:var(--color-secondary);color:var(--color-secondary-foreground);&:is(a){&:hover{@media(hover:hover){background-color:var(--color-secondary);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-secondary) 80%,transparent)}}}}}.badge[data-variant=outline]{border-color:var(--color-border);background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 20%,transparent)}color:var(--color-foreground);&:is(.dark *){background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 30%,transparent)}}&:is(a){&:hover{@media(hover:hover){background-color:var(--color-muted)}}}&:is(a){&:hover{@media(hover:hover){color:var(--color-muted-foreground)}}}}.badge[data-variant=destructive]{background-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-destructive) 10%,transparent)}color:var(--color-destructive);&:focus-visible{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 20%, transparent)}}&:is(.dark *){background-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-destructive) 20%,transparent)}}&:is(.dark *){&:focus-visible{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 40%, transparent)}}}&:is(a){&:hover{@media(hover:hover){background-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-destructive) 20%,transparent)}}}}}@media(hover:hover){.badge[data-variant=ghost]:hover{background-color:var(--color-muted);color:var(--color-muted-foreground)}.badge[data-variant=ghost]:is(.dark *):hover{background-color:var(--color-muted)}@supports (color: color-mix(in lab,red,red)){.badge[data-variant=ghost]:is(.dark *):hover{background-color:color-mix(in oklab,var(--color-muted) 50%,transparent)}}}.badge[data-variant=link]{color:var(--color-primary);text-underline-offset:4px;&:hover{@media(hover:hover){text-decoration-line:underline}}}.command{border-radius:var(--radius-xl)!important;background-color:var(--color-popover);padding:var(--spacing);color:var(--color-popover-foreground)}.command-dialog>.command{border-radius:var(--radius-xl)!important;background-color:var(--color-popover);color:var(--color-popover-foreground);--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);--tw-ring-color: var(--color-foreground);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-foreground) 10%, transparent)}--tw-duration: .1s;transition-duration:.1s}.command>header{margin:var(--spacing);margin-bottom:0;height:calc(var(--spacing) * 8);gap:0px;border-radius:var(--radius-lg);background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 20%,transparent)}padding-inline:calc(var(--spacing) * 2);&:is(.dark *){background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 30%,transparent)}}}.command>header svg{width:calc(var(--spacing) * 3.5);height:calc(var(--spacing) * 3.5);opacity:50%}.command>header input{padding-inline-start:calc(var(--spacing) * 1.5);font-size:var(--text-xs);line-height:var(--leading-relaxed);&::placeholder{color:var(--color-muted-foreground)}}.command :is([role=listbox],[role=menu]){max-height:calc(var(--spacing) * 72);scroll-padding-block:var(--spacing)}.command :is([role=listbox],[role=menu]):before{padding-block:calc(var(--spacing) * 6);text-align:center;font-size:var(--text-xs);line-height:var(--leading-relaxed)}.command [role=group]{padding:var(--spacing);color:var(--color-foreground)}.command :is([data-group-label],[role=heading]){padding-inline:calc(var(--spacing) * 2.5);padding-block:calc(var(--spacing) * 1.5);font-size:var(--text-xs);line-height:var(--tw-leading, var(--text-xs--line-height));--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium);color:var(--color-muted-foreground)}.command [role=separator]{margin-inline:calc(var(--spacing) * -1);margin-block:var(--spacing);height:1px;background-color:var(--color-border);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-border) 50%,transparent)}}.command :is([role=option],[role=menuitem]){min-height:calc(var(--spacing) * 7);gap:calc(var(--spacing) * 2);border-radius:var(--radius-md);padding-inline:calc(var(--spacing) * 2.5);padding-block:calc(var(--spacing) * 1.5);font-size:var(--text-xs);line-height:var(--leading-relaxed);& svg:not([class*=size-]){width:calc(var(--spacing) * 3.5);height:calc(var(--spacing) * 3.5)}}.command :is([role=option],[role=menuitem]).active{background-color:var(--color-muted);color:var(--color-foreground);& svg{color:var(--color-foreground)}}.command [data-shortcut]{font-size:10px;--tw-tracking: var(--tracking-widest);letter-spacing:var(--tracking-widest);color:var(--color-muted-foreground)}.command :is([role=option],[role=menuitem]).active [data-shortcut]{color:var(--color-foreground)}.dialog::backdrop,.command-dialog::backdrop{background-color:color-mix(in srgb,#000 80%,transparent);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-black) 80%,transparent)}--tw-backdrop-blur: blur(var(--blur-xs));-webkit-backdrop-filter:var(--tw-backdrop-blur, ) var(--tw-backdrop-brightness, ) var(--tw-backdrop-contrast, ) var(--tw-backdrop-grayscale, ) var(--tw-backdrop-hue-rotate, ) var(--tw-backdrop-invert, ) var(--tw-backdrop-opacity, ) var(--tw-backdrop-saturate, ) var(--tw-backdrop-sepia, );backdrop-filter:var(--tw-backdrop-blur, ) var(--tw-backdrop-brightness, ) var(--tw-backdrop-contrast, ) var(--tw-backdrop-grayscale, ) var(--tw-backdrop-hue-rotate, ) var(--tw-backdrop-invert, ) var(--tw-backdrop-opacity, ) var(--tw-backdrop-saturate, ) var(--tw-backdrop-sepia, );--tw-duration: .1s;transition-duration:.1s}.dialog>*{max-width:calc(100% - 32px);gap:calc(var(--spacing) * 4);border-radius:var(--radius-xl);background-color:var(--color-popover);padding:calc(var(--spacing) * 4);font-size:var(--text-xs);line-height:var(--leading-relaxed);color:var(--color-popover-foreground);--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);--tw-ring-color: var(--color-foreground);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-foreground) 10%, transparent)}--tw-duration: .1s;transition-duration:.1s;@media(width>=640px){max-width:var(--container-sm)}}.dialog>*>:is(button,form[method=dialog]){inset-inline-end:calc(var(--spacing) * 2);top:calc(var(--spacing) * 2)}.dialog>*>header{gap:var(--spacing)}.dialog>*>footer{gap:calc(var(--spacing) * 2)}.dialog>*>header>h2,.dialog>*>[data-title]{font-size:var(--text-sm);line-height:var(--tw-leading, var(--text-sm--line-height));--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium)}.dialog>*>header>p,.dialog>*>[data-description]{font-size:var(--text-xs);line-height:var(--leading-relaxed);color:var(--color-muted-foreground);& a{text-decoration-line:underline}& a{text-underline-offset:3px}& a:hover{color:var(--color-foreground)}}.dropdown-menu>[data-popover],.menubar>[role=none]>[data-popover]{gap:0px;overflow-x:hidden;overflow-y:auto;border-radius:var(--radius-lg);background-color:var(--color-popover);padding:var(--spacing);color:var(--color-popover-foreground);--tw-shadow: 0 4px 6px -1px var(--tw-shadow-color, rgb(0 0 0 / .1)), 0 2px 4px -2px var(--tw-shadow-color, rgb(0 0 0 / .1));--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);--tw-ring-color: var(--color-foreground);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-foreground) 10%, transparent)}--tw-duration: .1s;transition-duration:.1s}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) :is([role=menuitem],[role=menuitemcheckbox],[role=menuitemradio]){min-height:calc(var(--spacing) * 7);gap:calc(var(--spacing) * 2);border-radius:var(--radius-md);padding-inline:calc(var(--spacing) * 2);padding-block:var(--spacing);font-size:var(--text-xs);line-height:var(--leading-relaxed);&:focus-visible{background-color:var(--color-accent)}&:focus-visible{color:var(--color-accent-foreground)}& svg:not([class*=size-]){width:calc(var(--spacing) * 3.5);height:calc(var(--spacing) * 3.5)}}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) :is([role=menuitem],[role=menuitemcheckbox],[role=menuitemradio]).active{background-color:var(--color-accent);color:var(--color-accent-foreground)}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) [data-variant=destructive]{color:var(--color-destructive)}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) [data-variant=destructive]:is(:focus-visible,.active){background-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-destructive) 10%,transparent)}color:var(--color-destructive);&:is(.dark *){background-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-destructive) 20%,transparent)}}}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) [data-variant=destructive] svg{color:var(--color-destructive)}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) :is([role=menuitem],[role=menuitemcheckbox],[role=menuitemradio])[data-inset],:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) :is([data-group-label],[role=heading])[data-inset]{padding-inline-start:calc(var(--spacing) * 7.5)}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) :is([data-group-label],[role=heading]){padding-inline:calc(var(--spacing) * 2);padding-block:calc(var(--spacing) * 1.5);font-size:var(--text-xs);line-height:var(--tw-leading, var(--text-xs--line-height));color:var(--color-muted-foreground)}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) [role=separator]{margin-inline:calc(var(--spacing) * -1);margin-block:var(--spacing);height:1px;background-color:var(--color-border);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-border) 50%,transparent)}}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) :is([data-shortcut],kbd:last-child,.kbd:last-child){font-family:var(--font-sans);font-size:10px;--tw-tracking: var(--tracking-widest);letter-spacing:var(--tracking-widest);color:var(--color-muted-foreground)}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) :is([role=menuitem],[role=menuitemcheckbox],[role=menuitemradio]):is(:focus-visible,.active) :is([data-shortcut],kbd:last-child,.kbd:last-child){color:var(--color-accent-foreground)}:is(.dropdown-menu,.context-menu>:where([role=menu])) :is([role=menuitemcheckbox],[role=menuitemradio]){padding-block:calc(var(--spacing) * 1.5);padding-inline-start:calc(var(--spacing) * 2);padding-inline-end:calc(var(--spacing) * 8);font-size:var(--text-xs);line-height:var(--tw-leading, var(--text-xs--line-height))}:is(.dropdown-menu,.context-menu>:where([role=menu])) [data-indicator]{position:absolute;inset-inline-end:calc(var(--spacing) * 2);display:flex;align-items:center;justify-content:center}[data-popover]{display:flex;flex-direction:column;gap:calc(var(--spacing) * 4);border-radius:var(--radius-lg);background-color:var(--color-popover);padding:calc(var(--spacing) * 2.5);font-size:var(--text-xs);line-height:var(--tw-leading, var(--text-xs--line-height));color:var(--color-popover-foreground);--tw-shadow: 0 4px 6px -1px var(--tw-shadow-color, rgb(0 0 0 / .1)), 0 2px 4px -2px var(--tw-shadow-color, rgb(0 0 0 / .1));--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);--tw-ring-color: var(--color-foreground);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-foreground) 10%, transparent)}--tw-duration: .1s;transition-duration:.1s}.popover>[data-popover]>header,.popover>[data-popover]>[data-header]{display:flex;flex-direction:column;gap:var(--spacing);font-size:var(--text-xs);line-height:var(--tw-leading, var(--text-xs--line-height))}.popover>[data-popover]>header>:is(h1,h2,h3,h4,h5,h6),.popover>[data-popover]>:is(h1,h2,h3,h4,h5,h6,[data-title]){font-size:var(--text-sm);line-height:var(--tw-leading, var(--text-sm--line-height));--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium)}.popover>[data-popover]>header>p,.popover>[data-popover]>[data-description]{color:var(--color-muted-foreground)}.carousel>button.btn{border-radius:calc(infinity * 1px)}.card{overflow:hidden;border-radius:var(--radius-lg);background-color:var(--color-card);font-size:var(--text-xs);line-height:var(--leading-relaxed);color:var(--color-card-foreground);--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);--tw-ring-color: var(--color-foreground);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-foreground) 10%, transparent)}&:has(>img:first-child){padding-top:0}>img:first-child{border-top-left-radius:var(--radius-lg);border-top-right-radius:var(--radius-lg)}>img:last-child{border-bottom-right-radius:var(--radius-lg);border-bottom-left-radius:var(--radius-lg)}gap:calc(var(--spacing) * 4);padding-block:calc(var(--spacing) * 4)}.card[data-size=sm]{gap:calc(var(--spacing) * 3);padding-block:calc(var(--spacing) * 3)}.card>header{gap:var(--spacing);border-top-left-radius:var(--radius-lg);border-top-right-radius:var(--radius-lg);padding-inline:calc(var(--spacing) * 4);&:is(.border-b){padding-bottom:calc(var(--spacing) * 4)}}.card[data-size=sm]>header{padding-inline:calc(var(--spacing) * 3);&:is(.border-b){padding-bottom:calc(var(--spacing) * 3)}}.card>header>:is(h2,h3,[data-title],.card-title){font-size:var(--text-sm);line-height:var(--tw-leading, var(--text-sm--line-height));--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium)}.card>header>:is(p,[data-description],.card-description){font-size:var(--text-xs);line-height:var(--leading-relaxed);color:var(--color-muted-foreground)}.card>:where(section,div){padding-inline:calc(var(--spacing) * 4)}.card:where([data-size=sm])>:where(section,div){padding-inline:calc(var(--spacing) * 3)}.card>footer{border-bottom-right-radius:var(--radius-lg);border-bottom-left-radius:var(--radius-lg);padding-inline:calc(var(--spacing) * 4);&:is(.border-t){padding-top:calc(var(--spacing) * 4)}}.card[data-size=sm]>footer{padding-inline:calc(var(--spacing) * 3);&:is(.border-t){padding-top:calc(var(--spacing) * 3)}}.field>input[type=checkbox]:not([role=switch]),.input[type=checkbox]:not([role=switch]){display:flex;width:calc(var(--spacing) * 4);height:calc(var(--spacing) * 4);align-items:center;justify-content:center;border-radius:4px;border-style:var(--tw-border-style);border-width:1px;border-color:var(--color-input);transition-property:box-shadow;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));&:checked{border-color:var(--color-primary)}&:checked{background-color:var(--color-primary)}&:checked{color:var(--color-primary-foreground)}&:focus-visible{border-color:var(--color-ring)}&:focus-visible{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&:focus-visible{--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 30%, transparent)}}:where(*[data-disabled=true]) &{opacity:50%}&[aria-invalid=true]{border-color:var(--color-destructive)}&[aria-invalid=true]{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 20%, transparent)}}&[aria-invalid=true]{&:checked{border-color:var(--color-primary)}}&:is(.dark *){background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 30%,transparent)}}&:is(.dark *){&:checked{background-color:var(--color-primary)}}&:is(.dark *){&[aria-invalid=true]{border-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){border-color:color-mix(in oklab,var(--color-destructive) 50%,transparent)}}}&:is(.dark *){&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 40%, transparent)}}}}:is(.field>input[type=checkbox]:not([role=switch]),.input[type=checkbox]:not([role=switch])):checked:after{width:calc(var(--spacing) * 3.5);height:calc(var(--spacing) * 3.5)}.field>input[type=radio],.input[type=radio]{display:flex;width:calc(var(--spacing) * 4);height:calc(var(--spacing) * 4);border-radius:calc(infinity * 1px);border-color:var(--color-input);&:checked{border-color:var(--color-primary)}&:checked{background-color:var(--color-primary)}&:checked{color:var(--color-primary-foreground)}&:focus-visible{border-color:var(--color-ring)}&:focus-visible{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(3px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&:focus-visible{--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 50%, transparent)}}&[aria-invalid=true]{border-color:var(--color-destructive)}&[aria-invalid=true]{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(3px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 20%, transparent)}}&[aria-invalid=true]{&:checked{border-color:var(--color-primary)}}&:is(.dark *){background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 30%,transparent)}}&:is(.dark *){&:checked{background-color:var(--color-primary)}}&:is(.dark *){&[aria-invalid=true]{border-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){border-color:color-mix(in oklab,var(--color-destructive) 50%,transparent)}}}&:is(.dark *){&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 40%, transparent)}}}}:is(.field>input[type=radio],.input[type=radio]):checked:before{width:calc(var(--spacing) * 2);height:calc(var(--spacing) * 2);background-color:var(--color-primary-foreground)}.field>input[type=checkbox][role=switch],.input[type=checkbox][role=switch]{border-radius:calc(infinity * 1px);border-style:var(--tw-border-style);border-width:1px;border-color:transparent;&:not(*:checked){background-color:var(--color-input)}&:checked{background-color:var(--color-primary)}&:focus-visible{border-color:var(--color-ring)}&:focus-visible{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&:focus-visible{--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 30%, transparent)}}&[aria-invalid=true]{border-color:var(--color-destructive)}&[aria-invalid=true]{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 20%, transparent)}}&:is(.dark *){&:not(*:checked){background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 80%,transparent)}}}&:is(.dark *){&[aria-invalid=true]{border-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){border-color:color-mix(in oklab,var(--color-destructive) 50%,transparent)}}}&:is(.dark *){&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 40%, transparent)}}}}:is(.field>input[type=checkbox][role=switch],.input[type=checkbox][role=switch]):not([data-size=sm]){height:16.6px;width:28px}:is(.field>input[type=checkbox][role=switch],.input[type=checkbox][role=switch])[data-size=sm]{height:14px;width:24px}:is(.field>input[type=checkbox][role=switch],.input[type=checkbox][role=switch]):before{border-radius:calc(infinity * 1px);background-color:var(--color-background)}.dark :is(.field>input[type=checkbox][role=switch],.input[type=checkbox][role=switch]):not(:checked):before{background-color:var(--color-foreground)}.dark :is(.field>input[type=checkbox][role=switch],.input[type=checkbox][role=switch]):checked:before{background-color:var(--color-primary-foreground)}:is(.field>input[type=checkbox][role=switch],.input[type=checkbox][role=switch]):not([data-size=sm]):before{width:calc(var(--spacing) * 3.5);height:calc(var(--spacing) * 3.5)}:is(.field>input[type=checkbox][role=switch],.input[type=checkbox][role=switch])[data-size=sm]:before{width:calc(var(--spacing) * 3);height:calc(var(--spacing) * 3)}:is(.field>input[type=checkbox][role=switch],.input[type=checkbox][role=switch]):checked:not([data-size=sm]):before{--tw-translate-x: calc(100% - 2px) ;translate:var(--tw-translate-x) var(--tw-translate-y)}:is(.field>input[type=checkbox][role=switch],.input[type=checkbox][role=switch]):checked[data-size=sm]:before{--tw-translate-x: calc(100% - 2px) ;translate:var(--tw-translate-x) var(--tw-translate-y)}:is(.field>input[type=checkbox][role=switch],.input[type=checkbox][role=switch]):not(:checked):before{--tw-translate-x: 0px;translate:var(--tw-translate-x) var(--tw-translate-y)}.fieldset{gap:calc(var(--spacing) * 4);&:has(>[role=radiogroup]),&:has(>[role=group]>.field>input[type=checkbox]:not([role=switch])){gap:calc(var(--spacing) * 3)}}.fieldset>legend{margin-bottom:calc(var(--spacing) * 2);--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium);&[data-variant=label]{font-size:var(--text-xs);line-height:var(--leading-relaxed)}&[data-variant=legend]{font-size:var(--text-sm);line-height:var(--tw-leading, var(--text-sm--line-height))}}.fieldset>:is([role=group],[role=radiogroup]):not(.field),.field>:is(fieldset,[role=group],[role=radiogroup]):not(.field){gap:calc(var(--spacing) * 4);&[role=radiogroup],&:has(>.field>input[type=checkbox]:not([role=switch])),&:has(>.field>input[type=radio]){gap:calc(var(--spacing) * 3)}}:is(.fieldset,.field)>:is([role=group],[role=radiogroup]):not(.field)>:is([role=group],[role=radiogroup]):not(.field),.field>fieldset:not(.field)>:is([role=group],[role=radiogroup]):not(.field){gap:calc(var(--spacing) * 4)}.field{gap:calc(var(--spacing) * 2);&[data-invalid]{color:var(--color-destructive)}&[data-invalid=true]{color:var(--color-destructive)}}.field>:is(section,span:has(>strong)){gap:calc(var(--spacing) * .5)}.field>label,.field>section>label,label:has(>.field){gap:calc(var(--spacing) * 2);--tw-leading: var(--leading-snug);line-height:var(--leading-snug);:where(*[data-disabled=true]) &{opacity:50%}&:has(*:is(:checked)){background-color:var(--color-primary);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-primary) 5%,transparent)}}&:is(.dark *){&:has(*:is(:checked)){background-color:var(--color-primary);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-primary) 10%,transparent)}}}}.field>label:has(>.field),label:has(>.field){border-radius:var(--radius-md);border-style:var(--tw-border-style);border-width:1px}:is(.field>label,label:has(>.field))>.field{padding:calc(var(--spacing) * 2)}.field h2,.field h3,label>.field strong{gap:calc(var(--spacing) * 2);font-size:var(--text-xs);line-height:var(--leading-relaxed);--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium);:where(*[data-disabled=true]) &{opacity:50%}}.fieldset legend+p,.field>p,.field section>p,label>.field strong+span{text-align:start;font-size:var(--text-xs);line-height:var(--leading-relaxed);color:var(--color-muted-foreground);[data-variant=legend]+&{margin-top:calc(var(--spacing) * -1.5)}}.fieldset>legend[data-variant=label]{margin-bottom:0}.fieldset>legend:not([data-variant])+p,.fieldset>legend[data-variant=legend]+p{margin-top:calc(var(--spacing) * -1.5)}.field [role=alert]{font-size:var(--text-xs);line-height:var(--leading-relaxed);color:var(--color-destructive)}.input-group{height:calc(var(--spacing) * 8);border-radius:var(--radius-md);border-style:var(--tw-border-style);border-width:1px;border-color:var(--color-input);background-color:var(--color-muted);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-muted) 20%,transparent)}transition-property:color,box-shadow;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));&:focus-within{border-color:var(--color-ring)}&:focus-within{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&:focus-within{--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 30%, transparent)}}&:has(*:is([aria-invalid=true])){border-color:var(--color-destructive)}&:has(*:is([aria-invalid=true])){--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&:has(*:is([aria-invalid=true])){--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 20%, transparent)}}&:has(>textarea){height:auto}&:has(>textarea){border-radius:var(--radius-md)}&:is(.dark *){background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 30%,transparent)}}&:is(.dark *){&:has(*:is([aria-invalid=true])){--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 40%, transparent)}}}}.input-group:has(>:is(input,textarea,select,[data-control]):disabled){opacity:50%}.input-group>:is(input,select,[data-control]){padding-inline:calc(var(--spacing) * 2);padding-block:calc(var(--spacing) * .5);font-size:var(--text-xs);line-height:var(--leading-relaxed)}.input-group:not([data-orientation=vertical])>:is([data-align=start],[data-align=inline-start])~:is(input,select,[data-control]),.input-group:not([data-orientation=vertical])>:is(input,select,[data-control]):has(~:is([data-align=start],[data-align=inline-start])){padding-inline-start:calc(var(--spacing) * 1.5)}.input-group:not([data-orientation=vertical])>:is([data-align=end],[data-align=inline-end])~:is(input,select,[data-control]),.input-group:not([data-orientation=vertical])>:is(input,select,[data-control]):has(~:is([data-align=end],[data-align=inline-end])){padding-inline-end:calc(var(--spacing) * 1.5)}.input-group>textarea{padding-inline:calc(var(--spacing) * 2);padding-block:calc(var(--spacing) * 2);font-size:var(--text-xs);line-height:var(--leading-relaxed)}.input-group>:is(span,[role=group],header,footer),.input-group>:is(svg,kbd,.popover,.dropdown-menu){gap:var(--spacing);padding-block:calc(var(--spacing) * 2);font-size:var(--text-xs);line-height:var(--leading-relaxed);--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium);color:var(--color-muted-foreground);-webkit-user-select:none;user-select:none;>svg:not([class*=size-]){width:calc(var(--spacing) * 3.5);height:calc(var(--spacing) * 3.5)}}.input-group>:is([data-align=start],[data-align=inline-start]){padding-inline-start:calc(var(--spacing) * 2)}.input-group>:is([data-align=end],[data-align=inline-end]){padding-inline-end:calc(var(--spacing) * 2)}.input-group>:is([data-align=start],[data-align=inline-start]):has(>button){margin-inline-start:calc(var(--spacing) * -1)}.input-group>:is([data-align=end],[data-align=inline-end]):has(>button){margin-inline-end:calc(var(--spacing) * -1)}.input-group>:is([data-align=start],[data-align=inline-start]):has(>kbd){margin-inline-start:calc(var(--spacing) * -.5)}.input-group>:is([data-align=end],[data-align=inline-end]):has(>kbd){margin-inline-end:calc(var(--spacing) * -.5)}.input-group>[data-align=block-start]{padding-inline:calc(var(--spacing) * 2.5);padding-top:calc(var(--spacing) * 2)}.input-group>[data-align=block-end]{padding-inline:calc(var(--spacing) * 2.5);padding-bottom:calc(var(--spacing) * 2)}.input-group>[data-align=block-start].border-b{padding-bottom:calc(var(--spacing) * 2)}.input-group>[data-align=block-end].border-t{padding-top:calc(var(--spacing) * 2)}.input-group[data-orientation=vertical]>:is(header,footer,[role=group],[data-align]){padding-inline:calc(var(--spacing) * 2)}.input-group[data-orientation=vertical]>:is(header[data-align=start],[data-align=block-start]){padding-inline:calc(var(--spacing) * 2);padding-top:calc(var(--spacing) * 2)}.input-group[data-orientation=vertical]>:is(footer[data-align=end],[data-align=block-end]){padding-inline:calc(var(--spacing) * 2);padding-bottom:calc(var(--spacing) * 2)}.input-group[data-orientation=vertical]>input~:is(header[data-align=start],[data-align=block-start]),.input-group[data-orientation=vertical]>:is(header[data-align=start],[data-align=block-start]):has(~input){padding-top:calc(var(--spacing) * 2)}.input-group[data-orientation=vertical]>input~:is(footer[data-align=end],[data-align=block-end]),.input-group[data-orientation=vertical]>:is(footer[data-align=end],[data-align=block-end]):has(~input){padding-bottom:calc(var(--spacing) * 2)}.input-group[data-orientation=vertical]>:is(header[data-align=start],[data-align=block-start]).border-b{padding-bottom:calc(var(--spacing) * 2)}.input-group[data-orientation=vertical]>:is(footer[data-align=end],[data-align=block-end]).border-t{padding-top:calc(var(--spacing) * 2)}.input-group>:is(kbd,span>kbd,[role=group]>kbd,header>kbd,footer>kbd){border-radius:calc(var(--radius-sm) - 2px);background-color:var(--color-muted-foreground);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-muted-foreground) 10%,transparent)}padding-inline:var(--spacing);font-size:10px}.input-group>:is(button,[role=group]>button,header>button,footer>button){gap:calc(var(--spacing) * 2);border-radius:calc(var(--radius-sm) - 2px);font-size:var(--text-xs);line-height:var(--leading-relaxed);--tw-shadow: 0 0 #0000;box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);>svg:not([class*=size-]){width:calc(var(--spacing) * 3);height:calc(var(--spacing) * 3)}}.input-group>:is(button,[role=group]>button,header>button,footer>button)[data-size=icon-xs]{width:calc(var(--spacing) * 6);height:calc(var(--spacing) * 6);padding:0}.empty{gap:calc(var(--spacing) * 4);border-radius:var(--radius-xl);--tw-border-style: dashed;border-style:dashed;padding:calc(var(--spacing) * 6)}.empty>header{gap:var(--spacing)}.empty figure{margin-bottom:calc(var(--spacing) * 2)}.empty figure:has(>svg:only-child){display:flex;width:calc(var(--spacing) * 8);height:calc(var(--spacing) * 8);flex-shrink:0;align-items:center;justify-content:center;border-radius:var(--radius-md);background-color:var(--color-muted);color:var(--color-foreground);& svg:not([class*=size-]){width:calc(var(--spacing) * 4);height:calc(var(--spacing) * 4)}}.empty :is(h2,h3,h4){font-size:var(--text-sm);line-height:var(--tw-leading, var(--text-sm--line-height));--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium);--tw-tracking: var(--tracking-tight);letter-spacing:var(--tracking-tight)}.empty>header>p{font-size:var(--text-xs);line-height:var(--leading-relaxed);color:var(--color-muted-foreground)}.empty>:is(section,div,footer){gap:calc(var(--spacing) * 2);font-size:var(--text-xs);line-height:var(--leading-relaxed)}.item{border-radius:var(--radius-md);border-style:var(--tw-border-style);border-width:1px;font-size:var(--text-xs);line-height:var(--leading-relaxed)}.item:not([data-variant]),.item[data-variant=default]{border-color:transparent}.item[data-variant=outline]{border-color:var(--color-border)}.item[data-variant=muted]{border-color:transparent;background-color:var(--color-muted);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-muted) 50%,transparent)}}.item:not([data-size]),.item[data-size=default]{gap:calc(var(--spacing) * 2.5);padding-inline:calc(var(--spacing) * 3);padding-block:calc(var(--spacing) * 2.5)}.item[data-size=sm]{gap:calc(var(--spacing) * 2.5);padding-inline:calc(var(--spacing) * 3);padding-block:calc(var(--spacing) * 2.5)}.item[data-size=xs]{gap:calc(var(--spacing) * 2.5);padding-inline:calc(var(--spacing) * 2.5);padding-block:calc(var(--spacing) * 2)}.item>figure{gap:calc(var(--spacing) * 2)}.item>figure:has(~section>p),.item>section:has(>p)~figure{--tw-translate-y: calc(var(--spacing) * .5);translate:var(--tw-translate-x) var(--tw-translate-y);align-self:flex-start}.item>figure>svg:only-child:not([class*=size-]){width:calc(var(--spacing) * 4);height:calc(var(--spacing) * 4)}.item>figure:has(>img){width:calc(var(--spacing) * 8);height:calc(var(--spacing) * 8);overflow:hidden;border-radius:var(--radius-sm)}.item[data-size=sm]>figure:has(>img){width:calc(var(--spacing) * 8);height:calc(var(--spacing) * 8)}.item[data-size=xs]>figure:has(>img){width:calc(var(--spacing) * 6);height:calc(var(--spacing) * 6)}.item>section{gap:var(--spacing)}.item[data-size=xs]>section{gap:calc(var(--spacing) * .5)}.item>section>:is(h2,h3,h4){gap:calc(var(--spacing) * 2);font-size:var(--text-xs);line-height:var(--leading-relaxed);--tw-leading: var(--leading-snug);line-height:var(--leading-snug);--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium);text-underline-offset:4px}.item>section>p{font-size:var(--text-xs);line-height:var(--leading-relaxed)}.item[data-size=xs]>section>p{font-size:var(--text-xs);line-height:var(--leading-relaxed)}.item>:is(aside,div),.item>:is(header,footer){gap:calc(var(--spacing) * 2)}.item-group{gap:calc(var(--spacing) * 4)}.item-group:has(>.item[data-size=sm]){gap:calc(var(--spacing) * 2.5)}.item-group:has(>.item[data-size=xs]){gap:calc(var(--spacing) * 2)}.item-group>hr{margin-block:calc(var(--spacing) * 2)}.kbd{height:calc(var(--spacing) * 5);width:fit-content;min-width:calc(var(--spacing) * 5);gap:var(--spacing);border-radius:var(--radius-xs);background-color:var(--color-muted);padding-inline:var(--spacing);font-family:var(--font-sans);font-size:10px;--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium);color:var(--color-muted-foreground);& svg:not([class*=size-]){width:calc(var(--spacing) * 3);height:calc(var(--spacing) * 3)}}.field>label,.label{gap:calc(var(--spacing) * 2);font-size:var(--text-xs);line-height:var(--leading-relaxed);--tw-leading: 1;line-height:1;--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium);:is(:where(.peer):disabled~&){opacity:50%}:where(*[data-disabled=true]) &{opacity:50%}}.field>section>label{gap:calc(var(--spacing) * 2);font-size:var(--text-xs);line-height:var(--leading-relaxed);--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium);:is(:where(.peer):disabled~&){opacity:50%}:where(*[data-disabled=true]) &{opacity:50%}}.progress{height:var(--spacing);border-radius:var(--radius-md);background-color:var(--color-muted)}.progress>span{background-color:var(--color-primary)}.skeleton{border-radius:var(--radius-md);background-color:var(--color-muted)}.toast{border-radius:var(--radius-md);border-style:var(--tw-border-style);border-width:1px;background-color:var(--color-popover);color:var(--color-popover-foreground);--tw-shadow: 0 10px 15px -3px var(--tw-shadow-color, rgb(0 0 0 / .1)), 0 4px 6px -4px var(--tw-shadow-color, rgb(0 0 0 / .1));box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}.toast>.toast-content{gap:calc(var(--spacing) * 3);padding:calc(var(--spacing) * 4)}.toast>.toast-content>svg{width:calc(var(--spacing) * 4);height:calc(var(--spacing) * 4)}.toast>.toast-content>section{gap:var(--spacing)}.toast>.toast-content>section>h2{font-size:var(--text-sm);line-height:var(--tw-leading, var(--text-sm--line-height));--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium)}.toast>.toast-content>section>p{font-size:var(--text-sm);line-height:var(--tw-leading, var(--text-sm--line-height));color:var(--color-muted-foreground)}.toast>.toast-content>footer{gap:calc(var(--spacing) * 3)}.toast>.toast-content>footer>.btn[data-size=icon-sm]{color:var(--color-muted-foreground);&:hover{@media(hover:hover){color:var(--color-foreground)}}}.toast[data-category=error]>.toast-content>svg{color:var(--color-destructive)}.field>input[type=range],.input[type=range]{height:calc(var(--spacing) * 5);--slider-track-height: 4px;--slider-thumb-size: 12px}:is(.field>input[type=range],.input[type=range])::-webkit-slider-runnable-track{height:var(--spacing);border-radius:var(--radius-md);background-color:var(--color-muted)}:is(.field>input[type=range],.input[type=range])::-moz-range-track{height:var(--spacing);border-radius:var(--radius-md);background-color:var(--color-muted)}:is(.field>input[type=range],.input[type=range])::-ms-track{height:var(--spacing);border-radius:var(--radius-md);background-color:var(--color-muted)}:is(.field>input[type=range],.input[type=range])::-ms-fill-lower,:is(.field>input[type=range],.input[type=range])::-ms-fill-upper{border-radius:inherit}:is(.field>input[type=range],.input[type=range])::-webkit-slider-thumb{position:relative;margin-top:calc(calc((var(--slider-thumb-size) - var(--slider-track-height)) / 2) * -1);width:calc(var(--spacing) * 3);height:calc(var(--spacing) * 3);border-radius:var(--radius-md);border-style:var(--tw-border-style);border-width:1px;border-color:var(--color-ring);background-color:var(--color-white);--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 30%, transparent)}transition-property:color,box-shadow;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration))}:is(.field>input[type=range],.input[type=range])::-moz-range-thumb{position:relative;width:calc(var(--spacing) * 3);height:calc(var(--spacing) * 3);border-radius:var(--radius-md);border-style:var(--tw-border-style);border-width:1px;border-color:var(--color-ring);background-color:var(--color-white);--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 30%, transparent)}transition-property:color,box-shadow;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration))}:is(.field>input[type=range],.input[type=range])::-ms-thumb{position:relative;width:calc(var(--spacing) * 3);height:calc(var(--spacing) * 3);border-radius:var(--radius-md);border-style:var(--tw-border-style);border-width:1px;border-color:var(--color-ring);background-color:var(--color-white);--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 30%, transparent)}transition-property:color,box-shadow;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration))}@media(hover:hover){:is(.field>input[type=range],.input[type=range]):hover::-webkit-slider-thumb{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}:is(.field>input[type=range],.input[type=range]):hover::-moz-range-thumb{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}:is(.field>input[type=range],.input[type=range]):hover::-ms-thumb{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}}:is(.field>input[type=range],.input[type=range]):focus-visible::-webkit-slider-thumb{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);--tw-outline-style: none;outline-style:none;@media(forced-colors:active){outline:2px solid transparent;outline-offset:2px}}:is(.field>input[type=range],.input[type=range]):focus-visible::-moz-range-thumb{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);--tw-outline-style: none;outline-style:none;@media(forced-colors:active){outline:2px solid transparent;outline-offset:2px}}:is(.field>input[type=range],.input[type=range]):focus-visible::-ms-thumb{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);--tw-outline-style: none;outline-style:none;@media(forced-colors:active){outline:2px solid transparent;outline-offset:2px}}:is(.field>input[type=range],.input[type=range]):active::-webkit-slider-thumb{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}:is(.field>input[type=range],.input[type=range]):active::-moz-range-thumb{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}:is(.field>input[type=range],.input[type=range]):active::-ms-thumb{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}.hover-card>[data-popover]{width:calc(var(--spacing) * 72);border-radius:var(--radius-lg);background-color:var(--color-popover);padding:calc(var(--spacing) * 2.5);font-size:var(--text-xs);line-height:var(--leading-relaxed);color:var(--color-popover-foreground);--tw-shadow: 0 4px 6px -1px var(--tw-shadow-color, rgb(0 0 0 / .1)), 0 2px 4px -2px var(--tw-shadow-color, rgb(0 0 0 / .1));--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);--tw-ring-color: var(--color-foreground);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-foreground) 10%, transparent)}--tw-duration: .1s;transition-duration:.1s}.navigation-menu>ul>li>[data-popover]{border-radius:var(--radius-xl);background-color:var(--color-popover);padding:calc(var(--spacing) * 1.5);color:var(--color-popover-foreground);--tw-shadow: 0 4px 6px -1px var(--tw-shadow-color, rgb(0 0 0 / .1)), 0 2px 4px -2px var(--tw-shadow-color, rgb(0 0 0 / .1));--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);--tw-ring-color: var(--color-foreground);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-foreground) 10%, transparent)}}.navigation-menu>ul>li>[data-popover] a[aria-current=page]:is(:hover,:focus){background-color:var(--color-muted)}.navigation-menu>ul>li>[data-popover] a[aria-current=page]{background-color:var(--color-muted);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-muted) 50%,transparent)}}.navigation-menu>ul>li>[data-popover] a{display:flex;align-items:center;gap:calc(var(--spacing) * 1.5);border-radius:var(--radius-md);padding:calc(var(--spacing) * 2);font-size:var(--text-xs);line-height:var(--leading-relaxed);transition-property:color,background-color,box-shadow;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));--tw-outline-style: none;outline-style:none;&:hover{@media(hover:hover){background-color:var(--color-muted)}}&:focus{background-color:var(--color-muted)}&:focus-visible{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&:focus-visible{--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 30%, transparent)}}&:focus-visible{outline-style:var(--tw-outline-style);outline-width:1px}@media(prefers-reduced-motion:reduce){transition-property:none}& svg:not([class*=size-]){width:calc(var(--spacing) * 4);height:calc(var(--spacing) * 4)}}}@keyframes spin{to{transform:rotate(360deg)}}@keyframes pulse{50%{opacity:.5}}@layer properties{*,:before,:after,::backdrop{--tw-border-style: solid;--tw-content: \"\";--tw-shadow: 0 0 #0000;--tw-shadow-color: initial;--tw-shadow-alpha: 100%;--tw-inset-shadow: 0 0 #0000;--tw-inset-shadow-color: initial;--tw-inset-shadow-alpha: 100%;--tw-ring-color: initial;--tw-ring-shadow: 0 0 #0000;--tw-inset-ring-color: initial;--tw-inset-ring-shadow: 0 0 #0000;--tw-ring-inset: initial;--tw-ring-offset-width: 0px;--tw-ring-offset-color: #fff;--tw-ring-offset-shadow: 0 0 #0000;--tw-space-x-reverse: 0;--tw-leading: initial;--tw-translate-x: 0;--tw-translate-y: 0;--tw-translate-z: 0;--tw-duration: initial;--tw-ease: initial;--tw-font-weight: initial;--tw-ordinal: initial;--tw-slashed-zero: initial;--tw-numeric-figure: initial;--tw-numeric-spacing: initial;--tw-numeric-fraction: initial;--tw-scale-x: 1;--tw-scale-y: 1;--tw-scale-z: 1;--tw-outline-style: solid;--resizable-size: 50;--_scroll-fade-start: 0px;--_scroll-fade-end: 0px;--tw-scroll-snap-strictness: proximity;--tw-tracking: initial;--tw-backdrop-blur: initial;--tw-backdrop-brightness: initial;--tw-backdrop-contrast: initial;--tw-backdrop-grayscale: initial;--tw-backdrop-hue-rotate: initial;--tw-backdrop-invert: initial;--tw-backdrop-opacity: initial;--tw-backdrop-saturate: initial;--tw-backdrop-sepia: initial}}";
 function createBasecoat(document) {
@@ -3950,7 +10656,7 @@ return { createBasecoat, BASECOAT_CSS };
 })();
 
 // --- extension/src/ui/themes.js ---
-const __mod_19 = (() => {
+const __mod_40 = (() => {
 // Generated by vendor.mjs from tm-themes 1.12.13, Radix Colors 3.0.0 and Open Props 1.7.23 (all MIT). Do not edit.
 const THEMES = [
   {"id":"tokyo-night","name":"Tokyo Night","type":"dark","vars":{"background":"#16161e","card":"#1a1b26","popover":"#1f212d","well":"#171720","muted":"#242633","accent":"#2b2d3b","border":"#292a38","input":"#333545","foreground":"#cdd2ea","muted-foreground":"#9fa6c6","faint":"#848aa4","primary":"#7aa2f7","primary-foreground":"#0b0d12","primary-text":"#7aa2f7","success":"#73daca","destructive":"#f7768e","warning":"#e0af68","orange":"#ed957d","info":"#7aa2f7","purple":"#bb9af7","cyan":"#7dcfff","caret":"#c0caf5","line-no":"#70748a","tok-kw":"#bb9af7","tok-mod":"#a180dc","tok-prim":"#bb9af7","tok-ty":"#c0caf5","tok-fn":"#7aa2f7","tok-str":"#9ece6a","tok-num":"#ff9e64","tok-atom":"#ff9e64","tok-com":"#848eb5","tok-op":"#89ddff","tok-punc":"#89ddff","tok-var":"#c0caf5","tok-prop":"#7dcfff","tok-prep":"#bb9af7","tok-ns":"#0db9d7","tok-esc":"#89ddff","br-0":"#698cd6","br-1":"#68b3de","br-2":"#9a7ecc"}},
@@ -3979,8 +10685,8 @@ return { THEMES, EASINGS };
 })();
 
 // --- extension/src/ui/theme.js ---
-const __mod_20 = (() => {
-const { THEMES, EASINGS } = __mod_19;
+const __mod_41 = (() => {
+const { THEMES, EASINGS } = __mod_40;
 const DEFAULT_THEME_IDS = { dark: 'tokyo-night', light: 'github-light-default' };
 
 /**
@@ -4042,8 +10748,8 @@ return { lookOf, themesOfType, themeFor, themeById, panelThemeCss, pageThemeCss,
 })();
 
 // --- extension/src/ui/appearance.js ---
-const __mod_21 = (() => {
-const { LOOKS, lookOf, themeFor, themesOfType } = __mod_20;
+const __mod_42 = (() => {
+const { LOOKS, lookOf, themeFor, themesOfType } = __mod_41;
 const { html, icon, iconButton } = __mod_6;
 const PREVIEW_DELAY_MS = 70;
 const ZOOM_STEPS = [0.85, 0.9, 1, 1.1, 1.2, 1.3, 1.45, 1.6];
@@ -4158,8 +10864,8 @@ return { lookGlyph, themePaint, Appearance, lookButtons };
 })();
 
 // --- extension/src/ui/basecoat.js ---
-const __mod_22 = (() => {
-const { createBasecoat } = __mod_18;
+const __mod_43 = (() => {
+const { createBasecoat } = __mod_39;
 /**
  * Basecoat's scripts look things up on `document`. This stand-in answers from the panel's shadow
  * tree instead, and hears events both inside the panel and on the page around it.
@@ -4196,7 +10902,7 @@ return { mountBasecoat };
 })();
 
 // --- extension/src/vendor/extras.js ---
-const __mod_23 = (() => {
+const __mod_44 = (() => {
 // Generated by vendor.mjs from vendor/extras-entry.mjs. Licences: THIRD_PARTY_NOTICES.md. Do not edit.
 const EXTRAS = (()=>{var Re=Object.create;var x=Object.defineProperty;var Ae=Object.getOwnPropertyDescriptor;var Fe=Object.getOwnPropertyNames;var Ie=Object.getPrototypeOf,Ne=Object.prototype.hasOwnProperty;var _e=(u,o)=>()=>{try{return o||u((o={exports:{}}).exports,o),o.exports}catch(v){throw o=0,v}},xe=(u,o)=>{for(var v in o)x(u,v,{get:o[v],enumerable:!0})},J=(u,o,v,P)=>{if(o&&typeof o=="object"||typeof o=="function")for(let p of Fe(o))!Ne.call(u,p)&&p!==v&&x(u,p,{get:()=>o[p],enumerable:!(P=Ae(o,p))||P.enumerable});return u};var Be=(u,o,v)=>(v=u!=null?Re(Ie(u)):{},J(o||!u||!u.__esModule?x(v,"default",{value:u,enumerable:!0}):v,u)),Le=u=>J(x({},"__esModule",{value:!0}),u);var $=_e((Ke,Q)=>{var K=1,ke=.9,Ue=.3,D=.1,De=0,W=.999,We=.9999,je=.99,X=/[\\\/\-_+.# \t"@\[\(\{&]/,ze=/[\\\/\-_+.# \t"@\[\(\{&]/g;function j(u,o,v,P,p,O){if(O===o.length)return p===u.length?K:je;for(var _=P.charAt(O),C=v.indexOf(_,p),A=0,y,F,I;C>=0;)y=j(u,o,v,P,C+1,O+1),y>A&&(C===p?y*=K:X.test(u.charAt(C-1))?(y*=ke,I=u.slice(p,C-1).match(ze),I&&p>0&&(y*=Math.pow(W,I.length))):X.test(u.slice(p,C-1))?(y*=De,p>0&&(y*=Math.pow(W,C-p))):(y*=Ue,p>0&&(y*=Math.pow(W,C-p))),u.charAt(C)!==o.charAt(O)&&(y*=We)),y<D&&v.charAt(C-1)===P.charAt(O+1)&&v.charAt(C-1)!==P.charAt(O)&&(F=j(u,o,v,P,C+1,O+2),F*D>y&&(y=F*D)),y>A&&(A=y),C=v.indexOf(_,C+1);return A}function He(u,o){return j(u,o,u.toLowerCase(),o.toLowerCase(),0,0)}Q.exports=He});var Ge={};xe(Ge,{commandScore:()=>Ze,confetti:()=>Ve});var U={};(function u(o,v,P,p){var O=!!(o.Worker&&o.Blob&&o.Promise&&o.OffscreenCanvas&&o.OffscreenCanvasRenderingContext2D&&o.HTMLCanvasElement&&o.HTMLCanvasElement.prototype.transferControlToOffscreen&&o.URL&&o.URL.createObjectURL),_=typeof Path2D=="function"&&typeof DOMMatrix=="function",C=(function(){if(!o.OffscreenCanvas)return!1;try{var r=new OffscreenCanvas(1,1),e=r.getContext("2d");e.fillRect(0,0,1,1);var a=r.transferToImageBitmap();e.createPattern(a,"no-repeat")}catch{return!1}return!0})();function A(){}function y(r){var e=v.exports.Promise,a=e!==void 0?e:o.Promise;return typeof a=="function"?new a(r):(r(A,A),null)}var F=(function(r,e){return{transform:function(a){if(r)return a;if(e.has(a))return e.get(a);var t=new OffscreenCanvas(a.width,a.height),l=t.getContext("2d");return l.drawImage(a,0,0),e.set(a,t),t},clear:function(){e.clear()}}})(C,new Map),I=(function(){var r=Math.floor(16.666666666666668),e,a,t={},l=0;return typeof requestAnimationFrame=="function"&&typeof cancelAnimationFrame=="function"?(e=function(i){var s=Math.random();return t[s]=requestAnimationFrame(function n(c){l===c||l+r-1<c?(l=c,delete t[s],i()):t[s]=requestAnimationFrame(n)}),s},a=function(i){t[i]&&cancelAnimationFrame(t[i])}):(e=function(i){return setTimeout(i,r)},a=function(i){return clearTimeout(i)}),{frame:e,cancel:a}})(),re=(function(){var r,e,a={};function t(l){function i(s,n){l.postMessage({options:s||{},callback:n})}l.init=function(n){var c=n.transferControlToOffscreen();l.postMessage({canvas:c},[c])},l.fire=function(n,c,d){if(e)return i(n,null),e;var m=Math.random().toString(36).slice(2);return e=y(function(f){function M(w){w.data.callback===m&&(delete a[m],l.removeEventListener("message",M),e=null,F.clear(),d(),f())}l.addEventListener("message",M),i(n,m),a[m]=M.bind(null,{data:{callback:m}})}),e},l.reset=function(){l.postMessage({reset:!0});for(var n in a)a[n](),delete a[n]}}return function(){if(r)return r;if(!P&&O){var l=["var CONFETTI, SIZE = {}, module = {};","("+u.toString()+")(this, module, true, SIZE);","onmessage = function(msg) {","  if (msg.data.options) {","    CONFETTI(msg.data.options).then(function () {","      if (msg.data.callback) {","        postMessage({ callback: msg.data.callback });","      }","    });","  } else if (msg.data.reset) {","    CONFETTI && CONFETTI.reset();","  } else if (msg.data.resize) {","    SIZE.width = msg.data.resize.width;","    SIZE.height = msg.data.resize.height;","  } else if (msg.data.canvas) {","    SIZE.width = msg.data.canvas.width;","    SIZE.height = msg.data.canvas.height;","    CONFETTI = module.exports.create(msg.data.canvas);","  }","}"].join(`
 `);try{r=new Worker(URL.createObjectURL(new Blob([l])))}catch(i){return typeof console<"u"&&typeof console.warn=="function"&&console.warn("\u{1F38A} Could not load worker",i),null}t(r)}return r}})(),ae={particleCount:50,angle:90,spread:45,startVelocity:45,decay:.9,gravity:1,drift:0,ticks:200,x:.5,y:.5,shapes:["square","circle"],zIndex:100,colors:["#26ccff","#a25afd","#ff5e7e","#88ff5a","#fcff42","#ffa62d","#ff36ff"],disableForReducedMotion:!1,scalar:1};function ne(r,e){return e?e(r):r}function te(r){return r!=null}function g(r,e,a){return ne(r&&te(r[e])?r[e]:ae[e],a)}function oe(r){return r<0?0:Math.floor(r)}function le(r,e){return Math.floor(Math.random()*(e-r))+r}function B(r){return parseInt(r,16)}function ie(r){return r.map(se)}function se(r){var e=String(r).replace(/[^0-9a-f]/gi,"");return e.length<6&&(e=e[0]+e[0]+e[1]+e[1]+e[2]+e[2]),{r:B(e.substring(0,2)),g:B(e.substring(2,4)),b:B(e.substring(4,6))}}function ce(r){var e=g(r,"origin",Object);return e.x=g(e,"x",Number),e.y=g(e,"y",Number),e}function he(r){r.width=document.documentElement.clientWidth,r.height=document.documentElement.clientHeight}function ue(r){var e=r.getBoundingClientRect();r.width=e.width,r.height=e.height}function de(r){var e=document.createElement("canvas");return e.style.position="fixed",e.style.top="0px",e.style.left="0px",e.style.pointerEvents="none",e.style.zIndex=r,e}function fe(r,e,a,t,l,i,s,n,c){r.save(),r.translate(e,a),r.rotate(i),r.scale(t,l),r.arc(0,0,1,s,n,c),r.restore()}function ve(r){var e=r.angle*(Math.PI/180),a=r.spread*(Math.PI/180);return{x:r.x,y:r.y,wobble:Math.random()*10,wobbleSpeed:Math.min(.11,Math.random()*.1+.05),velocity:r.startVelocity*.5+Math.random()*r.startVelocity,angle2D:-e+(.5*a-Math.random()*a),tiltAngle:(Math.random()*(.75-.25)+.25)*Math.PI,color:r.color,shape:r.shape,tick:0,totalTicks:r.ticks,decay:r.decay,drift:r.drift,random:Math.random()+2,tiltSin:0,tiltCos:0,wobbleX:0,wobbleY:0,gravity:r.gravity*3,ovalScalar:.6,scalar:r.scalar,flat:r.flat}}function me(r,e){e.x+=Math.cos(e.angle2D)*e.velocity+e.drift,e.y+=Math.sin(e.angle2D)*e.velocity+e.gravity,e.velocity*=e.decay,e.flat?(e.wobble=0,e.wobbleX=e.x+10*e.scalar,e.wobbleY=e.y+10*e.scalar,e.tiltSin=0,e.tiltCos=0,e.random=1):(e.wobble+=e.wobbleSpeed,e.wobbleX=e.x+10*e.scalar*Math.cos(e.wobble),e.wobbleY=e.y+10*e.scalar*Math.sin(e.wobble),e.tiltAngle+=.1,e.tiltSin=Math.sin(e.tiltAngle),e.tiltCos=Math.cos(e.tiltAngle),e.random=Math.random()+2);var a=e.tick++/e.totalTicks,t=e.x+e.random*e.tiltCos,l=e.y+e.random*e.tiltSin,i=e.wobbleX+e.random*e.tiltCos,s=e.wobbleY+e.random*e.tiltSin;if(r.fillStyle="rgba("+e.color.r+", "+e.color.g+", "+e.color.b+", "+(1-a)+")",r.beginPath(),_&&e.shape.type==="path"&&typeof e.shape.path=="string"&&Array.isArray(e.shape.matrix))r.fill(pe(e.shape.path,e.shape.matrix,e.x,e.y,Math.abs(i-t)*.1,Math.abs(s-l)*.1,Math.PI/10*e.wobble));else if(e.shape.type==="bitmap"){var n=Math.PI/10*e.wobble,c=Math.abs(i-t)*.1,d=Math.abs(s-l)*.1,m=e.shape.bitmap.width*e.scalar,f=e.shape.bitmap.height*e.scalar,M=new DOMMatrix([Math.cos(n)*c,Math.sin(n)*c,-Math.sin(n)*d,Math.cos(n)*d,e.x,e.y]);M.multiplySelf(new DOMMatrix(e.shape.matrix));var w=r.createPattern(F.transform(e.shape.bitmap),"no-repeat");w.setTransform(M),r.globalAlpha=1-a,r.fillStyle=w,r.fillRect(e.x-m/2,e.y-f/2,m,f),r.globalAlpha=1}else if(e.shape==="circle")r.ellipse?r.ellipse(e.x,e.y,Math.abs(i-t)*e.ovalScalar,Math.abs(s-l)*e.ovalScalar,Math.PI/10*e.wobble,0,2*Math.PI):fe(r,e.x,e.y,Math.abs(i-t)*e.ovalScalar,Math.abs(s-l)*e.ovalScalar,Math.PI/10*e.wobble,0,2*Math.PI);else if(e.shape==="star")for(var h=Math.PI/2*3,b=4*e.scalar,T=8*e.scalar,E=e.x,R=e.y,N=5,S=Math.PI/N;N--;)E=e.x+Math.cos(h)*T,R=e.y+Math.sin(h)*T,r.lineTo(E,R),h+=S,E=e.x+Math.cos(h)*b,R=e.y+Math.sin(h)*b,r.lineTo(E,R),h+=S;else r.moveTo(Math.floor(e.x),Math.floor(e.y)),r.lineTo(Math.floor(e.wobbleX),Math.floor(l)),r.lineTo(Math.floor(i),Math.floor(s)),r.lineTo(Math.floor(t),Math.floor(e.wobbleY));return r.closePath(),r.fill(),e.tick<e.totalTicks}function Me(r,e,a,t,l){var i=e.slice(),s=r.getContext("2d"),n,c,d=y(function(m){function f(){n=c=null,s.clearRect(0,0,t.width,t.height),F.clear(),l(),m()}function M(){P&&!(t.width===p.width&&t.height===p.height)&&(t.width=r.width=p.width,t.height=r.height=p.height),!t.width&&!t.height&&(a(r),t.width=r.width,t.height=r.height),s.clearRect(0,0,t.width,t.height),i=i.filter(function(w){return me(s,w)}),i.length?n=I.frame(M):f()}n=I.frame(M),c=f});return{addFettis:function(m){return i=i.concat(m),d},canvas:r,promise:d,reset:function(){n&&I.cancel(n),c&&c()}}}function z(r,e){var a=!r,t=!!g(e||{},"resize"),l=!1,i=g(e,"disableForReducedMotion",Boolean),s=O&&!!g(e||{},"useWorker"),n=s?re():null,c=a?he:ue,d=r&&n?!!r.__confetti_initialized:!1,m=typeof matchMedia=="function"&&matchMedia("(prefers-reduced-motion)").matches,f;function M(h,b,T){for(var E=g(h,"particleCount",oe),R=g(h,"angle",Number),N=g(h,"spread",Number),S=g(h,"startVelocity",Number),we=g(h,"decay",Number),Ce=g(h,"gravity",Number),be=g(h,"drift",Number),V=g(h,"colors",ie),Pe=g(h,"ticks",Number),Z=g(h,"shapes"),Te=g(h,"scalar"),Ee=!!g(h,"flat"),G=ce(h),q=E,k=[],Oe=r.width*G.x,Se=r.height*G.y;q--;)k.push(ve({x:Oe,y:Se,angle:R,spread:N,startVelocity:S,color:V[q%V.length],shape:Z[le(0,Z.length)],ticks:Pe,decay:we,gravity:Ce,drift:be,scalar:Te,flat:Ee}));return f?f.addFettis(k):(f=Me(r,k,c,b,T),f.promise)}function w(h){var b=i||g(h,"disableForReducedMotion",Boolean),T=g(h,"zIndex",Number);if(b&&m)return y(function(S){S()});a&&f?r=f.canvas:a&&!r&&(r=de(T),document.body.appendChild(r)),t&&!d&&c(r);var E={width:r.width,height:r.height};n&&!d&&n.init(r),d=!0,n&&(r.__confetti_initialized=!0);function R(){if(n){var S={getBoundingClientRect:function(){if(!a)return r.getBoundingClientRect()}};c(S),n.postMessage({resize:{width:S.width,height:S.height}});return}E.width=E.height=null}function N(){f=null,t&&(l=!1,o.removeEventListener("resize",R)),a&&r&&(document.body.contains(r)&&document.body.removeChild(r),r=null,d=!1)}return t&&!l&&(l=!0,o.addEventListener("resize",R,!1)),n?n.fire(h,E,N):M(h,E,N)}return w.reset=function(){n&&n.reset(),f&&f.reset()},w}var L;function H(){return L||(L=z(null,{useWorker:!0,resize:!0})),L}function pe(r,e,a,t,l,i,s){var n=new Path2D(r),c=new Path2D;c.addPath(n,new DOMMatrix(e));var d=new Path2D;return d.addPath(c,new DOMMatrix([Math.cos(s)*l,Math.sin(s)*l,-Math.sin(s)*i,Math.cos(s)*i,a,t])),d}function ge(r){if(!_)throw new Error("path confetti are not supported in this browser");var e,a;typeof r=="string"?e=r:(e=r.path,a=r.matrix);var t=new Path2D(e),l=document.createElement("canvas"),i=l.getContext("2d");if(!a){for(var s=1e3,n=s,c=s,d=0,m=0,f,M,w=0;w<s;w+=2)for(var h=0;h<s;h+=2)i.isPointInPath(t,w,h,"nonzero")&&(n=Math.min(n,w),c=Math.min(c,h),d=Math.max(d,w),m=Math.max(m,h));f=d-n,M=m-c;var b=10,T=Math.min(b/f,b/M);a=[T,0,0,T,-Math.round(f/2+n)*T,-Math.round(M/2+c)*T]}return{type:"path",path:e,matrix:a}}function ye(r){var e,a=1,t="#000000",l='"Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji", "EmojiOne Color", "Android Emoji", "Twemoji Mozilla", "system emoji", sans-serif';typeof r=="string"?e=r:(e=r.text,a="scalar"in r?r.scalar:a,l="fontFamily"in r?r.fontFamily:l,t="color"in r?r.color:t);var i=10*a,s=""+i+"px "+l,n=new OffscreenCanvas(i,i),c=n.getContext("2d");c.font=s;var d=c.measureText(e),m=Math.ceil(d.actualBoundingBoxRight+d.actualBoundingBoxLeft),f=Math.ceil(d.actualBoundingBoxAscent+d.actualBoundingBoxDescent),M=2,w=d.actualBoundingBoxLeft+M,h=d.actualBoundingBoxAscent+M;m+=M+M,f+=M+M,n=new OffscreenCanvas(m,f),c=n.getContext("2d"),c.font=s,c.fillStyle=t,c.fillText(e,w,h);var b=1/a;return{type:"bitmap",bitmap:n.transferToImageBitmap(),matrix:[b,0,0,b,-m*b/2,-f*b/2]}}v.exports=function(){return H().apply(this,arguments)},v.exports.reset=function(){H().reset()},v.exports.create=z,v.exports.shapeFromPath=ge,v.exports.shapeFromText=ye})((function(){return typeof window<"u"?window:typeof self<"u"?self:this||{}})(),U,!1);var Y=U.exports,Je=U.exports.create;var ee=Be($(),1),Ve=Y,Ze=ee.default;return Le(Ge);})();
@@ -4204,8 +10910,8 @@ return { EXTRAS };
 })();
 
 // --- extension/src/ui/celebrate.js ---
-const __mod_24 = (() => {
-const { EXTRAS } = __mod_23;
+const __mod_45 = (() => {
+const { EXTRAS } = __mod_44;
 /** Confetti from both lower corners. canvas-confetti skips it when reduced motion is asked for. */
 async function celebrate(container, colors) {
   const canvas = document.createElement('canvas');
@@ -4223,7 +10929,7 @@ return { celebrate };
 })();
 
 // --- extension/src/ui/library.js ---
-const __mod_25 = (() => {
+const __mod_46 = (() => {
 const { CodeEditor } = __mod_17;
 const { renderCode } = __mod_15;
 const { parseVscodeSnippets } = __mod_14;
@@ -4746,7 +11452,7 @@ return { Library };
 })();
 
 // --- extension/src/ui/readability.js ---
-const __mod_26 = (() => {
+const __mod_47 = (() => {
 /**
  * Readability guard for the restyled problem page.
  *
@@ -4930,7 +11636,7 @@ return { parseColor, hexToRgb, contrast, readableColor, ReadabilityGuard };
 })();
 
 // --- extension/src/ui/variableHints.js ---
-const __mod_27 = (() => {
+const __mod_48 = (() => {
 /**
  * Point at a variable anywhere in the statement, also inside a longer formula: every place it is used
  * lights up, and a card repeats its limits and meaning. Both behave like a hover in VS Code: they come
@@ -5254,11 +11960,11 @@ return { isLimited, VariableHints };
 })();
 
 // --- extension/src/ui/page.js ---
-const __mod_28 = (() => {
+const __mod_49 = (() => {
 const { PAGE_FILTERS } = __mod_7;
-const { ReadabilityGuard } = __mod_26;
-const { VariableHints } = __mod_27;
-const { pageThemeCss } = __mod_20;
+const { ReadabilityGuard } = __mod_47;
+const { VariableHints } = __mod_48;
+const { pageThemeCss } = __mod_41;
 const { prefersReducedMotion } = __mod_6;
 const PAGE_CLASSES = ['cfse-split-open', 'cfse-hide-sidebar', 'cfse-focus', 'cfse-restyle'];
 
@@ -5351,11 +12057,11 @@ return { reveal, ProblemPage };
 })();
 
 // --- extension/src/ui/palette.js ---
-const __mod_29 = (() => {
-const { EXTRAS } = __mod_23;
+const __mod_50 = (() => {
+const { EXTRAS } = __mod_44;
 const { LANGUAGES } = __mod_10;
-const { LOOKS, themesOfType, lookOf } = __mod_20;
-const { lookGlyph, themePaint } = __mod_21;
+const { LOOKS, themesOfType, lookOf } = __mod_41;
+const { lookGlyph, themePaint } = __mod_42;
 const { html, icon } = __mod_6;
 const MAX_RESULTS = 40;
 const MAX_SNIPPETS = 12;
@@ -5462,7 +12168,7 @@ return { CommandPalette };
 })();
 
 // --- extension/src/ui/panelStyles.js ---
-const __mod_30 = (() => {
+const __mod_51 = (() => {
 const { svgUrl } = __mod_6;
 const tint = (color, percent) => `color-mix(in srgb, var(--${color}) ${percent}%, transparent)`;
 /** A verdict colour used for text on a tint of itself, moved towards the text colour to stay readable. */
@@ -5598,6 +12304,7 @@ a:not(.btn) { color: var(--primary-text); text-underline-offset: 3px; }
 #cfse-run.stop svg { color: var(--destructive); }
 @container cfse-header (width < 760px) { .cfse-main .kbd, .cfse-search .kbd { display: none; } .cfse-search { padding-inline: 7px; } }
 @container cfse-header (width < 560px) { .cfse-problem span, .cfse-timer { display: none; } }
+@container cfse-header (width < 470px) { .cfse-practice { display: none; } }
 @container cfse-header (width < 420px) { #cfse-run span { display: none; } .cfse-search { display: none; } .cfse-main .btn { padding-inline: 9px; } }
 
 .cfse-banner {
@@ -5654,12 +12361,16 @@ a:not(.btn) { color: var(--primary-text); text-underline-offset: 3px; }
 
 /* ---------------------------------------------------------------- Tests */
 .cfse-tests {
+  container: cfse-tests / inline-size;
   display: grid;
   grid-template: "title actions" 38px "status status" auto "body body" minmax(0, 1fr) "foot foot" auto / minmax(0, 1fr) auto;
   flex: none;
   width: min(var(--cfse-side-w), 50%);
   overflow: hidden;
 }
+/* The menu is wider than the pane, so it may reach over the code while it is open. */
+.cfse-tests:has([aria-haspopup][aria-expanded="true"]) { position: relative; z-index: 35; overflow: visible; }
+@container cfse-tests (width < 560px) { [data-layout="bottom"] #cfse-reset-tests span { display: none; } }
 .cfse-tests-title { grid-area: title; display: flex; align-items: center; gap: 8px; min-width: 0; padding-left: 13px; }
 .cfse-tests-title h2 { margin: 0; font-size: 13px; font-weight: 600; }
 .cfse-score { font-variant-numeric: tabular-nums; }
@@ -5668,7 +12379,7 @@ a:not(.btn) { color: var(--primary-text); text-underline-offset: 3px; }
 .cfse-score[data-verdict]:not([data-verdict="AC"], [data-verdict=""]) { background: ${tint('destructive', 15)}; color: ${onTint('destructive')}; }
 .cfse-tests-actions { grid-area: actions; display: flex; align-items: center; gap: 1px; padding-right: 5px; }
 .cfse-tests-status { grid-area: status; min-width: 0; padding: 0 13px 9px; }
-.cfse-strip { display: flex; gap: 3px; }
+.cfse-strip { display: flex; flex-wrap: wrap; gap: 3px; }
 .cfse-strip button { flex: 1; min-width: 4px; height: 12px; padding: 4px 0; border: 0; background: none; cursor: pointer; }
 .cfse-strip button::before { content: ""; display: block; height: 100%; border-radius: 4px; background: var(--tone, var(--accent)); transition: background .3s, transform .2s; }
 .cfse-strip button:hover::before { transform: scaleY(1.7); }
@@ -5712,7 +12423,7 @@ a:not(.btn) { color: var(--primary-text); text-underline-offset: 3px; }
 .cfse-test-body { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .24s var(--ease-out-3), visibility .24s; }
 .cfse-test.open .cfse-test-body { grid-template-rows: 1fr; visibility: visible; }
 .cfse-test-body > div { overflow: hidden; min-height: 0; }
-.cfse-ios { display: grid; gap: 9px; padding: 1px 11px 12px; }
+.cfse-ios { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; padding: 1px 11px 12px; }
 .cfse-reason { display: flex; gap: 6px; margin: 0; color: var(--tone); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
 .cfse-io { min-width: 0; }
 .cfse-io > header { display: flex; align-items: center; gap: 1px; height: 23px; color: var(--muted-foreground); font-size: 11.5px; font-weight: 500; white-space: nowrap; }
@@ -6000,6 +12711,23 @@ textarea.cfse-well::placeholder { color: var(--faint); }
 .cfse-snip code { flex: none; background: ${tint('primary', 18)}; color: var(--primary-text); font-size: 11.5px; }
 .cfse-snip pre { width: auto; margin: 0 9px 9px; }
 
+/* What features add: a row under the header, chips over the tests, the practice popover, sheets */
+.cfse-bars-row > div:not(:empty) { margin-bottom: var(--gap); }
+.cfse-chips { display: flex; flex-wrap: wrap; gap: 5px; padding: 9px 10px 0; }
+.cfse-chips:empty { display: none; }
+.cfse-chip { display: inline-flex; overflow: hidden; border-radius: 7px; background: ${tint('primary', 16)}; color: ${onTint('primary-text')}; font-size: 11.5px; font-weight: 500; }
+.cfse-chip button { display: inline-flex; align-items: center; gap: 5px; height: 23px; padding: 0 8px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.cfse-chip button + button { padding: 0 6px 0 2px; }
+.cfse-chip button:hover { background: ${tint('primary', 16)}; }
+.cfse-chip svg { width: 13px; height: 13px; }
+.cfse-practice > [data-popover] { gap: 0; width: 372px; max-height: calc(100vh - 90px); padding: 0; overflow: auto; }
+.cfse-practice section { padding: 13px 14px; }
+.cfse-practice section:empty { display: none; }
+.cfse-practice section + section { border-top: 1px solid var(--border); }
+.cfse-practice h3 { display: flex; align-items: center; gap: 7px; margin: 0 0 8px; font-size: 12.5px; font-weight: 600; }
+.cfse-practice h3 svg { color: var(--muted-foreground); }
+.cfse-sheet-body { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: auto; }
+
 /* Submission details */
 .cfse-details-body { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .cfse-details-tabs { position: relative; flex: 1; min-height: 0; gap: 0; }
@@ -6043,7 +12771,7 @@ return { PANEL_CSS };
 })();
 
 // --- extension/src/ui/resizer.js ---
-const __mod_31 = (() => {
+const __mod_52 = (() => {
 const KEY_STEP = 16;
 
 /**
@@ -6082,196 +12810,8 @@ function makeResizer(handle, { axis, read, write, save, reset }) {
 return { makeResizer };
 })();
 
-// --- extension/src/ui/settingsDialog.js ---
-const __mod_32 = (() => {
-const { HEADERS_DIR, INSTALL_CMD, LANGUAGES, pickBestCfProgramType } = __mod_10;
-const { saveCachedCompilers, saveProblemMeta } = __mod_11;
-const { copyFrom, html, icon, iconButton } = __mod_6;
-const SECTIONS = [
-  ['appearance', 'Appearance', 'palette'],
-  ['editor', 'Editor', 'code'],
-  ['runner', 'Running tests', 'terminal'],
-  ['submit', 'Submitting', 'send'],
-  ['keys', 'Shortcuts', 'keyboard'],
-];
-
-const toggle = (key, label, hint) => ({ key, label, hint, type: 'switch' });
-const choice = (key, label, options, hint) => ({ key, label, hint, type: 'select', options });
-
-const PAGE_FIELDS = [
-  toggle('autoOpen', 'Open on every problem', 'The editor appears as soon as a problem page loads.'),
-  toggle('hideSidebar', 'Hide the Codeforces sidebar', 'Leaves more room for the problem.'),
-  toggle('variableHints', 'Explain variables on hover', 'Point at a variable in the problem to see its limits and everywhere it is used.'),
-  choice('testsPosition', 'Tests', [['side', 'Beside the editor'], ['bottom', 'Below the editor']], 'A narrow editor always shows them below the code.'),
-];
-const EDITOR_FIELDS = [
-  choice('fontFamily', 'Font', [['auto', 'Best installed'], ['fira', 'Fira Code'], ['jetbrains', 'JetBrains Mono'], ['sfmono', 'SF Mono'], ['menlo', 'Menlo']], 'Fira Code and JetBrains Mono are used when they are installed on this Mac.'),
-  { key: 'fontSize', label: 'Font size', type: 'number', min: 10.5, max: 20, step: 0.5, hint: '⌘= and ⌘- change it while you type.' },
-  toggle('fontLigatures', 'Ligatures', 'Draws <=, !=, -> and == as single symbols, if the font has them.'),
-  choice('tabSize', 'Indentation', [['2', '2 spaces'], ['4', '4 spaces']]),
-  toggle('wordWrap', 'Wrap long lines'),
-  toggle('minimap', 'Minimap', 'A small overview of the code at the right edge.'),
-  toggle('autoSuggest', 'Suggestions while typing', 'Snippets, macros, names from your code and the standard library. ⌃Space opens them any time.'),
-  toggle('clangdEnabled', 'Smarter C++ suggestions', 'Adds results from clangd. Slower, but it knows the types of your variables.'),
-  toggle('liveDiagnostics', 'Check the code while typing', 'Underlines errors, warnings and unused variables.'),
-];
-const RUNNER_FIELDS = [
-  choice('cppStd', 'C++ standard', [['c++23', 'C++23'], ['c++20', 'C++20'], ['c++17', 'C++17']]),
-  toggle('defineLocal', 'Define LOCAL', 'Lets #ifdef LOCAL code run here but not on the judge.'),
-  { key: 'compileFlags', label: 'Compiler flags', type: 'text', placeholder: '-O2 -Wall -Wextra', hint: 'Leave empty for the usual ones.' },
-  choice('compareMode', 'Compare output', [['tokens', 'By token, like Codeforces'], ['lines', 'By line, ignoring edges'], ['float', 'Numbers within 1e-6'], ['exact', 'Exactly']]),
-];
-const DISK_FIELDS = [
-  toggle('syncTemplatesToDisk', 'Keep a copy of the templates', '~/.cf-side-editor/templates.json'),
-  toggle('autoSaveToDisk', 'Save the solution when running or pressing ⌘S'),
-  { key: 'solutionsDir', label: 'Folder for solutions', type: 'text', placeholder: '~/.cf-side-editor/solutions' },
-];
-const SUBMIT_FIELDS = [
-  choice('submitMode', 'When you submit', [['background', 'Send it, show the verdict here'], ['background_open', 'Send it, open the submission'], ['open', 'Only fill in the form']]),
-  toggle('openSubmissionOnFail', 'Open the submission if it fails', 'In a new tab, when the verdict is anything but Accepted.'),
-  toggle('confetti', 'Confetti for Accepted'),
-  toggle('autoTimer', 'Start the stopwatch with each new problem', 'It stops by itself when the solution is accepted.'),
-];
-const KEYS = [
-  ['Run tests', "⌘'"], ['Submit', '⌘↵'], ['Do anything', '⌘K'], ['Show or hide the editor', '⌘⇧E'], ['Save', '⌘S'], ['Go to line', '⌃G'],
-  ['Find, replace', '⌘F  ⌥⌘F'], ['Next, previous match', '⌘G  ⌘⇧G'], ['Select word, then the next one', '⌘D'], ['Edit every occurrence', '⌘⇧L'], ['Select line', '⌘L'], ['Toggle comment', '⌘/'],
-  ['Block comment', '⌥⇧A'], ['Move line', '⌥↑  ⌥↓'], ['Copy line', '⌥⇧↑  ⌥⇧↓'], ['Delete line', '⌘⇧K'], ['New line below, above', '⌥⌘↵  ⇧⌘↵'], ['Indent, outdent', '⌘]  ⌘['],
-  ['Matching bracket', '⇧⌘\\'], ['Suggestions', '⌃Space'], ['Next problem in the code', 'F8'], ['Text size', '⌘=  ⌘-'],
-];
-
-function field({ key, label, hint, type, options, ...attributes }, value) {
-  const id = `cfse-set-${key}`;
-  const control = {
-    switch: () => html`<input type="checkbox" role="switch" class="input" data-size="sm" id="${id}" data-setting="${key}" ${value ? 'checked' : ''} />`,
-    select: () => html`<select class="select" id="${id}" data-setting="${key}">${options.map(([v, text]) => html`<option value="${v}" ${String(value ?? '') === v ? 'selected' : ''}>${text}</option>`)}</select>`,
-    number: () => html`<input type="number" class="input" id="${id}" data-setting="${key}" value="${value}" min="${attributes.min}" max="${attributes.max}" step="${attributes.step}" />`,
-    text: () => html`<input type="text" class="input" id="${id}" data-setting="${key}" value="${value || ''}" placeholder="${attributes.placeholder}" spellcheck="false" autocomplete="off" />`,
-  }[type]();
-  return row(label, hint, control, id);
-}
-
-const row = (label, hint, control, id = '') => html`<div class="field" data-orientation="horizontal"><section>${id ? html`<label for="${id}">${label}</label>` : html`<label>${label}</label>`}${hint && html`<p>${hint}</p>`}</section>${control}</div>`;
-
-/** All options in one place. Everything applies at once, so there is nothing to confirm. */
-class SettingsDialog {
-  constructor(panel, dialog) {
-    this.panel = panel;
-    this.dialog = dialog;
-    dialog.innerHTML = html`<div>
-      <header><h2>Settings</h2></header>
-      <div class="tabs cfse-settings-tabs">
-        <nav role="tablist" aria-orientation="vertical" aria-label="Settings">${SECTIONS.map(([id, label, name], i) => html`<button type="button" role="tab" id="cfse-tab-${id}" aria-controls="cfse-section-${id}" aria-selected="${i === 0}">${icon(name)}${label}</button>`)}</nav>
-        ${SECTIONS.map(([id], i) => html`<div role="tabpanel" id="cfse-section-${id}" aria-labelledby="cfse-tab-${id}" class="cfse-rows" tabindex="-1" ${i === 0 ? '' : 'hidden'}></div>`)}
-      </div>
-      <button type="button" class="btn cfse-close" data-variant="ghost" data-size="icon-sm" data-close aria-label="Close">${icon('close')}</button>
-    </div>`;
-    dialog.addEventListener('change', (e) => this.onChange(e));
-    dialog.addEventListener('click', (e) => this.onClick(e));
-    this.part('appearance').innerHTML = html`<div class="cfse-appearance-body" id="cfse-appearance-settings"></div><div class="cfse-rows" data-part="page"></div>`;
-    this.part('keys').innerHTML = html`<div class="cfse-keys">${KEYS.map(([label, key]) => html`<div><span>${label}</span><kbd class="kbd">${key}</kbd></div>`)}</div><p class="cfse-note" style="margin-top:14px">⌃ also works in place of ⌘, except in ⌘K.</p>`;
-  }
-
-  part(id) {
-    return this.dialog.querySelector(`#cfse-section-${id}`);
-  }
-
-  open(section = null) {
-    this.render();
-    if (!this.dialog.open) this.dialog.showModal();
-    if (section) this.dialog.querySelector('.tabs').select(this.dialog.querySelector(`#cfse-tab-${section}`));
-    this.dialog.querySelector('[role="tab"][aria-selected="true"]').focus({ preventScroll: true });
-  }
-
-  render() {
-    const { settings, problem, toolchains, hostReady, compilers, site } = this.panel;
-    const fields = (list) => list.map((f) => field(f, settings[f.key]));
-    this.dialog.querySelector('[data-part="page"]').innerHTML = html`${fields(PAGE_FIELDS)}`;
-    this.part('editor').innerHTML = html`${fields(EDITOR_FIELDS)}
-      ${row('Snippets and headers', `Your VS Code snippets, and files like debug.h from ${HEADERS_DIR}.`, html`<div class="cfse-pair"><button type="button" class="btn" data-variant="outline" data-library="snippets">Snippets</button><button type="button" class="btn" data-variant="outline" data-library="headers">Headers</button></div>`)}`;
-
-    const compilerRow = (key, label, tools) => {
-      const options = tools?.options?.map((o) => [o.path, o.label]) || [];
-      return field(choice(key, label, options.length ? options : [['', 'None found']]), settings[key] || tools?.default || '');
-    };
-    this.part('runner').innerHTML = html`
-      ${row(
-        'Local runner',
-        hostReady ? `Connected. ${toolchains?.python?.options?.[0]?.version || 'Python not found'}, Java ${toolchains?.java?.available ? 'found' : 'not installed'}.` : html`Not running. Start it once in Terminal:<br /><code>${INSTALL_CMD}</code>`,
-        html`<div class="cfse-pair">${!hostReady && html`<button type="button" class="btn" data-variant="outline" data-copy-install>${icon('copy')}Copy command</button>`}<button type="button" class="btn" data-variant="outline" data-ping>${icon('reset')}${hostReady ? 'Check again' : 'Retry'}</button></div>`
-      )}
-      ${row('Limits for this problem', 'Milliseconds and megabytes. Taken from the page unless you change them.', html`<div class="cfse-pair">
-        <input type="number" class="input" data-limit="timeLimitMs" aria-label="Time limit in milliseconds" min="100" max="30000" step="100" value="${problem.timeLimitMsOverride || problem.timeLimitMs}" />
-        <input type="number" class="input" data-limit="memoryLimitMb" aria-label="Memory limit in megabytes" min="16" max="2048" value="${problem.memoryLimitMbOverride || problem.memoryLimitMb}" /></div>`)}
-      ${compilerRow('cppCompiler', 'C++ compiler', toolchains?.cpp)}
-      ${compilerRow('cCompiler', 'C compiler', toolchains?.c)}
-      ${fields(RUNNER_FIELDS)}
-      <h3>Files on this Mac</h3>
-      ${fields(DISK_FIELDS)}`;
-
-    const { language } = settings;
-    const saved = settings[site.languageSetting]?.[language] || '';
-    const best = compilers.find((c) => c.value === pickBestCfProgramType(compilers, language, '', site.languagePatterns))?.label;
-    this.part('submit').innerHTML = html`${fields(SUBMIT_FIELDS)}
-      ${row(`${site.name} compiler for ${LANGUAGES[language].label}`, best && `Automatic picks ${best}.`, html`<div class="cfse-pair">
-        <select class="select" data-program-type aria-label="${site.name} compiler">
-          <option value="">Automatic</option>
-          ${compilers.map((c) => html`<option value="${c.value}" ${String(c.value) === String(saved) ? 'selected' : ''}>${c.label}</option>`)}
-        </select>
-        ${iconButton('reset', `Get the current list from ${site.name}`, 'data-refresh-compilers')}</div>`)}
-      ${row('Your submissions to this contest', '', html`<a class="btn" data-variant="outline" href="${problem.mySubmissionsUrl}" target="_blank" rel="noopener noreferrer">Open${icon('external')}</a>`)}`;
-  }
-
-  onChange({ target }) {
-    const { panel } = this;
-    const { setting, limit } = target.dataset;
-    if (setting) {
-      const value = target.type === 'checkbox' ? target.checked
-        : target.type === 'number' ? Math.min(Number(target.max), Math.max(Number(target.min), Number(target.value) || panel.settings[setting]))
-          : setting === 'tabSize' ? Number(target.value) : target.value;
-      if (target.type === 'number') target.value = value;
-      panel.update({ [setting]: value });
-    } else if (limit) {
-      const value = Math.min(Number(target.max), Math.max(Number(target.min), Number(target.value) || panel.problem[limit]));
-      target.value = value;
-      panel.problem[`${limit}Override`] = value === panel.problem[limit] ? 0 : value;
-      saveProblemMeta(panel.problem.key, { [limit]: panel.problem[`${limit}Override`] });
-      panel.renderLimits();
-    } else if ('programType' in target.dataset) {
-      const key = panel.site.languageSetting;
-      panel.update({ [key]: { ...panel.settings[key], [panel.settings.language]: target.value } });
-    }
-  }
-
-  async onClick(e) {
-    const button = e.target.closest('button');
-    if (!button) return;
-    const { panel } = this;
-    if (button.dataset.library) {
-      this.dialog.close();
-      panel.library.open(button.dataset.library);
-    } else if ('copyInstall' in button.dataset) {
-      copyFrom(button, INSTALL_CMD);
-    } else if ('ping' in button.dataset) {
-      button.disabled = true;
-      await panel.pingHost(true);
-      this.render();
-    } else if ('refreshCompilers' in button.dataset) {
-      button.disabled = true;
-      const list = await panel.site.fetchCompilers(panel.problem);
-      if (list.length) {
-        panel.compilers = list;
-        saveCachedCompilers(panel.site.id, list);
-      }
-      panel.toast(list.length ? { title: `Found ${list.length} compilers`, category: 'success' } : { title: `No list from ${panel.site.name}`, description: 'Are you logged in there?', category: 'warning' });
-      this.render();
-    }
-  }
-}
-return { SettingsDialog };
-})();
-
 // --- extension/src/ui/stopwatch.js ---
-const __mod_33 = (() => {
+const __mod_53 = (() => {
 const { loadProblemMeta, saveProblemMeta } = __mod_11;
 const SAVE_EVERY_TICKS = 15;
 
@@ -6346,464 +12886,15 @@ class Stopwatch {
 return { Stopwatch };
 })();
 
-// --- extension/src/ui/testsPane.js ---
-const __mod_34 = (() => {
-const { saveCustomTests } = __mod_11;
-const { renderDiffHtml } = __mod_5;
-const { copyFrom, formatBytes, html, icon, iconButton, raw, replay } = __mod_6;
-const VERDICTS = {
-  AC: { label: 'Passed', icon: 'circleCheck' },
-  WA: { label: 'Wrong answer', icon: 'circleX' },
-  TLE: { label: 'Time limit exceeded', icon: 'clock' },
-  MLE: { label: 'Memory limit exceeded', icon: 'memory' },
-  OLE: { label: 'Output limit exceeded', icon: 'warning' },
-  RE: { label: 'Runtime error', icon: 'bug' },
-  CE: { label: 'Compilation error', icon: 'circleX' },
-  WARN: { label: 'Warnings', icon: 'warning' },
-  RAN: { label: 'Finished', icon: 'info' },
-  RUNNING: { label: 'Running', icon: 'loader' },
-};
-const LOG = 'log';
-const IDLE = "⌘' runs your code on these tests";
-/** Test data ends with a newline. The fields hide it, because it looks like an empty line there. */
-const forField = (text) => text.replace(/\n$/, '');
-const fromField = (text) => (text && !text.endsWith('\n') ? `${text}\n` : text);
-const isFailure = (verdict) => Boolean(verdict) && !['AC', 'RAN', 'RUNNING'].includes(verdict);
-
-const mark = (verdict) => {
-  const { icon: name } = VERDICTS[verdict] || { icon: 'circleDashed' };
-  return verdict === 'RUNNING' ? html`<span class="cfse-spin" style="display:grid">${icon(name)}</span>` : icon(name);
-};
-
-const block = (kind, title, buttons, content) => html`
-  <div class="cfse-io" data-io="${kind}">
-    <header><span>${title}</span>${buttons}${iconButton('copy', 'Copy', 'data-do="copy"')}</header>
-    ${content}
-  </div>`;
-
-const ITEM_SHELL = (name, buttons, body) => html`
-  <div class="cfse-test-head">
-    <button type="button" class="cfse-test-toggle" data-do="toggle"><span class="cfse-mark"></span><span class="cfse-test-name">${name}</span><span class="cfse-test-meta"></span></button>
-    ${buttons}
-  </div>
-  <div class="cfse-test-body"><div><div class="cfse-ios">${body}</div></div></div>`;
-
-/** The list of tests, their results and the run that produces them. */
-class TestsPane {
-  constructor(panel, el, tests) {
-    this.panel = panel;
-    this.el = el;
-    this.tests = tests; // [{ id, name, input, expected, isSample }]
-    this.results = new Map(); // test id -> last event from the runner
-    this.plainView = new Map(); // test id -> true: only the output, false: compared with the expected one
-    this.items = new Map(); // test id -> element
-    this.open = new Set(tests.slice(0, 1).map((t) => t.id)); // unfolded, when the pane is beside the editor
-    this.activeId = tests[0]?.id || null; // the selected tab, when it is below
-    this.log = null; // { verdict, title, text, diagnostics }
-    this.runId = null;
-    this.targets = []; // what the current run covers
-    this.list = el.querySelector('.cfse-list');
-    this.strip = el.querySelector('.cfse-strip');
-    this.score = el.querySelector('.cfse-score');
-    this.text = el.querySelector('.cfse-tests-text');
-    el.addEventListener('click', (e) => this.onClick(e));
-    el.addEventListener('input', (e) => this.onInput(e));
-    this.render();
-    this.renderReset();
-  }
-
-  get(id) {
-    return this.tests.find((t) => t.id === id);
-  }
-
-  save() {
-    this.renderReset();
-    return saveCustomTests(this.panel.problem.key, this.tests);
-  }
-
-  /** Going back to the samples is only offered when something differs from them. */
-  renderReset() {
-    const { samples } = this.panel.problem;
-    this.panel.$('reset-tests').hidden = !samples.length || JSON.stringify(this.tests) === JSON.stringify(samples);
-  }
-
-  // ---- Drawing ----
-
-  render() {
-    const log = this.log ? [LOG] : [];
-    const tests = this.tests.map((t) => t.id);
-    // What stopped the run comes before the tests, mere warnings after them.
-    const ids = this.blocked() ? [...log, ...tests] : [...tests, ...log];
-    for (const [id, item] of this.items) {
-      if (ids.includes(id)) continue;
-      item.remove();
-      this.items.delete(id);
-    }
-    if (!ids.includes(this.activeId)) this.activeId = ids[0] || null;
-    ids.forEach((id, i) => {
-      if (!this.items.has(id)) this.items.set(id, this.createItem(id));
-      const item = this.items.get(id);
-      if (this.list.children[i] !== item) this.list.insertBefore(item, this.list.children[i] || null);
-      this.updateItem(id);
-    });
-    this.el.querySelector('.cfse-empty').hidden = ids.length > 0;
-    this.el.querySelector('.cfse-tests-status').hidden = ids.length === 0;
-    this.renderSummary();
-  }
-
-  /** The verdict that kept the tests from running, such as CE. */
-  blocked() {
-    return this.log && this.log.verdict !== 'WARN' ? this.log.verdict : '';
-  }
-
-  createItem(id) {
-    const item = document.createElement('article');
-    item.className = 'cfse-test';
-    item.dataset.id = id;
-    if (id === LOG) {
-      item.innerHTML = ITEM_SHELL('', '', '');
-      return item;
-    }
-    const test = this.get(id);
-    const area = (label) => html`<textarea class="cfse-well" spellcheck="false" aria-label="${label} of ${test.name}" placeholder="${label === 'Input' ? 'What your program reads' : 'Leave empty to just see the output'}"></textarea>`;
-    item.innerHTML = ITEM_SHELL(
-      test.name,
-      [iconButton('play', `Run ${test.name} only`, 'data-do="run"'), iconButton('trash', `Delete ${test.name}`, 'data-do="remove" data-danger')],
-      html`<p class="cfse-reason" hidden></p>
-        ${block('input', 'Input', '', area('Input'))}
-        ${block('expected', 'Expected output', '', area('Expected output'))}
-        <div data-slot="actual" hidden></div>
-        <div data-slot="stderr" hidden></div>`
-    );
-    item.querySelector('[data-io="input"] textarea').value = forField(test.input);
-    item.querySelector('[data-io="expected"] textarea').value = forField(test.expected);
-    return item;
-  }
-
-  updateItem(id) {
-    const item = this.items.get(id);
-    const verdict = id === LOG ? this.log.verdict : this.results.get(id)?.verdict || '';
-    const changed = item.dataset.verdict !== verdict;
-    item.dataset.verdict = verdict;
-    item.classList.toggle('open', this.open.has(id));
-    item.classList.toggle('active', id === this.activeId);
-    item.querySelector('.cfse-test-toggle').setAttribute('aria-expanded', String(this.open.has(id)));
-    if (changed) {
-      const markEl = item.querySelector('.cfse-mark');
-      markEl.innerHTML = mark(verdict);
-      markEl.classList.remove('landed');
-      if (verdict && verdict !== 'RUNNING') replay(markEl, 'landed');
-    }
-    if (id === LOG) this.updateLog(item);
-    else this.updateResult(item, this.get(id), this.results.get(id));
-  }
-
-  updateResult(item, test, result) {
-    const done = Boolean(result && result.verdict !== 'RUNNING');
-    const failed = isFailure(result?.verdict);
-    const time = done && Number.isFinite(result.elapsedMs) ? `${result.elapsedMs} ms` : '';
-    item.querySelector('.cfse-test-meta').textContent = failed ? [result.verdict, time].filter(Boolean).join(' · ') : time;
-
-    const reason = item.querySelector('.cfse-reason');
-    reason.hidden = !failed;
-    if (failed) reason.textContent = result.reason || VERDICTS[result.verdict]?.label || result.verdict;
-
-    const actual = item.querySelector('[data-slot="actual"]');
-    actual.hidden = !done;
-    if (done) {
-      const canDiff = Boolean(test.expected);
-      const plain = !canDiff || (this.plainView.get(test.id) ?? result.verdict !== 'WA');
-      const button = (action, label, tip) => html`<button type="button" class="btn" data-variant="ghost" data-size="xs" data-do="${action}" data-tip="${tip}">${label}</button>`;
-      actual.innerHTML = block(
-        'actual',
-        html`${plain ? 'Output' : 'Difference'} <small>${formatBytes(result.memoryBytes)}</small>`,
-        [
-          canDiff && (plain ? button('view', 'Show diff', 'Compare with the expected output') : button('view', 'Show output', 'Only what your program printed')),
-          !canDiff && result.actual && button('accept', 'Use as expected', 'Makes this the expected output of the test'),
-        ],
-        plain
-          ? html`<pre class="cfse-well ${failed && result.verdict !== 'WA' ? 'bad' : ''}">${result.actual || '(no output)'}</pre>`
-          : raw(renderDiffHtml(test.expected, result.actual || ''))
-      );
-    }
-
-    const stderr = item.querySelector('[data-slot="stderr"]');
-    stderr.hidden = !(done && result.stderr?.trim());
-    if (!stderr.hidden) stderr.innerHTML = block('stderr', 'Debug output', '', html`<pre class="cfse-well log">${result.stderr}</pre>`);
-  }
-
-  updateLog(item) {
-    const { title, text, diagnostics } = this.log;
-    item.querySelector('.cfse-test-name').textContent = title;
-    item.querySelector('.cfse-ios').innerHTML = html`
-      ${diagnostics.length > 0 && html`<div class="cfse-diags">${diagnostics.map((d) => html`
-        <button type="button" class="${['error', 'warning'].includes(d.severity) ? d.severity : 'info'}" data-line="${d.line}" data-column="${d.col || 1}"><b>${d.line}:${d.col || 1}</b><span>${d.message}</span></button>`)}</div>`}
-      ${text && html`<details ${diagnostics.length ? '' : 'open'}><summary>${diagnostics.length ? 'Full compiler output' : 'Details'}</summary>${block('log', 'Output', '', html`<pre class="cfse-well" style="white-space:pre-wrap">${text}</pre>`)}</details>`}`;
-  }
-
-  renderSummary() {
-    const verdicts = this.tests.map((t) => this.results.get(t.id)?.verdict || '');
-    const passed = verdicts.filter((v) => v === 'AC').length;
-    const failed = verdicts.find(isFailure);
-    const finished = verdicts.some((v) => v && v !== 'RUNNING');
-    this.score.textContent = finished ? `${passed}/${this.tests.length}` : this.tests.length || '';
-    this.score.dataset.verdict = failed || (passed && passed === this.tests.length ? 'AC' : '');
-    this.strip.dataset.verdict = this.blocked();
-    if (this.strip.children.length !== this.tests.length) {
-      this.strip.innerHTML = html`${this.tests.map(() => html`<button type="button"></button>`)}`;
-    }
-    this.tests.forEach((t, i) => {
-      const segment = this.strip.children[i];
-      const label = verdicts[i] ? `${t.name}: ${VERDICTS[verdicts[i]]?.label || verdicts[i]}` : t.name;
-      Object.assign(segment.dataset, { jump: t.id, verdict: verdicts[i], tip: label });
-      segment.setAttribute('aria-label', label);
-    });
-  }
-
-  /** The line under the progress strip, coloured when it announces a verdict. */
-  say(text, verdict = '') {
-    this.text.textContent = text;
-    this.text.title = text;
-    this.text.dataset.verdict = verdict;
-  }
-
-  /** Unfolds a test (or the log), selects its tab and brings it into view. */
-  show(id, { scroll = true } = {}) {
-    this.panel.setMinimized(false);
-    this.open.add(id);
-    this.activeId = id;
-    this.render();
-    if (scroll) this.items.get(id)?.querySelector('.cfse-test-head').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  }
-
-  // ---- Editing ----
-
-  onClick(e) {
-    const line = e.target.closest('[data-line]');
-    if (line) this.panel.editor.goToLine(Number(line.dataset.line), Number(line.dataset.column));
-    const jump = e.target.closest('[data-jump]');
-    if (jump) this.show(jump.dataset.jump);
-    const button = e.target.closest('.cfse-test [data-do]');
-    if (button) this[button.dataset.do](button.closest('.cfse-test').dataset.id, button);
-  }
-
-  onInput(e) {
-    const test = this.get(e.target.closest('.cfse-test')?.dataset.id);
-    const field = e.target.closest('[data-io]')?.dataset.io;
-    if (!test || !['input', 'expected'].includes(field)) return;
-    test[field] = fromField(e.target.value);
-    this.save();
-  }
-
-  toggle(id) {
-    this.activeId = id;
-    if (this.panel.isSide()) {
-      if (this.open.has(id)) this.open.delete(id);
-      else this.open.add(id);
-    }
-    this.render();
-  }
-
-  view(id) {
-    this.plainView.set(id, !(this.plainView.get(id) ?? this.results.get(id).verdict !== 'WA'));
-    this.updateItem(id);
-  }
-
-  copy(id, button) {
-    const io = button.closest('[data-io]').dataset.io;
-    const result = this.results.get(id);
-    const text = { input: this.get(id)?.input, expected: this.get(id)?.expected, actual: result?.actual, stderr: result?.stderr, log: this.log?.text }[io];
-    return copyFrom(button, text || '');
-  }
-
-  accept(id) {
-    const test = this.get(id);
-    test.expected = this.results.get(id).actual;
-    this.items.get(id).querySelector('[data-io="expected"] textarea').value = forField(test.expected);
-    this.results.set(id, { ...this.results.get(id), verdict: 'AC' });
-    this.save();
-    this.render();
-  }
-
-  async add(fields = {}) {
-    const number = this.tests.filter((t) => !t.isSample).length + 1;
-    const test = { id: `custom-${Date.now()}`, name: `Custom ${number}`, input: '', expected: '', isSample: false, ...fields };
-    this.tests.push(test);
-    this.show(test.id);
-    this.items.get(test.id).querySelector('textarea').focus({ preventScroll: true });
-    await this.save();
-  }
-
-  /** Swaps in another list of tests; the toast can bring the old one back. */
-  replaceTests(next, message) {
-    const before = { tests: this.tests, results: this.results };
-    const apply = ({ tests, results }) => {
-      this.tests = tests;
-      this.results = results;
-      for (const item of this.items.values()) item.remove();
-      this.items.clear();
-      if (!tests.some((t) => results.has(t.id))) this.say(IDLE);
-      this.render();
-      this.save();
-    };
-    apply({ tests: next, results: new Map(this.results) });
-    this.panel.toast({ title: message, undo: () => apply(before) });
-  }
-
-  remove(id) {
-    this.replaceTests(this.tests.filter((t) => t.id !== id), `${this.get(id).name} deleted`);
-  }
-
-  resetToSamples() {
-    this.replaceTests(this.panel.problem.samples.map((s) => ({ ...s })), 'Back to the samples of this problem');
-    this.results.clear();
-    this.render();
-  }
-
-  // ---- Running ----
-
-  setLog(log) {
-    this.log = log && { text: '', diagnostics: [], ...log };
-    if (!log) this.open.delete(LOG);
-  }
-
-  async run(onlyId = null) {
-    if (this.runId) return;
-    const targets = onlyId ? [this.get(onlyId)] : [...this.tests];
-    if (!targets.length) {
-      this.add();
-      this.panel.toast({ title: 'Add an input first', description: 'Your program needs something to read.' });
-      return;
-    }
-    const { panel } = this;
-    const { settings, problem } = panel;
-    const code = panel.editor.getValue();
-    const runId = `run_${Date.now()}`;
-    this.runId = runId;
-    this.targets = targets;
-    panel.setMinimized(false);
-    panel.editor.clearDiagnostics();
-    panel.setRunning(true);
-    this.setLog(null);
-    if (!onlyId) this.results.clear();
-    for (const t of targets) this.results.set(t.id, { verdict: 'RUNNING' });
-    if (onlyId) this.open.add(onlyId);
-    this.render();
-    this.say('Compiling…');
-    await panel.saveDraftNow();
-    if (settings.autoSaveToDisk && panel.hostReady) panel.saveToDisk(code);
-
-    const res = await panel.send({
-      type: 'cfse:native-run',
-      payload: {
-        runId,
-        language: settings.language,
-        code,
-        tests: targets.map(({ id, input, expected }) => ({ id, input, expected })),
-        timeLimitMs: problem.timeLimitMsOverride || problem.timeLimitMs || 2000,
-        memoryLimitMb: problem.memoryLimitMbOverride || problem.memoryLimitMb || 256,
-        compareMode: settings.compareMode || 'tokens',
-        floatEps: Number(settings.floatEps) || 1e-6,
-        settings: Object.fromEntries(['cppCompiler', 'cppStd', 'cCompiler', 'cStd', 'pythonBin', 'compileFlags', 'defineLocal'].map((k) => [k, settings[k]])),
-      },
-    });
-    if (!res?.ok) this.hostFailed(res?.error || 'The local runner did not answer.');
-  }
-
-  async cancel() {
-    await this.panel.send({ type: 'cfse:native-cancel' });
-    this.finish('Cancelled');
-  }
-
-  /** Ends the run. Tests that never got a result go back to not having one. */
-  finish(text, verdict = '') {
-    this.runId = null;
-    for (const [id, r] of this.results) if (r.verdict === 'RUNNING') this.results.delete(id);
-    this.panel.setRunning(false);
-    this.say(text, verdict);
-    this.render();
-  }
-
-  /** The runner cannot be reached, or went away in the middle of a run. */
-  async hostFailed(text) {
-    await this.panel.pingHost();
-    if (this.panel.hostReady) {
-      this.setLog({ verdict: 'RE', title: 'The run was interrupted', text });
-      this.finish('Interrupted', 'RE');
-      this.show(LOG);
-    } else {
-      this.finish('The local runner is off', 'CE');
-      replay(this.panel.$('banner'), 'nudge');
-    }
-  }
-
-  /** Events streamed from the local runner. */
-  onEvent(ev) {
-    if (!ev || !this.runId || (ev.runId && ev.runId !== this.runId)) return;
-    const handler = {
-      host_error: () => this.hostFailed(ev.error || 'The connection to the local runner was lost.'),
-      compile_start: () => this.say(`Compiling with ${ev.compiler}…`),
-      compile_error: () => {
-        const diagnostics = ev.diagnostics || [];
-        const errors = diagnostics.filter((d) => d.severity === 'error').length;
-        this.panel.setHost(true);
-        this.panel.editor.setDiagnostics(diagnostics);
-        this.setLog({ verdict: 'CE', title: 'Compilation error', text: ev.output || 'Compilation failed.', diagnostics });
-        this.finish(errors ? `Does not compile · ${errors} error${errors > 1 ? 's' : ''}` : 'Does not compile', 'CE');
-        this.show(LOG);
-      },
-      compile_done: () => {
-        this.panel.setHost(true);
-        if (ev.diagnostics?.length) this.panel.editor.setDiagnostics(ev.diagnostics);
-        if (ev.warnings) this.setLog({ verdict: 'WARN', title: 'Compiler warnings', text: ev.warnings, diagnostics: ev.diagnostics || [] });
-        this.say('Running…');
-        this.render();
-      },
-      test_start: () => {
-        this.results.set(ev.testId, { verdict: 'RUNNING' });
-        this.say(`Running ${this.get(ev.testId)?.name || `test ${ev.index + 1}`}…`);
-        this.render();
-      },
-      test_result: () => {
-        this.results.set(ev.testId, ev);
-        if (ev.verdict === 'WA') this.plainView.delete(ev.testId);
-        this.render();
-      },
-      run_complete: () => {
-        const cost = [`${ev.maxTimeMs ?? 0} ms`, formatBytes(ev.maxMemoryBytes)].filter(Boolean).join(' · ');
-        const failed = this.targets.find((t) => isFailure(this.results.get(t.id)?.verdict));
-        if (failed) {
-          const { verdict } = this.results.get(failed.id);
-          this.finish(`${VERDICTS[verdict].label} on ${failed.name}`, verdict);
-          this.show(failed.id);
-          return;
-        }
-        const passed = this.targets.every((t) => this.results.get(t.id)?.verdict === 'AC');
-        this.finish(`${!passed ? 'Finished' : this.targets.length > 1 ? 'All passed' : 'Passed'} · ${cost}`, passed ? 'AC' : '');
-        if (this.tests.every((t) => this.results.get(t.id)?.verdict === 'AC')) this.panel.suggestSubmit();
-      },
-      run_cancelled: () => this.finish('Cancelled'),
-      run_error: () => {
-        this.setLog({ verdict: 'RE', title: 'Runner error', text: ev.error || 'Unknown error' });
-        this.finish('Runner error', 'RE');
-        this.show(LOG);
-      },
-    }[ev.type];
-    handler?.();
-  }
-}
-return { TestsPane, mark };
-})();
-
 // --- extension/src/ui/submission.js ---
-const __mod_35 = (() => {
+const __mod_54 = (() => {
 const { CodeEditor } = __mod_17;
 const { LANGUAGES, pickBestCfProgramType } = __mod_10;
 const { saveCachedCompilers } = __mod_11;
 const { startVerdictPolling } = __mod_1;
 const { renderDiffHtml } = __mod_5;
 const { copyFrom, formatBytes, formatDuration, html, icon, iconButton, raw } = __mod_6;
-const { mark } = __mod_34;
+const { mark } = __mod_18;
 /** What the extension could not finish by itself, and what the user should do about it. */
 const needsUser = (site) => ({
   prefilled: { title: 'Ready in the submit tab', detail: 'Your code is filled in. Press Submit there.' },
@@ -6819,6 +12910,8 @@ function verdictOf(text) {
 
 const section = (title, content) => html`<div class="cfse-io"><header><span>${title}</span></header>${content}</div>`;
 /** Some judges only tell how a test went. */
+/** Codeforces cuts long tests off and ends them with "...". */
+const isShortened = (text) => /\.\.\.\s*$/.test(text || '');
 const hasContents = (t) => Boolean(t.input || t.output || t.answer || t.checker);
 const verdictMark = ({ verdict }) => {
   const shown = verdict === 'OK' ? 'AC' : verdict ? 'WA' : '';
@@ -6882,13 +12975,19 @@ class Submission {
       panel.toast({ title: 'There is no code to submit yet' });
       return;
     }
-    this.stopFollowing();
+    const { language } = settings;
     this.setSending(true);
+    if (!(await panel.features.allow('beforeSubmit', { code, language }))) {
+      this.setSending(false);
+      return;
+    }
+    const sentCode = await panel.features.pipe('transformSubmit', code, { language });
+    this.job = { id: null, code, sentCode, language, url: '' };
+    this.stopFollowing();
     panel.setMinimized(false);
     this.set({ running: true, title: 'Submitting…', detail: `Using your ${panel.site.name} login` });
     await panel.saveDraftNow();
 
-    const { language } = settings;
     const res = await panel.send({
       type: 'cfse:submit',
       job: {
@@ -6899,7 +12998,7 @@ class Submission {
         submissionBaseUrl: problem.submissionBaseUrl,
         contestId: problem.contestId,
         index: problem.index,
-        code,
+        code: sentCode,
         programTypeId: pickBestCfProgramType(panel.compilers, language, settings[site.languageSetting]?.[language] || '', site.languagePatterns),
         matchPatterns: (LANGUAGES[language] || LANGUAGES.cpp)[site.languagePatterns].map((r) => r.source),
         submitMode: settings.submitMode || 'background',
@@ -6934,6 +13033,13 @@ class Submission {
     if (ev.status === 'submitted') this.follow(ev.submissionId || null);
   }
 
+  /** Tells the features which submission the code became, once. */
+  reportSubmitted(id) {
+    if (this.job.id) return;
+    this.job = { ...this.job, id: String(id), url: `${this.panel.problem.submissionBaseUrl}/${id}` };
+    this.panel.features.emit('onSubmitted', this.job);
+  }
+
   stopFollowing() {
     this.polling?.abort();
     clearTimeout(this.slowTimer);
@@ -6944,6 +13050,8 @@ class Submission {
     const { problem, site } = panel;
     this.stopFollowing();
     const url = id ? `${problem.submissionBaseUrl}/${id}` : problem.mySubmissionsUrl;
+    this.job.url = url;
+    if (id) this.reportSubmitted(id);
     this.set({ running: true, title: 'In queue', detail: id ? `Submission ${id}` : 'Waiting for the judge', url });
     this.polling = new AbortController();
     if (site.openIfUnjudgedAfterMs && panel.settings.submitMode !== 'background_open') {
@@ -6961,6 +13069,7 @@ class Submission {
         if (status.terminal) clearTimeout(this.slowTimer);
         const verdict = status.terminal && !['idle', 'running'].includes(status.cls) ? status.cls.toUpperCase() : '';
         const cost = [status.timeMs !== null && status.timeMs !== undefined && `${status.timeMs} ms`, formatBytes(status.memoryBytes)];
+        if (status.submissionId) this.reportSubmitted(status.submissionId);
         const accepted = verdict === 'AC';
         const solvedIn = accepted ? panel.stopwatch.solve() : 0;
         this.set({
@@ -6971,6 +13080,7 @@ class Submission {
           url: status.url || url,
           id: status.submissionId || id,
         });
+        if (verdict) panel.features.emit('onVerdict', { ...this.job, verdict, label: status.label, timeMs: status.timeMs ?? null, memoryBytes: status.memoryBytes ?? null, accepted, solvedIn });
         if (accepted) panel.celebrate();
         else if (verdict && panel.settings.openSubmissionOnFail) panel.send({ type: 'cfse:open-url', url: status.url || url });
       },
@@ -7044,15 +13154,30 @@ class Submission {
     if (!add) return;
     e.preventDefault();
     const test = this.details.tests[Number(add.dataset.add)];
+    // Half an input would test something else, and half an answer would turn right outputs into wrong ones.
+    if (isShortened(test.input)) {
+      this.panel.toast({
+        title: `Test ${test.index} is not complete`,
+        description: `${this.panel.site.name} only shows the start of long tests, so this one would not work here.`,
+        category: 'warning',
+        action: { label: 'Add anyway', run: () => this.addJudgeTest(test, '') },
+      });
+      return;
+    }
+    await this.addJudgeTest(test, isShortened(test.answer) ? '' : test.answer);
+    if (isShortened(test.answer)) this.panel.toast({ title: 'Added without the expected output', description: `${this.panel.site.name} only shows the start of it.`, category: 'warning' });
+  }
+
+  async addJudgeTest(test, expected) {
     this.dialog.close();
-    await this.panel.tests.add({ id: `judge-${Date.now()}`, name: `Judge ${test.index}`, input: test.input, expected: test.answer || '' });
+    await this.panel.tests.add({ id: `judge-${Date.now()}`, name: `Judge ${test.index}`, input: test.input, expected: expected || '' });
   }
 }
-return { Submission };
+return { Submission, isShortened };
 })();
 
 // --- extension/src/ui/tooltip.js ---
-const __mod_36 = (() => {
+const __mod_55 = (() => {
 const { html } = __mod_6;
 const DELAY_MS = 380;
 const GAP = 7;
@@ -7107,27 +13232,29 @@ return { installTooltips };
 })();
 
 // --- extension/src/ui/panel.js ---
-const __mod_37 = (() => {
+const __mod_56 = (() => {
 const { CodeEditor } = __mod_17;
 const { getActiveSnippetItems } = __mod_14;
+const { FEATURES } = __mod_37;
+const { Features } = __mod_38;
 const { DEFAULT_SETTINGS, INSTALL_CMD, LANGUAGES, LANGUAGE_ORDER, expandTemplatePlaceholders } = __mod_10;
 const { getDefaultTemplateForLang, loadCachedCompilers, loadDraft, loadProblemMeta, onSettingsChanged, saveCachedCompilers, saveDraft, saveSettings, saveSnippetPacks, saveTemplates, slugifyFilename } = __mod_11;
-const { BASECOAT_CSS } = __mod_18;
-const { Appearance } = __mod_21;
-const { mountBasecoat } = __mod_22;
-const { celebrate } = __mod_24;
+const { BASECOAT_CSS } = __mod_39;
+const { Appearance } = __mod_42;
+const { mountBasecoat } = __mod_43;
+const { celebrate } = __mod_45;
 const { copyFrom, formatDuration, formatLimit, html, icon, iconButton, raw, replay } = __mod_6;
-const { Library } = __mod_25;
-const { ProblemPage, reveal } = __mod_28;
-const { CommandPalette } = __mod_29;
-const { PANEL_CSS } = __mod_30;
-const { makeResizer } = __mod_31;
-const { SettingsDialog } = __mod_32;
-const { Stopwatch } = __mod_33;
-const { Submission } = __mod_35;
-const { TestsPane } = __mod_34;
-const { panelThemeCss, themeById, themeFor } = __mod_20;
-const { installTooltips } = __mod_36;
+const { Library } = __mod_46;
+const { ProblemPage, reveal } = __mod_49;
+const { CommandPalette } = __mod_50;
+const { PANEL_CSS } = __mod_51;
+const { makeResizer } = __mod_52;
+const { SettingsDialog } = __mod_20;
+const { Stopwatch } = __mod_53;
+const { Submission } = __mod_54;
+const { TestsPane } = __mod_18;
+const { panelThemeCss, themeById, themeFor } = __mod_41;
+const { installTooltips } = __mod_55;
 const BARS = html`<span class="cfse-bars" aria-hidden="true"><i></i><i></i><i></i></span>`;
 const DRAFT_DELAY_MS = 320;
 const LINT_DELAY_MS = 350;
@@ -7165,6 +13292,10 @@ function shell({ site, problem, settings }) {
         <button type="button" class="btn cfse-timer" id="cfse-timer" data-variant="ghost" data-action="timer">${icon('timer')}<span>0:00</span></button>
         ${iconButton('reset', 'Reset the stopwatch', 'id="cfse-timer-reset" data-action="resetTimer" hidden')}
         <button type="button" class="btn cfse-search" data-variant="ghost" data-action="palette" data-tip="Find any action, theme or snippet" data-key="⌘K" aria-label="Command palette">${icon('command')}</button>
+        <div class="popover cfse-practice" id="cfse-practice-menu">
+          <button type="button" class="btn" data-variant="ghost" data-size="icon" aria-expanded="false" aria-controls="cfse-practice" aria-label="Practice" data-tip="Rating, editorial and notes">${icon('lightbulb')}</button>
+          <div data-popover aria-hidden="true" data-align="end" id="cfse-practice"></div>
+        </div>
         <div class="popover cfse-appearance">
           <button type="button" class="btn" data-variant="ghost" data-size="icon" aria-expanded="false" aria-controls="cfse-appearance" aria-label="Appearance" data-tip="Light, dark and themes">${icon('palette')}</button>
           <div data-popover aria-hidden="true" data-align="end" id="cfse-appearance" class="cfse-appearance-body"></div>
@@ -7176,6 +13307,7 @@ function shell({ site, problem, settings }) {
           <button type="button" class="btn" id="cfse-submit" data-variant="primary" data-action="submit">Submit<kbd class="kbd">⌘↵</kbd></button>
         </div>
       </div></header>
+      <div class="cfse-bars-row" id="cfse-bars"></div>
       <div class="cfse-banner" id="cfse-banner" role="alert" hidden>
         ${icon('warning')}<p></p>
         <button type="button" class="btn" data-variant="outline" data-size="sm" data-action="copyInstall">${icon('copy')}Copy</button>
@@ -7185,18 +13317,23 @@ function shell({ site, problem, settings }) {
         <section class="cfse-pane cfse-tests" id="cfse-tests" aria-label="Tests">
           <div class="cfse-tests-title"><h2>Tests</h2><span class="badge cfse-score" data-variant="secondary"></span></div>
           <div class="cfse-tests-actions">
+            <div class="dropdown-menu cfse-unfolded" id="cfse-tests-menu">
+              <button type="button" class="btn" data-variant="ghost" data-size="icon-sm" aria-expanded="false" aria-haspopup="menu" aria-label="More for tests" data-tip="Stress test, checker, debug mode…">${icon('more')}</button>
+              <div data-popover aria-hidden="true"><div role="menu" aria-label="More for tests"></div></div>
+            </div>
             <span class="cfse-unfolded" id="cfse-layout"></span>
             <span id="cfse-fold"></span>
           </div>
           <div class="cfse-tests-status"><div class="cfse-strip"></div><div class="cfse-tests-text" role="status">⌘' runs your code on these tests</div></div>
           <div class="cfse-tests-body">
+            <div class="cfse-chips" id="cfse-chips"></div>
             <div id="cfse-submission"></div>
             <div class="cfse-list"><button type="button" class="cfse-add" data-action="addTest">${icon('plus')}Add a test</button></div>
             <div class="cfse-empty">${icon('flask')}<b>No tests yet</b><p>Add an input and see what your program prints.</p><button type="button" class="btn" data-variant="outline" data-action="addTest">${icon('plus')}Add a test</button></div>
           </div>
           <div class="cfse-tests-foot">
             <button type="button" class="btn" id="cfse-limits" data-variant="ghost" data-size="sm" data-action="limits" data-tip="Limits used when running here"></button>
-            <button type="button" class="btn" id="cfse-reset-tests" data-variant="ghost" data-size="sm" data-action="resetTests" data-tip="Drops your tests and changes" hidden>${icon('reset')}Reset to samples</button>
+            <button type="button" class="btn" id="cfse-reset-tests" data-variant="ghost" data-size="sm" data-action="resetTests" aria-label="Reset to samples" data-tip="Reset to samples. Drops your tests and changes." hidden>${icon('reset')}<span>Reset to samples</span></button>
           </div>
         </section>
         <div class="cfse-resize cfse-resize-tests" id="cfse-resize-tests" role="separator" aria-label="Size of the tests pane" tabindex="0" data-tip="Drag to resize. Double-click to reset."></div>
@@ -7212,6 +13349,10 @@ function shell({ site, problem, settings }) {
             ${iconButton('library', 'Library: templates, snippets, headers', 'data-action="library"')}
             ${iconButton('search', 'Find and replace', 'data-action="find"', '⌘F')}
             ${iconButton('eraser', 'Start over from your template', 'data-action="resetCode"')}
+            <div class="dropdown-menu" id="cfse-code-menu">
+              <button type="button" class="btn" data-variant="ghost" data-size="icon-sm" aria-expanded="false" aria-haspopup="menu" aria-label="More for your code" data-tip="History, VS Code…">${icon('more')}</button>
+              <div data-popover aria-hidden="true" data-align="end"><div role="menu" aria-label="More for your code"></div></div>
+            </div>
           </div></div>
           <div class="cfse-editor" id="cfse-editor"></div>
           <footer class="cfse-status">
@@ -7261,6 +13402,8 @@ class SideEditorPanel {
     this.palette = new CommandPalette(this, this.$('palette'));
     this.appearance = new Appearance(this, [this.$('appearance'), this.$('appearance-settings')]);
     this.stopwatch = new Stopwatch(problem.key, () => this.renderTimer());
+    this.features = new Features(this, FEATURES);
+    this.features.mount();
     this.startComponents = mountBasecoat(this.root);
     this.startComponents();
     installTooltips(this.root, this.app);
@@ -7316,6 +13459,7 @@ class SideEditorPanel {
   async start() {
     await this.loadCode();
     this.pingHost();
+    this.features.emit('start');
     this.stopwatch.load(this.settings.autoTimer);
     const { timeLimitMs, memoryLimitMb } = await loadProblemMeta(this.problem.key);
     this.problem.timeLimitMsOverride = timeLimitMs || 0;
@@ -7369,7 +13513,11 @@ class SideEditorPanel {
 
     chrome.runtime.onMessage.addListener((msg) => {
       if (msg?.type === 'cfse:toggle-panel') this.toggleOpen();
-      if (msg?.type === 'cfse:native-event') this.tests.onEvent(msg.event);
+      if (msg?.type === 'cfse:native-event') {
+        this.tests.onEvent(msg.event);
+        this.features.emit('onNativeEvent', msg.event);
+      }
+      this.features.emit('onMessage', msg);
       if (msg?.type === 'cfse:submit-event') this.submission.onEvent(msg.event);
     });
 
@@ -7392,10 +13540,12 @@ class SideEditorPanel {
 
   onKey(e, inside) {
     if (e.key === 'Escape' && !e.defaultPrevented && this.closeMenus()) e.preventDefault();
-    if (e.defaultPrevented || e.altKey || !(e.metaKey || e.ctrlKey)) return;
+    if (e.defaultPrevented) return;
     const inDialog = Boolean(this.root.querySelector('dialog[open]'));
-    let run = null;
-    if (e.metaKey && e.key.toLowerCase() === 'k' && !e.shiftKey) run = () => (inDialog ? this.$('palette').close() : this.palette.open());
+    let run = inDialog ? null : this.features.first('onKey', e, { inside });
+    if (!run && (e.altKey || !(e.metaKey || e.ctrlKey))) return;
+    if (run) { /* a feature takes it */ }
+    else if (e.metaKey && e.key.toLowerCase() === 'k' && !e.shiftKey) run = () => (inDialog ? this.$('palette').close() : this.palette.open());
     else if (!inDialog && (e.key === "'" || e.code === 'Quote')) run = () => this.toggleRun();
     else if (!inDialog && inside && e.key === 'Enter' && !e.shiftKey) run = () => this.submission.submit();
     else if (!inDialog && inside && e.key.toLowerCase() === 's') run = () => this.saveNow();
@@ -7466,6 +13616,7 @@ class SideEditorPanel {
       { title: 'Keyboard shortcuts', icon: 'keyboard', words: 'keys help', run: () => this.settingsDialog.open('keys') },
       { title: 'My submissions', icon: 'history', words: 'open codeforces atcoder', run: () => window.open(this.problem.mySubmissionsUrl, '_blank', 'noopener') },
       { title: 'Hide the editor', icon: 'collapse', key: '⌘⇧E', run: () => this.toggleOpen(false) },
+      ...this.features.collect('commands'),
     ];
   }
 
@@ -7494,6 +13645,8 @@ class SideEditorPanel {
       this.renderRunner();
       this.renderStatus(this.editor.status());
       saveSettings(patch);
+      this.features.emit('onSettings', patch);
+      this.features.refresh();
     };
     if (origin) reveal(origin, change);
     else change();
@@ -7548,6 +13701,8 @@ class SideEditorPanel {
     this.$('layout').innerHTML = side
       ? iconButton('layoutBottom', 'Put the tests below the editor', 'data-action="layout"')
       : iconButton('layoutSide', 'Put the tests beside the editor', 'data-action="layout"');
+    // Beside the code the menu opens to the right, over the code. Below it, its button is at the right edge.
+    this.$('tests-menu').querySelector('[data-popover]').dataset.align = side ? 'start' : 'end';
     this.renderFold();
     this.applyDimensions();
   }
@@ -7616,6 +13771,7 @@ class SideEditorPanel {
       this.saved('Saved');
     }, DRAFT_DELAY_MS);
     this.lintSoon();
+    this.features?.emit('onCodeChange');
   }
 
   async saveDraftNow() {
@@ -7862,6 +14018,41 @@ class SideEditorPanel {
     }
   }
 
+  /**
+   * Asks the local runner. `body` makes it a POST. Resolves to its answer, `{ ok: false, error }` when that fails.
+   * With `stream` the answer comes as events with the `runId` of the body, through the features' `onNativeEvent`.
+   */
+  daemon(path, body = null, { stream = false } = {}) {
+    return this.send({ type: stream ? 'cfse:daemon-stream' : 'cfse:daemon', path, body });
+  }
+
+  /**
+   * A dialog of its own for a feature. Fill and wire `sheet.body`; it opens with `sheet.open()`.
+   * `width` and `height` are the most it takes. `actions` is markup at the right of the title.
+   */
+  sheet({ id, title, width = 860, height = 640, actions = '' }) {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'dialog cfse-sheet';
+    dialog.id = `cfse-${id}`;
+    dialog.setAttribute('aria-label', title);
+    dialog.innerHTML = html`<div style="width:min(${width}px, 94vw);height:min(${height}px, 90vh)">
+      <header><h2>${title}</h2><span class="cfse-spacer"></span>${actions}</header>
+      <div class="cfse-sheet-body"></div>
+      <button type="button" class="btn cfse-close" data-variant="ghost" data-size="icon-sm" data-close aria-label="Close">${icon('close')}</button>
+    </div>`;
+    this.app.append(dialog);
+    dialog.addEventListener('close', () => this.root.querySelector('.cfse-root').append(this.toaster));
+    return { dialog, body: dialog.querySelector('.cfse-sheet-body'), open: () => { if (!dialog.open) dialog.showModal(); }, close: () => dialog.close() };
+  }
+
+  /** A toast that suggests what to do about a run. Only the first one per run is shown, the others return false. */
+  offer(options) {
+    if (this.offered) return false;
+    this.offered = true;
+    this.toast(options);
+    return true;
+  }
+
   /** `undo` or `action: { label, run }` adds a button. */
   toast({ title, description, category = 'info', undo, action = undo && { label: 'Undo', run: undo }, duration = action ? 7000 : 3200 }) {
     const dialog = this.root.querySelector('dialog[open] > div');
@@ -7876,10 +14067,10 @@ return { SideEditorPanel };
 })();
 
 // --- extension/src/content.js ---
-const __mod_38 = (() => {
+const __mod_57 = (() => {
 const { readPage } = __mod_9;
 const { loadSettings, loadTemplates, loadCustomTests, loadSnippetPacks } = __mod_11;
-const { SideEditorPanel } = __mod_37;
+const { SideEditorPanel } = __mod_56;
 async function init() {
   if (window.__cfseInitialized) return;
 

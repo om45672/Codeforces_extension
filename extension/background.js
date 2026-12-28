@@ -1,3 +1,5 @@
+importScripts('background/notify.js', 'background/practice.js', 'background/revisit.js');
+
 const DAEMON_BASE = 'http://127.0.0.1:27125';
 
 let cachedToken = null;
@@ -85,7 +87,7 @@ async function daemonJson(pathname, options) {
   return data;
 }
 
-async function handleStreamingRun(tabId, payload) {
+async function handleStreamingRun(tabId, payload, path = '/run') {
   if (activeRunAbort) {
     activeRunAbort.abort();
     activeRunAbort = null;
@@ -94,7 +96,7 @@ async function handleStreamingRun(tabId, payload) {
   const abortController = new AbortController();
   activeRunAbort = abortController;
 
-  const fetched = await daemonFetch('/run', {
+  const fetched = await daemonFetch(path, {
     method: 'POST',
     body: payload,
     signal: abortController.signal,
@@ -681,6 +683,27 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
   if (msg.type === 'cfse:snippets-load') {
     daemonJson('/snippets/load').then(sendResponse);
+    return true;
+  }
+
+  if (msg.type === 'cfse:daemon' || msg.type === 'cfse:daemon-stream') {
+    if (!/^(\/[a-z-]+)+(\?[^#]*)?$/.test(msg.path || '')) {
+      sendResponse({ ok: false, error: 'Unknown request' });
+      return false;
+    }
+    if (msg.type === 'cfse:daemon-stream') {
+      void handleStreamingRun(sender.tab?.id, msg.body, msg.path);
+      sendResponse({ ok: true });
+      return false;
+    }
+    daemonJson(msg.path, msg.body ? { method: 'POST', body: msg.body } : undefined).then(sendResponse);
+    return true;
+  }
+
+  // Registered by the scripts in background/
+  const handler = self.cfseHandlers[msg.type];
+  if (handler) {
+    Promise.resolve(handler(msg, sender)).then(sendResponse, (err) => sendResponse({ ok: false, error: err?.message || String(err) }));
     return true;
   }
 

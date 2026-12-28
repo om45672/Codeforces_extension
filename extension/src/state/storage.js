@@ -20,6 +20,14 @@ function setLocal(obj) {
   });
 }
 
+/** For whatever a feature keeps. Give the key a prefix of its own, such as `notes:<problem key>`. */
+export async function loadValue(key, fallback = null) {
+  const id = `cfse:${key}`;
+  return (await getLocal([id]))[id] ?? fallback;
+}
+
+export const saveValue = (key, value) => setLocal({ [`cfse:${key}`]: value });
+
 export async function loadSettings() {
   const res = await getLocal([KEY_SETTINGS]);
   return { ...DEFAULT_SETTINGS, ...(res[KEY_SETTINGS] || {}) };

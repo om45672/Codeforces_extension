@@ -21,6 +21,8 @@ function verdictOf(text) {
 
 const section = (title, content) => html`<div class="cfse-io"><header><span>${title}</span></header>${content}</div>`;
 /** Some judges only tell how a test went. */
+/** Codeforces cuts long tests off and ends them with "...". */
+export const isShortened = (text) => /\.\.\.\s*$/.test(text || '');
 const hasContents = (t) => Boolean(t.input || t.output || t.answer || t.checker);
 const verdictMark = ({ verdict }) => {
   const shown = verdict === 'OK' ? 'AC' : verdict ? 'WA' : '';
@@ -84,13 +86,19 @@ export class Submission {
       panel.toast({ title: 'There is no code to submit yet' });
       return;
     }
-    this.stopFollowing();
+    const { language } = settings;
     this.setSending(true);
+    if (!(await panel.features.allow('beforeSubmit', { code, language }))) {
+      this.setSending(false);
+      return;
+    }
+    const sentCode = await panel.features.pipe('transformSubmit', code, { language });
+    this.job = { id: null, code, sentCode, language, url: '' };
+    this.stopFollowing();
     panel.setMinimized(false);
     this.set({ running: true, title: 'Submitting…', detail: `Using your ${panel.site.name} login` });
     await panel.saveDraftNow();
 
-    const { language } = settings;
     const res = await panel.send({
       type: 'cfse:submit',
       job: {
@@ -101,7 +109,7 @@ export class Submission {
         submissionBaseUrl: problem.submissionBaseUrl,
         contestId: problem.contestId,
         index: problem.index,
-        code,
+        code: sentCode,
         programTypeId: pickBestCfProgramType(panel.compilers, language, settings[site.languageSetting]?.[language] || '', site.languagePatterns),
         matchPatterns: (LANGUAGES[language] || LANGUAGES.cpp)[site.languagePatterns].map((r) => r.source),
         submitMode: settings.submitMode || 'background',
@@ -136,6 +144,13 @@ export class Submission {
     if (ev.status === 'submitted') this.follow(ev.submissionId || null);
   }
 
+  /** Tells the features which submission the code became, once. */
+  reportSubmitted(id) {
+    if (this.job.id) return;
+    this.job = { ...this.job, id: String(id), url: `${this.panel.problem.submissionBaseUrl}/${id}` };
+    this.panel.features.emit('onSubmitted', this.job);
+  }
+
   stopFollowing() {
     this.polling?.abort();
     clearTimeout(this.slowTimer);
@@ -146,6 +161,8 @@ export class Submission {
     const { problem, site } = panel;
     this.stopFollowing();
     const url = id ? `${problem.submissionBaseUrl}/${id}` : problem.mySubmissionsUrl;
+    this.job.url = url;
+    if (id) this.reportSubmitted(id);
     this.set({ running: true, title: 'In queue', detail: id ? `Submission ${id}` : 'Waiting for the judge', url });
     this.polling = new AbortController();
     if (site.openIfUnjudgedAfterMs && panel.settings.submitMode !== 'background_open') {
@@ -163,6 +180,7 @@ export class Submission {
         if (status.terminal) clearTimeout(this.slowTimer);
         const verdict = status.terminal && !['idle', 'running'].includes(status.cls) ? status.cls.toUpperCase() : '';
         const cost = [status.timeMs !== null && status.timeMs !== undefined && `${status.timeMs} ms`, formatBytes(status.memoryBytes)];
+        if (status.submissionId) this.reportSubmitted(status.submissionId);
         const accepted = verdict === 'AC';
         const solvedIn = accepted ? panel.stopwatch.solve() : 0;
         this.set({
@@ -173,6 +191,7 @@ export class Submission {
           url: status.url || url,
           id: status.submissionId || id,
         });
+        if (verdict) panel.features.emit('onVerdict', { ...this.job, verdict, label: status.label, timeMs: status.timeMs ?? null, memoryBytes: status.memoryBytes ?? null, accepted, solvedIn });
         if (accepted) panel.celebrate();
         else if (verdict && panel.settings.openSubmissionOnFail) panel.send({ type: 'cfse:open-url', url: status.url || url });
       },
@@ -246,7 +265,22 @@ export class Submission {
     if (!add) return;
     e.preventDefault();
     const test = this.details.tests[Number(add.dataset.add)];
+    // Half an input would test something else, and half an answer would turn right outputs into wrong ones.
+    if (isShortened(test.input)) {
+      this.panel.toast({
+        title: `Test ${test.index} is not complete`,
+        description: `${this.panel.site.name} only shows the start of long tests, so this one would not work here.`,
+        category: 'warning',
+        action: { label: 'Add anyway', run: () => this.addJudgeTest(test, '') },
+      });
+      return;
+    }
+    await this.addJudgeTest(test, isShortened(test.answer) ? '' : test.answer);
+    if (isShortened(test.answer)) this.panel.toast({ title: 'Added without the expected output', description: `${this.panel.site.name} only shows the start of it.`, category: 'warning' });
+  }
+
+  async addJudgeTest(test, expected) {
     this.dialog.close();
-    await this.panel.tests.add({ id: `judge-${Date.now()}`, name: `Judge ${test.index}`, input: test.input, expected: test.answer || '' });
+    await this.panel.tests.add({ id: `judge-${Date.now()}`, name: `Judge ${test.index}`, input: test.input, expected: expected || '' });
   }
 }

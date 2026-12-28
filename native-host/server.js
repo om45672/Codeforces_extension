@@ -2,11 +2,13 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
-import os from 'node:os';
 import path from 'node:path';
 import {
+  DATA_DIR,
+  createController,
   detectToolchains,
   executeRun,
+  fullOutput,
   saveTemplatesToDisk,
   loadTemplatesFromDisk,
   saveSolutionToDisk,
@@ -18,11 +20,11 @@ import {
   loadSnippetsFromDisk,
 } from './runner.js';
 import { clangdService } from './lsp.js';
+import { ROUTES } from './routes/index.js';
 
-const HOST_VERSION = '1.1.0';
+const HOST_VERSION = '1.2.0';
 const DEFAULT_PORT = 27125;
 const DEFAULT_HOST = '127.0.0.1';
-const DATA_DIR = path.join(os.homedir(), '.cf-side-editor');
 const DEFAULT_TOKEN_FILE = path.join(DATA_DIR, 'server-token');
 const DEFAULT_EXT_ID = 'edekhijphildnmmepnonkohkobgidjam';
 const MAX_BODY_BYTES = 8 * 1024 * 1024;
@@ -89,6 +91,39 @@ function sendJson(res, statusCode, payload, originHeader) {
   }
   res.writeHead(statusCode, headers);
   res.end(JSON.stringify(payload));
+}
+
+/** Answers with one JSON event per line. Only one such run is active: a new one cancels the one before. */
+async function streamRun(req, res, origin, handle) {
+  const body = await readJsonBody(req);
+  cancelActiveRun();
+  const controller = createController();
+  currentController = controller;
+  res.writeHead(200, {
+    'Content-Type': 'application/x-ndjson; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+    ...(origin ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'Content-Type, X-CFSE-Token' } : {}),
+  });
+
+  let closed = false;
+  res.on('close', () => {
+    if (res.writableEnded) return;
+    closed = true;
+    controller.cancelled = true;
+    controller.onCancel?.();
+  });
+  const emit = (event) => {
+    if (!closed && !res.writableEnded) res.write(JSON.stringify(event) + '\n');
+  };
+  try {
+    await handle(body, emit, controller);
+  } catch (err) {
+    emit({ type: 'run_error', runId: body.runId, error: err?.message || String(err) });
+  } finally {
+    if (currentController === controller) currentController = null;
+    if (!res.writableEnded) res.end();
+  }
 }
 
 export function createRunnerServer({
@@ -240,49 +275,25 @@ export function createRunnerServer({
         return;
       }
 
+      if (req.method === 'GET' && url.pathname === '/run/output') {
+        sendJson(res, 200, fullOutput(url.searchParams.get('testId') || ''), origin || undefined);
+        return;
+      }
+
       if (req.method === 'POST' && url.pathname === '/run') {
-        const body = await readJsonBody(req);
-        cancelActiveRun();
+        await streamRun(req, res, origin, executeRun);
+        return;
+      }
 
-        const controller = {
-          cancelled: false,
-          activeChild: null,
-          onCancel: null,
-          tmpDir: null,
-        };
-        currentController = controller;
-
-        const headers = {
-          'Content-Type': 'application/x-ndjson; charset=utf-8',
-          'Cache-Control': 'no-store',
-          'X-Content-Type-Options': 'nosniff',
-        };
-        if (origin) {
-          headers['Access-Control-Allow-Origin'] = origin;
-          headers['Access-Control-Allow-Headers'] = 'Content-Type, X-CFSE-Token';
-        }
-        res.writeHead(200, headers);
-
-        let streamClosed = false;
-        req.on('close', () => {
-          if (!res.writableEnded) {
-            streamClosed = true;
-            controller.cancelled = true;
-            if (typeof controller.onCancel === 'function') controller.onCancel();
-          }
-        });
-
-        const emit = (event) => {
-          if (streamClosed || res.writableEnded) return;
-          res.write(JSON.stringify(event) + '\n');
-        };
-
-        try {
-          await executeRun(body, emit, controller);
-        } finally {
-          if (currentController === controller) currentController = null;
-          if (!res.writableEnded) res.end();
-        }
+      // Everything the features add, see routes/index.js
+      const route = ROUTES.find((r) => r.method === req.method && r.path === url.pathname);
+      if (route?.stream) {
+        await streamRun(req, res, origin, route.handle);
+        return;
+      }
+      if (route) {
+        const body = req.method === 'POST' ? await readJsonBody(req) : {};
+        sendJson(res, 200, { ok: true, ...(await route.handle({ body, query: url.searchParams })) }, origin || undefined);
         return;
       }
 

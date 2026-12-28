@@ -2,12 +2,24 @@ import { spawn, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { prepareChecker } from './checker.js';
+import { prepareInteractor } from './interactive.js';
+import { DEBUG_TIME_FACTOR, debugEnv, debugFlags, explainReport } from './sanitize.js';
 
 const MAX_PREVIEW_BYTES = 48 * 1024;
 const MAX_OUTPUT_BYTES = 32 * 1024 * 1024; // 32 MB safety cap to stop runaway prints
-const DEFAULT_SOLUTIONS_DIR = path.join(os.homedir(), '.cf-side-editor', 'solutions');
-const DATA_DIR = path.join(os.homedir(), '.cf-side-editor');
-const HEADERS_DIR = path.join(DATA_DIR, 'headers');
+/**
+ * How much longer than its limit a program may take by the clock. macOS checks a new program when it first starts
+ * and holds a crashed one while it writes a report, and neither is the program's fault. Endless loops do not get
+ * this far: they are stopped by the processor time they use.
+ */
+const CLOCK_SLACK_MS = 5000;
+/** Judges give the stack as much room as the memory limit. macOS gives 8 MB, too little for deep recursion. */
+const STACK_BYTES = 256 * 1024 * 1024;
+const MAX_KEPT_OUTPUT_BYTES = 64 * 1024 * 1024;
+export const DATA_DIR = process.env.CFSE_DATA_DIR || path.join(os.homedir(), '.cf-side-editor');
+const DEFAULT_SOLUTIONS_DIR = path.join(DATA_DIR, 'solutions');
+export const HEADERS_DIR = path.join(DATA_DIR, 'headers');
 const TEMPLATES_FILE = path.join(DATA_DIR, 'templates.json');
 const SNIPPETS_FILE = path.join(DATA_DIR, 'snippets.json');
 
@@ -71,7 +83,7 @@ export function detectToolchains(forceRefresh = false) {
     const info = probeBinary(candidate, ['--version']);
     if (info) {
       seenCpp.add(candidate);
-      const isGcc = /g\+\+/.test(path.basename(candidate)) && !/Apple clang/i.test(info.version);
+      const isGcc = /^g\+\+/.test(path.basename(candidate)) && !/Apple clang/i.test(info.version);
       const label = isGcc
         ? `${path.basename(candidate)} (GCC)`
         : /Apple clang/i.test(info.version)
@@ -312,7 +324,7 @@ export function parseDiagnostics(stderrText, language, sourceFileName) {
   return diags;
 }
 
-function splitFlags(flagStr) {
+export function splitFlags(flagStr) {
   if (!flagStr || typeof flagStr !== 'string') return [];
   const out = [];
   const regex = /"([^"]*)"|'([^']*)'|(\S+)/g;
@@ -323,7 +335,7 @@ function splitFlags(flagStr) {
   return out;
 }
 
-function safeKillGroup(child, signal = 'SIGKILL') {
+export function safeKillGroup(child, signal = 'SIGKILL') {
   if (!child || child.exitCode !== null || child.signalCode !== null) return;
   try {
     process.kill(-child.pid, signal);
@@ -344,6 +356,15 @@ function parseMaxRssBytes(timeOutput) {
   return Number.isFinite(bytes) ? bytes : null;
 }
 
+/** Processor time in milliseconds. Unlike the clock it leaves out waiting, as judges do. */
+function parseCpuMs(timeOutput) {
+  const match = (timeOutput || '').match(/([\d.]+)\s+user\s+([\d.]+)\s+sys/);
+  return match ? Math.round((Number(match[1]) + Number(match[2])) * 1000) : null;
+}
+
+/** What `/usr/bin/time -l` printed: `{ cpuMs, memoryBytes }`, null for what it does not say. */
+export const parseTimeReport = (text) => ({ cpuMs: parseCpuMs(text), memoryBytes: parseMaxRssBytes(text) });
+
 function detectJavaClassName(code) {
   const pubMatch = code.match(/\bpublic\s+class\s+([A-Za-z_][A-Za-z0-9_]*)/);
   if (pubMatch) return pubMatch[1];
@@ -351,7 +372,20 @@ function detectJavaClassName(code) {
   return anyMatch ? anyMatch[1] : 'Main';
 }
 
-function runSubprocess({ cmd, args, cwd, stdinData, timeoutMs, controller, measureMemory }) {
+/** What a run is cancelled through. Several processes can belong to one run. */
+export function createController() {
+  return { cancelled: false, onCancel: null, hooks: new Set(), tmpDir: null };
+}
+
+/** Calls `hook` when the run is cancelled. Returns a function that takes it back. */
+export function whenCancelled(controller, hook) {
+  controller.hooks ??= new Set();
+  controller.hooks.add(hook);
+  controller.onCancel = () => { for (const each of [...controller.hooks]) each(); };
+  return () => controller.hooks.delete(hook);
+}
+
+function runSubprocess({ cmd, args, cwd, stdinData, timeoutMs, cpuLimitMs = 0, controller, measureMemory, env = {} }) {
   return new Promise((resolve) => {
     const startNs = process.hrtime.bigint();
     let stdoutChunks = [];
@@ -372,24 +406,22 @@ function runSubprocess({ cmd, args, cwd, stdinData, timeoutMs, controller, measu
     // program stderr and time metrics never mix.
     const actualCmd = measureMemory ? '/usr/bin/time' : cmd;
     const actualArgs = measureMemory
-      ? ['-l', 'sh', '-c', 'exec "$@" 2>"$0"', errFile, cmd, ...args]
+      ? ['-l', 'sh', '-c', `${cpuLimitMs ? `ulimit -t ${Math.ceil(cpuLimitMs / 1000)}; ` : ''}exec "$@" 2>"$0"`, errFile, cmd, ...args]
       : args;
 
     const child = spawn(actualCmd, actualArgs, {
       cwd,
       detached: true,
       stdio: ['pipe', 'pipe', 'pipe'],
-      env: { ...process.env, LANG: 'en_US.UTF-8', LC_ALL: 'en_US.UTF-8' },
+      env: { ...process.env, LANG: 'en_US.UTF-8', LC_ALL: 'en_US.UTF-8', ...env },
     });
-
-    controller.activeChild = child;
 
     const onCancel = () => {
       if (settled) return;
       cancelled = true;
       safeKillGroup(child, 'SIGKILL');
     };
-    controller.onCancel = onCancel;
+    const forgetCancel = whenCancelled(controller, onCancel);
 
     const timer = timeoutMs > 0
       ? setTimeout(() => {
@@ -425,8 +457,7 @@ function runSubprocess({ cmd, args, cwd, stdinData, timeoutMs, controller, measu
       if (settled) return;
       settled = true;
       if (timer) clearTimeout(timer);
-      controller.activeChild = null;
-      controller.onCancel = null;
+      forgetCancel();
       const elapsedMs = Number(process.hrtime.bigint() - startNs) / 1e6;
       resolve({
         exitCode: -1,
@@ -434,6 +465,7 @@ function runSubprocess({ cmd, args, cwd, stdinData, timeoutMs, controller, measu
         stdout: '',
         stderr: err.message,
         elapsedMs,
+        cpuMs: null,
         memoryBytes: null,
         timedOut: false,
         outputLimited: false,
@@ -445,14 +477,15 @@ function runSubprocess({ cmd, args, cwd, stdinData, timeoutMs, controller, measu
       if (settled) return;
       settled = true;
       if (timer) clearTimeout(timer);
-      controller.activeChild = null;
-      controller.onCancel = null;
+      forgetCancel();
       const elapsedMs = Number(process.hrtime.bigint() - startNs) / 1e6;
       const rawStderr = Buffer.concat(stderrChunks).toString('utf8');
       let programStderr = rawStderr;
       let memoryBytes = null;
+      let cpuMs = null;
 
       if (measureMemory) {
+        cpuMs = parseCpuMs(rawStderr);
         memoryBytes = parseMaxRssBytes(rawStderr);
         if (errFile && fs.existsSync(errFile)) {
           try {
@@ -473,6 +506,7 @@ function runSubprocess({ cmd, args, cwd, stdinData, timeoutMs, controller, measu
         stdout: Buffer.concat(stdoutChunks).toString('utf8'),
         stderr: programStderr,
         elapsedMs,
+        cpuMs,
         memoryBytes,
         timedOut,
         outputLimited,
@@ -490,72 +524,53 @@ function runSubprocess({ cmd, args, cwd, stdinData, timeoutMs, controller, measu
   });
 }
 
-function resolveCompileCommand({ language, sourcePath, outPath, tmpDir, settings, toolchains }) {
-  const customFlags = splitFlags(settings?.compileFlags || '');
-  const includeLocal = settings?.defineLocal !== false;
-  fs.mkdirSync(HEADERS_DIR, { recursive: true });
-  const headerFlag = ['-I', HEADERS_DIR];
+/**
+ * The usual flags with the user's own after them. Compilers go by the last of two flags that contradict
+ * each other, so -O3 or -std=c++20 typed in the settings wins, and nothing else is lost.
+ */
+export function compileFlags({ language, settings = {}, compiler }) {
+  const std = language === 'c' ? settings.cStd || 'c17' : settings.cppStd || 'c++23';
+  return [
+    `-std=${std}`, '-O2', '-Wall', '-Wextra',
+    ...(settings.defineLocal === false ? [] : ['-DLOCAL']),
+    ...(settings.debugMode ? debugFlags({ language, compiler }) : []),
+    ...(process.platform === 'darwin' ? [`-Wl,-stack_size,0x${(STACK_BYTES * (settings.debugMode ? 2 : 1)).toString(16)}`] : []),
+    '-I', HEADERS_DIR,
+    ...splitFlags(settings.compileFlags),
+  ];
+}
 
-  if (language === 'cpp') {
-    const requested = settings?.cppCompiler;
-    const valid = toolchains.cpp.options.find((o) => o.path === requested);
-    const compiler = valid?.path || toolchains.cpp.default;
-    if (!compiler) throw new Error('No C++ compiler found on this Mac.');
-    const std = settings?.cppStd || 'c++23';
-    const baseFlags = customFlags.length > 0
-      ? [...customFlags, ...headerFlag]
-      : ['-std=' + std, '-O2', '-Wall', '-Wextra', ...(includeLocal ? ['-DLOCAL'] : []), ...headerFlag];
+function resolveCompileCommand({ language, sourcePath, outPath, dir, settings, toolchains }) {
+  if (language === 'cpp' || language === 'c') {
+    const [tools, requested, name] = language === 'cpp' ? [toolchains.cpp, settings.cppCompiler, 'C++'] : [toolchains.c, settings.cCompiler, 'C'];
+    const compiler = tools.options.find((o) => o.path === requested) || tools.options.find((o) => o.path === tools.default);
+    if (!compiler) throw new Error(`No ${name} compiler found on this Mac.`);
+    fs.mkdirSync(HEADERS_DIR, { recursive: true });
     return {
-      cmd: compiler,
-      args: [...baseFlags, sourcePath, '-o', outPath],
+      cmd: compiler.path,
+      args: [...compileFlags({ language, settings, compiler }), sourcePath, '-o', outPath, ...(language === 'c' ? ['-lm'] : [])],
       runCmd: outPath,
       runArgs: [],
-      compilerLabel: path.basename(compiler),
-    };
-  }
-
-  if (language === 'c') {
-    const requested = settings?.cCompiler;
-    const valid = toolchains.c.options.find((o) => o.path === requested);
-    const compiler = valid?.path || toolchains.c.default;
-    if (!compiler) throw new Error('No C compiler found on this Mac.');
-    const std = settings?.cStd || 'c17';
-    const baseFlags = customFlags.length > 0
-      ? [...customFlags, ...headerFlag]
-      : ['-std=' + std, '-O2', '-Wall', '-Wextra', ...(includeLocal ? ['-DLOCAL'] : []), ...headerFlag];
-    return {
-      cmd: compiler,
-      args: [...baseFlags, sourcePath, '-o', outPath, '-lm'],
-      runCmd: outPath,
-      runArgs: [],
-      compilerLabel: path.basename(compiler),
+      env: settings.debugMode ? debugEnv({ language, compiler }) : {},
+      compilerLabel: path.basename(compiler.path),
     };
   }
 
   if (language === 'python') {
-    const requested = settings?.pythonBin;
-    const valid = toolchains.python.options.find((o) => o.path === requested);
+    const valid = toolchains.python.options.find((o) => o.path === settings.pythonBin);
     const pythonBin = valid?.path || toolchains.python.default;
     if (!pythonBin) throw new Error('No Python 3 interpreter found on this Mac.');
-    return {
-      cmd: null,
-      args: [],
-      runCmd: pythonBin,
-      runArgs: ['-u', sourcePath],
-      compilerLabel: path.basename(pythonBin),
-    };
+    return { cmd: null, args: [], runCmd: pythonBin, runArgs: ['-u', sourcePath], env: {}, compilerLabel: path.basename(pythonBin) };
   }
 
   if (language === 'java') {
-    if (!toolchains.java.available) {
-      throw new Error('Java runtime is not installed on this Mac.');
-    }
-    const className = path.basename(sourcePath, '.java');
+    if (!toolchains.java.available) throw new Error('Java runtime is not installed on this Mac.');
     return {
       cmd: toolchains.java.javac,
-      args: ['-encoding', 'UTF-8', '-d', tmpDir, sourcePath],
+      args: ['-encoding', 'UTF-8', '-d', dir, sourcePath],
       runCmd: toolchains.java.java,
-      runArgs: ['-cp', tmpDir, className],
+      runArgs: [`-Xss${STACK_BYTES / (1024 * 1024)}m`, '-cp', dir, path.basename(sourcePath, '.java')],
+      env: {},
       compilerLabel: 'javac',
     };
   }
@@ -563,178 +578,167 @@ function resolveCompileCommand({ language, sourcePath, outPath, tmpDir, settings
   throw new Error(`Unsupported language: ${language}`);
 }
 
-export async function executeRun(request, emit, controller) {
-  const {
-    runId,
-    language = 'cpp',
-    code = '',
-    tests = [],
-    timeLimitMs = 2000,
-    memoryLimitMb = 256,
-    compareMode = 'tokens',
-    floatEps = 1e-6,
-    settings = {},
-  } = request;
+const EXTENSIONS = { cpp: '.cpp', c: '.c', python: '.py', java: '.java' };
 
-  const toolchains = detectToolchains(false);
+/**
+ * Writes a program into `dir` and compiles it. Programs of one run need a `dir` each.
+ * Returns `{ ok, plan, stderr, diagnostics, elapsedMs, cancelled }`; `plan` is what `runProgram` takes.
+ * Throws when the compiler is missing.
+ */
+export async function compileProgram({ language, code, dir, settings = {}, controller, onStart }) {
+  fs.mkdirSync(dir, { recursive: true });
+  const fileName = language === 'java' ? `${detectJavaClassName(code)}.java` : `solution${EXTENSIONS[language] || '.cpp'}`;
+  const sourcePath = path.join(dir, fileName);
+  fs.writeFileSync(sourcePath, String(code), 'utf8');
+  const command = resolveCompileCommand({ language, sourcePath, outPath: path.join(dir, 'solution'), dir, settings, toolchains: detectToolchains(false) });
+  const plan = { language, fileName, dir, cmd: command.runCmd, args: command.runArgs, env: command.env, compilerLabel: command.compilerLabel, debug: Boolean(settings.debugMode) && ['cpp', 'c'].includes(language) };
+  if (!command.cmd) return { ok: true, plan, stderr: '', diagnostics: [], elapsedMs: 0, cancelled: false };
+
+  onStart?.(plan);
+  const res = await runSubprocess({ cmd: command.cmd, args: command.args, cwd: dir, stdinData: '', timeoutMs: 25000, controller, measureMemory: false });
+  const ok = !res.timedOut && !res.cancelled && res.exitCode === 0;
+  const stderr = res.timedOut ? 'Compilation timed out after 25s.' : ok ? (res.stderr || '').trim() : res.stderr || res.stdout || 'Compilation failed.';
+  return {
+    ok,
+    plan,
+    stderr,
+    diagnostics: stderr ? parseDiagnostics(stderr, language, fileName) : [],
+    elapsedMs: Math.round(res.elapsedMs),
+    cancelled: Boolean(controller.cancelled || res.cancelled),
+  };
+}
+
+/** Runs a compiled program once. Returns `{ stdout, stderr, exitCode, signal, elapsedMs, memoryBytes, timedOut, outputLimited, cancelled }`. */
+export async function runProgram(plan, input, { timeoutMs, controller, measureMemory = detectToolchains(false).hasUsrBinTime }) {
+  const res = await runSubprocess({
+    cmd: plan.cmd, args: plan.args, env: plan.env, cwd: plan.dir, stdinData: input ?? '', controller, measureMemory,
+    cpuLimitMs: timeoutMs,
+    timeoutMs: timeoutMs + (measureMemory ? CLOCK_SLACK_MS : 0),
+  });
+  // SIGXCPU: the system stopped it for using up its processor time, now and then a few milliseconds early.
+  if (res.timedOut || res.signal === 'SIGXCPU' || (res.cpuMs !== null && res.cpuMs > timeoutMs)) return { ...res, elapsedMs: timeoutMs, timedOut: true };
+  return res.cpuMs === null ? res : { ...res, elapsedMs: res.cpuMs };
+}
+
+/** Why a run failed before its output matters: `{ verdict, reason, diagnostics }`, or null when it ended well. */
+export function failureOf(res, { plan, timeoutMs, memoryLimitBytes = Infinity }) {
+  const fail = (verdict, reason, diagnostics = []) => ({ verdict, reason, diagnostics });
+  if (res.timedOut) return fail('TLE', `Exceeded time limit (${timeoutMs} ms)`);
+  if (res.outputLimited) return fail('OLE', `Output exceeded ${Math.round(MAX_OUTPUT_BYTES / (1024 * 1024))} MB`);
+  if (res.signal || res.exitCode !== 0) {
+    const report = plan.debug ? explainReport(res.stderr, plan.fileName) : null;
+    if (report) return fail('RE', report.reason, report.diagnostics);
+    return fail(
+      'RE',
+      res.signal ? `Terminated by signal ${res.signal}` : `Exited with code ${res.exitCode}`,
+      plan.language === 'python' && res.stderr ? parseDiagnostics(res.stderr, 'python', plan.fileName) : []
+    );
+  }
+  // The checks of the debug mode need far more memory than the program itself.
+  if (!plan.debug && res.memoryBytes !== null && res.memoryBytes > memoryLimitBytes) {
+    return fail('MLE', `Peak memory ${(res.memoryBytes / (1024 * 1024)).toFixed(1)} MB exceeded ${Math.round(memoryLimitBytes / (1024 * 1024))} MB`);
+  }
+  return null;
+}
+
+/** Full outputs of the last run that were too long to send along with the results. */
+const longOutputs = new Map();
+
+function keepLongOutput(testId, text) {
+  const total = [...longOutputs.values()].reduce((sum, t) => sum + t.length, 0);
+  if (total + text.length <= MAX_KEPT_OUTPUT_BYTES) longOutputs.set(String(testId), text);
+}
+
+export function fullOutput(testId) {
+  const text = longOutputs.get(String(testId));
+  return text === undefined ? { ok: false, error: 'The full output is gone. Run the test again.' } : { ok: true, output: text };
+}
+
+export async function executeRun(request, emit, controller) {
+  const { runId, language = 'cpp', code = '', tests = [], compareMode = 'tokens', floatEps = 1e-6, settings = {} } = request;
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cf-side-editor-'));
   controller.tmpDir = tmpDir;
-
-  const extMap = { cpp: '.cpp', c: '.c', python: '.py', java: '.java' };
-  const fileName = language === 'java'
-    ? `${detectJavaClassName(code)}.java`
-    : `solution${extMap[language] || '.cpp'}`;
-  const sourcePath = path.join(tmpDir, fileName);
-  const outPath = path.join(tmpDir, 'solution');
+  longOutputs.clear();
+  const cancelled = () => {
+    if (controller.cancelled) emit({ type: 'run_cancelled', runId });
+    return controller.cancelled;
+  };
 
   try {
-    fs.writeFileSync(sourcePath, String(code), 'utf8');
-
-    const plan = resolveCompileCommand({
-      language,
-      sourcePath,
-      outPath,
-      tmpDir,
-      settings,
-      toolchains,
+    const build = await compileProgram({
+      language, code, settings, controller,
+      dir: path.join(tmpDir, 'solution'),
+      onStart: (plan) => emit({ type: 'compile_start', runId, compiler: plan.compilerLabel }),
     });
+    if (build.cancelled || cancelled()) {
+      if (!controller.cancelled) emit({ type: 'run_cancelled', runId });
+      return;
+    }
+    const { plan } = build;
+    const compilerOutput = truncateText(build.stderr);
+    const compiled = { runId, compiler: plan.compilerLabel, elapsedMs: build.elapsedMs, diagnostics: build.diagnostics };
+    if (!build.ok) {
+      emit({ type: 'compile_error', ...compiled, output: compilerOutput.text, truncated: compilerOutput.truncated });
+      return;
+    }
+    emit({ type: 'compile_done', ...compiled, warnings: compilerOutput.text });
 
-    if (plan.cmd) {
-      emit({ type: 'compile_start', runId, compiler: plan.compilerLabel });
-      const compileRes = await runSubprocess({
-        cmd: plan.cmd,
-        args: plan.args,
-        cwd: tmpDir,
-        stdinData: '',
-        timeoutMs: 25000,
-        controller,
-        measureMemory: false,
-      });
-
-      if (controller.cancelled || compileRes.cancelled) {
-        emit({ type: 'run_cancelled', runId });
-        return;
-      }
-
-      if (compileRes.timedOut || compileRes.exitCode !== 0) {
-        const stderr = compileRes.timedOut
-          ? 'Compilation timed out after 25s.'
-          : (compileRes.stderr || compileRes.stdout || 'Compilation failed.');
-        const truncated = truncateText(stderr);
-        const diagnostics = parseDiagnostics(stderr, language, fileName);
-        emit({
-          type: 'compile_error',
-          runId,
-          compiler: plan.compilerLabel,
-          elapsedMs: Math.round(compileRes.elapsedMs),
-          output: truncated.text,
-          truncated: truncated.truncated,
-          diagnostics,
-        });
-        return;
-      }
-
-      const warnText = (compileRes.stderr || '').trim();
-      const warnTruncated = truncateText(warnText);
-      const warnings = warnText ? parseDiagnostics(warnText, language, fileName) : [];
-      emit({
-        type: 'compile_done',
-        runId,
-        compiler: plan.compilerLabel,
-        elapsedMs: Math.round(compileRes.elapsedMs),
-        warnings: warnTruncated.text,
-        diagnostics: warnings,
-      });
-    } else {
-      emit({
-        type: 'compile_done',
-        runId,
-        compiler: plan.compilerLabel,
-        elapsedMs: 0,
-        warnings: '',
-        diagnostics: [],
-      });
+    // A checker or an interactor that does not compile is reported like the solution, with `part` naming it.
+    const context = { dir: path.join(tmpDir, 'judge'), settings, controller };
+    const checker = await prepareChecker(request.checker, context);
+    const interactor = await prepareInteractor(request.interactor, context);
+    if (cancelled()) return;
+    for (const [part, tool] of [['checker', checker], ['interactor', interactor]]) {
+      if (!tool || tool.ok) continue;
+      const output = truncateText(tool.error);
+      emit({ type: 'compile_error', runId, part, compiler: '', elapsedMs: 0, output: output.text, truncated: output.truncated, diagnostics: tool.diagnostics || [] });
+      return;
     }
 
-    const effectiveTL = Math.max(100, Math.min(30000, Number(timeLimitMs) || 2000));
-    const effectiveMLBytes = Math.max(16, Number(memoryLimitMb) || 256) * 1024 * 1024;
+    const limit = Math.max(100, Math.min(30000, Number(request.timeLimitMs) || 2000));
+    const timeoutMs = plan.debug ? limit * DEBUG_TIME_FACTOR : limit;
+    const memoryLimitBytes = Math.max(16, Number(request.memoryLimitMb) || 256) * 1024 * 1024;
     let passedCount = 0;
     let overallVerdict = tests.length === 0 ? 'NO_TESTS' : 'AC';
     let maxTimeMs = 0;
     let maxMemoryBytes = 0;
 
     for (let i = 0; i < tests.length; i++) {
-      if (controller.cancelled) {
-        emit({ type: 'run_cancelled', runId });
-        return;
-      }
-
+      if (cancelled()) return;
       const test = tests[i];
       const testId = test.id ?? String(i);
       emit({ type: 'test_start', runId, index: i, testId });
 
-      const execRes = await runSubprocess({
-        cmd: plan.runCmd,
-        args: plan.runArgs,
-        cwd: tmpDir,
-        stdinData: test.input ?? '',
-        timeoutMs: effectiveTL,
-        controller,
-        measureMemory: toolchains.hasUsrBinTime,
-      });
+      const res = interactor
+        ? await interactor.run(plan, test, { timeoutMs, memoryLimitBytes, controller })
+        : await runProgram(plan, test.input, { timeoutMs, controller });
+      if (cancelled()) return;
 
-      if (controller.cancelled || execRes.cancelled) {
-        emit({ type: 'run_cancelled', runId });
-        return;
-      }
-
-      const elapsedMs = Math.round(execRes.elapsedMs);
-      const memoryBytes = execRes.memoryBytes;
+      const elapsedMs = Math.round(res.elapsedMs);
       maxTimeMs = Math.max(maxTimeMs, elapsedMs);
-      if (memoryBytes !== null) maxMemoryBytes = Math.max(maxMemoryBytes, memoryBytes);
+      maxMemoryBytes = Math.max(maxMemoryBytes, res.memoryBytes || 0);
 
-      const hasExpected = typeof test.expected === 'string' && test.expected.length > 0;
-      let verdict = 'AC';
-      let reason = '';
-      let diagnostics = [];
-
-      if (execRes.timedOut) {
-        verdict = 'TLE';
-        reason = `Exceeded time limit (${effectiveTL} ms)`;
-      } else if (execRes.outputLimited) {
-        verdict = 'OLE';
-        reason = `Output exceeded ${Math.round(MAX_OUTPUT_BYTES / (1024 * 1024))} MB`;
-      } else if (execRes.signal || execRes.exitCode !== 0) {
-        verdict = 'RE';
-        reason = execRes.signal
-          ? `Terminated by signal ${execRes.signal}`
-          : `Exited with code ${execRes.exitCode}`;
-        if (language === 'python' && execRes.stderr) {
-          diagnostics = parseDiagnostics(execRes.stderr, language, fileName);
-        }
-      } else if (memoryBytes !== null && memoryBytes > effectiveMLBytes) {
-        verdict = 'MLE';
-        reason = `Peak memory ${(memoryBytes / (1024 * 1024)).toFixed(1)} MB exceeded ${memoryLimitMb} MB`;
-      } else if (hasExpected) {
-        const cmp = compareOutputs(test.expected, execRes.stdout, compareMode, floatEps);
-        if (!cmp.ok) {
-          verdict = 'WA';
-          reason = cmp.reason;
-        }
-      } else {
-        verdict = 'RAN';
-        reason = 'No expected output provided';
+      const expected = typeof test.expected === 'string' ? test.expected : '';
+      // In a conversation it depends on who ended first whether a failure counts, so the interactor's side decides.
+      let result = interactor ? res : failureOf(res, { plan, timeoutMs, memoryLimitBytes });
+      if (!result && checker && (expected || !checker.needsAnswer)) {
+        const { ok, reason, failed } = await checker.check({ input: test.input ?? '', output: res.stdout, answer: expected });
+        if (cancelled()) return;
+        result = { verdict: failed ? 'WARN' : ok ? 'AC' : 'WA', reason, failed };
       }
-
-      if (verdict === 'AC' || verdict === 'RAN') {
-        passedCount++;
-      } else if (overallVerdict === 'AC') {
-        overallVerdict = verdict;
+      if (!result && !checker && expected) {
+        const { ok, reason } = compareOutputs(expected, res.stdout, compareMode, floatEps);
+        result = { verdict: ok ? 'AC' : 'WA', reason };
       }
+      result ||= { verdict: 'RAN', reason: 'No expected output provided' };
+      const { verdict, reason = '', diagnostics = [] } = result;
 
-      const actualPreview = truncateText(execRes.stdout);
-      const stderrPreview = truncateText(execRes.stderr);
+      if (verdict === 'AC' || verdict === 'RAN') passedCount++;
+      else if (overallVerdict === 'AC') overallVerdict = verdict;
 
+      const actual = truncateText(res.stdout);
+      if (actual.truncated) keepLongOutput(testId, res.stdout);
+      const stderr = truncateText(res.stderr);
       emit({
         type: 'test_result',
         runId,
@@ -743,39 +747,26 @@ export async function executeRun(request, emit, controller) {
         verdict,
         reason,
         elapsedMs,
-        memoryBytes,
-        exitCode: execRes.exitCode,
-        signal: execRes.signal,
-        actual: actualPreview.text,
-        actualTruncated: actualPreview.truncated,
-        stderr: stderrPreview.text,
-        stderrTruncated: stderrPreview.truncated,
+        memoryBytes: res.memoryBytes,
+        exitCode: res.exitCode,
+        signal: res.signal,
+        actual: actual.text,
+        actualTruncated: actual.truncated,
+        stderr: stderr.text,
+        stderrTruncated: stderr.truncated,
         diagnostics,
+        ...(res.transcript ? { transcript: res.transcript } : {}),
+        // The checker or the interactor broke. The solution may be right or wrong.
+        ...(result.failed ? { judgeFailed: true } : {}),
       });
     }
 
-    emit({
-      type: 'run_complete',
-      runId,
-      overallVerdict,
-      passedCount,
-      totalCount: tests.length,
-      maxTimeMs,
-      maxMemoryBytes: maxMemoryBytes || null,
-    });
+    emit({ type: 'run_complete', runId, overallVerdict, passedCount, totalCount: tests.length, maxTimeMs, maxMemoryBytes: maxMemoryBytes || null });
   } catch (err) {
-    emit({
-      type: 'run_error',
-      runId,
-      error: err?.message || String(err),
-    });
+    emit({ type: 'run_error', runId, error: err?.message || String(err) });
   } finally {
     controller.tmpDir = null;
-    try {
-      fs.rmSync(tmpDir, { recursive: true, force: true });
-    } catch {
-      // ignore cleanup failures
-    }
+    fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 }
 

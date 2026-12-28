@@ -6,7 +6,10 @@ const ROOT = path.dirname(new URL(import.meta.url).pathname);
 const SRC_DIR = path.join(ROOT, 'extension', 'src');
 const DIST_DIR = path.join(ROOT, 'extension', 'dist');
 const ENTRY = path.join(SRC_DIR, 'content.js');
-const OUT_FILE = path.join(DIST_DIR, 'content.js');
+/** `--out <file>` builds somewhere else, for trying things out without touching the loaded extension. */
+const outArg = process.argv.indexOf('--out');
+const OUT_FILE = outArg > 0 ? path.resolve(process.argv[outArg + 1]) : path.join(DIST_DIR, 'content.js');
+const scriptsIn = (dir) => fs.readdirSync(path.join(ROOT, dir), { recursive: true }).filter((f) => /\.m?js$/.test(f)).map((f) => path.join(ROOT, dir, f));
 
 /**
  * Tiny zero-dependency ES module bundler that wraps each module in its own
@@ -104,15 +107,10 @@ function runBuild() {
   fs.writeFileSync(OUT_FILE, output, 'utf8');
   // Verify syntax with Node
   execFileSync(process.execPath, ['--check', OUT_FILE]);
-  execFileSync(process.execPath, ['--check', path.join(ROOT, 'extension', 'background.js')]);
-  execFileSync(process.execPath, ['--check', path.join(ROOT, 'extension', 'src', 'submit-autofill.js')]);
-  execFileSync(process.execPath, ['--check', path.join(ROOT, 'extension', 'popup', 'popup.js')]);
-  execFileSync(process.execPath, ['--check', path.join(ROOT, 'native-host', 'host.js')]);
-  execFileSync(process.execPath, ['--check', path.join(ROOT, 'native-host', 'server.js')]);
-  execFileSync(process.execPath, ['--check', path.join(ROOT, 'native-host', 'lsp.js')]);
-  execFileSync(process.execPath, ['--check', path.join(ROOT, 'native-host', 'runner.js')]);
+  const others = ['extension/background.js', 'extension/src/submit-autofill.js', 'extension/popup/popup.js'].map((f) => path.join(ROOT, f));
+  for (const file of [...others, ...scriptsIn('extension/background'), ...scriptsIn('native-host')]) execFileSync(process.execPath, ['--check', file]);
   const kb = (Buffer.byteLength(output, 'utf8') / 1024).toFixed(1);
-  console.log(`Built extension/dist/content.js (${kb} KB) — syntax checks passed.`);
+  console.log(`Built ${path.relative(process.cwd(), OUT_FILE)} (${kb} KB) — syntax checks passed.`);
 }
 
 runBuild();

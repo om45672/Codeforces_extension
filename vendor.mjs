@@ -41,6 +41,10 @@ const ICON_MAP = {
   loader: 'loader-circle', circleDashed: 'circle-dashed', puzzle: 'puzzle', library: 'library',
   sliders: 'sliders-horizontal', zoomIn: 'zoom-in', zoomOut: 'zoom-out', filePlus: 'file-plus-2', eraser: 'eraser',
   pencil: 'pencil',
+  more: 'ellipsis', lightbulb: 'lightbulb', notebook: 'notebook-pen', branch: 'git-branch', repo: 'folder-git-2',
+  checklist: 'list-checks', split: 'split', bell: 'bell', shield: 'shield-check', swords: 'swords', messages: 'messages-square',
+  book: 'book-open', tag: 'tag', calendar: 'calendar-clock', openFile: 'file-symlink', package: 'package', bookmark: 'bookmark',
+  gavel: 'gavel', zap: 'zap', trophy: 'trophy', chart: 'chart-no-axes-column', dice: 'dices', lock: 'lock', unlock: 'lock-open',
 };
 const FILLED = new Set(['play', 'stop', 'star']);
 const icons = Object.entries(ICON_MAP).map(([key, name]) => {

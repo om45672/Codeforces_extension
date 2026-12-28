@@ -15,6 +15,8 @@ const VERDICTS = {
   RUNNING: { label: 'Running', icon: 'loader' },
 };
 const LOG = 'log';
+/** Everything a run needs goes to the local runner in one request of at most 8 MB. */
+const MAX_EXPECTED_CHARS = 4_000_000;
 const IDLE = "⌘' runs your code on these tests";
 /** Test data ends with a newline. The fields hide it, because it looks like an empty line there. */
 const forField = (text) => text.replace(/\n$/, '');
@@ -123,6 +125,7 @@ export class TestsPane {
       html`<p class="cfse-reason" hidden></p>
         ${block('input', 'Input', '', area('Input'))}
         ${block('expected', 'Expected output', '', area('Expected output'))}
+        <div data-slot="transcript" hidden></div>
         <div data-slot="actual" hidden></div>
         <div data-slot="stderr" hidden></div>`
     );
@@ -153,7 +156,7 @@ export class TestsPane {
     const done = Boolean(result && result.verdict !== 'RUNNING');
     const failed = isFailure(result?.verdict);
     const time = done && Number.isFinite(result.elapsedMs) ? `${result.elapsedMs} ms` : '';
-    item.querySelector('.cfse-test-meta').textContent = failed ? [result.verdict, time].filter(Boolean).join(' · ') : time;
+    item.querySelector('.cfse-test-meta').textContent = result?.judgeFailed ? 'Not judged' : failed ? [result.verdict, time].filter(Boolean).join(' · ') : time;
 
     const reason = item.querySelector('.cfse-reason');
     reason.hidden = !failed;
@@ -267,9 +270,25 @@ export class TestsPane {
     return copyFrom(button, text || '');
   }
 
-  accept(id) {
+  /** The runner only sends the start of a very long output along. This gets all of it, or explains why not. */
+  async fullOutput(id) {
+    const { actual, actualTruncated } = this.results.get(id);
+    if (!actualTruncated) return actual;
+    const res = await this.panel.daemon(`/run/output?testId=${encodeURIComponent(id)}`);
+    if (res?.ok && res.output.length <= MAX_EXPECTED_CHARS) return res.output;
+    this.panel.toast({
+      title: 'This output is too long to keep',
+      description: res?.ok ? 'Expected outputs can have up to 4 million characters.' : res?.error,
+      category: 'warning',
+    });
+    return null;
+  }
+
+  async accept(id) {
     const test = this.get(id);
-    test.expected = this.results.get(id).actual;
+    const output = await this.fullOutput(id);
+    if (output === null) return;
+    test.expected = output;
     this.items.get(id).querySelector('[data-io="expected"] textarea').value = forField(test.expected);
     this.results.set(id, { ...this.results.get(id), verdict: 'AC' });
     this.save();
@@ -277,7 +296,7 @@ export class TestsPane {
   }
 
   async add(fields = {}) {
-    const number = this.tests.filter((t) => !t.isSample).length + 1;
+    const number = this.tests.filter((t) => !t.isSample && !t.splitFrom).length + 1;
     const test = { id: `custom-${Date.now()}`, name: `Custom ${number}`, input: '', expected: '', isSample: false, ...fields };
     this.tests.push(test);
     this.show(test.id);
@@ -341,12 +360,15 @@ export class TestsPane {
     if (onlyId) this.open.add(onlyId);
     this.render();
     this.say('Compiling…');
+    this.current = { code, language: settings.language, onlyId };
+    panel.offered = false;
+    panel.features.emit('onRunStart', this.current);
     await panel.saveDraftNow();
     if (settings.autoSaveToDisk && panel.hostReady) panel.saveToDisk(code);
 
     const res = await panel.send({
       type: 'cfse:native-run',
-      payload: {
+      payload: await panel.features.pipe('runRequest', {
         runId,
         language: settings.language,
         code,
@@ -355,8 +377,8 @@ export class TestsPane {
         memoryLimitMb: problem.memoryLimitMbOverride || problem.memoryLimitMb || 256,
         compareMode: settings.compareMode || 'tokens',
         floatEps: Number(settings.floatEps) || 1e-6,
-        settings: Object.fromEntries(['cppCompiler', 'cppStd', 'cCompiler', 'cStd', 'pythonBin', 'compileFlags', 'defineLocal'].map((k) => [k, settings[k]])),
-      },
+        settings: Object.fromEntries(['cppCompiler', 'cppStd', 'cCompiler', 'cStd', 'pythonBin', 'compileFlags', 'defineLocal', 'debugMode'].map((k) => [k, settings[k]])),
+      }),
     });
     if (!res?.ok) this.hostFailed(res?.error || 'The local runner did not answer.');
   }
@@ -367,12 +389,13 @@ export class TestsPane {
   }
 
   /** Ends the run. Tests that never got a result go back to not having one. */
-  finish(text, verdict = '') {
+  finish(text, verdict = '', completed = false) {
     this.runId = null;
     for (const [id, r] of this.results) if (r.verdict === 'RUNNING') this.results.delete(id);
     this.panel.setRunning(false);
     this.say(text, verdict);
     this.render();
+    this.panel.features.emit('onRunDone', { ...this.current, completed, passed: completed && verdict === 'AC', tests: this.tests, results: this.results });
   }
 
   /** The runner cannot be reached, or went away in the middle of a run. */
@@ -395,6 +418,14 @@ export class TestsPane {
       host_error: () => this.hostFailed(ev.error || 'The connection to the local runner was lost.'),
       compile_start: () => this.say(`Compiling with ${ev.compiler}…`),
       compile_error: () => {
+        // The checker or the interactor does not compile. Its lines are not lines of the solution.
+        if (ev.part) {
+          this.panel.setHost(true);
+          this.setLog({ verdict: 'CE', title: `The ${ev.part} does not compile`, text: ev.output || 'Compilation failed.' });
+          this.finish(`The ${ev.part} does not compile`, 'CE');
+          this.show(LOG);
+          return;
+        }
         const diagnostics = ev.diagnostics || [];
         const errors = diagnostics.filter((d) => d.severity === 'error').length;
         this.panel.setHost(true);
@@ -418,6 +449,7 @@ export class TestsPane {
       test_result: () => {
         this.results.set(ev.testId, ev);
         if (ev.verdict === 'WA') this.plainView.delete(ev.testId);
+        if (ev.diagnostics?.length) this.panel.editor.setDiagnostics(ev.diagnostics);
         this.render();
       },
       run_complete: () => {
@@ -425,12 +457,13 @@ export class TestsPane {
         const failed = this.targets.find((t) => isFailure(this.results.get(t.id)?.verdict));
         if (failed) {
           const { verdict } = this.results.get(failed.id);
-          this.finish(`${VERDICTS[verdict].label} on ${failed.name}`, verdict);
+          const label = this.results.get(failed.id).judgeFailed ? 'Not judged' : `${VERDICTS[verdict].label} on ${failed.name}`;
+          this.finish(label, verdict, true);
           this.show(failed.id);
           return;
         }
         const passed = this.targets.every((t) => this.results.get(t.id)?.verdict === 'AC');
-        this.finish(`${!passed ? 'Finished' : this.targets.length > 1 ? 'All passed' : 'Passed'} · ${cost}`, passed ? 'AC' : '');
+        this.finish(`${!passed ? 'Finished' : this.targets.length > 1 ? 'All passed' : 'Passed'} · ${cost}`, passed ? 'AC' : '', true);
         if (this.tests.every((t) => this.results.get(t.id)?.verdict === 'AC')) this.panel.suggestSubmit();
       },
       run_cancelled: () => this.finish('Cancelled'),

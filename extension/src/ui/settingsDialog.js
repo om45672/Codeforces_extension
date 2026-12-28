@@ -10,8 +10,8 @@ const SECTIONS = [
   ['keys', 'Shortcuts', 'keyboard'],
 ];
 
-const toggle = (key, label, hint) => ({ key, label, hint, type: 'switch' });
-const choice = (key, label, options, hint) => ({ key, label, hint, type: 'select', options });
+export const toggle = (key, label, hint) => ({ key, label, hint, type: 'switch' });
+export const choice = (key, label, options, hint) => ({ key, label, hint, type: 'select', options });
 
 const PAGE_FIELDS = [
   toggle('autoOpen', 'Open on every problem', 'The editor appears as soon as a problem page loads.'),
@@ -33,7 +33,7 @@ const EDITOR_FIELDS = [
 const RUNNER_FIELDS = [
   choice('cppStd', 'C++ standard', [['c++23', 'C++23'], ['c++20', 'C++20'], ['c++17', 'C++17']]),
   toggle('defineLocal', 'Define LOCAL', 'Lets #ifdef LOCAL code run here but not on the judge.'),
-  { key: 'compileFlags', label: 'Compiler flags', type: 'text', placeholder: '-O2 -Wall -Wextra', hint: 'Leave empty for the usual ones.' },
+  { key: 'compileFlags', label: 'Compiler flags', type: 'text', placeholder: '-O3 -Wshadow', hint: 'Added to the usual -O2 -Wall -Wextra. Where two disagree, yours wins.' },
   choice('compareMode', 'Compare output', [['tokens', 'By token, like Codeforces'], ['lines', 'By line, ignoring edges'], ['float', 'Numbers within 1e-6'], ['exact', 'Exactly']]),
 ];
 const DISK_FIELDS = [
@@ -65,7 +65,7 @@ function field({ key, label, hint, type, options, ...attributes }, value) {
   return row(label, hint, control, id);
 }
 
-const row = (label, hint, control, id = '') => html`<div class="field" data-orientation="horizontal"><section>${id ? html`<label for="${id}">${label}</label>` : html`<label>${label}</label>`}${hint && html`<p>${hint}</p>`}</section>${control}</div>`;
+export const row = (label, hint, control, id = '') => html`<div class="field" data-orientation="horizontal"><section>${id ? html`<label for="${id}">${label}</label>` : html`<label>${label}</label>`}${hint && html`<p>${hint}</p>`}</section>${control}</div>`;
 
 /** All options in one place. Everything applies at once, so there is nothing to confirm. */
 export class SettingsDialog {
@@ -83,7 +83,6 @@ export class SettingsDialog {
     dialog.addEventListener('change', (e) => this.onChange(e));
     dialog.addEventListener('click', (e) => this.onClick(e));
     this.part('appearance').innerHTML = html`<div class="cfse-appearance-body" id="cfse-appearance-settings"></div><div class="cfse-rows" data-part="page"></div>`;
-    this.part('keys').innerHTML = html`<div class="cfse-keys">${KEYS.map(([label, key]) => html`<div><span>${label}</span><kbd class="kbd">${key}</kbd></div>`)}</div><p class="cfse-note" style="margin-top:14px">⌃ also works in place of ⌘, except in ⌘K.</p>`;
   }
 
   part(id) {
@@ -100,10 +99,14 @@ export class SettingsDialog {
   render() {
     const { settings, problem, toolchains, hostReady, compilers, site } = this.panel;
     const fields = (list) => list.map((f) => field(f, settings[f.key]));
-    this.dialog.querySelector('[data-part="page"]').innerHTML = html`${fields(PAGE_FIELDS)}`;
+    const groups = this.panel.features.collect('settings');
+    // Groups without a heading come first, or they would seem to belong to the heading before them.
+    const added = (section) => groups.filter((g) => g.section === section).sort((a, b) => Boolean(a.title) - Boolean(b.title)).map((g) => html`${g.title && html`<h3>${g.title}</h3>`}${fields(g.fields || [])}${g.body}`);
+    this.dialog.querySelector('[data-part="page"]').innerHTML = html`${fields(PAGE_FIELDS)}${added('appearance')}`;
     this.part('editor').innerHTML = html`${fields(EDITOR_FIELDS)}
-      ${row('Snippets and headers', `Your VS Code snippets, and files like debug.h from ${HEADERS_DIR}.`, html`<div class="cfse-pair"><button type="button" class="btn" data-variant="outline" data-library="snippets">Snippets</button><button type="button" class="btn" data-variant="outline" data-library="headers">Headers</button></div>`)}`;
+      ${row('Snippets and headers', `Your VS Code snippets, and files like debug.h from ${HEADERS_DIR}.`, html`<div class="cfse-pair"><button type="button" class="btn" data-variant="outline" data-library="snippets">Snippets</button><button type="button" class="btn" data-variant="outline" data-library="headers">Headers</button></div>`)}${added('editor')}`;
 
+    this.part('keys').innerHTML = html`<div class="cfse-keys">${[...KEYS, ...this.panel.features.collect('keys')].map(([label, key]) => html`<div><span>${label}</span><kbd class="kbd">${key}</kbd></div>`)}</div><p class="cfse-note" style="margin-top:14px">⌃ also works in place of ⌘, except in ⌘K.</p>`;
     const compilerRow = (key, label, tools) => {
       const options = tools?.options?.map((o) => [o.path, o.label]) || [];
       return field(choice(key, label, options.length ? options : [['', 'None found']]), settings[key] || tools?.default || '');
@@ -120,6 +123,7 @@ export class SettingsDialog {
       ${compilerRow('cppCompiler', 'C++ compiler', toolchains?.cpp)}
       ${compilerRow('cCompiler', 'C compiler', toolchains?.c)}
       ${fields(RUNNER_FIELDS)}
+      ${added('runner')}
       <h3>Files on this Mac</h3>
       ${fields(DISK_FIELDS)}`;
 
@@ -133,7 +137,9 @@ export class SettingsDialog {
           ${compilers.map((c) => html`<option value="${c.value}" ${String(c.value) === String(saved) ? 'selected' : ''}>${c.label}</option>`)}
         </select>
         ${iconButton('reset', `Get the current list from ${site.name}`, 'data-refresh-compilers')}</div>`)}
-      ${row('Your submissions to this contest', '', html`<a class="btn" data-variant="outline" href="${problem.mySubmissionsUrl}" target="_blank" rel="noopener noreferrer">Open${icon('external')}</a>`)}`;
+      ${row('Your submissions to this contest', '', html`<a class="btn" data-variant="outline" href="${problem.mySubmissionsUrl}" target="_blank" rel="noopener noreferrer">Open${icon('external')}</a>`)}
+      ${added('submit')}
+      `;
   }
 
   onChange({ target }) {

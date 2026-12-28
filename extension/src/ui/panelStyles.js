@@ -134,6 +134,7 @@ a:not(.btn) { color: var(--primary-text); text-underline-offset: 3px; }
 #cfse-run.stop svg { color: var(--destructive); }
 @container cfse-header (width < 760px) { .cfse-main .kbd, .cfse-search .kbd { display: none; } .cfse-search { padding-inline: 7px; } }
 @container cfse-header (width < 560px) { .cfse-problem span, .cfse-timer { display: none; } }
+@container cfse-header (width < 470px) { .cfse-practice { display: none; } }
 @container cfse-header (width < 420px) { #cfse-run span { display: none; } .cfse-search { display: none; } .cfse-main .btn { padding-inline: 9px; } }
 
 .cfse-banner {
@@ -190,12 +191,16 @@ a:not(.btn) { color: var(--primary-text); text-underline-offset: 3px; }
 
 /* ---------------------------------------------------------------- Tests */
 .cfse-tests {
+  container: cfse-tests / inline-size;
   display: grid;
   grid-template: "title actions" 38px "status status" auto "body body" minmax(0, 1fr) "foot foot" auto / minmax(0, 1fr) auto;
   flex: none;
   width: min(var(--cfse-side-w), 50%);
   overflow: hidden;
 }
+/* The menu is wider than the pane, so it may reach over the code while it is open. */
+.cfse-tests:has([aria-haspopup][aria-expanded="true"]) { position: relative; z-index: 35; overflow: visible; }
+@container cfse-tests (width < 560px) { [data-layout="bottom"] #cfse-reset-tests span { display: none; } }
 .cfse-tests-title { grid-area: title; display: flex; align-items: center; gap: 8px; min-width: 0; padding-left: 13px; }
 .cfse-tests-title h2 { margin: 0; font-size: 13px; font-weight: 600; }
 .cfse-score { font-variant-numeric: tabular-nums; }
@@ -204,7 +209,7 @@ a:not(.btn) { color: var(--primary-text); text-underline-offset: 3px; }
 .cfse-score[data-verdict]:not([data-verdict="AC"], [data-verdict=""]) { background: ${tint('destructive', 15)}; color: ${onTint('destructive')}; }
 .cfse-tests-actions { grid-area: actions; display: flex; align-items: center; gap: 1px; padding-right: 5px; }
 .cfse-tests-status { grid-area: status; min-width: 0; padding: 0 13px 9px; }
-.cfse-strip { display: flex; gap: 3px; }
+.cfse-strip { display: flex; flex-wrap: wrap; gap: 3px; }
 .cfse-strip button { flex: 1; min-width: 4px; height: 12px; padding: 4px 0; border: 0; background: none; cursor: pointer; }
 .cfse-strip button::before { content: ""; display: block; height: 100%; border-radius: 4px; background: var(--tone, var(--accent)); transition: background .3s, transform .2s; }
 .cfse-strip button:hover::before { transform: scaleY(1.7); }
@@ -248,7 +253,7 @@ a:not(.btn) { color: var(--primary-text); text-underline-offset: 3px; }
 .cfse-test-body { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .24s var(--ease-out-3), visibility .24s; }
 .cfse-test.open .cfse-test-body { grid-template-rows: 1fr; visibility: visible; }
 .cfse-test-body > div { overflow: hidden; min-height: 0; }
-.cfse-ios { display: grid; gap: 9px; padding: 1px 11px 12px; }
+.cfse-ios { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; padding: 1px 11px 12px; }
 .cfse-reason { display: flex; gap: 6px; margin: 0; color: var(--tone); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
 .cfse-io { min-width: 0; }
 .cfse-io > header { display: flex; align-items: center; gap: 1px; height: 23px; color: var(--muted-foreground); font-size: 11.5px; font-weight: 500; white-space: nowrap; }
@@ -535,6 +540,23 @@ textarea.cfse-well::placeholder { color: var(--faint); }
 .cfse-snip:is([open], :hover, :focus-within) summary .btn { opacity: 1; }
 .cfse-snip code { flex: none; background: ${tint('primary', 18)}; color: var(--primary-text); font-size: 11.5px; }
 .cfse-snip pre { width: auto; margin: 0 9px 9px; }
+
+/* What features add: a row under the header, chips over the tests, the practice popover, sheets */
+.cfse-bars-row > div:not(:empty) { margin-bottom: var(--gap); }
+.cfse-chips { display: flex; flex-wrap: wrap; gap: 5px; padding: 9px 10px 0; }
+.cfse-chips:empty { display: none; }
+.cfse-chip { display: inline-flex; overflow: hidden; border-radius: 7px; background: ${tint('primary', 16)}; color: ${onTint('primary-text')}; font-size: 11.5px; font-weight: 500; }
+.cfse-chip button { display: inline-flex; align-items: center; gap: 5px; height: 23px; padding: 0 8px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.cfse-chip button + button { padding: 0 6px 0 2px; }
+.cfse-chip button:hover { background: ${tint('primary', 16)}; }
+.cfse-chip svg { width: 13px; height: 13px; }
+.cfse-practice > [data-popover] { gap: 0; width: 372px; max-height: calc(100vh - 90px); padding: 0; overflow: auto; }
+.cfse-practice section { padding: 13px 14px; }
+.cfse-practice section:empty { display: none; }
+.cfse-practice section + section { border-top: 1px solid var(--border); }
+.cfse-practice h3 { display: flex; align-items: center; gap: 7px; margin: 0 0 8px; font-size: 12.5px; font-weight: 600; }
+.cfse-practice h3 svg { color: var(--muted-foreground); }
+.cfse-sheet-body { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: auto; }
 
 /* Submission details */
 .cfse-details-body { display: flex; flex: 1; flex-direction: column; min-height: 0; }

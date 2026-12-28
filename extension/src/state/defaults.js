@@ -259,6 +259,20 @@ export const DEFAULT_SETTINGS = {
   autoSaveToDisk: false,
   solutionsDir: '~/.cf-side-editor/solutions',
   syncTemplatesToDisk: true,
+  debugMode: false,
+  stressRuns: 500,
+  stressSeconds: 60,
+  autoSplitSamples: false,
+  contestBar: true,
+  submitGuard: true,
+  keepHistory: true,
+  notifyVerdict: true,
+  bundleHeaders: true,
+  vscodeFolder: '~/.cf-side-editor/workspace',
+  githubSync: false,
+  githubFolder: '',
+  githubPush: true,
+  revisitReminders: true,
 };
 
 export function expandTemplatePlaceholders(code, problem) {

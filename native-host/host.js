@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import {
+  createController,
   detectToolchains,
   executeRun,
   saveTemplatesToDisk,
@@ -57,12 +58,7 @@ async function handleMessage(msg) {
     if (action === 'run') {
       // Cancel any previous in-flight run before starting a new one
       cancelActiveRun();
-      const controller = {
-        cancelled: false,
-        activeChild: null,
-        onCancel: null,
-        tmpDir: null,
-      };
+      const controller = createController();
       currentController = controller;
       try {
         await executeRun(msg, (event) => sendMessage({ ...event, id }), controller);

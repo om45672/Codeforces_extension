@@ -30,7 +30,8 @@ A custom Chrome extension, built specifically for this Mac, that opens a **resiz
   - Automatically scrapes all sample tests from the page (on Codeforces both the multi-line `<div class="test-example-line">` and classic `<br>` formats, on AtCoder both current and old contests).
   - Add, edit, delete, reset, and run individual or all test cases. A strip shows the result of every test at a glance.
   - Displays `AC`, `WA` (with inline character diff), `TLE` (auto-initialized from problem TL, kills process group cleanly), `MLE`, `OLE`, `RE`, and `CE` (with clickable line jump links).
-  - Shows runtime (ms), peak RSS memory (via `/usr/bin/time -l`), and separate `stderr` debug output (compiles with `-DLOCAL` by default).
+  - Programs get a 256 MB stack, as on the judges, so deep recursion works. Your own compiler flags are added to the usual ones.
+  - Shows processor time (ms), peak RSS memory (via `/usr/bin/time -l`), and separate `stderr` debug output (compiles with `-DLOCAL` by default).
   - Uses your installed compilers directly (`g++-16` with `-std=c++23` by default, switchable to `clang++` or `g++`, plus `gcc-16` and `python3`).
   - Runs as a user `LaunchAgent` on `127.0.0.1:27125` (authenticated with a random 256-bit token + strict `Origin`/`Host` checks) instead of a Chrome child process — so macOS Gatekeeper never blocks your compiled `solution` binary.
 - **Auto-Submit + Live Verdict**:
@@ -41,6 +42,28 @@ A custom Chrome extension, built specifically for this Mac, that opens a **resiz
   - On AtCoder it works the same way through AtCoder's submit form. That form has a Cloudflare check which usually passes by itself. When it does not, the tab comes forward for you to finish, and the verdict still shows up in the editor.
   - If AtCoder has no verdict after 30 seconds, the submission also opens in a new tab.
   - AtCoder shows the result of each test case but not its data, so there are no failing tests to copy from there.
+
+- **Finding bugs** (⋯ over the tests, or `Cmd+K`):
+  - *Stress test*: write a slow but right solution and a small generator, and your solution runs on random inputs until the answers differ. The failing input is made as short as possible and becomes a test with one click. The generator gets a seed as its first argument and on standard input.
+  - *Debug mode*: compiles C and C++ with extra checks and says in plain words what went wrong, and on which line: reading past the end of an array, integer overflow, and so on.
+  - *Checker* for problems with several right answers: any letter case, any order, close numbers, or your own in C++ (with `testlib.h`) or Python.
+  - *Interactive problems*: write a small interactor and your program talks to it here. You see the whole conversation.
+  - *Split samples*: one test per case, to see which case fails.
+- **During a contest**:
+  - The problems of the contest are in a row under the header, with a tick for solved, a dot for tried, and the time left.
+  - One short question before a doubtful submission: tests that fail or were not run on this code, or code you already sent. Enter takes the safe way, `Cmd+Enter` again submits anyway.
+  - A notification with the verdict when you are in another tab or app. Chrome must be allowed to send them in System Settings.
+  - `#include "dsu.h"` works on the judge too: files from your headers folder are put into the code you submit. Your editor text stays as it is.
+- **Your code**:
+  - *History* (⋯ over the code): versions from runs, submissions with their verdict, and from before a template or paste replaced everything. Compare them with what you have now and bring any of them back.
+  - *Open in VS Code* (or Cursor, VSCodium): edit the same solution there and in the page. If both changed, neither version is lost.
+  - *Solutions on GitHub* (Settings → *Submitting*, off by default): choose a local git repository and every accepted solution becomes a commit in your name. Pushing waits until the contest is over. A push sends the whole branch, so a repository only for solutions is best.
+- **Practice** (light bulb in the header, or `Cmd+K`):
+  - Rating and tags only when you ask, one tag at a time. On AtCoder the estimate of [AtCoder Problems](https://kenkoooo.com/atcoder/).
+  - The editorial one paragraph at a time, with the solution code last behind its own button.
+  - Both are closed while a contest runs. When it is not known whether one does, you are asked first.
+  - Notes for each problem, with the reason it went wrong.
+  - *Revisit*: pick when a problem should come back. Say how it went, and the break gets longer the better you do. *My practice* lists everything due, planned or noted. The toolbar icon shows how many are due, and there is at most one reminder a day.
 
 ## One-Time Setup on This Mac
 
@@ -58,7 +81,7 @@ A custom Chrome extension, built specifically for this Mac, that opens a **resiz
 
 3. Open any Codeforces problem (e.g. `https://codeforces.com/problemset/problem/4/A`). The side editor opens automatically! It does the same on AtCoder tasks (e.g. `https://atcoder.jp/contests/abc300/tasks/abc300_a`).
 
-After updating from a version without AtCoder, press the reload button of the extension in `chrome://extensions`.
+After an update, run `install.sh` again (it restarts the local runner) and press the reload button of the extension in `chrome://extensions`.
 
 ## Shortcuts
 
@@ -67,6 +90,7 @@ After updating from a version without AtCoder, press the reload button of the ex
 | `Cmd+'` | Run the tests, or stop them |
 | `Cmd+Enter` | Submit |
 | `Cmd+K` | Command palette |
+| `Ctrl+Cmd+Right` / `Ctrl+Cmd+Left` | Next / previous problem of the contest |
 | `Cmd+Shift+E` | Show / hide the side editor |
 | `Cmd+S` | Save draft (and copy to disk if enabled) |
 | `Cmd+F` / `Cmd+Option+F` | Find / replace (`Cmd+G` / `Cmd+Shift+G` for next / previous) |
@@ -98,10 +122,13 @@ The interface is put together from existing open-source work:
 - [Open Props](https://open-props.style) (MIT): easing curves
 - [canvas-confetti](https://github.com/catdad/canvas-confetti) (ISC) and [command-score](https://github.com/superhuman/command-score) (MIT)
 - [CF Themer](https://github.com/rigvedrajput/cf-themer) (MIT): the way colours inside problems are kept readable
+- [testlib](https://github.com/MikeMirzayanov/testlib) (MIT): checkers and interactors, in `native-host/testlib`
 
 Licence texts are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Everything is vendored as generated files, so building needs no `node_modules`.
 
 ## Development & Tests
+
+Features live in `extension/src/features/`, one file each. `registry.js` there lists the hooks they can use, `index.js` lists the features, and what they add to the local runner is in `native-host/routes/`.
 
 What differs between the judges is listed in `extension/src/sites.js`: reading a page (`cf/`, `ac/`), compilers, verdicts and page styles. The rest of the panel does not know which site it is on.
 
@@ -114,6 +141,7 @@ npm install && npm run vendor
 
 # Run automated unit + native host runner tests
 node tests/test-runner.mjs
+node --test "tests/features/*.test.mjs"
 
 # Uninstall native messaging host
 bash uninstall.sh
