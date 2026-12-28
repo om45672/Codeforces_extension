@@ -281,6 +281,12 @@ export class SideEditorPanel {
     for (const dialog of this.root.querySelectorAll('dialog')) dialog.addEventListener('close', () => this.root.querySelector('.cfse-root').append(this.toaster));
     window.addEventListener('pagehide', () => { if (this.draftTimer) this.saveDraftNow(); });
     window.addEventListener('resize', () => this.applyDimensions());
+    // Whatever needed Chrome's storage stops here, instead of going on with nothing where the user's things should be.
+    window.addEventListener('unhandledrejection', (e) => {
+      if (chrome.runtime?.id || !/context invalidated/i.test(e.reason?.message)) return;
+      e.preventDefault();
+      this.onDisconnected();
+    });
     onSettingsChanged((next) => {
       const changed = SHARED_SETTINGS.filter((key) => next[key] !== this.settings[key]);
       if (!changed.length) return;
@@ -545,21 +551,46 @@ export class SideEditorPanel {
   onCodeChange() {
     clearTimeout(this.draftTimer);
     this.draftTimer = setTimeout(async () => {
-      await this.saveDraftNow();
-      this.saved('Saved');
+      if (await this.saveDraftNow()) this.saved('Saved');
     }, DRAFT_DELAY_MS);
     this.lintSoon();
     this.features?.emit('onCodeChange');
   }
 
+  /** Resolves to whether the code is stored now. */
   async saveDraftNow() {
     clearTimeout(this.draftTimer);
     this.draftTimer = null;
     if (!chrome.runtime?.id) {
-      this.setHost(false, 'Extension context invalidated');
-      return;
+      this.onDisconnected();
+      return false;
     }
     await saveDraft(this.problem.key, this.settings.language, this.editor.getValue());
+    return true;
+  }
+
+  /** The extension was reloaded or updated: a page that was open keeps its panel, but can store nothing any more. */
+  onDisconnected() {
+    if (this.disconnected) return;
+    this.disconnected = true;
+    this.setHost(false, 'Extension context invalidated');
+    this.toast({
+      title: 'The extension was updated',
+      description: 'New changes on this page are not saved. Copy your code, then reload.',
+      category: 'warning',
+      duration: 24 * 60 * 60 * 1000,
+      action: {
+        label: 'Copy and reload',
+        run: async () => {
+          try {
+            await navigator.clipboard.writeText(this.editor.getValue());
+            location.reload();
+          } catch {
+            this.toast({ title: 'The code could not be copied', description: 'Copy it by hand before you reload the page.', category: 'error' });
+          }
+        },
+      },
+    });
   }
 
   saveToDisk(code) {
@@ -568,7 +599,7 @@ export class SideEditorPanel {
   }
 
   async saveNow() {
-    await this.saveDraftNow();
+    if (!(await this.saveDraftNow())) return;
     if (!this.settings.autoSaveToDisk) {
       this.saved('Saved');
       return;
@@ -588,7 +619,10 @@ export class SideEditorPanel {
   }
 
   async switchLanguage(language) {
-    await this.saveDraftNow();
+    if (!(await this.saveDraftNow())) {
+      this.$('language').value = this.settings.language;
+      return;
+    }
     this.$('language').value = language;
     this.update({ language });
     this.editor.setLanguage(language);
