@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import {
-  addVersion, changeVersions, describeVersion, diffLines, foldSame, formatAgo, indexEntry, problemsToTrim, recordRun, recordSubmission, recordVerdict,
-  renderDiff, replacedMost, summarizeRun, templateOf, trimVersions,
+  changeVersions, codeHistory, describeVersion, diffLines, foldSame, formatAgo, recordSubmission, recordVerdict, renderDiff, templateOf, trimVersions,
 } from '../../extension/src/features/history.js';
 import { DEFAULT_TEMPLATES, expandTemplatePlaceholders } from '../../extension/src/state/defaults.js';
 
@@ -21,83 +20,51 @@ beforeEach(() => {
 });
 
 let ids = 0;
-const version = (code, facts = {}) => ({ id: `v${(ids += 1)}`, at: ids, language: 'cpp', code, ...facts });
+const version = (code, id = `${ids + 1}`) => ({ id: `v${(ids += 1)}`, at: ids, language: 'cpp', code, submission: { id, url: 'u' } });
 const codes = (versions) => versions.map((v) => v.code);
 
-test('the same code again is not a new version, but what is new about it is kept', () => {
-  const one = addVersion([], version('a'));
-  assert.equal(addVersion(one, version('a')), one);
-  const ran = addVersion(one, version('a', { run: { passed: 0, total: 0 } }));
-  assert.equal(ran.length, 1);
-  assert.equal(ran[0].id, one[0].id);
-  assert.ok(ran[0].run);
-  assert.equal(addVersion(ran, version('a', { language: 'c' })).length, 2);
-  const two = addVersion(ran, version('b'));
-  assert.equal(addVersion(two, version('a', { reason: 'Before the template' })), two);
-  assert.deepEqual(codes(addVersion(two, version('a', { run: {} }))), ['a', 'b', 'a']);
+test('every submission is a version, once, and finds its verdict', () => {
+  let versions = recordSubmission([], version('a', 's7'));
+  assert.equal(recordSubmission(versions, version('a', 's7')), versions);
+  versions = recordSubmission(versions, version('a', 's8'));
+  assert.equal(versions.length, 2);
+  versions = recordVerdict(versions, 's7', { verdict: 'WA', label: 'Wrong answer on test 2' });
+  assert.deepEqual(versions.map(describeVersion), ['Submitted, wrong answer on test 2', 'Submitted']);
+  assert.equal(versions[0].submission.url, 'u');
 });
 
-test('runs, submissions and verdicts find their version', () => {
-  let versions = addVersion([], version('a', { run: { passed: 0, total: 0 } }));
-  versions = addVersion(versions, version('b'));
-  versions = recordRun(versions, { code: 'a', language: 'cpp', run: { passed: 3, total: 4 } });
-  assert.equal(describeVersion(versions[0]), 'Ran, 3 of 4 passed');
-  versions = recordSubmission(versions, version('a', { submission: { id: '7', url: 'u' } }));
-  assert.deepEqual(codes(versions), ['b', 'a']);
-  assert.equal(recordSubmission(versions, version('a', { submission: { id: '7' } })), versions);
-  versions = recordVerdict(versions, '7', { verdict: 'WA', label: 'Wrong answer on test 2' });
-  assert.equal(describeVersion(versions[1]), 'Submitted, wrong answer on test 2');
-  assert.equal(versions[1].submission.url, 'u');
-  assert.equal(recordSubmission(versions, version('a', { submission: { id: '8' } })).filter((v) => v.submission).length, 2);
-});
-
-test('trimming drops plain versions first, then runs, then submissions, and never the newest', () => {
-  const versions = [version('sub', { submission: { id: '1' } }), version('run', { run: {} }), version('plain'), version('plain 2'), version('newest')];
-  const left = (count) => codes(trimVersions(versions, { count }));
-  assert.deepEqual(left(4), ['sub', 'run', 'plain 2', 'newest']);
-  assert.deepEqual(left(3), ['sub', 'run', 'newest']);
-  assert.deepEqual(left(2), ['sub', 'newest']);
-  assert.deepEqual(left(1), ['newest']);
+test('trimming drops the oldest and never the newest', () => {
+  const versions = ['a', 'b', 'c'].map((code) => version(code));
+  assert.deepEqual(codes(trimVersions(versions, { count: 2 })), ['b', 'c']);
   assert.equal(trimVersions(Array.from({ length: 80 }, (_, i) => version(`${i}`))).length, 60);
-  assert.deepEqual(codes(trimVersions([version('x'.repeat(900)), version('y'.repeat(900))], { size: 1500 })), ['y'.repeat(900)]);
-});
-
-test('too much in total: the problems not opened for longest give up what was not submitted', () => {
-  const index = { old: { at: 1, size: 100, loose: 60 }, older: { at: 0, size: 100, loose: 0 }, middle: { at: 2, size: 100, loose: 100 }, now: { at: 3, size: 100, loose: 100 } };
-  assert.deepEqual(problemsToTrim(index, 'now', 400), []);
-  assert.deepEqual(problemsToTrim(index, 'now', 350), ['old']);
-  assert.deepEqual(problemsToTrim(index, 'now', 10), ['old', 'middle']);
-  const { size, loose } = indexEntry([version('abc'), version('abc', { submission: { id: '1' } })], 5);
-  assert.equal(size, loose * 2);
+  assert.deepEqual(codes(trimVersions([version('x'.repeat(900)), version('y'.repeat(900))], { size: 1000 })), ['y'.repeat(900)]);
 });
 
 test('writes queue up and read what another tab has written', async () => {
-  await Promise.all(['a', 'b', 'c'].map((code) => changeVersions('p', (all) => addVersion(all, version(code)))));
+  await Promise.all(['a', 'b', 'c'].map((code) => changeVersions('p', (all) => recordSubmission(all, version(code)))));
   stored['cfse:history:p'].versions.push(version('from another tab'));
-  await changeVersions('p', (all) => addVersion(all, version('d')));
+  await changeVersions('p', (all) => recordSubmission(all, version('d')));
   assert.deepEqual(codes(stored['cfse:history:p'].versions), ['a', 'b', 'c', 'from another tab', 'd']);
 });
 
-test('the total limit is kept across problems', async () => {
-  await changeVersions('first', (all) => [...all, version('x'.repeat(1000)), version('y', { submission: { id: '1' } })]);
-  await changeVersions('second', (all) => [...all, version('z'.repeat(1000))], { total: 2000 });
-  assert.deepEqual(codes(stored['cfse:history:first'].versions), ['y']);
-  assert.equal(stored['cfse:history:second'].versions.length, 1);
+test('versions that were never submitted, from earlier releases, are left out', async () => {
+  stored['cfse:history:p'] = { versions: [{ id: 'x', at: 1, language: 'cpp', code: 'typed' }, { id: 'y', at: 2, language: 'cpp', code: 'ran', run: { passed: 1, total: 1 } }, version('sent')] };
+  await changeVersions('p', (all) => recordSubmission(all, version('new')));
+  assert.deepEqual(codes(stored['cfse:history:p'].versions), ['sent', 'new']);
+});
+
+test('only submitting keeps a version', async () => {
+  const feature = codeHistory({ settings: {}, problem: { key: 'p' } });
+  for (const hook of ['start', 'onCodeChange', 'onRunStart', 'onRunDone', 'beforeSubmit']) assert.equal(feature[hook], undefined);
+  await feature.onSubmitted({ id: '9', url: 'u', code: 'mine', language: 'cpp' });
+  await feature.onVerdict({ id: '9', verdict: 'AC', label: 'Accepted', accepted: true });
+  assert.deepEqual((await feature.submissions()).map((v) => [v.code, v.submission.verdict]), [['mine', 'AC']]);
 });
 
 test('one failed write does not stop the next', async () => {
   await assert.rejects(changeVersions('p', () => { throw new Error('no'); }));
-  await changeVersions('p', (all) => addVersion(all, version('a')));
+  await changeVersions('p', (all) => recordSubmission(all, version('a')));
   assert.equal(stored['cfse:history:p'].versions.length, 1);
-});
-
-test('only replacing most of the code counts as a jump', () => {
-  const code = 'int main() {\n    int a, b;\n    cin >> a >> b;\n    cout << a + b;\n}\n';
-  assert.equal(replacedMost(code, ''), true);
-  assert.equal(replacedMost(code, '#include <vector>\nvoid other();'), true);
-  assert.equal(replacedMost(code, code.replace('a + b', 'a * b')), false);
-  assert.equal(replacedMost(code, `${code}${code}`), false);
-  assert.equal(replacedMost('int x;', ''), false);
 });
 
 test('an untouched template is recognised, also when it was filled in on another day', () => {
@@ -131,17 +98,7 @@ test('unchanged lines far from a change are folded, and code is escaped', () => 
   assert.ok(markup.includes('&lt;b&gt;') && !markup.includes('<b>'));
 });
 
-test('what happened to a version, in words', () => {
-  const results = new Map([['a', { verdict: 'AC' }], ['b', { verdict: 'WA' }], ['c', { verdict: 'RAN' }]]);
-  const tests = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
-  const say = (run) => describeVersion({ run: summarizeRun({ tests, results, completed: true, ...run }) });
-  assert.equal(say({}), 'Ran, 1 of 2 passed');
-  assert.equal(say({ onlyId: 'a' }), 'Ran one test, passed');
-  assert.equal(say({ onlyId: 'c' }), 'Ran');
-  assert.equal(say({ completed: false }), 'Ran');
-  assert.equal(say({ completed: false, compileFailed: true }), 'Did not compile');
-  assert.equal(describeVersion({ reason: 'Before the template' }), 'Before the template');
-  assert.equal(describeVersion({}), 'While typing');
+test('when a version was sent, in words', () => {
   const now = new Date(2026, 5, 5, 12).getTime();
   assert.deepEqual([10, 60 * 12, 3600 * 3].map((s) => formatAgo(now - s * 1000, now)), ['just now', '12 min ago', '3 h ago']);
   assert.match(formatAgo(now - 86400000 * 3, now), /^2 Jun.*12:00$/);

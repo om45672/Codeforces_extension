@@ -257,11 +257,11 @@ export class CodeEditor {
       ...bindings,
       ...bindings.map((b) => ({ ...b, key: b.key.replace('Mod-', 'Ctrl-') })), // ⌃ works wherever ⌘ does
       { key: 'Ctrl-g', run: call('onGoToLine') },
-      { key: 'Ctrl-Space', run: CM.startCompletion },
-      { key: 'Alt-Escape', run: CM.startCompletion },
+      { key: 'Ctrl-Space', run: (view) => this.askForSuggestions(view) },
+      { key: 'Alt-Escape', run: (view) => this.askForSuggestions(view) },
       { key: 'F8', run: CM.nextDiagnostic },
       { key: 'Tab', run: (view) => CM.acceptCompletion(view) || this.acceptPending(view) },
-      ...CM.completionKeymap,
+      ...CM.completionKeymap.map((b) => (b.run === CM.startCompletion ? { ...b, run: (view) => this.askForSuggestions(view) } : b)),
     ];
   }
 
@@ -272,12 +272,21 @@ export class CodeEditor {
 
   // ---- Completions ----
 
+  /** The user wants the list, even where nothing is typed yet. */
+  askForSuggestions(view) {
+    this.askedAt = getCompletionContext(view.state.doc.toString(), view.state.selection.main.head).start;
+    return CM.startCompletion(view);
+  }
+
   complete(context) {
     const { language, autoSuggest } = this.options;
-    if (!context.explicit && !autoSuggest) return null;
     const code = context.state.doc.toString();
     const ctx = getCompletionContext(code, context.pos);
-    if (!context.explicit && !ctx.isMember && ctx.prefix.length < 2) return null;
+    // `explicit` alone is not enough: it is also set when clangd's answers reopen the list, and CodeMirror
+    // keeps it while typing goes on. After a `;` that would offer every snippet, and Enter would insert one.
+    const asked = context.explicit && ctx.start === this.askedAt;
+    if (!asked && !autoSuggest) return null;
+    if (!asked && !ctx.isMember && ctx.prefix.length < 2) return null;
     const { items: local } = getLocalSuggestions(code, context.pos, language, this.snippets);
     const word = `${ctx.start}:${code.slice(code.lastIndexOf('\n', ctx.start - 1) + 1, ctx.start)}`;
     const remote = this.remote?.word === word ? this.remote : null;

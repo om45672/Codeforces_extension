@@ -55,7 +55,7 @@ A custom Chrome extension, built specifically for this Mac, that opens a **resiz
   - A notification with the verdict when you are in another tab or app. Chrome must be allowed to send them in System Settings.
   - `#include "dsu.h"` works on the judge too: files from your headers folder are put into the code you submit. Your editor text stays as it is.
 - **Your code**:
-  - *History* (⋯ over the code): versions from runs, submissions with their verdict, and from before a template or paste replaced everything. Compare them with what you have now and bring any of them back.
+  - *History* (⋯ over the code): the code of each submission with its verdict. Compare them with what you have now and bring any of them back.
   - *Open in VS Code* (or Cursor, VSCodium): edit the same solution there and in the page. If both changed, neither version is lost.
   - *Solutions on GitHub* (Settings → *Submitting*, off by default): choose a local git repository and every accepted solution becomes a commit in your name. Pushing waits until the contest is over. A push sends the whole branch, so a repository only for solutions is best.
 - **Practice** (light bulb in the header, or `Cmd+K`):
