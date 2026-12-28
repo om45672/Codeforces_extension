@@ -1,0 +1,50 @@
+# Publishes site/ at https://om45672.github.io/Codeforces_extension/
+# Needs Settings > Pages > Source set to "GitHub Actions" once.
+name: Website
+
+on:
+  push:
+    branches: [master]
+    # The demo is built from the extension's own code
+    paths: ['site/**', 'extension/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions: {}
+
+# A deployment that has started is left to finish
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+      - name: Build the demo
+        run: if [ -f site/build-demo.mjs ]; then node site/build-demo.mjs; fi
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5

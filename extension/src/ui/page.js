@@ -57,8 +57,8 @@ export class ProblemPage {
 
 let latestReveal = null;
 
-/** Runs a change of appearance as a circle growing out of the clicked point. */
-export function reveal(origin, change) {
+/** Runs a change of appearance as a circle growing out of the clicked point. `panel` is the shadow root of the panel. */
+export function reveal(origin, change, panel) {
   if (!origin || !document.startViewTransition || prefersReducedMotion()) {
     change();
     return;
@@ -77,12 +77,12 @@ export function reveal(origin, change) {
   }).catch(() => {});
   // Until it ends, clicks land on a picture of the page. The first one ends it and goes to what is really there.
   const passOn = (e) => {
-    if (e.target !== root) return;
+    if (e.target !== root || !e.isTrusted) return;
     e.stopImmediatePropagation();
     transition.skipTransition();
     const { clientX, clientY } = e;
     let target = document.elementFromPoint(clientX, clientY);
-    target = target?.shadowRoot?.elementFromPoint(clientX, clientY) || target;
+    if (target === panel.host) target = panel.elementFromPoint(clientX, clientY) || target;
     target?.dispatchEvent(new MouseEvent('click', { clientX, clientY, bubbles: true, cancelable: true, composed: true }));
   };
   document.addEventListener('click', passOn, true);

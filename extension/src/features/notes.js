@@ -1,6 +1,6 @@
 import { contestOf } from '../contest.js';
 import { REASONS, changeRecord, describeProblem, hasNotes, inContest, loadRecord, onRecordsChanged } from '../state/practice.js';
-import { html, icon } from '../ui/dom.js';
+import { html, icon, redraw } from '../ui/dom.js';
 
 const SAVE_DELAY_MS = 350;
 /** Whatever was clicked must be over first: a click outside closes the popover, and ⌘K gives the focus back to the code. */
@@ -72,15 +72,14 @@ export function notes(panel) {
   function drawReasons() {
     const chosen = record?.reasons || [];
     const shown = [...REASONS, ...chosen.filter((r) => !REASONS.includes(r))];
-    el.querySelector('.cfse-notes-reasons').innerHTML = html`${shown.map((reason) => html`<button type="button" class="btn" data-variant="outline" data-size="sm" aria-pressed="${chosen.includes(reason)}" data-reason="${reason}">${reason}</button>`)}`;
+    return redraw(el.querySelector('.cfse-notes-reasons'), html`${shown.map((reason) => html`<button type="button" class="btn" data-variant="outline" data-size="sm" aria-pressed="${chosen.includes(reason)}" data-reason="${reason}">${reason}</button>`)}`);
   }
 
   /** Never takes away what is being typed. */
   function draw() {
     if (!timer && panel.root.activeElement !== field()) field().value = record?.notes || '';
     const focused = panel.root.activeElement?.dataset.reason;
-    drawReasons();
-    if (focused) [...el.querySelectorAll('[data-reason]')].find((b) => b.dataset.reason === focused)?.focus();
+    if (drawReasons() && focused) [...el.querySelectorAll('[data-reason]')].find((b) => b.dataset.reason === focused)?.focus();
   }
 
   function toggleReason(reason) {

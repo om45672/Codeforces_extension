@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { HEADERS_DIR } from './runner.js';
 
 const CLANGD_CANDIDATES = [
   '/opt/homebrew/opt/llvm/bin/clangd',
@@ -17,8 +18,8 @@ function findClangd() {
 }
 
 function findGccCppIncludeDirs() {
-  const cellarGcc = '/opt/homebrew/Cellar/gcc';
-  if (!fs.existsSync(cellarGcc)) return [];
+  const cellarGcc = ['/opt/homebrew/Cellar/gcc', '/usr/local/Cellar/gcc'].find((dir) => fs.existsSync(dir));
+  if (!cellarGcc) return [];
   try {
     const versions = fs.readdirSync(cellarGcc).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
     for (const ver of versions) {
@@ -136,7 +137,7 @@ class ClangdService {
 
   writeCompileFlags(cppStd = 'c++23', language = 'cpp') {
     if (!this.dir) return;
-    const headersDir = path.join(os.homedir(), '.cf-side-editor', 'headers');
+    const headersDir = HEADERS_DIR;
     fs.mkdirSync(headersDir, { recursive: true });
     const lines = language === 'c'
       ? ['-std=c17', '-x', 'c', '-Wall', '-Wextra', '-Wno-unknown-pragmas', '-Wno-sign-compare', '-DLOCAL', '-I', headersDir]

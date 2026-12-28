@@ -1,3 +1,6 @@
 node_modules/
 .DS_Store
 extension/local-token.json
+release/
+# Built by site/build-demo.mjs, also when the website is published
+site/demo/demo.js

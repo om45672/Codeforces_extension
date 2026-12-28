@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { test } from 'node:test';
 import { run } from './helpers.mjs';
-import { isShortened } from '../../extension/src/ui/submission.js';
+import { html, redraw } from '../../extension/src/ui/dom.js';
+import { Submission, isShortened } from '../../extension/src/ui/submission.js';
 
 const { compileFlags, fullOutput, detectToolchains } = await import('../../native-host/runner.js');
 const DEEP = '#include <cstdio>\n__attribute__((noinline)) long f(int n){ volatile char pad[64]; pad[0]=1; return n ? f(n-1)+pad[0] : 0; }\nint main(){ int n; scanf("%d",&n); printf("%ld\\n", f(n)); }\n';
@@ -55,4 +57,42 @@ test('an endless loop is stopped soon after its limit, and a crash is a crash ev
   assert.ok(Date.now() - started < 8000, `${Date.now() - started} ms`);
   const crash = await run({ code: '#include <cstdio>\nint main(){ int *p = nullptr; int n; scanf("%d", &n); printf("%d", p[n]); }', tests: [{ id: 'a', input: '0\n', expected: '1\n' }], timeLimitMs: 200 });
   assert.equal(crash.at(-1).overallVerdict, 'RE', JSON.stringify(crash.at(-2)));
+});
+
+test('switches that are off say so, everything else leaves false out', () => {
+  assert.equal(String(html`<button aria-pressed="${false}" aria-label="${false}" ${false}>${false}</button>`), '<button aria-pressed="false" aria-label="" ></button>');
+  assert.equal(String(html`<a aria-current="${true}" aria-selected="${1 > 2}">`), '<a aria-current="true" aria-selected="false">');
+});
+
+test('buttons that did not change stay in place, so a click on them is not lost', () => {
+  let draws = 0;
+  const el = { set innerHTML(text) { draws += 1; } };
+  assert.equal(redraw(el, html`<b>${1}</b>`), true);
+  assert.equal(redraw(el, html`<b>${1}</b>`), false);
+  assert.equal(draws, 1);
+  assert.equal(redraw(el, html`<b>${2}</b>`), true);
+  assert.equal(draws, 2);
+});
+
+test('the verdict comes into view, but never away from a test being edited', () => {
+  globalThis.matchMedia = () => ({ matches: true });
+  const scrolls = [];
+  const slot = { closest: () => ({ scrollTo: (to) => scrolls.push(to.top) }), addEventListener() {} };
+  const panel = { root: { activeElement: null } };
+  const submission = new Submission(panel, slot, { addEventListener() {} });
+  submission.reveal();
+  assert.deepEqual(scrolls, [0]);
+  panel.root.activeElement = { closest: () => ({}) };
+  submission.reveal();
+  assert.deepEqual(scrolls, [0]);
+});
+
+test('scripts of a page cannot reach the panel, and the extension asks for no more than it needs', () => {
+  const source = (file) => fs.readFileSync(new URL(`../../extension/${file}`, import.meta.url), 'utf8');
+  // With an open root, any script on a problem page could put a program into the editor and press Run.
+  assert.match(source('src/ui/panel.js'), /attachShadow\(\{ mode: 'closed' \}\)/);
+  const manifest = JSON.parse(source('manifest.json'));
+  assert.deepEqual(manifest.permissions.toSorted(), ['alarms', 'notifications', 'scripting', 'storage', 'unlimitedStorage']);
+  assert.equal(manifest.web_accessible_resources, undefined, 'local-token.json stays private');
+  assert.equal(manifest.externally_connectable, undefined);
 });

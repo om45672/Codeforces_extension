@@ -240,7 +240,8 @@ export async function fetchSubmissionDetails(submissionUrl) {
   const source = sourceEl ? readBlockText(sourceEl) : '';
 
   // Extract compiler message (if Compilation Error)
-  const ceEl = doc.querySelector('.roundbox .file .text pre, div.compile-error pre, .compiler-output');
+  // The boxes of the tests look the same, apart from the class that names what they show.
+  const ceEl = doc.querySelector('.roundbox .file:not(.input-view, .output-view, .answer-view, .checker-comment-view) .text pre, div.compile-error pre, .compiler-output');
   const compilerMessage = ceEl ? readBlockText(ceEl).trim() : '';
 
   // Extract exposed judge test cases (available for practice/past contests)

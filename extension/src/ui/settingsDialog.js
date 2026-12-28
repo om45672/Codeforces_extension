@@ -1,4 +1,4 @@
-import { HEADERS_DIR, INSTALL_CMD, LANGUAGES, pickBestCfProgramType } from '../state/defaults.js';
+import { HEADERS_DIR, INSTALL_CMD, LANGUAGES, NEEDS_MAC, ON_MAC, pickBestCfProgramType } from '../state/defaults.js';
 import { saveCachedCompilers, saveProblemMeta } from '../state/storage.js';
 import { copyFrom, html, icon, iconButton } from './dom.js';
 
@@ -114,8 +114,8 @@ export class SettingsDialog {
     this.part('runner').innerHTML = html`
       ${row(
         'Local runner',
-        hostReady ? `Connected. ${toolchains?.python?.options?.[0]?.version || 'Python not found'}, Java ${toolchains?.java?.available ? 'found' : 'not installed'}.` : html`Not running. Start it once in Terminal:<br /><code>${INSTALL_CMD}</code>`,
-        html`<div class="cfse-pair">${!hostReady && html`<button type="button" class="btn" data-variant="outline" data-copy-install>${icon('copy')}Copy command</button>`}<button type="button" class="btn" data-variant="outline" data-ping>${icon('reset')}${hostReady ? 'Check again' : 'Retry'}</button></div>`
+        hostReady ? `Connected. ${toolchains?.python?.options?.[0]?.version || 'Python not found'}, Java ${toolchains?.java?.available ? 'found' : 'not installed'}.` : ON_MAC ? html`Not running. Start it once in Terminal:<br /><code>${INSTALL_CMD}</code>` : NEEDS_MAC,
+        html`<div class="cfse-pair">${!hostReady && ON_MAC && html`<button type="button" class="btn" data-variant="outline" data-copy-install>${icon('copy')}Copy command</button>`}<button type="button" class="btn" data-variant="outline" data-ping>${icon('reset')}${hostReady ? 'Check again' : 'Retry'}</button></div>`
       )}
       ${row('Limits for this problem', 'Milliseconds and megabytes. Taken from the page unless you change them.', html`<div class="cfse-pair">
         <input type="number" class="input" data-limit="timeLimitMs" aria-label="Time limit in milliseconds" min="100" max="30000" step="100" value="${problem.timeLimitMsOverride || problem.timeLimitMs}" />

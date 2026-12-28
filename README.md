@@ -1,6 +1,14 @@
-# CF Side Editor (macOS)
+# CF Side Editor
 
-A custom Chrome extension, built specifically for this Mac, that opens a **resizable side-by-side code editor** by default on every Codeforces and AtCoder problem page — keeping the question clearly visible on the left while giving you an IDE-grade editor, template manager, local test case runner (`g++-16` / `clang++` / `gcc-16` / `python3`), and one-click auto-submit on the right.
+A code editor beside every Codeforces and AtCoder problem, for Chrome and other Chromium browsers. The problem stays readable on the left. On the right are an editor made for contests, your templates, the sample tests and a Submit button that shows the verdict as it comes in.
+
+**[See it and try it](https://om45672.github.io/Codeforces_extension/)** · **[Download the zip](https://github.com/om45672/Codeforces_extension/releases/latest/download/cf-side-editor.zip)** · [All releases](https://github.com/om45672/Codeforces_extension/releases)
+
+| Works in any Chromium browser | Also needs the local runner (Mac only) |
+| --- | --- |
+| Editor, templates, snippets, themes, submitting with live verdicts, contest bar, history, notes, editorials, revisiting problems | Running tests, stress tests, debug mode, the console for interactive problems, clangd, headers, VS Code, solutions on GitHub |
+
+Not affiliated with Codeforces or AtCoder.
 
 ## Features
 
@@ -65,23 +73,40 @@ A custom Chrome extension, built specifically for this Mac, that opens a **resiz
   - Notes for each problem, with the reason it went wrong.
   - *Revisit*: pick when a problem should come back. Say how it went, and the break gets longer the better you do. *My practice* lists everything due, planned or noted. The toolbar icon shows how many are due, and there is at most one reminder a day.
 
-## One-Time Setup on This Mac
+## Install
 
-1. **Install the local Native Messaging runner** (only once):
+### On a Mac
+
+1. For running tests you need [Node.js](https://nodejs.org) 18 or newer and a C++ compiler: `xcode-select --install` for Apple's, or `brew install gcc` for GCC, which also has `<bits/stdc++.h>`.
+2. Run this in Terminal:
    ```bash
-   bash /Users/apple/Code/C_Cpp_shit/Codeforces_extension/install.sh
+   curl -fsSL https://om45672.github.io/Codeforces_extension/install.sh | bash
    ```
-   *(This writes `~/Library/Application Support/Google/Chrome/NativeMessagingHosts/com.cf_side_editor.runner.json` and detects Chrome/Brave/Chromium/Arc if present.)*
+   It downloads the latest release to `~/cf-side-editor`, starts the local runner in the background (a `LaunchAgent` of your own user, no `sudo`) and opens the extensions page. You can [read the script](site/install.sh) first.
+3. In `chrome://extensions`, turn on **Developer mode** (top right), click **Load unpacked** and pick the folder `extension` inside `cf-side-editor`. Chrome lets no installer do this step for you.
 
-2. **Load the extension in Chrome**:
-   - Open `chrome://extensions`
-   - Turn on **Developer mode** (top right)
-   - Click **Load unpacked** and select:
-     `/Users/apple/Code/C_Cpp_shit/Codeforces_extension/extension`
+### On Windows, Linux, or without the runner
 
-3. Open any Codeforces problem (e.g. `https://codeforces.com/problemset/problem/4/A`). The side editor opens automatically! It does the same on AtCoder tasks (e.g. `https://atcoder.jp/contests/abc300/tasks/abc300_a`).
+1. Download [cf-side-editor.zip](https://github.com/om45672/Codeforces_extension/releases/latest/download/cf-side-editor.zip), unpack it and put the folder where it can stay. The browser reads the extension from there every time it starts.
+2. In `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick the folder `extension` inside `cf-side-editor`.
 
-After an update, run `install.sh` again (it restarts the local runner) and press the reload button of the extension in `chrome://extensions`.
+On a Mac you can add the runner to the unpacked folder later with `bash install.sh`. Keep the folder out of Desktop, Documents and Downloads: macOS does not let the runner work from there.
+
+Then open any problem, such as [Codeforces 4A](https://codeforces.com/problemset/problem/4/A) or [ABC 300 A](https://atcoder.jp/contests/abc300/tasks/abc300_a). The editor opens by itself.
+
+### Update
+
+- **Mac:** run the same command again. It replaces `~/cf-side-editor` and restarts the runner.
+- **Zip:** download the new one and replace the folder.
+- **Git checkout:** `git pull`, then `bash install.sh`.
+
+Then press the reload button of the extension in `chrome://extensions` and refresh the problem page.
+
+### Uninstall
+
+1. Stop and remove the runner: `bash ~/cf-side-editor/uninstall.sh`
+2. Click **Remove** on CF Side Editor in `chrome://extensions`.
+3. Delete `~/cf-side-editor`. Your saved headers and copies of templates and solutions are in `~/.cf-side-editor`. Delete that too if you do not want them.
 
 ## Shortcuts
 
@@ -143,6 +168,18 @@ npm install && npm run vendor
 node tests/test-runner.mjs
 node --test "tests/features/*.test.mjs"
 
-# Uninstall native messaging host
-bash uninstall.sh
+# Make release/cf-side-editor.zip, the file people download
+npm run package
 ```
+
+To publish a version, set it in `extension/manifest.json`, `package.json` and `HOST_VERSION` in `native-host/server.js`, commit, then push a tag with the same number:
+
+```bash
+git tag v1.2.0 && git push origin v1.2.0
+```
+
+GitHub Actions runs the tests and attaches the zip to a new release. A push to `master` that changes `site/` or `extension/` publishes the website, as its demo is built from the extension.
+
+## Licence
+
+[MIT](LICENSE). The libraries inside keep their own licences, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

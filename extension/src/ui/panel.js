@@ -2,7 +2,7 @@ import { CodeEditor } from '../editor/codeEditor.js';
 import { getActiveSnippetItems } from '../editor/snippets.js';
 import { FEATURES } from '../features/index.js';
 import { Features } from '../features/registry.js';
-import { DEFAULT_SETTINGS, INSTALL_CMD, LANGUAGES, LANGUAGE_ORDER, expandTemplatePlaceholders } from '../state/defaults.js';
+import { DEFAULT_SETTINGS, INSTALL_CMD, LANGUAGES, LANGUAGE_ORDER, NEEDS_MAC, ON_MAC, expandTemplatePlaceholders } from '../state/defaults.js';
 import {
   getDefaultTemplateForLang,
   loadCachedCompilers,
@@ -33,7 +33,8 @@ import { TestsPane } from './testsPane.js';
 import { panelThemeCss, themeById, themeFor } from './theme.js';
 import { installTooltips } from './tooltip.js';
 
-const BARS = html`<span class="cfse-bars" aria-hidden="true"><i></i><i></i><i></i></span>`;
+/** The logo, as in generate-assets.mjs. */
+const LOGO = html`<svg class="cfse-logo" viewBox="0 0 128 128" aria-hidden="true"><path fill="#fff" d="M64 3H31A28 28 0 0 0 3 31v66a28 28 0 0 0 28 28h33z"/><path fill="#000" d="M64 3h33a28 28 0 0 1 28 28v66a28 28 0 0 1-28 28H64z"/><rect x="3" y="3" width="122" height="122" rx="28" fill="none" stroke="#808080" stroke-width="6"/><path class="left" stroke="#000" d="M49 37 23 64l26 27"/><path class="right" stroke="#fff" d="m79 37 26 27-26 27"/></svg>`;
 const DRAFT_DELAY_MS = 320;
 const LINT_DELAY_MS = 350;
 const SAVED_VISIBLE_MS = 1500;
@@ -55,17 +56,18 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 function runnerTrouble(error) {
   if (/context invalidated/i.test(error)) return { text: 'The extension was updated. Reload this page to go on.' };
   if (/token mismatch/i.test(error)) return { text: 'Tests cannot run until you reload the extension at chrome://extensions.' };
+  if (!ON_MAC) return { text: NEEDS_MAC, expected: true };
   return { text: 'Tests cannot run: the local runner is off. Start it once in Terminal:', command: INSTALL_CMD };
 }
 
 function shell({ site, problem, settings }) {
   const name = problem.name || problem.title.replace(/^(?:[A-Z]\d*|Ex)\.\s*/, '');
   return html`
-    <button type="button" class="cfse-reopen" id="cfse-reopen" data-action="open" data-tip="Open the editor" data-key="⌘⇧E">${BARS}<span>Editor</span></button>
+    <button type="button" class="cfse-reopen" id="cfse-reopen" data-action="open" data-tip="Open the editor" data-key="⌘⇧E">${LOGO}<span>Editor</span></button>
     <aside class="cfse-root" id="cfse-root" aria-label="${site.name} side editor">
       <div class="cfse-resize cfse-resize-panel" id="cfse-resize-panel" role="separator" aria-orientation="vertical" aria-label="Width of the editor" tabindex="0" data-tip="Drag to resize. Double-click to reset."></div>
       <header class="cfse-header"><div class="cfse-bar">
-        ${BARS}
+        ${LOGO}
         <div class="cfse-problem"><b>${problem.label || `${problem.contestId}${problem.index}`}</b><span title="${name}">${name}</span></div>
         <button type="button" class="btn cfse-timer" id="cfse-timer" data-variant="ghost" data-action="timer">${icon('timer')}<span>0:00</span></button>
         ${iconButton('reset', 'Reset the stopwatch', 'id="cfse-timer-reset" data-action="resetTimer" hidden')}
@@ -205,7 +207,8 @@ export class SideEditorPanel {
     document.getElementById('cfse-shadow-host')?.remove();
     this.host = document.createElement('div');
     this.host.id = 'cfse-shadow-host';
-    this.root = this.host.attachShadow({ mode: 'open' });
+    // Closed: a script of the page must not reach the editor and the Run button, as what runs is a program on the user's computer.
+    this.root = this.host.attachShadow({ mode: 'closed' });
     this.root.innerHTML = html`<style>${raw(BASECOAT_CSS)}</style><style id="cfse-theme"></style><style>${raw(PANEL_CSS)}</style><div class="cfse-app" id="cfse-app">${shell(this)}</div>`;
     this.app = this.$('app');
     this.toaster = this.root.querySelector('.toaster');
@@ -276,6 +279,7 @@ export class SideEditorPanel {
     // The site never sees keys typed in the panel; the panel hears a few shortcuts pressed on the site.
     for (const type of ['keydown', 'keypress', 'keyup']) this.host.addEventListener(type, (e) => e.stopPropagation());
     document.addEventListener('keydown', (e) => {
+      if (!e.isTrusted) return; // made up by a script of the page
       if (this.isOpen && !e.target.closest?.('input, textarea, select, [contenteditable]')) this.onKey(e, false);
     });
 
@@ -433,7 +437,7 @@ export class SideEditorPanel {
       this.features.emit('onSettings', patch);
       this.features.refresh();
     };
-    if (origin) reveal(origin, change);
+    if (origin) reveal(origin, change, this.root);
     else change();
   }
 
@@ -752,12 +756,12 @@ export class SideEditorPanel {
     this.hostReady = Boolean(ok);
     const button = this.$('host');
     button.firstElementChild.className = `cfse-dot ${ok === null ? '' : ok ? 'ok' : 'err'}`;
-    button.dataset.tip = ok === null ? 'Looking for the local runner…' : ok ? 'Local runner connected' : `Local runner offline. ${error.split('\n')[0]}`;
+    button.dataset.tip = ok === null ? 'Looking for the local runner…' : ok ? 'Local runner connected' : ON_MAC ? `Local runner offline. ${error.split('\n')[0]}` : NEEDS_MAC;
     const banner = this.$('banner');
-    const { text, command } = runnerTrouble(error);
+    const { text, command, expected } = runnerTrouble(error);
     banner.querySelector('p').innerHTML = html`${text} ${command && html`<code>${command}</code>`}`;
     banner.querySelector('[data-action="copyInstall"]').hidden = !command;
-    banner.hidden = ok !== false;
+    banner.hidden = ok !== false || Boolean(expected);
     this.renderRunner();
   }
 

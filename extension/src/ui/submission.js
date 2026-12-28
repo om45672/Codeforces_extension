@@ -3,7 +3,7 @@ import { LANGUAGES, pickBestCfProgramType } from '../state/defaults.js';
 import { saveCachedCompilers } from '../state/storage.js';
 import { startVerdictPolling } from '../cf/submitter.js';
 import { renderDiffHtml } from './diffView.js';
-import { copyFrom, formatBytes, formatDuration, html, icon, iconButton, raw } from './dom.js';
+import { copyFrom, formatBytes, formatDuration, html, icon, iconButton, prefersReducedMotion, raw } from './dom.js';
 import { mark } from './testsPane.js';
 
 /** What the extension could not finish by itself, and what the user should do about it. */
@@ -62,6 +62,7 @@ export class Submission {
         <span class="cfse-mark ${running ? '' : 'landed'}">${running ? mark('RUNNING') : verdict ? mark(verdict) : icon('info')}</span><b></b><small></small><div></div>
       </div>`;
       this.slot.dataset.signature = signature;
+      this.reveal();
     }
     this.slot.querySelector('b').textContent = title;
     this.slot.querySelector('b').title = title;
@@ -70,6 +71,12 @@ export class Submission {
       ${id && !running && iconButton('eye', 'See tests and code', 'data-do="details"')}
       ${url && html`<a class="btn" data-variant="ghost" data-size="icon-sm" href="${url}" target="_blank" rel="noopener noreferrer" data-tip="Open on ${this.panel.site.name}" aria-label="Open on ${this.panel.site.name}">${icon('external')}</a>`}
       ${!running && iconButton('close', 'Dismiss', 'data-do="dismiss"')}`;
+  }
+
+  /** The card is above the tests. Brings it into view when it appears and at the verdict, but not away from a test being edited. */
+  reveal() {
+    if (this.panel.root.activeElement?.closest('.cfse-list textarea, .cfse-list input')) return;
+    this.slot.closest('.cfse-tests-body').scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   }
 
   setSending(on) {

@@ -31,3 +31,6 @@ done
 
 echo "Uninstalled CF Side Editor runner ($LABEL)."
 echo "Saved templates/solutions in ~/.cf-side-editor were left intact."
+echo ""
+echo "To remove the rest: click Remove on 'CF Side Editor' in chrome://extensions, then delete this folder:"
+echo "  $REPO_DIR"

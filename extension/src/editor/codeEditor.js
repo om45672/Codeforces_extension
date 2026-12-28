@@ -4,6 +4,7 @@ import { getCompletionContext, getLocalSuggestions, mergeSuggestions } from './a
 import { toSnippetTemplate } from './snippets.js';
 import { EDITOR_THEME, HIGHLIGHT, languageSupport, renderCode } from './editorTheme.js';
 import { createFindPanel, openReplace } from './findPanel.js';
+import { ownInput } from './ownInput.js';
 
 const { EditorState, EditorSelection, EditorView, Decoration } = CM;
 
@@ -169,6 +170,7 @@ export class CodeEditor {
       doc,
       selection: { anchor: caret },
       extensions: [
+        ownInput(),
         CM.Prec.highest([CM.keymap.of(this.shortcuts()), blockCommentKey]),
         Object.entries(this.slots).map(([name, slot]) => slot.of(this.slotContent(name))),
         CM.lineNumbers(),

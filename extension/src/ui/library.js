@@ -1,7 +1,7 @@
 import { CodeEditor } from '../editor/codeEditor.js';
 import { renderCode } from '../editor/editorTheme.js';
 import { parseVscodeSnippets } from '../editor/snippets.js';
-import { HEADERS_DIR, INSTALL_CMD, LANGUAGES, LANGUAGE_ORDER, VSCODE_SNIPPETS_DIR, expandTemplatePlaceholders } from '../state/defaults.js';
+import { HEADERS_DIR, INSTALL_CMD, LANGUAGES, LANGUAGE_ORDER, NEEDS_MAC, ON_MAC, VSCODE_SNIPPETS_DIR, expandTemplatePlaceholders } from '../state/defaults.js';
 import { copyFrom, formatBytes, html, icon, iconButton, raw } from './dom.js';
 
 const AUTOSAVE_MS = 500;
@@ -407,7 +407,7 @@ class HeaderShelf extends Shelf {
 
   async render() {
     if (!this.panel.hostReady) {
-      this.el.innerHTML = html`<div class="cfse-empty">${icon('terminal')}<b>The local runner is not running</b><p>Headers are files on this Mac. Start the runner once in Terminal:</p><code>${INSTALL_CMD}</code></div>`;
+      this.el.innerHTML = html`<div class="cfse-empty">${icon('terminal')}<b>The local runner is not running</b>${ON_MAC ? html`<p>Headers are files on this Mac. Start the runner once in Terminal:</p><code>${INSTALL_CMD}</code>` : html`<p>${NEEDS_MAC}</p>`}</div>`;
       return;
     }
     this.files = (await this.request('list')).headers || [];

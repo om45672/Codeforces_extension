@@ -4,6 +4,9 @@ const DAEMON_BASE = 'http://127.0.0.1:27125';
 
 let cachedToken = null;
 let activeRunAbort = null;
+/** The worker opens nothing but web pages, and sends code to nobody but the judges. */
+const isSecure = (url) => /^https:\/\//i.test(url || '');
+const isJudge = (url) => /^https:\/\/((?:[a-z0-9-]+\.)?codeforces\.com|atcoder\.jp)\//i.test(url || '');
 const pendingSubmits = new Map();
 /** Submit tabs left to the user, by tab id. Stored, as the worker may stop before they are done. */
 const handedOverKey = (tabId) => `cfse:handedOver:${tabId}`;
@@ -555,7 +558,7 @@ async function handleAutoSubmit(originTabId, job) {
         const targetUrl = subId
           ? `${job.submissionBaseUrl || ''}/${subId}`
           : step2.url;
-        if (subId && job.submissionBaseUrl) {
+        if (subId && isJudge(job.submissionBaseUrl)) {
           await chrome.tabs.update(tabId, { url: targetUrl, active: true }).catch(() => {});
         } else {
           await chrome.tabs.update(tabId, { active: true }).catch(() => {});
@@ -755,12 +758,20 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       sendResponse({ ok: false, error: 'Missing origin tab' });
       return false;
     }
+    if (!isJudge(msg.job?.submitUrl)) {
+      sendResponse({ ok: false, error: 'This is not the submit page of a judge' });
+      return false;
+    }
     void handleAutoSubmit(originTabId, msg.job);
     sendResponse({ ok: true });
     return false;
   }
 
   if (msg.type === 'cfse:open-url') {
+    if (!isSecure(msg.url)) {
+      sendResponse({ ok: false });
+      return false;
+    }
     chrome.tabs.create({ url: msg.url, active: true });
     sendResponse({ ok: true });
     return false;

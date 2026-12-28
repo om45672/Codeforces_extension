@@ -67,78 +67,68 @@ function distToSegment(px, py, ax, ay, bx, by) {
   return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
 }
 
+/**
+ * The logo: a tile that is half white and half black, like a problem with the editor beside it, and a bracket on each
+ * side in the colour of the other. The grey edge keeps both halves visible on light and on dark toolbars.
+ * Measures are for a tile of 128. The small sizes get a thicker line and edge, or they would turn grey.
+ */
+function logo(size) {
+  const small = size <= 16;
+  return {
+    edge: small ? 8 : size <= 48 ? 4 : 3,
+    round: 28,
+    line: small ? 14.5 : 13,
+    brackets: small
+      ? [[[49, 37], [23, 64], [49, 91]], [[79, 37], [105, 64], [79, 91]]]
+      : [[[50, 37], [23, 64], [50, 91]], [[78, 37], [105, 64], [78, 91]]],
+  };
+}
+
 function renderIcon(size) {
   const rgba = Buffer.alloc(size * size * 4);
-  const ss = 2; // 2x supersampling for crisp edges
-  const r = size * 0.22;
-  const stroke = Math.max(1.2, size * 0.088);
+  const { edge, round, line, brackets } = logo(size);
+  const ss = 8; // samples per pixel and direction
 
-  const mix = (c1, c2, t) => Math.round(c1 + (c2 - c1) * t);
-
-  const sample = (fx, fy) => {
-    // Rounded rect SDF
-    const cx = fx - size / 2;
-    const cy = fy - size / 2;
-    const qx = Math.abs(cx) - (size / 2 - r);
-    const qy = Math.abs(cy) - (size / 2 - r);
-    const dRect = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
-    if (dRect > 0) return [0, 0, 0, 0];
-
-    // Subtle dark-slate to deep-navy vertical gradient
-    const gy = fy / size;
-    let rr = mix(20, 12, gy);
-    let gg = mix(27, 16, gy);
-    let bb = mix(42, 26, gy);
-
-    // Inner subtle top accent glow / border
-    if (dRect > -Math.max(1, size * 0.045)) {
-      rr = mix(rr, 59, 0.55);
-      gg = mix(gg, 130, 0.55);
-      bb = mix(bb, 246, 0.55);
-    }
-
-    // Draw crisp `< />` code glyph
-    const dLeft1 = distToSegment(fx, fy, size * 0.34, size * 0.35, size * 0.19, size * 0.50);
-    const dLeft2 = distToSegment(fx, fy, size * 0.19, size * 0.50, size * 0.34, size * 0.65);
-    const dRight1 = distToSegment(fx, fy, size * 0.66, size * 0.35, size * 0.81, size * 0.50);
-    const dRight2 = distToSegment(fx, fy, size * 0.81, size * 0.50, size * 0.66, size * 0.65);
-    const dSlash = distToSegment(fx, fy, size * 0.56, size * 0.30, size * 0.44, size * 0.70);
-
-    const dBlue = Math.min(dLeft1, dLeft2, dRight1, dRight2);
-    if (dBlue <= stroke * 0.55) {
-      return [96, 165, 250, 255]; // #60a5fa
-    }
-    if (dSlash <= stroke * 0.48) {
-      return [16, 185, 129, 255]; // #10b981 emerald accent slash
-    }
-    return [rr, gg, bb, 255];
+  const sample = (x, y) => {
+    const qx = Math.abs(x - 64) - (64 - round);
+    const qy = Math.abs(y - 64) - (64 - round);
+    const outside = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - round;
+    if (outside > 0) return null;
+    if (outside > -edge) return 128;
+    const right = x >= 64;
+    const [a, b, c] = brackets[right ? 1 : 0];
+    const onBracket = Math.min(distToSegment(x, y, ...a, ...b), distToSegment(x, y, ...b, ...c)) <= line / 2;
+    return onBracket === right ? 255 : 0;
   };
 
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      let rSum = 0, gSum = 0, bSum = 0, aSum = 0;
+      let sum = 0;
+      let inside = 0;
       for (let sy = 0; sy < ss; sy++) {
         for (let sx = 0; sx < ss; sx++) {
-          const [rr, gg, bb, aa] = sample(x + (sx + 0.5) / ss, y + (sy + 0.5) / ss);
-          rSum += rr * (aa / 255);
-          gSum += gg * (aa / 255);
-          bSum += bb * (aa / 255);
-          aSum += aa;
+          const grey = sample(((x + (sx + 0.5) / ss) * 128) / size, ((y + (sy + 0.5) / ss) * 128) / size);
+          if (grey === null) continue;
+          sum += grey;
+          inside += 1;
         }
       }
-      const n = ss * ss;
-      const a = Math.round(aSum / n);
       const off = (y * size + x) * 4;
-      if (a > 0) {
-        const af = aSum / (n * 255);
-        rgba[off] = Math.min(255, Math.round((rSum / n) / af));
-        rgba[off + 1] = Math.min(255, Math.round((gSum / n) / af));
-        rgba[off + 2] = Math.min(255, Math.round((bSum / n) / af));
-      }
-      rgba[off + 3] = a;
+      if (inside) rgba.fill(Math.round(sum / inside), off, off + 3);
+      rgba[off + 3] = Math.round((inside / (ss * ss)) * 255);
     }
   }
   return encodePng(size, size, rgba);
+}
+
+function logoSvg() {
+  const { edge, round, line, brackets } = logo(128);
+  const path = (points) => `M${points.map((p) => p.join(' ')).join('L')}`;
+  const tile = (inset) => `x="${inset}" y="${inset}" width="${128 - 2 * inset}" height="${128 - 2 * inset}" rx="${round - inset}"`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs><clipPath id="t"><rect ${tile(edge / 2)}/></clipPath></defs>`
+    + '<g clip-path="url(#t)"><path fill="#fff" d="M0 0h64v128H0z"/><path d="M64 0h64v128H64z"/></g>'
+    + `<g fill="none" stroke-width="${line}" stroke-linecap="round" stroke-linejoin="round"><path stroke="#000" d="${path(brackets[0])}"/><path stroke="#fff" d="${path(brackets[1])}"/></g>`
+    + `<rect ${tile(edge / 2)} fill="none" stroke="#808080" stroke-width="${edge}"/></svg>\n`;
 }
 
 // 1. Generate icons
@@ -146,6 +136,10 @@ fs.mkdirSync(ICONS_DIR, { recursive: true });
 for (const sz of [16, 48, 128]) {
   fs.writeFileSync(path.join(ICONS_DIR, `icon${sz}.png`), renderIcon(sz));
 }
+const SITE_IMG = path.join(ROOT, 'site', 'img');
+fs.writeFileSync(path.join(SITE_IMG, 'logo.svg'), logoSvg());
+fs.writeFileSync(path.join(SITE_IMG, 'icon-48.png'), renderIcon(48));
+fs.writeFileSync(path.join(SITE_IMG, 'icon.png'), renderIcon(180));
 
 // 2. Preserve existing manifest key if present, else generate deterministic public key
 let manifestKey = null;
@@ -176,7 +170,6 @@ const manifest = {
   permissions: [
     'storage',
     'scripting',
-    'tabs',
     'notifications',
     'alarms',
     'unlimitedStorage',

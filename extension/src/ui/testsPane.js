@@ -1,4 +1,4 @@
-import { INSTALL_CMD } from '../state/defaults.js';
+import { INSTALL_CMD, ON_MAC } from '../state/defaults.js';
 import { saveCustomTests } from '../state/storage.js';
 import { ConsolePane } from './consolePane.js';
 import { renderDiffHtml } from './diffView.js';
@@ -432,7 +432,7 @@ export class TestsPane {
       this.finish('Interrupted', 'RE');
       this.show(LOG);
     } else {
-      this.finish('The local runner is off', 'CE');
+      this.finish(ON_MAC ? 'The local runner is off' : 'Running tests needs a Mac', 'CE');
       replay(this.panel.$('banner'), 'nudge');
     }
   }

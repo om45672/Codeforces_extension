@@ -1,0 +1,104 @@
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { dataDir } from './helpers.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const TOKEN = 'planted-token-that-must-not-leave';
+const run = (command, args, cwd) => execFileSync(command, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
+
+/** A copy of what git knows, with a fake token, so the real one is never read. */
+function copyRepo(name) {
+  const repo = path.join(dataDir, name);
+  const files = run('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], ROOT).split('\0').filter((f) => f && !f.startsWith('site/') && fs.existsSync(path.join(ROOT, f)));
+  for (const file of files) fs.cpSync(path.join(ROOT, file), path.join(repo, file));
+  run('git', ['init', '-q'], repo);
+  run('git', ['add', '-A'], repo);
+  run('git', ['-c', 'user.name=T', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'x', '--no-verify'], repo);
+  fs.writeFileSync(path.join(repo, 'extension/local-token.json'), JSON.stringify({ token: TOKEN }));
+  return repo;
+}
+
+const repo = copyRepo('repo');
+const pack = (out) => {
+  run(process.execPath, [path.join(repo, 'package.mjs'), '--out', out], repo);
+  return path.join(out, 'cf-side-editor.zip');
+};
+const zip = pack(path.join(dataDir, 'one'));
+const names = run('unzip', ['-Z1', zip]).trim().split('\n');
+run('unzip', ['-q', zip, '-d', path.join(dataDir, 'open')]);
+const folder = path.join(dataDir, 'open', 'cf-side-editor');
+
+test('the zip has one folder with what people need', () => {
+  assert.ok(names.every((n) => n.startsWith('cf-side-editor/')));
+  assert.deepEqual(fs.readdirSync(folder).sort(), ['INSTALL.txt', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'extension', 'install.sh', 'native-host', 'uninstall.sh']);
+  for (const script of ['install.sh', 'uninstall.sh']) assert.ok(fs.statSync(path.join(folder, script)).mode & 0o100, `${script} can be run`);
+});
+
+test('nothing private and nothing that is only for development', () => {
+  for (const name of names) assert.doesNotMatch(name, /token|\/\.|node_modules|^cf-side-editor\/(tests|vendor|site)\/|\.mjs$/i);
+  for (const name of names) {
+    const text = fs.readFileSync(path.join(dataDir, 'open', name), 'latin1');
+    assert.ok(!text.includes(TOKEN), `${name} holds the token`);
+    assert.ok(!text.includes('/Users/apple'), `${name} names the owner's folder`);
+  }
+});
+
+test('every file the browser is told to load is there', () => {
+  const extension = path.join(folder, 'extension');
+  const manifest = JSON.parse(fs.readFileSync(path.join(extension, 'manifest.json'), 'utf8'));
+  assert.ok(manifest.key, 'the key keeps the id that the runner lets in');
+  const wanted = [manifest.background.service_worker, manifest.action.default_popup, ...Object.values(manifest.icons), ...manifest.content_scripts.flatMap((s) => s.js)];
+  const worker = fs.readFileSync(path.join(extension, manifest.background.service_worker), 'utf8');
+  wanted.push(...[...worker.matchAll(/'([\w/-]+\.js)'/g)].map((m) => m[1]));
+  for (const file of wanted) assert.ok(fs.existsSync(path.join(extension, file)), file);
+
+  const follow = (file, seen = new Set()) => {
+    if (seen.has(file)) return seen;
+    seen.add(file);
+    for (const [, target] of fs.readFileSync(file, 'utf8').matchAll(/^import\s[^;]*?from\s+['"](\.[^'"]+)['"]/gm)) follow(path.resolve(path.dirname(file), target), seen);
+    return seen;
+  };
+  assert.ok(follow(path.join(extension, 'popup/popup.js')).size > 1);
+  follow(path.join(folder, 'native-host/server.js'));
+});
+
+test('the same commit gives the same zip, and the checksum fits', () => {
+  const again = pack(path.join(dataDir, 'two'));
+  assert.ok(fs.readFileSync(zip).equals(fs.readFileSync(again)));
+  const [hash, name] = fs.readFileSync(`${zip}.sha256`, 'utf8').trim().split('  ');
+  assert.equal(name, 'cf-side-editor.zip');
+  assert.equal(hash, crypto.createHash('sha256').update(fs.readFileSync(zip)).digest('hex'));
+});
+
+test('packing stops at a file that does not belong', () => {
+  const refuses = (file, text, reason) => {
+    const full = path.join(repo, file);
+    const before = fs.existsSync(full) && fs.readFileSync(full);
+    fs.writeFileSync(full, text);
+    const out = path.join(dataDir, 'refused');
+    const res = spawnSync(process.execPath, [path.join(repo, 'package.mjs'), '--out', out], { cwd: repo, encoding: 'utf8' });
+    if (before) fs.writeFileSync(full, before);
+    else fs.rmSync(full);
+    assert.notEqual(res.status, 0, file);
+    assert.match(res.stderr, reason);
+    assert.ok(!fs.existsSync(path.join(out, 'cf-side-editor.zip')));
+  };
+  refuses('extension/other-token.json', '{}', /does not belong/);
+  refuses('extension/.env', 'A=1', /does not belong/);
+  refuses('extension/notes.pages', 'x', /does not belong/);
+  refuses('native-host/run.sh', 'cd /Users/somebody/code\n', /folder of one computer/);
+  // Even when the ignore list is lost.
+  refuses('.gitignore', '', /local-token\.json does not belong/);
+});
+
+test('versions agree, as a release checks them against its tag', () => {
+  const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
+  const { version } = JSON.parse(read('extension/manifest.json'));
+  assert.equal(JSON.parse(read('package.json')).version, version);
+  assert.match(read('native-host/server.js'), new RegExp(`HOST_VERSION = '${version.replaceAll('.', '\\.')}'`));
+});

@@ -29,7 +29,7 @@ import {
   withVerdict,
 } from '../state/practice.js';
 import { loadProblemMeta, saveProblemMeta } from '../state/storage.js';
-import { formatDuration, html, icon, iconButton } from '../ui/dom.js';
+import { formatDuration, html, icon, iconButton, redraw } from '../ui/dom.js';
 import { toggle } from '../ui/settingsDialog.js';
 import { openPractice } from './notes.js';
 
@@ -72,8 +72,8 @@ export function revisit(panel) {
       : html`<h3>${icon('calendar')}${due ? `Comes back on ${formatDay(due, today)}` : 'Revisit this problem'}</h3>
           <p class="cfse-note">${due ? `That is ${relativeDay(due, today)}. Pick another day to move it.` : 'Solving it again after a break shows whether it stuck. When should it come back?'}</p>
           ${choices}`;
-    el.innerHTML = html`${content}<footer class="cfse-revisit-foot">${due && cancel}<span class="cfse-spacer"></span><button type="button" class="btn" data-variant="ghost" data-size="sm" data-do="list">${icon('checklist')}My practice</button></footer>`;
-    if (focused) (Object.entries(focused).map(([name, value]) => el.querySelector(`[data-${name}="${CSS.escape(value)}"]`)).find(Boolean) || el.querySelector('button')).focus({ preventScroll: true });
+    const changed = redraw(el, html`${content}<footer class="cfse-revisit-foot">${due && cancel}<span class="cfse-spacer"></span><button type="button" class="btn" data-variant="ghost" data-size="sm" data-do="list">${icon('checklist')}My practice</button></footer>`);
+    if (changed && focused) (Object.entries(focused).map(([name, value]) => el.querySelector(`[data-${name}="${CSS.escape(value)}"]`)).find(Boolean) || el.querySelector('button')).focus({ preventScroll: true });
   }
 
   /** Changes when the problem comes back, says so, and can take it back without touching the notes. */

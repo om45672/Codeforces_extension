@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import './features/helpers.mjs'; // first, so that nothing below touches the user's own files
 import {
   detectToolchains,
   compareOutputs,

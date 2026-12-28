@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   DATA_DIR,
   createController,
@@ -316,11 +317,12 @@ export function createRunnerServer({
 }
 
 // Run as standalone LaunchAgent daemon when invoked directly
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
+const isMain = process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url));
 if (isMain) {
   const port = Number(process.env.CFSE_PORT) || DEFAULT_PORT;
   const tokenFile = process.env.CFSE_TOKEN_FILE || DEFAULT_TOKEN_FILE;
-  const extId = process.env.CFSE_EXT_ID || DEFAULT_EXT_ID;
+  // Several ids, separated by commas, when the same runner also serves a copy from the Chrome Web Store.
+  const extIds = (process.env.CFSE_EXT_ID || DEFAULT_EXT_ID).split(',');
   const expectedToken = loadToken(tokenFile);
 
   if (!expectedToken) {
@@ -330,7 +332,7 @@ if (isMain) {
 
   const server = createRunnerServer({
     expectedToken,
-    allowedOrigins: new Set([`chrome-extension://${extId}`]),
+    allowedOrigins: new Set(extIds.map((id) => `chrome-extension://${id}`)),
     allowedPort: port,
   });
 

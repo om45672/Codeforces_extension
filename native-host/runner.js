@@ -23,23 +23,18 @@ export const HEADERS_DIR = path.join(DATA_DIR, 'headers');
 const TEMPLATES_FILE = path.join(DATA_DIR, 'templates.json');
 const SNIPPETS_FILE = path.join(DATA_DIR, 'snippets.json');
 
+/** Homebrew lives in /opt/homebrew on Apple silicon and in /usr/local on Intel. */
+const brew = (...files) => files.flatMap((file) => [`/opt/homebrew/${file}`, `/usr/local/${file}`]);
+
 const CPP_CANDIDATES = [
-  '/opt/homebrew/bin/g++-16',
-  '/opt/homebrew/bin/g++-15',
-  '/opt/homebrew/bin/g++-14',
-  '/opt/homebrew/bin/g++-13',
-  '/opt/homebrew/opt/llvm/bin/clang++',
+  ...brew('bin/g++-16', 'bin/g++-15', 'bin/g++-14', 'bin/g++-13', 'opt/llvm/bin/clang++'),
   '/usr/local/bin/g++',
   '/usr/bin/g++',
   '/usr/bin/clang++',
 ];
 
 const C_CANDIDATES = [
-  '/opt/homebrew/bin/gcc-16',
-  '/opt/homebrew/bin/gcc-15',
-  '/opt/homebrew/bin/gcc-14',
-  '/opt/homebrew/bin/gcc-13',
-  '/opt/homebrew/opt/llvm/bin/clang',
+  ...brew('bin/gcc-16', 'bin/gcc-15', 'bin/gcc-14', 'bin/gcc-13', 'opt/llvm/bin/clang'),
   '/usr/local/bin/gcc',
   '/usr/bin/gcc',
   '/usr/bin/clang',
@@ -52,7 +47,7 @@ const PYTHON_CANDIDATES = [
 ];
 
 const JAVA_CANDIDATES = [
-  { javac: '/opt/homebrew/opt/openjdk/bin/javac', java: '/opt/homebrew/opt/openjdk/bin/java' },
+  ...brew('opt/openjdk/bin').map((bin) => ({ javac: `${bin}/javac`, java: `${bin}/java` })),
   { javac: '/usr/bin/javac', java: '/usr/bin/java' },
 ];
 

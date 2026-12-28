@@ -1,0 +1,57 @@
+CF Side Editor
+==============
+
+A code editor beside every Codeforces and AtCoder problem, for Chrome, Edge,
+Brave, Arc and other Chromium browsers.
+https://om45672.github.io/Codeforces_extension/
+
+
+1. Put this folder where it can stay
+
+   Move the whole "cf-side-editor" folder to your home folder. Not Desktop,
+   Documents or Downloads: macOS does not let the part that runs your tests
+   work from there. The browser reads the extension from this folder every
+   time it starts, so do not delete it.
+
+2. Add it to your browser
+
+   - Open chrome://extensions
+   - Turn on Developer mode (top right)
+   - Click "Load unpacked" and pick the folder "extension" inside
+     "cf-side-editor"
+
+   Open any problem and the editor is there. Writing code, submitting,
+   verdicts, themes, history and notes need nothing else.
+
+3. To run tests on your own computer (Mac only)
+
+   You need Node.js (https://nodejs.org) and a C++ compiler:
+       xcode-select --install      Apple's compiler
+       brew install gcc            GCC, which also has <bits/stdc++.h>
+
+   Then in Terminal:
+       bash ~/cf-side-editor/install.sh
+
+   Press the reload button of the extension in chrome://extensions and
+   refresh the problem page.
+
+
+Update
+
+   On a Mac, one command does it all:
+       curl -fsSL https://om45672.github.io/Codeforces_extension/install.sh | bash
+   It uses the folder ~/cf-side-editor. Then press the reload button of the
+   extension in chrome://extensions.
+
+   Elsewhere: download the new zip, replace this folder with the new one and
+   press the reload button.
+
+Uninstall
+
+       bash ~/cf-side-editor/uninstall.sh      (Mac, if you did step 3)
+   Then click Remove in chrome://extensions and delete this folder. Your
+   saved files stay in ~/.cf-side-editor until you delete that too.
+
+
+Not affiliated with Codeforces or AtCoder. The licences of the open-source
+parts are in THIRD_PARTY_NOTICES.md.

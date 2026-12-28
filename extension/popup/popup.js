@@ -1,5 +1,5 @@
 import { BASECOAT_CSS } from '../src/vendor/basecoat.js';
-import { INSTALL_CMD } from '../src/state/defaults.js';
+import { INSTALL_CMD, NEEDS_MAC, ON_MAC } from '../src/state/defaults.js';
 import { loadSettings, saveSettings } from '../src/state/storage.js';
 import { lookButtons } from '../src/ui/appearance.js';
 import { copyFrom, html, icon, raw } from '../src/ui/dom.js';
@@ -47,6 +47,10 @@ function showRunner(res) {
   dot.className = `cfse-dot ${res?.ok ? 'ok' : 'err'}`;
   label.textContent = res?.ok ? 'Runner connected' : 'Runner off';
   $('tools').hidden = false;
+  if (!res?.ok && !ON_MAC) {
+    $('tools').innerHTML = html`<div class="cfse-install"><p>${NEEDS_MAC}</p></div>`;
+    return;
+  }
   if (!res?.ok) {
     $('tools').innerHTML = html`<div class="cfse-install"><p>Tests need the local runner. Start it once in Terminal:</p><code>${INSTALL_CMD}</code><button type="button" class="btn" data-variant="outline" data-size="sm" id="copy">${icon('copy')}Copy command</button></div>`;
     $('copy').addEventListener('click', () => copyFrom($('copy'), INSTALL_CMD));

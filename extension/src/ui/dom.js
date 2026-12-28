@@ -21,8 +21,28 @@ function render(value) {
   return value === false || value === null || value === undefined ? '' : escapeHtml(value);
 }
 
+/** Attributes that need the word "false": left empty, a screen reader does not say that the button is a switch. */
+const STATE_ATTRIBUTE = /\saria-(?:pressed|selected|current|expanded|checked|hidden|disabled)="$/;
+
 /** Tagged template that escapes everything put into it, except other `html` results and `raw` markup. */
-export const html = (strings, ...values) => raw(strings.reduce((out, text, i) => out + render(values[i - 1]) + text));
+export const html = (strings, ...values) => raw(strings.reduce((out, text, i) => {
+  const value = values[i - 1];
+  return out + (value === false && STATE_ATTRIBUTE.test(strings[i - 1]) ? 'false' : render(value)) + text;
+}));
+
+const drawn = new WeakMap();
+
+/**
+ * Like setting innerHTML, but leaves the elements alone when they would come out the same. A button that is
+ * replaced between press and release loses the click. Returns whether it drew.
+ */
+export function redraw(el, markup) {
+  const text = String(markup);
+  if (drawn.get(el) === text) return false;
+  drawn.set(el, text);
+  el.innerHTML = text;
+  return true;
+}
 
 /** An outline icon as a CSS url(), for masks and backgrounds. */
 export const svgUrl = (paths, stroke = '#000') =>
