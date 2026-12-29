@@ -60,7 +60,8 @@ test('the user answers what the program asks', { skip: noPython }, async () => {
   const end = await run.done;
   assert.equal(run.text(), '? 50\n? 25\n! 25\n');
   assert.deepEqual([end.type, end.verdict], ['console_end', 'RAN']);
-  assert.ok(end.memoryBytes > 0);
+  // Other systems than a Mac need a compiler for the program that measures.
+  if (process.platform === 'darwin' || tools.c.available || tools.cpp.available) assert.ok(end.memoryBytes > 0);
   assert.equal(run.events.some((e) => /^test_|run_complete/.test(e.type)), false, 'nothing is judged');
   assert.equal(run.type('1\n').ok, false, 'nobody is there any more');
 });

@@ -296,6 +296,28 @@ test('the helper compiles for Windows without a warning', { skip: !windowsCompil
   }
 });
 
+const resultOf = (events) => events.find((e) => e.type === 'test_result') || assert.fail(JSON.stringify(events));
+const once = [{ id: 'a', input: '1000000\n', expected: '1000000\n' }];
+
+test('memory over the limit, endless recursion and a division by zero are told apart', { skip: !tools.cpp.available && 'no C++ compiler here' }, async () => {
+  const verdict = async (code) => { const r = resultOf(await run({ code, tests: once, memoryLimitMb: 64 })); return [r.verdict, r.reason]; };
+  const [verdictOfBig, big] = await verdict('#include <vector>\n#include <cstdio>\nint main(){ std::vector<int> v(30000000, 1); printf("%d", v[5]); }');
+  assert.equal(verdictOfBig, 'MLE', big);
+  assert.match(big, /^Peak memory 1[12]\d\.\d MB exceeded 64 MB$/);
+  const [verdictOfDeep, deep] = await verdict('__attribute__((noinline)) int f(int n){ volatile int a[100]; a[n % 100] = n; return f(n + 1) + a[n % 100]; }\nint main(){ return f(0); }');
+  assert.equal(verdictOfDeep, 'RE', deep);
+  assert.match(deep, ON_WINDOWS ? /^The stack is full/ : /signal SIG(SEGV|BUS)/);
+  // Processors of Apple and other ARM ones divide by zero without a word.
+  if (process.arch === 'x64') assert.match((await verdict('int main(){ volatile int a = 0; return 1 / a; }'))[1], /SIGFPE|division by zero/);
+});
+
+test('Java runs, with deep recursion', { skip: !tools.java.available && 'no Java here' }, async () => {
+  const code = 'import java.util.*;\npublic class Deep {\n  static int f(int n) { return n == 0 ? 0 : 1 + f(n - 1); }\n  public static void main(String[] a) { System.out.println(f(new Scanner(System.in).nextInt())); }\n}';
+  const result = resultOf(await run({ language: 'java', code, tests: once, timeLimitMs: 10000, memoryLimitMb: 1024 }));
+  assert.equal(result.verdict, 'AC', result.reason + result.stderr);
+  if (compiler) assert.ok(result.memoryBytes > 10e6, String(result.memoryBytes));
+});
+
 test('without any compiler, Python still runs and is still held to its time', { skip: !tools.python.available && 'no Python here' }, async () => {
   const kept = [tools.c.options, tools.cpp.options];
   [tools.c.options, tools.cpp.options] = [[], []];
