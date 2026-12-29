@@ -12,7 +12,7 @@ const PUSH_TIMEOUT_MS = 45000;
 export function gitCandidates(platform = process.platform, env = process.env, home = os.homedir()) {
   // /usr/bin/git is only a stand-in that asks to install the developer tools when they are missing, so the real one is named.
   if (platform === 'darwin') return ['/opt/homebrew/bin/git', '/usr/local/bin/git', '/Library/Developer/CommandLineTools/usr/bin/git', '/Applications/Xcode.app/Contents/Developer/usr/bin/git', '/usr/bin/git'];
-  if (platform !== 'win32') return ['/usr/bin/git', '/usr/local/bin/git', '/bin/git', '/home/linuxbrew/.linuxbrew/bin/git'];
+  if (platform !== 'win32') return ['/usr/bin/git', '/usr/local/bin/git', '/bin/git'];
   const { join } = path.win32;
   return [
     ...[env.ProgramFiles, env.ProgramW6432, 'C:\\Program Files', env['ProgramFiles(x86)'], env.LOCALAPPDATA && join(env.LOCALAPPDATA, 'Programs')].filter(Boolean).map((dir) => join(dir, 'Git', 'cmd', 'git.exe')),

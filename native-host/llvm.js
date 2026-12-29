@@ -36,7 +36,8 @@ export function llvmFolders({ platform = process.platform, env = process.env, ho
     '/usr/bin', '/usr/local/bin',
     // Debian and Ubuntu, then Fedora
     ...versions('/usr/lib', /^llvm-\d+$/, 'bin'), ...versions('/usr/lib64', /^llvm\d+$/, 'bin'),
-    '/home/linuxbrew/.linuxbrew/opt/llvm/bin', join(home, '.local', 'bin'),
+    // Homebrew for Linux is in the home of a user it makes up.
+    join('/home', 'linuxbrew', '.linuxbrew', 'opt', 'llvm', 'bin'), join(home, '.local', 'bin'),
     ...fromEditor(env.XDG_CONFIG_HOME || join(home, '.config')),
   ];
 }

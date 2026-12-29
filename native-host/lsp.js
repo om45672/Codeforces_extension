@@ -10,6 +10,9 @@ import { HEADERS_DIR, detectToolchains } from './runner.js';
 /** Some packages of GCC for Windows bring clangd along. */
 const findClangd = () => findLlvm('clangd', IS_WINDOWS ? detectToolchains().cpp.options.map((o) => path.dirname(o.path)) : []);
 
+/** The first answer has to wait until all headers are read, which slow computers need many seconds for. */
+const FIRST_ANSWER_MS = 15_000;
+
 /** clangd before version 17 does not know the final names of the newest standards, and refuses to work with them. */
 export function flagsForVersion(std, versionText) {
   const major = Number(/clangd version (\d+)/.exec(versionText)?.[1]) || Infinity;
@@ -151,6 +154,7 @@ class ClangdService {
     this.dir = null;
     this.fileUri = null;
     this.docOpened = false;
+    this.answered = false;
     this.docVersion = 0;
     this.activeStd = 'c++23';
     this.activeLang = 'cpp';
@@ -208,6 +212,7 @@ class ClangdService {
     fs.writeFileSync(filePath, '', 'utf8');
     this.fileUri = pathToFileURL(filePath).href;
     this.docOpened = false;
+    this.answered = false;
     this.docVersion = 0;
     this.buffer = Buffer.alloc(0);
     this.writeCompileFlags(this.activeStd, this.activeLang);
@@ -265,7 +270,7 @@ class ClangdService {
           },
         },
       },
-    }, 4000).then(() => {
+    }, FIRST_ANSWER_MS).then(() => {
       this.notify('initialized', {});
       return true;
     }).catch(() => {
@@ -330,6 +335,7 @@ class ClangdService {
               };
             });
             this.lastDiagnostics = mapped;
+            this.answered = true;
             if (this.diagWaiter) {
               const w = this.diagWaiter;
               this.diagWaiter = null;
@@ -417,7 +423,8 @@ class ClangdService {
           line: Math.max(0, Number(line) || 0),
           character: Math.max(0, Number(character) || 0),
         },
-      }, 2800);
+      }, this.answered ? 2800 : FIRST_ANSWER_MS);
+      this.answered = true;
 
       const rawItems = Array.isArray(result) ? result : (result?.items || []);
       const seen = new Set();
@@ -466,7 +473,7 @@ class ClangdService {
         const timer = setTimeout(() => {
           if (this.diagWaiter?.resolve === resolve) this.diagWaiter = null;
           resolve(this.lastDiagnostics);
-        }, 3200);
+        }, this.answered ? 3200 : FIRST_ANSWER_MS);
         this.diagWaiter = { resolve, timer };
       });
 

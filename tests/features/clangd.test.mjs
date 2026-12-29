@@ -65,15 +65,12 @@ const skip = clangdService.clangdPath ? false : 'clangd is not installed here';
 
 test('clangd finds all headers of C++ and C, and completes', { skip }, async () => {
   const errors = async (code, language) => (await clangdService.lint({ code, language })).diagnostics.filter((d) => d.severity === 'error').map((d) => [d.line, d.message]);
-  // A start on a busy computer may take longer than one answer is waited for.
-  const settled = async (...args) => { for (let i = 0; i < 5 && !clangdService.lastDiagnostics.length; i++) await errors(...args); return errors(...args); };
-  const broken = await settled('#include <bits/stdc++.h>\n#include <ext/pb_ds/assoc_container.hpp>\nint main() { std::vector<int> v; return nothing + v.size(); }\n', 'cpp');
+  const broken = await errors('#include <bits/stdc++.h>\n#include <ext/pb_ds/assoc_container.hpp>\nint main() { std::vector<int> v; return nothing + v.size(); }\n', 'cpp');
   assert.equal(broken.length, 1, JSON.stringify(broken));
   assert.equal(broken[0][0], 3);
   const { items } = await clangdService.complete({ code: '#include <bits/stdc++.h>\nint main() { std::vector<int> v; v.pus }\n', line: 1, character: 38 });
   assert.ok(items.some((i) => i.matchText === 'push_back'), JSON.stringify(items));
-  clangdService.lastDiagnostics = [];
-  const c = await settled('#include <stdio.h>\n#include <math.h>\nint main(void) { return nothing + (int)sqrt(2); }\n', 'c');
+  const c = await errors('#include <stdio.h>\n#include <math.h>\nint main(void) { return nothing + (int)sqrt(2); }\n', 'c');
   assert.equal(c.length, 1, JSON.stringify(c));
   clangdService.shutdown();
   assert.deepEqual(fs.readdirSync(temp).filter((name) => name.startsWith('cfse-clangd-')), []);
