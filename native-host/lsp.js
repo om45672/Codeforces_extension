@@ -227,6 +227,8 @@ class ClangdService {
     const proc = spawn(this.clangdPath, [
       '--header-insertion=never',
       '--limit-results=30',
+      // The first suggestions wait until the headers are read. Otherwise there would be none.
+      '--completion-parse=always',
       '--log=error',
     ], {
       // Not its own folder: Windows does not remove a folder that a program runs in.

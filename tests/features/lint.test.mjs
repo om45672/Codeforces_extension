@@ -10,6 +10,12 @@ const program = (line) => `#include <bits/stdc++.h>\nusing namespace std;\nint m
 const complete = (line) => clangdService.complete({ code: program(line), line: 4, character: 4 + line.length });
 const errorsIn = ({ diagnostics }) => diagnostics.filter((d) => d.severity === 'error').length;
 
+test('the very first suggestions know the standard library', { skip }, async () => {
+  const { items } = await clangdService.complete({ code: program('vector<int> v; v.'), line: 4, character: 21 });
+  // The list is short and in alphabetical order, so it ends before push_back.
+  for (const name of ['begin', 'clear']) assert.ok(items.some((item) => item.matchText === name), JSON.stringify(items));
+});
+
 test('a corrected mistake is gone with the next check, also when suggestions were asked for the same text', { skip }, async () => {
   assert.equal(errorsIn(await clangdService.lint({ code: program('n++;') })), 0);
   for (const [wrong, right] of [['nn++;', 'n++;'], ['n++', 'n += 2;']]) {
