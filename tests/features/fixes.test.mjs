@@ -30,7 +30,8 @@ test('a long output is kept whole for "Use as expected"', async () => {
   assert.equal(result.actualTruncated, true);
   const { ok, output } = fullOutput('long');
   assert.equal(ok, true);
-  assert.equal(output, Array.from({ length: 50000 }, (_, i) => `${i}\n`).join(''));
+  // Programs on Windows end lines in their own way.
+  assert.equal(output.replaceAll('\r\n', '\n'), Array.from({ length: 50000 }, (_, i) => `${i}\n`).join(''));
   assert.equal(fullOutput('other').ok, false);
 });
 
@@ -50,7 +51,7 @@ test('time is processor time: the first start of a program and waiting do not co
   assert.equal(slow.verdict, 'TLE');
 });
 
-test('an endless loop is stopped soon after its limit, and a crash is a crash even when macOS is slow to report it', async () => {
+test('an endless loop is stopped soon after its limit, and a crash is a crash even when the system is slow to report it', async () => {
   const started = Date.now();
   const loop = await run({ code: 'int main(){ volatile long x = 0; for (;;) x++; }', tests: [{ id: 'a', input: '', expected: '1\n' }], timeLimitMs: 1000 });
   assert.equal(loop.at(-1).overallVerdict, 'TLE');

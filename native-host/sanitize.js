@@ -1,6 +1,9 @@
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { compilerEnv, findLlvm } from './llvm.js';
+import { EXE } from './platform.js';
 
 /** Debug mode: extra checks compiled into the program, and their reports in plain words. */
 
@@ -8,7 +11,10 @@ import path from 'node:path';
 export const DEBUG_TIME_FACTOR = 5;
 
 /** `clang++` has `g++` in its name too, so this looks at the start of it. */
-const isGcc = (compiler) => Boolean(compiler?.isGcc) && /^g(\+\+|cc)/.test(path.basename(compiler.path));
+const isGcc = (compiler) => Boolean(compiler?.isGcc) && !/clang/.test(baseName(compiler.path));
+
+/** The name of a file on this system or another: reports from Windows have both kinds of slashes. */
+const baseName = (file) => path.win32.basename(file);
 
 /**
  * In GCC's debug mode, trees and hash tables of pb_ds check themselves completely on every operation, which makes
@@ -29,7 +35,7 @@ const pbDsHeader = (name) => [
   '',
 ].join('\n');
 
-/** Writes the headers, again if macOS has cleaned up its temporary folder. Returns where they are. */
+/** Writes the headers, again if the system has cleaned up its temporary folder. Returns where they are. */
 function pbDsHeaders() {
   const dir = path.join(PB_DS_DIR, 'ext', 'pb_ds');
   for (const name of PB_DS_HEADERS) {
@@ -42,29 +48,98 @@ function pbDsHeaders() {
   return PB_DS_DIR;
 }
 
-/** Flags added after the usual ones. `compiler` is an option of `detectToolchains()`, with `path` and `isGcc`. */
-export function debugFlags({ language, compiler }) {
+// ---- What a compiler can do ----
+
+const TRIVIAL = 'int main(void) { return 0; }\n';
+const tried = new Map();
+
+/**
+ * Whether a program built with these flags starts. Versions of compilers know different flags, Linux has the libraries of the
+ * checks in packages of their own, GCC for Windows has none, and some of them do not start on some kernels: trying tells it all.
+ */
+function works(compiler, language, flags) {
+  const key = [compiler.path, language, ...flags].join('\n');
+  if (!tried.has(key)) tried.set(key, tryFlags(compiler.path, language, flags));
+  return tried.get(key);
+}
+
+function tryFlags(compiler, language, flags) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cfse-flags-'));
+  const options = { cwd: dir, env: compilerEnv(compiler), stdio: 'ignore', timeout: 20_000, windowsHide: true };
+  try {
+    const source = path.join(dir, language === 'c' ? 'try.c' : 'try.cpp');
+    const program = path.join(dir, `try${EXE}`);
+    fs.writeFileSync(source, TRIVIAL);
+    return spawnSync(compiler, [...flags, source, '-o', program], options).status === 0 && spawnSync(program, options).status === 0;
+  } finally {
+    // Windows holds on to a program for a moment after its end.
+    try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3 }); } catch { /* the system empties this folder */ }
+  }
+}
+
+// ASan says the same as object-size, in more detail. Passing null with a length of 0 is harmless on every judge.
+const ALL_CHECKS = ['-fsanitize=address,undefined,float-cast-overflow', '-fno-sanitize-recover=all', '-fno-sanitize=object-size,nonnull-attribute'];
+const MEMORY_CHECKS = ['-fsanitize=address'];
+const UNDEFINED_CHECKS = ['-fsanitize=undefined,float-cast-overflow', '-fno-sanitize-recover=all', '-fno-sanitize=object-size,nonnull-attribute'];
+/** Without their library the checks can still stop the program, but not say why. vptr cannot do without it. */
+const SILENT_CHECKS = ['-fsanitize-trap=all', '-fsanitize-undefined-trap-on-error']
+  .map((trap) => ['-fsanitize=undefined,float-cast-overflow', '-fno-sanitize=object-size,nonnull-attribute,vptr', trap]);
+/** Variables that were never set get a senseless value every time, so that they cannot work by luck. GCC knows this since version 12. */
+const FILL_UNSET = '-ftrivial-auto-var-init=pattern';
+
+function availableChecks(can) {
+  if (can(...ALL_CHECKS, FILL_UNSET)) return [...ALL_CHECKS, FILL_UNSET];
+  const checks = can(...ALL_CHECKS) ? ALL_CHECKS : [
+    ...(can(...MEMORY_CHECKS) ? MEMORY_CHECKS : []),
+    ...([UNDEFINED_CHECKS, ...SILENT_CHECKS].find((flags) => can(...flags)) || []),
+  ];
+  return [...checks, ...(can(FILL_UNSET) ? [FILL_UNSET] : [])];
+}
+
+/**
+ * Flags added after the usual ones. `compiler` is an option of `detectToolchains()`, with `path` and `isGcc`.
+ * Tests say what a compiler `can` do.
+ */
+export function debugFlags({ language, compiler }, { platform = process.platform, can = (...flags) => works(compiler, language, flags) } = {}) {
+  const gcc = isGcc(compiler);
+  const mac = platform === 'darwin';
   return [
     '-g', '-O1', '-fno-omit-frame-pointer',
-    '-fsanitize=address,undefined,float-cast-overflow', '-fno-sanitize-recover=all',
-    // ASan says the same as object-size, in more detail. Passing null with a length of 0 is harmless on every judge.
-    '-fno-sanitize=object-size,nonnull-attribute',
-    // Variables that were never set get a senseless value every time, so that they cannot work by luck.
-    '-ftrivial-auto-var-init=pattern',
+    // Every compiler for the Mac has all of them.
+    ...(mac ? [...ALL_CHECKS, FILL_UNSET] : availableChecks(can)),
     // These passes of GCC see that such a variable was never set, and make up a convenient value instead.
-    ...(isGcc(compiler) ? ['-fno-tree-ccp', '-fno-tree-fre'] : []),
-    ...(language !== 'cpp' ? [] : isGcc(compiler) ? ['-D_GLIBCXX_DEBUG', '-I', pbDsHeaders()] : ['-D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_DEBUG']),
+    ...(gcc ? ['-fno-tree-ccp', '-fno-tree-fre'] : []),
+    ...(language !== 'cpp' ? [] : [
+      // Away from the Mac, clang mostly uses the standard library of GCC. The other one ignores its macro.
+      ...(gcc || !mac ? ['-D_GLIBCXX_DEBUG', '-I', pbDsHeaders()] : []),
+      ...(gcc ? [] : ['-D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_DEBUG']),
+    ]),
   ];
 }
 
+/** clang does not find its own symbolizer everywhere, and without it reports have no line numbers. GCC needs none. */
+function findSymbolizer(compiler) {
+  const name = `llvm-symbolizer${EXE}`;
+  if (isGcc(compiler) || !path.isAbsolute(compiler?.path || '')) return '';
+  const beside = path.join(path.dirname(compiler.path), name);
+  if (fs.existsSync(beside)) return beside;
+  if (process.platform === 'darwin' || !fs.existsSync(compiler.path)) return '';
+  // /usr/bin/clang++ of Linux is a link into /usr/lib/llvm-19/bin.
+  const real = path.join(path.dirname(fs.realpathSync(compiler.path)), name);
+  return fs.existsSync(real) ? real : findLlvm('llvm-symbolizer') || '';
+}
+
+/** One option for a sanitizer. `:` ends a value and is part of C:\..., so such values go in quotes. */
+export const sanitizerOption = (name, value) => `${name}=${/[\s:,]/.test(value) ? `"${value}"` : value}`;
+
 /** Environment variables for the program. */
 export function debugEnv({ compiler }) {
-  // Homebrew's clang does not find its own symbolizer, and without it reports have no line numbers.
-  const symbolizer = isGcc(compiler) ? '' : path.join(path.dirname(compiler?.path || ''), 'llvm-symbolizer');
+  const symbolizer = findSymbolizer(compiler);
   const common = [
     // Ending with an exit code instead of a crash keeps macOS from writing a crash report, which takes seconds.
     'abort_on_error=0',
-    ...(symbolizer && path.isAbsolute(symbolizer) && fs.existsSync(symbolizer) ? [`external_symbolizer_path=${symbolizer}`] : []),
+    // Where only the tools of GCC are installed, addr2line knows the lines too.
+    symbolizer ? sanitizerOption('external_symbolizer_path', symbolizer) : 'allow_addr2line=1',
   ];
   return {
     // handle_abort: the checks of the standard library only call abort(). This adds where they were called from.
@@ -141,7 +216,7 @@ const EXCEPTIONS = [
 
 /** The container a header of the standard library is about: debug/vector, basic_string.h, stl_queue.h. */
 const containerOf = (file) => {
-  const name = path.basename(file).replace(/^(?:basic|stl)_|(?:_base)?\.h$/g, '');
+  const name = baseName(file).replace(/^(?:basic|stl)_|(?:_base)?\.h$/g, '');
   return ['vector', 'bvector', 'deque', 'array', 'string', 'string_view', 'bitset', 'queue', 'stack', 'list', 'span'].includes(name) ? name.replace('bvector', 'vector') : '';
 };
 
@@ -177,7 +252,9 @@ function explainMemory(kind, report) {
     case 'memcpy-param-overlap': case 'strcpy-param-overlap': return 'Copies memory onto itself. Use memmove';
     case 'negative-size-param': return 'A memory function was given a negative size';
     case 'ABRT': return 'The program called abort()';
-    case 'SEGV': case 'BUS': {
+    case 'illegal-instruction': return TRAPPED;
+    case 'int-divide-by-zero': case 'FPE': return 'Division by zero';
+    case 'SEGV': case 'BUS': case 'access-violation': {
       const address = /on unknown address (0x[0-9a-f]+)/.exec(report)?.[1];
       return address && Number(address) < 4096 ? 'Uses a null pointer' : `${uses} memory that does not belong to the program`;
     }
@@ -190,11 +267,11 @@ const REPORTS = [
   {
     pattern: /(?:([^\s:]{1,300}):(\d+):(\d+)|<unknown>): runtime error: (.+)/,
     explain: (m) => withUnsetHint(translate(UNDEFINED, m[4]) || sentence(m[4])),
-    at: (m, fileName) => (m[1] && path.basename(m[1]) === fileName ? { line: Number(m[2]), col: Number(m[3]) } : null),
+    at: (m, fileName) => (m[1] && baseName(m[1]) === fileName ? { line: Number(m[2]), col: Number(m[3]) } : null),
   },
   {
     // Anything could print a line that starts with "Error:". Only the library names its own file before it.
-    pattern: /(\/\S{1,300}):\d+:\n(?:In function:\n(?: .*\n)+\n)?Error: ([\s\S]+?)\.\s*$/m,
+    pattern: /([\\/]\S{1,300}):\d+:\n(?:In function:\n(?: .*\n)+\n)?Error: ([\s\S]+?)\.\s*$/m,
     explain: (m, rest) => {
       // Named by the header that noticed it, as in /usr/include/c++/16/debug/vector:523, or by the objects listed after it.
       const container = containerOf(m[1]) || /type = std::(?:__)?debug::(\w+)</.exec(rest)?.[1] || 'container';
@@ -203,7 +280,7 @@ const REPORTS = [
     },
   },
   {
-    pattern: /(\/\S{1,300}):\d+: (.+): Assertion '(.+)' failed\./,
+    pattern: /([\\/]\S{1,300}):\d+: (.+): Assertion '(.+)' failed\./,
     explain: (m) => {
       const container = containerOf(m[1]) || 'container';
       if (/_M_is_engaged/.test(m[3])) return 'Reads an optional that has no value';
@@ -234,9 +311,16 @@ const REPORTS = [
     },
   },
   {
-    pattern: /Assertion failed: \((.+)\), function .+, file (.+), line (\d+)\./,
-    explain: (m) => `This assert failed: ${m[1]}`,
-    at: (m, fileName) => (path.basename(m[2]) === fileName ? { line: Number(m[3]), col: 1 } : null),
+    // assert() on the Mac and on Windows
+    pattern: /Assertion failed: (?:\((.+)\), function .+|(.+)), file (.+), line (\d+)/,
+    explain: (m) => `This assert failed: ${m[1] || m[2]}`,
+    at: (m, fileName) => (baseName(m[3]) === fileName ? { line: Number(m[4]), col: 1 } : null),
+  },
+  {
+    // assert() on Linux
+    pattern: /([^\s:]{1,300}):(\d+): .+: Assertion `(.+)' failed\./,
+    explain: (m) => `This assert failed: ${m[3]}`,
+    at: (m, fileName) => (baseName(m[1]) === fileName ? { line: Number(m[2]), col: 1 } : null),
   },
   {
     pattern: /ERROR: AddressSanitizer:? (\S+)/,
@@ -244,24 +328,42 @@ const REPORTS = [
   },
 ];
 
+/** What the end of a program says when no check could say more. Windows gives an exit code of its own to every kind of crash. */
+const TRAPPED = 'A check of the debug mode stopped the program: a number was too large for its type, an index was outside an array, or something else was undefined';
+const ENDINGS = {
+  SIGILL: TRAPPED, SIGTRAP: TRAPPED, 0xc000001d: TRAPPED,
+  SIGSEGV: 'Uses memory that does not belong to the program: an index far outside an array, a null pointer, or a recursion that is too deep',
+  0xc0000005: 'Uses memory that does not belong to the program: an index far outside an array, or a null pointer',
+  0xc00000fd: 'The stack is full: the recursion never ends, or is too deep',
+  0xc0000094: 'Division by zero',
+  0xc0000374: 'Writes outside the memory that new or malloc gave out, or frees it twice',
+  0xc0000409: 'The program called abort()',
+};
+
 /** The innermost place in the user's file of the first call stack in `text`. */
 function firstFrame(text, fileName) {
-  for (const m of text.matchAll(/^\s*#\d+ 0x[0-9a-f]+ in .*?([^\s/]+?):(\d+)(?::(\d+))?\s*$/gm)) {
+  for (const m of text.matchAll(/^\s*#\d+ 0x[0-9a-f]+ in .*?([^\s\\/]+?):(\d+)(?::(\d+))?\s*$/gm)) {
     if (m[1] === fileName) return { line: Number(m[2]), col: Number(m[3]) || 1 };
   }
   return null;
 }
 
-/** Turns what the checks printed into `{ reason, diagnostics: [{ line, col, severity, message }] }`, or null. */
-export function explainReport(stderr, fileName) {
+/**
+ * Turns what the checks printed into `{ reason, diagnostics: [{ line, col, severity, message }] }`, or null.
+ * With `exitCode` and `signal` it also explains a crash that nothing was printed about.
+ */
+export function explainReport(stderr, fileName, { exitCode = null, signal = null } = {}) {
   // The program may have printed a lot itself. Reports come at the end and are much shorter than this.
-  const text = String(stderr || '').slice(-200_000);
+  const text = String(stderr || '').slice(-200_000).replaceAll('\r\n', '\n');
   let first = null;
   for (const report of REPORTS) {
     const m = report.pattern.exec(text);
     if (m && (!first || m.index < first.m.index)) first = { report, m };
   }
-  if (!first) return null;
+  if (!first) {
+    const reason = ENDINGS[signal] || (exitCode !== null && ENDINGS[exitCode >>> 0]);
+    return reason ? { reason, diagnostics: [] } : null;
+  }
   const { report, m } = first;
   const rest = text.slice(m.index);
   const message = report.explain(m, rest);

@@ -1,26 +1,43 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
-import { expandFolder, fileInside, runCommand, safeName, writeFileSafely } from './vscode.js';
+import { COMPUTER, IS_MAC, IS_WINDOWS, TERMINAL, onPath } from '../platform.js';
+import { expandFolder, fileInside, runCommand, safeName, sessionEnv, writeFileSafely } from './vscode.js';
 
 const LOCAL_TIMEOUT_MS = 20000;
 /** Hooks and signing belong to the user's setup and may take a while. */
 const COMMIT_TIMEOUT_MS = 60000;
 const PUSH_TIMEOUT_MS = 45000;
-/** /usr/bin/git is only a stand-in that asks to install the developer tools when they are missing, so the real one is named. */
-const GIT_CANDIDATES = ['/opt/homebrew/bin/git', '/usr/local/bin/git', '/Library/Developer/CommandLineTools/usr/bin/git', '/Applications/Xcode.app/Contents/Developer/usr/bin/git', '/usr/bin/git'];
+/** Where git is when PATH does not name it, as for a runner that starts with the system. */
+export function gitCandidates(platform = process.platform, env = process.env, home = os.homedir()) {
+  // /usr/bin/git is only a stand-in that asks to install the developer tools when they are missing, so the real one is named.
+  if (platform === 'darwin') return ['/opt/homebrew/bin/git', '/usr/local/bin/git', '/Library/Developer/CommandLineTools/usr/bin/git', '/Applications/Xcode.app/Contents/Developer/usr/bin/git', '/usr/bin/git'];
+  if (platform !== 'win32') return ['/usr/bin/git', '/usr/local/bin/git', '/bin/git', '/home/linuxbrew/.linuxbrew/bin/git'];
+  const { join } = path.win32;
+  return [
+    ...[env.ProgramFiles, env.ProgramW6432, 'C:\\Program Files', env['ProgramFiles(x86)'], env.LOCALAPPDATA && join(env.LOCALAPPDATA, 'Programs')].filter(Boolean).map((dir) => join(dir, 'Git', 'cmd', 'git.exe')),
+    join(home, 'scoop', 'apps', 'git', 'current', 'cmd', 'git.exe'),
+  ];
+}
 
-const findGit = () => GIT_CANDIDATES.find((file) => fs.existsSync(file));
+const findGit = () => [...(IS_MAC ? [] : onPath('git')), ...gitCandidates()].find((file) => fs.existsSync(file));
 
-/** The user's own setup, except that git must never wait for a password nobody can type. */
-function gitEnv() {
-  const env = { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0', LC_ALL: 'en_US.UTF-8' };
-  for (const name of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_PREFIX']) delete env[name];
-  env.PATH = [env.PATH, '/opt/homebrew/bin', '/usr/local/bin', '/usr/bin', '/bin'].filter(Boolean).join(':');
+/** The user's own setup, except that git must speak English and never wait for a password nobody can type. */
+export function gitEnv(from = process.env, platform = process.platform) {
+  const env = { ...from, GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0', LC_ALL: platform === 'darwin' ? 'en_US.UTF-8' : 'C.UTF-8' };
+  // LANGUAGE would win over LC_ALL.
+  for (const name of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_PREFIX', 'LANGUAGE']) delete env[name];
+  // For hooks and ssh. Git for Windows adds its own folders.
+  const more = { darwin: ['/opt/homebrew/bin', '/usr/local/bin', '/usr/bin', '/bin'], win32: [] }[platform] || ['/usr/local/bin', '/usr/bin', '/bin'];
+  if (more.length) env.PATH = [env.PATH, ...more].filter(Boolean).join(':');
   return env;
 }
 
 async function git(folder, args, timeoutMs = LOCAL_TIMEOUT_MS) {
-  const res = await runCommand(findGit(), ['--literal-pathspecs', '-C', folder, ...args], { env: gitEnv(), timeoutMs });
+  // Commits and pushes may need the keys of the user's session.
+  const env = gitEnv(timeoutMs > LOCAL_TIMEOUT_MS ? await sessionEnv() : process.env);
+  // With core.safecrlf git may refuse a file for its line breaks, or warn about them where its error is looked for.
+  const res = await runCommand(findGit(), ['--literal-pathspecs', '-c', 'core.safecrlf=false', '-C', folder, ...args], { env, timeoutMs });
   return { ...res, ok: res.code === 0 && !res.timedOut, text: res.stdout.trim() };
 }
 
@@ -28,14 +45,14 @@ async function git(folder, args, timeoutMs = LOCAL_TIMEOUT_MS) {
 export function explain({ stderr = '', stdout = '', timedOut = false } = {}) {
   const text = `${stderr}\n${stdout}`;
   if (timedOut) return 'Git took too long and was stopped.';
-  if (/could not read (?:Username|Password)|Authentication failed|terminal prompts disabled|Permission denied \(|Invalid username or/i.test(text)) return 'The remote did not accept your login. Run git push once in Terminal to sign in.';
-  if (/Host key verification failed/i.test(text)) return 'This Mac does not know the remote yet. Run git push once in Terminal and confirm it.';
-  if (/\[rejected\]|non-fast-forward|fetch first/i.test(text)) return 'The remote has commits that are not on this Mac. Run git pull in Terminal.';
+  if (/could not read (?:Username|Password)|Authentication failed|terminal prompts disabled|Permission denied \(|Invalid username or/i.test(text)) return `The remote did not accept your login. Run git push once in ${TERMINAL} to sign in.`;
+  if (/Host key verification failed/i.test(text)) return `This ${COMPUTER} does not know the remote yet. Run git push once in ${TERMINAL} and confirm it.`;
+  if (/\[rejected\]|non-fast-forward|fetch first/i.test(text)) return `The remote has commits that are not on this ${COMPUTER}. Run git pull in ${TERMINAL}.`;
   if (/Repository not found|does not appear to be a git repository|repository '.*' not found/i.test(text)) return 'The remote repository was not found. Check its address with git remote -v.';
   if (/Could not resolve host|unable to access|Connection (?:refused|timed out|reset)|Network is|Operation timed out/i.test(text)) return 'The remote could not be reached. Check your connection.';
-  if (/index\.lock/.test(text)) return 'Another git command is running in this folder. Try again in a moment.';
+  if (/index\.lock/.test(text)) return `Another git command is running in this folder. Try again in a moment${IS_WINDOWS ? ', or delete .git\\index.lock if none is' : ''}.`;
   if (/partial commit during a (\S+)/.test(text)) return `A ${text.match(/partial commit during a (\S+?)\.?\s/)?.[1] || 'merge'} is not finished in this folder. Finish it first.`;
-  if (/dubious ownership/.test(text)) return 'The folder belongs to another user of this Mac, so git does not use it.';
+  if (/dubious ownership/.test(text)) return `The folder belongs to another user of this ${COMPUTER}, so git does not use it.`;
   const line = text.split('\n').map((l) => l.replace(/^(?:fatal|error|remote):\s*/i, '').trim()).find(Boolean);
   return line ? `Git says: ${line.slice(0, 200)}` : 'Git failed without saying why.';
 }
@@ -73,7 +90,7 @@ export async function inspect(folder) {
 }
 
 const PROBLEMS = {
-  git: 'Git is not installed on this Mac.',
+  git: `Git is not installed on this ${COMPUTER}.`,
   folder: 'The folder of your repository does not exist.',
   repository: 'The folder is not a git repository.',
   branch: 'The repository is not on a branch. Switch to one with git switch.',
@@ -108,7 +125,8 @@ export const saveRoute = ({ folder, judge, contest, index, name, ext, code, mess
   const text = String(code).endsWith('\n') ? String(code) : `${code}\n`;
   const before = fs.existsSync(at) ? fs.readFileSync(at) : null;
   const status = (await git(repo.folder, ['status', '--porcelain', '--untracked-files=all', '--', file])).stdout.slice(0, 2);
-  const same = before?.toString('utf8') === text;
+  // Git for Windows changes line breaks when it writes a file, and changes them back in a commit.
+  const same = before?.toString('utf8').replaceAll('\r\n', '\n') === text.replaceAll('\r\n', '\n');
   if (same && !status) return { committed: false, file, branch: repo.branch };
   if (before && !same && status) throw new Error(`${file} has changes of yours that are not committed, so it was left alone.`);
 
