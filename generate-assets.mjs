@@ -164,7 +164,7 @@ const extId = extensionIdFromPubKeyDer(Buffer.from(manifestKey, 'base64'));
 const manifest = {
   manifest_version: 3,
   name: 'CF Side Editor',
-  version: '1.2.0',
+  version: '1.2.1',
   description: 'Side-by-side Codeforces and AtCoder editor with custom templates, a test runner on your own computer, and auto-submit.',
   key: manifestKey,
   permissions: [
