@@ -145,7 +145,8 @@ export function debugEnv({ compiler }) {
   ];
   return {
     // handle_abort: the checks of the standard library only call abort(). This adds where they were called from.
-    ASAN_OPTIONS: [...common, 'handle_abort=1', 'detect_leaks=0', 'print_legend=0', 'dump_registers=0'].join(':'),
+    // detect_stack_use_after_return: on by default on Linux, where it makes deep recursion 40 times slower.
+    ASAN_OPTIONS: [...common, 'handle_abort=1', 'detect_leaks=0', 'detect_stack_use_after_return=0', 'print_legend=0', 'dump_registers=0'].join(':'),
     UBSAN_OPTIONS: [...common, 'print_stacktrace=1'].join(':'),
   };
 }
