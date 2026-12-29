@@ -269,7 +269,10 @@ export class CodeEditor {
   }
 
   onUpdate(u) {
-    if (u.docChanged && !this.silent) this.options.onChange?.(this.getValue());
+    if (u.docChanged && !this.silent) {
+      if (!this.options.checksWhileTyping?.()) this.forgetChangedLines(u);
+      this.options.onChange?.(this.getValue());
+    }
     if (u.docChanged || u.selectionSet || u.transactions.some((tr) => tr.effects.length)) this.options.onStatus?.(this.status());
   }
 
@@ -401,7 +404,13 @@ export class CodeEditor {
         message: `${compactMessage(d.message)}${code}`,
       };
     }).sort((a, b) => a.from - b.from);
+    this.showDiagnostics(diagnostics);
+  }
 
+  /** Takes a list as CodeMirror has it, with positions in the text as it is now. */
+  showDiagnostics(diagnostics) {
+    const { state } = this.view;
+    const { doc } = state;
     const marks = new CM.RangeSetBuilder();
     const lines = new Set(diagnostics.filter((d) => d.severity === 'error').map((d) => doc.lineAt(d.from).from));
     for (const at of lines) marks.add(at, at, errorLine);
@@ -410,6 +419,19 @@ export class CodeEditor {
 
   clearDiagnostics() {
     this.setDiagnostics([]);
+  }
+
+  /** Nobody checks the code again before the next run, so a problem goes when its line is changed. */
+  forgetChangedLines({ state, changes }) {
+    const changed = [];
+    changes.iterChangedRanges((_from, _to, from, to) => changed.push([state.doc.lineAt(from).from, state.doc.lineAt(to).to]));
+    const kept = [];
+    let all = 0;
+    CM.forEachDiagnostic(state, (d, from, to) => {
+      all += 1;
+      if (!changed.some(([start, end]) => from <= end && to >= start)) kept.push({ ...d, from, to });
+    });
+    if (kept.length < all) this.showDiagnostics(kept);
   }
 
   /** What the status bar shows: caret, cursors, selection, problem counts and the problem on this line. */

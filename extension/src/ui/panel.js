@@ -35,7 +35,8 @@ import { installTooltips } from './tooltip.js';
 
 const BARS = html`<span class="cfse-bars" aria-hidden="true"><i></i><i></i><i></i></span>`;
 const DRAFT_DELAY_MS = 320;
-const LINT_DELAY_MS = 350;
+const LINT_DELAY_MS = 200;
+const LINT_AGAIN_MS = 1000;
 const SAVED_VISIBLE_MS = 1500;
 const FONTS = {
   auto: '"JetBrains Mono", "Fira Code", "SF Mono", Menlo, Monaco, Consolas, monospace',
@@ -172,6 +173,7 @@ export class SideEditorPanel {
     this.focusMode = false;
     this.busy = new Set();
     this.lintSeq = 0;
+    this.checkerMissing = false;
 
     this.mount();
     this.page = new ProblemPage(site);
@@ -224,6 +226,7 @@ export class SideEditorPanel {
       minimap: settings.minimap,
       autoSuggest: settings.autoSuggest !== false,
       onChange: () => this.onCodeChange(),
+      checksWhileTyping: () => this.checksWhileTyping() && !this.checkerMissing,
       onRun: () => this.toggleRun(),
       onSubmit: () => this.submission.submit(),
       onSave: () => this.saveNow(),
@@ -662,15 +665,23 @@ export class SideEditorPanel {
     this.toast({ title, undo: () => this.editor.run('undo') });
   }
 
+  checksWhileTyping() {
+    return this.hostReady && this.settings.liveDiagnostics !== false && ['cpp', 'c'].includes(this.settings.language);
+  }
+
   lintSoon(delay = LINT_DELAY_MS) {
     clearTimeout(this.lintTimer);
-    const { language, liveDiagnostics } = this.settings;
-    if (!this.hostReady || liveDiagnostics === false || !['cpp', 'c'].includes(language)) return;
+    this.lintSeq += 1; // an answer about the code before this change comes too late
+    if (!this.checksWhileTyping()) return;
     this.lintTimer = setTimeout(async () => {
-      this.lintSeq += 1;
       const seq = this.lintSeq;
-      const res = await this.send({ type: 'cfse:lint', code: this.editor.getValue(), language, cppStd: this.settings.cppStd || 'c++23' });
-      if (seq === this.lintSeq && res?.ok && Array.isArray(res.diagnostics)) this.editor.setDiagnostics(res.diagnostics);
+      const { language, cppStd } = this.settings;
+      const res = await this.send({ type: 'cfse:lint', code: this.editor.getValue(), language, cppStd: cppStd || 'c++23' });
+      if (seq !== this.lintSeq) return;
+      this.checkerMissing = res?.available === false;
+      // Another tab was checked in between, or the computer was too busy.
+      if (res?.outdated) this.lintSoon(LINT_AGAIN_MS);
+      else if (res?.ok && res.available !== false && Array.isArray(res.diagnostics)) this.editor.setDiagnostics(res.diagnostics);
     }, delay);
   }
 
