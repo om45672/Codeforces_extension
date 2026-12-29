@@ -186,6 +186,8 @@ test('what the program prints itself is not taken for a report', () => {
 const VECTOR = '#include <iostream>\n#include <vector>\nint main() {\n  int n; std::cin >> n;\n  std::vector<int> v(n);\n  std::cout << v[n];\n}\n';
 const UNSET = '#include <stdio.h>\nint main(void) {\n  int n; scanf("%d", &n);\n  int k, a[5] = {1};\n  if (n > 9) k = 1;\n  printf("%d", a[k]);\n}\n';
 const tools = detectToolchains();
+/** Not on Windows, and not with every GCC on a new macOS. */
+const checksMemory = (which) => debugFlags(which).some((f) => /^-fsanitize=address/.test(f));
 const offered = [
   ...tools.cpp.options.filter(usesGccHeaders).map((o) => ['cpp', 'cppCompiler', o, VECTOR, /outside the vector.*\(line 6\)$/, /outside the vector/]),
   ...tools.c.options.map((o) => ['c', 'cCompiler', o, UNSET, /never set \(line 6\)$/, /check of the debug mode|SIGTRAP|SIGILL|3221225501/]),
@@ -203,6 +205,11 @@ for (const [language, setting, option, code, precise, silent] of offered) {
       assert.match(result.reason, silent);
       return;
     }
+    // The standard library itself notices the index, but only the address sanitizer knows where that was.
+    if (language === 'cpp' && !checksMemory({ language, compiler: option })) {
+      assert.match(result.reason, silent);
+      return;
+    }
     assert.match(result.reason, precise);
     assert.equal(result.diagnostics[0].line, 6);
   });
@@ -214,7 +221,7 @@ for (const option of tools.cpp.options.filter(usesGccHeaders)) {
     const events = await run({ code: ENDLESS, tests: [{ id: 'a', input: '', expected: '1' }], timeLimitMs: 1000, settings: { cppCompiler: option.path, debugMode: true } });
     const result = events.find((e) => e.type === 'test_result');
     assert.equal(result?.verdict, 'RE', JSON.stringify(events));
-    if (!debugFlags({ language: 'cpp', compiler: option }).some((f) => /trap/.test(f))) assert.match(result.reason, /^The stack is full/);
+    if (checksMemory({ language: 'cpp', compiler: option })) assert.match(result.reason, /^The stack is full/);
   });
 }
 

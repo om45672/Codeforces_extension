@@ -55,6 +55,8 @@ function pbDsHeaders() {
 /** Has an index and a sum to check. Without any, the linker does not notice that the library of the checks is missing. */
 const CHECKED = 'int main(void) { volatile int n = 1; int a[3] = {0, 0, 0}; a[n] = n + 1; return a[n] - 2; }\n';
 const tried = new Map();
+/** GCC 15 has checks of the memory that never get going on macOS 26. */
+const START_LIMIT_MS = 8000;
 
 /**
  * Whether a program built with these flags starts. Versions of compilers know different flags, Linux has the libraries of the
@@ -73,7 +75,7 @@ function tryFlags(compiler, language, flags) {
     const source = path.join(dir, language === 'c' ? 'try.c' : 'try.cpp');
     const program = path.join(dir, `try${EXE}`);
     fs.writeFileSync(source, CHECKED);
-    return spawnSync(compiler, [...flags, source, '-o', program], options).status === 0 && spawnSync(program, options).status === 0;
+    return spawnSync(compiler, [...flags, source, '-o', program], options).status === 0 && spawnSync(program, { ...options, timeout: START_LIMIT_MS }).status === 0;
   } finally {
     // Windows holds on to a program for a moment after its end.
     try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3 }); } catch { /* the system empties this folder */ }
@@ -92,8 +94,10 @@ const FILL_UNSET = '-ftrivial-auto-var-init=pattern';
 
 function availableChecks(can) {
   if (can(...ALL_CHECKS, FILL_UNSET)) return [...ALL_CHECKS, FILL_UNSET];
-  const checks = can(...ALL_CHECKS) ? ALL_CHECKS : [
-    ...(can(...MEMORY_CHECKS) ? MEMORY_CHECKS : []),
+  // Asked by itself first: some versions hang when they start, and each try has to wait for that.
+  const memory = can(...MEMORY_CHECKS);
+  const checks = memory && can(...ALL_CHECKS) ? ALL_CHECKS : [
+    ...(memory ? MEMORY_CHECKS : []),
     ...([UNDEFINED_CHECKS, ...SILENT_CHECKS].find((flags) => can(...flags)) || []),
   ];
   return [...checks, ...(can(FILL_UNSET) ? [FILL_UNSET] : [])];

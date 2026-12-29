@@ -275,6 +275,8 @@ function loadWorker(initial) {
 }
 const asStored = (...records) => Object.fromEntries(records.map((r) => [`cfse:practice:${r.key}`, r]));
 const settle = () => new Promise((resolve) => { setTimeout(resolve, 40); });
+/** Waits until something has happened, which a busy computer takes its time for. */
+const until = async (check) => { for (let i = 0; i < 100 && !check(); i += 1) await settle(); };
 const MORNING = new Date(2026, 0, 5, 10);
 
 test('the worker and the page agree on what is due', () => {
@@ -311,20 +313,20 @@ test('at most one notification a day, none early, none when nothing is due or it
 test('the badge follows the records, the alarm is made once, clicks open the right page', async () => {
   const w = loadWorker({});
   w.on.installed();
-  await settle();
+  await until(() => w.alarms.length);
   assert.deepEqual(w.alarms.map(([name, { periodInMinutes }]) => [name, periodInMinutes]), [['cfse-revisit', 180]]);
   await changeRecordIn(w.fake, () => ({ due: '2020-01-01', interval: 1 }));
-  await settle();
+  await until(() => w.badge.at(-1) === '1');
   assert.equal(w.badge.at(-1), '1');
   w.on.clicked('cfse-verdict:1');
   await settle();
   assert.deepEqual(w.tabs, []);
   w.on.clicked('cfse-revisit:2026-01-05');
-  await settle();
+  await until(() => w.tabs.length);
   assert.deepEqual(w.tabs, [PROBLEM.url]);
   await w.fake.chrome.storage.local.set(asStored(make({ key: 'z', due: '2020-01-02' })));
   w.on.clicked('cfse-revisit:2026-01-05');
-  await settle();
+  await until(() => w.tabs.length > 1);
   assert.equal(w.tabs.at(-1), `${PROBLEM.url}#cfse-my-practice`);
 });
 
