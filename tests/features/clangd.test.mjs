@@ -65,10 +65,12 @@ const skip = clangdService.clangdPath ? false : 'clangd is not installed here';
 
 test('clangd finds all headers of C++ and C, and completes', { skip }, async () => {
   const errors = async (code, language) => (await clangdService.lint({ code, language })).diagnostics.filter((d) => d.severity === 'error').map((d) => [d.line, d.message]);
-  const broken = await errors('#include <bits/stdc++.h>\n#include <ext/pb_ds/assoc_container.hpp>\nint main() { std::vector<int> v; return nothing + v.size(); }\n', 'cpp');
+  // The same headers both times: after a change of them they are all read again, which takes long.
+  const headers = '#include <bits/stdc++.h>\n#include <ext/pb_ds/assoc_container.hpp>\n';
+  const broken = await errors(`${headers}int main() { std::vector<int> v; return nothing + v.size(); }\n`, 'cpp');
   assert.equal(broken.length, 1, JSON.stringify(broken));
   assert.equal(broken[0][0], 3);
-  const { items } = await clangdService.complete({ code: '#include <bits/stdc++.h>\nint main() { std::vector<int> v; v.pus }\n', line: 1, character: 38 });
+  const { items } = await clangdService.complete({ code: `${headers}int main() { std::vector<int> v; v.pus }\n`, line: 2, character: 38 });
   assert.ok(items.some((i) => i.matchText === 'push_back'), JSON.stringify(items));
   const c = await errors('#include <stdio.h>\n#include <math.h>\nint main(void) { return nothing + (int)sqrt(2); }\n', 'c');
   assert.equal(c.length, 1, JSON.stringify(c));

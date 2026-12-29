@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { compilerEnv, findLlvm } from './llvm.js';
-import { EXE } from './platform.js';
+import { EXE, IS_LINUX } from './platform.js';
 
 /** Debug mode: extra checks compiled into the program, and their reports in plain words. */
 
@@ -20,7 +20,7 @@ const baseName = (file) => path.win32.basename(file);
  * In GCC's debug mode, trees and hash tables of pb_ds check themselves completely on every operation, which makes
  * 1000 insertions take minutes. These headers stand in front of the real ones and leave those checks out.
  */
-const PB_DS_DIR = path.join(os.tmpdir(), 'cfse-debug-headers');
+let pbDsDir = '';
 const PB_DS_HEADERS = ['assoc_container', 'hash_policy', 'list_update_policy', 'priority_queue', 'tag_and_trait', 'tree_policy', 'trie_policy'];
 const PB_DS_MACROS = ['_GLIBCXX_DEBUG', '_GLIBCXX_DEBUG_ASSERT', '_GLIBCXX_DEBUG_ONLY'];
 const pbDsHeader = (name) => [
@@ -37,7 +37,9 @@ const pbDsHeader = (name) => [
 
 /** Writes the headers, again if the system has cleaned up its temporary folder. Returns where they are. */
 function pbDsHeaders() {
-  const dir = path.join(PB_DS_DIR, 'ext', 'pb_ds');
+  // All users of a Linux share /tmp, so there nobody else may know the name in advance and put other headers in it.
+  if (!pbDsDir || !fs.existsSync(pbDsDir)) pbDsDir = IS_LINUX ? fs.mkdtempSync(path.join(os.tmpdir(), 'cfse-debug-headers-')) : path.join(os.tmpdir(), 'cfse-debug-headers');
+  const dir = path.join(pbDsDir, 'ext', 'pb_ds');
   for (const name of PB_DS_HEADERS) {
     const file = path.join(dir, `${name}.hpp`);
     const text = pbDsHeader(name);
@@ -45,7 +47,7 @@ function pbDsHeaders() {
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(file, text);
   }
-  return PB_DS_DIR;
+  return pbDsDir;
 }
 
 // ---- What a compiler can do ----
