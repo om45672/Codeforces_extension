@@ -9,7 +9,8 @@ export {
   toggleComment, toggleBlockComment, toggleBlockCommentByLine,
 } from '@codemirror/commands';
 export {
-  syntaxHighlighting, HighlightStyle, bracketMatching, foldGutter, codeFolding, foldKeymap, foldAll, unfoldAll, indentOnInput, indentUnit, syntaxTree,
+  syntaxHighlighting, HighlightStyle, bracketMatching, foldGutter, codeFolding, foldKeymap, foldAll, unfoldAll, indentOnInput, indentUnit, indentService,
+  getIndentation, syntaxTree,
 } from '@codemirror/language';
 export {
   search, searchKeymap, SearchQuery, SearchCursor, setSearchQuery, getSearchQuery, openSearchPanel, closeSearchPanel,

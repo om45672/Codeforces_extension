@@ -4,6 +4,7 @@ import { getCompletionContext, getLocalSuggestions, mergeSuggestions } from './a
 import { toSnippetTemplate } from './snippets.js';
 import { EDITOR_THEME, HIGHLIGHT, languageSupport, renderCode } from './editorTheme.js';
 import { createFindPanel, openReplace } from './findPanel.js';
+import { indentation } from './indent.js';
 import { ownInput } from './ownInput.js';
 
 const { EditorState, EditorSelection, EditorView, Decoration } = CM;
@@ -152,7 +153,7 @@ export class CodeEditor {
 
   slotContent(name) {
     const value = this.options[name];
-    if (name === 'language') return languageSupport(value);
+    if (name === 'language') return [languageSupport(value), indentation(value)];
     if (name === 'tabSize') return [EditorState.tabSize.of(value), CM.indentUnit.of(' '.repeat(value))];
     if (name === 'wordWrap') return value ? EditorView.lineWrapping : [];
     return value ? CM.showMinimap.of({ create: () => ({ dom: document.createElement('div') }), displayText: 'blocks', showOverlay: 'always' }) : [];
