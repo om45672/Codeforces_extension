@@ -13,9 +13,10 @@ import { EXE, IS_MAC, IS_WINDOWS, isFile, moveIntoPlace, pathWith, removeFolder 
 const SOURCE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'measure.c');
 /** ERROR_NOT_ENOUGH_QUOTA: Windows has no SIGXCPU, so measure.c ends a program that is out of time with this. */
 const OUT_OF_TIME = 1816;
+const RETRY_MS = 60_000;
 
 const run = (cmd, args, env) => new Promise((resolve) => {
-  execFile(cmd, args, { timeout: 25000, windowsHide: true, env }, (err) => resolve(!err));
+  execFile(cmd, args, { timeout: 60_000, windowsHide: true, env }, (err) => resolve(!err));
 });
 
 async function build(compiler, dir) {
@@ -50,7 +51,12 @@ export function measureHelper(toolchains, dir) {
   const [option, language] = toolchains.c.options[0] ? [toolchains.c.options[0], 'c'] : [toolchains.cpp.options[0], 'c++'];
   const compiler = option && { path: option.path, language };
   const key = compiler?.path || '';
-  if (!builds.has(key)) builds.set(key, build(compiler, dir).catch(() => null));
+  if (!builds.has(key)) {
+    const made = build(compiler, dir).catch(() => null);
+    builds.set(key, made);
+    // It may only have failed because the computer was busy.
+    void made.then((helper) => { if (!helper) setTimeout(() => builds.delete(key), RETRY_MS).unref(); });
+  }
   return builds.get(key);
 }
 

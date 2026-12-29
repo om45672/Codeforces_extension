@@ -19,6 +19,10 @@ const MAX_OUTPUT_BYTES = 32 * 1024 * 1024; // 32 MB safety cap to stop runaway p
 const CLOCK_SLACK_MS = 5000;
 /** Judges give the stack as much room as the memory limit. Systems give 8 MB or less, too little for deep recursion. */
 const STACK_BYTES = 256 * 1024 * 1024;
+/** Seconds are usual. On a computer that is busy with other things it can take ten times as long. */
+const COMPILE_LIMIT_MS = 60_000;
+/** Chrome stops the extension's background worker after 30 seconds without any event, and the run with it. */
+const HEARTBEAT_MS = 15_000;
 const MAX_KEPT_OUTPUT_BYTES = 64 * 1024 * 1024;
 export const DATA_DIR = process.env.CFSE_DATA_DIR || path.join(os.homedir(), '.cf-side-editor');
 const DEFAULT_SOLUTIONS_DIR = path.join(DATA_DIR, 'solutions');
@@ -240,6 +244,12 @@ function detectJavaClassName(code) {
   if (pubMatch) return pubMatch[1];
   const anyMatch = code.match(/\bclass\s+([A-Za-z_][A-Za-z0-9_]*)/);
   return anyMatch ? anyMatch[1] : 'Main';
+}
+
+/** Sends an event now and then until the function it returns is called. Nothing has to be done with the event. */
+export function keepAwake(emit, runId, everyMs = HEARTBEAT_MS) {
+  const timer = setInterval(() => emit({ type: 'run_alive', runId }), everyMs);
+  return () => clearInterval(timer);
 }
 
 /** What a run is cancelled through. Several processes can belong to one run. */
@@ -471,6 +481,8 @@ function resolveCompileCommand({ language, sourcePath, outPath, dir, settings, t
   throw new Error(`Unsupported language: ${language}`);
 }
 
+const tooSlow = (limitMs) => `Compiling was stopped after ${Math.round(limitMs / 1000)} seconds. Either this computer is very busy at the moment, or the code takes very long to compile. This does not mean that there is a mistake in it. Try again, best after closing programs that keep the computer busy.`;
+
 /** What is installed. Looks again when the language is missing, as it may have been installed since. */
 function toolchainsWith(language) {
   return detectToolchains(detectToolchains(false)[language]?.available === false);
@@ -483,7 +495,7 @@ const EXTENSIONS = { cpp: '.cpp', c: '.c', python: '.py', java: '.java' };
  * Returns `{ ok, plan, stderr, diagnostics, elapsedMs, cancelled }`; `plan` is what `runProgram` takes.
  * Throws when the compiler is missing.
  */
-export async function compileProgram({ language, code, dir, settings = {}, controller, onStart }) {
+export async function compileProgram({ language, code, dir, settings = {}, controller, onStart, limitMs = COMPILE_LIMIT_MS }) {
   fs.mkdirSync(dir, { recursive: true });
   const fileName = language === 'java' ? `${detectJavaClassName(code)}.java` : `solution${EXTENSIONS[language] || '.cpp'}`;
   const sourcePath = path.join(dir, fileName);
@@ -494,9 +506,9 @@ export async function compileProgram({ language, code, dir, settings = {}, contr
   if (!command.cmd) return { ok: true, plan, stderr: '', diagnostics: [], elapsedMs: 0, cancelled: false };
 
   onStart?.(plan);
-  const res = await runSubprocess({ cmd: command.cmd, args: command.args, cwd: dir, env: command.compileEnv, stdinData: '', timeoutMs: 25000, controller, measureMemory: false });
+  const res = await runSubprocess({ cmd: command.cmd, args: command.args, cwd: dir, env: command.compileEnv, stdinData: '', timeoutMs: limitMs, controller, measureMemory: false });
   const ok = !res.timedOut && !res.cancelled && res.exitCode === 0;
-  const stderr = res.timedOut ? 'Compilation timed out after 25s.' : ok ? (res.stderr || '').trim() : res.stderr || res.stdout || 'Compilation failed.';
+  const stderr = res.timedOut ? tooSlow(limitMs) : ok ? (res.stderr || '').trim() : res.stderr || res.stdout || 'Compilation failed.';
   return {
     ok,
     plan,
@@ -568,6 +580,7 @@ export async function executeRun(request, emit, controller) {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cf-side-editor-'));
   controller.tmpDir = tmpDir;
   longOutputs.clear();
+  const endHeartbeat = keepAwake(emit, runId);
   const cancelled = () => {
     if (controller.cancelled) emit({ type: 'run_cancelled', runId });
     return controller.cancelled;
@@ -674,6 +687,7 @@ export async function executeRun(request, emit, controller) {
   } catch (err) {
     emit({ type: 'run_error', runId, error: err?.message || String(err) });
   } finally {
+    endHeartbeat();
     controller.tmpDir = null;
     await removeFolder(tmpDir);
   }

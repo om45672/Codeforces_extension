@@ -9,7 +9,7 @@ import { dataDir, run } from './helpers.mjs';
 const { crashReason, killTree, moveIntoPlace, onPath, pathWith, removeFolder } = await import('../../native-host/platform.js');
 const { describeCompiler, findToolchains, installHint, stackFlags, standardFor } = await import('../../native-host/toolchains.js');
 const { endedByTimeLimit, measureHelper, withLimits } = await import('../../native-host/measure.js');
-const { compileFlags, detectToolchains, endOf, parseDiagnostics, splitFlags } = await import('../../native-host/runner.js');
+const { compileFlags, compileProgram, createController, detectToolchains, endOf, keepAwake, parseDiagnostics, splitFlags } = await import('../../native-host/runner.js');
 const { withoutFolder } = await import('../../native-host/routes/stress.js');
 const { readVerdict } = await import('../../native-host/testlib/tool.js');
 
@@ -309,6 +309,22 @@ test('memory over the limit, endless recursion and a division by zero are told a
   assert.match(deep, ON_WINDOWS ? /^The stack is full/ : /signal SIG(SEGV|BUS)/);
   // Processors of Apple and other ARM ones divide by zero without a word.
   if (process.arch === 'x64') assert.match((await verdict('int main(){ volatile int a = 0; return 1 / a; }'))[1], /SIGFPE|division by zero/);
+});
+
+test('compiling that takes too long is stopped and explained, and the page hears that the run goes on', { skip: !tools.cpp.available && 'no C++ compiler here' }, async () => {
+  const startedAt = Date.now();
+  const build = await compileProgram({ language: 'cpp', code: '#include <iostream>\nint main(){}', dir: path.join(folder, 'slow'), controller: createController(), limitMs: 1 });
+  assert.ok(Date.now() - startedAt < 5000);
+  assert.deepEqual([build.ok, build.cancelled, build.diagnostics], [false, false, []]);
+  assert.match(build.stderr, /^Compiling was stopped after \d+ seconds\. .*very busy.*very long to compile.*Try again/);
+  const events = [];
+  const end = keepAwake((e) => events.push(e), 'r', 5);
+  await new Promise((r) => setTimeout(r, 60));
+  end();
+  const { length } = events;
+  await new Promise((r) => setTimeout(r, 30));
+  assert.ok(length > 1 && events.length === length, String(length));
+  assert.deepEqual(events[0], { type: 'run_alive', runId: 'r' });
 });
 
 test('Java runs, with deep recursion', { skip: !tools.java.available && 'no Java here' }, async () => {

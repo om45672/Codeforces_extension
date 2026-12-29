@@ -8,8 +8,6 @@ import { detectToolchains, failureOf, helperHere, parseTimeReport, stackBytesOf,
 const CPU_LIMIT_S = 30;
 /** For a page that went away without a word. */
 const IDLE_MS = 30 * 60 * 1000;
-/** Chrome stops the extension's background worker after 30 seconds without any event, and the run with it. */
-const HEARTBEAT_MS = 15000;
 /** Many small prints are sent together. */
 const BATCH_MS = 25;
 const MAX_OUTPUT_BYTES = 1024 * 1024;
@@ -101,7 +99,6 @@ export async function runConsole(plan, { runId, emit, controller }) {
       clearTimeout(idle);
       idle = setTimeout(() => stop({ verdict: 'TLE', reason: 'Stopped after 30 minutes without any input or output' }), IDLE_MS);
     };
-    const heartbeat = setInterval(() => emit({ type: 'console_alive', runId }), HEARTBEAT_MS);
     stayAwake();
 
     listen(child.stdout, 'out');
@@ -121,7 +118,6 @@ export async function runConsole(plan, { runId, emit, controller }) {
     const finish = (exitCode, signal, startError = '') => {
       if (done) return;
       done = true;
-      clearInterval(heartbeat);
       clearTimeout(idle);
       forgetCancel();
       if (session === own) session = null;

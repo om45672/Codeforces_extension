@@ -8,7 +8,8 @@ import { isFile } from './platform.js';
 
 /** @typedef {{ platform, env, home, isFile(file), list(dir), real(file), run(file, args) }} System */
 
-const PROBE_MS = process.platform === 'win32' ? 10_000 : 3000; // virus scanners look at a program before its first start
+/** Long, as a compiler that does not answer in time is missing until the next search. Computers can be busy, and virus scanners slow. */
+const PROBE_MS = 10_000;
 
 export const thisSystem = {
   platform: process.platform,

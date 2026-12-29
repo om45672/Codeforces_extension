@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { prepareChecker } from '../checker.js';
 import { removeFolder } from '../platform.js';
-import { compareOutputs, compileProgram, failureOf, runProgram, truncateText } from '../runner.js';
+import { compareOutputs, compileProgram, failureOf, keepAwake, runProgram, truncateText } from '../runner.js';
 import { DEBUG_TIME_FACTOR } from '../sanitize.js';
 
 /** The generator and the brute force may be slow. Past this they are most likely stuck. */
@@ -54,6 +54,7 @@ export async function runStress(request, emit, controller) {
   const send = (type, fields = {}) => emit({ type, runId, ...fields });
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cf-side-editor-stress-'));
   controller.tmpDir = tmpDir;
+  const endHeartbeat = keepAwake(emit, runId);
 
   /** The checks of the debug mode are for the solution. They would only slow the other two down. */
   const compile = async (part) => {
@@ -177,6 +178,7 @@ export async function runStress(request, emit, controller) {
     }
     send('stress_done', { done, elapsedMs: elapsed(), different: inputs.size, nextSeed: firstSeed + done });
   } finally {
+    endHeartbeat();
     if (controller.cancelled) send('run_cancelled');
     controller.tmpDir = null;
     await removeFolder(tmpDir);
