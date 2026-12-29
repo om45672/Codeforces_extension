@@ -84,12 +84,15 @@ a:not(.btn) { color: var(--primary-text); text-underline-offset: 3px; }
 .cfse-reopen:hover { padding-right: 13px; }
 .cfse-reopen:not(.visible) { visibility: hidden; translate: 110% 0; }
 
-/* The logo. Its brackets move while something is running. */
-.cfse-logo { width: 20px; height: 20px; flex: none; }
-.cfse-logo :is(.left, .right) { fill: none; stroke-width: 14; stroke-linecap: round; stroke-linejoin: round; }
-.cfse-app[data-busy] .cfse-logo :is(.left, .right) { animation: cfse-logo .5s ease-in-out infinite alternate; }
-.cfse-app[data-busy] .cfse-logo .right { --to: -9px; }
-@keyframes cfse-logo { from { transform: none; } to { transform: translateX(var(--to, 9px)); } }
+/* The three bars of the Codeforces logo. They move while something is running. */
+.cfse-bars { display: flex; align-items: flex-end; gap: 2px; width: 17px; height: 15px; flex: none; }
+.cfse-bars i { flex: 1; height: 100%; border-radius: 1.5px; background: #1c88e5; transform-origin: bottom; }
+.cfse-bars i:first-child { height: 68%; background: #f4c20d; }
+.cfse-bars i:last-child { height: 84%; background: #db4437; }
+.cfse-app[data-busy] .cfse-bars i { animation: cfse-bars .62s ease-in-out infinite alternate; }
+.cfse-app[data-busy] .cfse-bars i:nth-child(2) { animation-delay: -.24s; }
+.cfse-app[data-busy] .cfse-bars i:nth-child(3) { animation-delay: -.46s; }
+@keyframes cfse-bars { from { transform: scaleY(.4); } to { transform: scaleY(1.06); } }
 
 /* Drag handles sit in the gaps between the panes */
 .cfse-resize { position: relative; z-index: 30; flex: none; outline: none; touch-action: none; }
@@ -609,6 +612,6 @@ textarea.cfse-well::placeholder { color: var(--faint); }
 
 @media (prefers-reduced-motion: reduce) {
   .cfse-app *, .cfse-app *::before, .cfse-app *::after { transition: none !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
-  .cfse-spin, .cfse-app[data-busy] .cfse-logo :is(.left, .right) { animation-duration: 1.6s !important; animation-iteration-count: infinite !important; }
+  .cfse-spin, .cfse-app[data-busy] .cfse-bars i { animation-duration: 1.6s !important; animation-iteration-count: infinite !important; }
 }
 `;
