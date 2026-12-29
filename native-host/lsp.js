@@ -1,20 +1,57 @@
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { HEADERS_DIR } from './runner.js';
+import { pathToFileURL } from 'node:url';
+import { askCompiler, findLlvm, headerFlags } from './llvm.js';
+import { IS_MAC, IS_WINDOWS } from './platform.js';
+import { HEADERS_DIR, detectToolchains } from './runner.js';
 
-const CLANGD_CANDIDATES = [
-  '/opt/homebrew/opt/llvm/bin/clangd',
-  '/usr/local/opt/llvm/bin/clangd',
-  '/usr/bin/clangd',
-];
+/** Some packages of GCC for Windows bring clangd along. */
+const findClangd = () => findLlvm('clangd', IS_WINDOWS ? detectToolchains().cpp.options.map((o) => path.dirname(o.path)) : []);
 
-function findClangd() {
-  for (const p of CLANGD_CANDIDATES) {
-    if (fs.existsSync(p)) return p;
+/** The first answer has to wait until all headers are read, which slow computers need many seconds for. */
+const FIRST_ANSWER_MS = 15_000;
+
+/** clangd before version 17 does not know the final names of the newest standards, and refuses to work with them. */
+export function flagsForVersion(std, versionText) {
+  const major = Number(/clangd version (\d+)/.exec(versionText)?.[1]) || Infinity;
+  return major >= 17 ? [`-std=${std}`] : [`-std=${std.replace('++23', '++2b').replace('++26', '++2b')}`, '-Wno-unknown-warning-option'];
+}
+
+function versionOf(clangd) {
+  try {
+    return execFileSync(clangd, ['--version'], { encoding: 'utf8', timeout: 5000, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
+  } catch {
+    return '';
   }
-  return null;
+}
+
+/**
+ * Which file a URI means. clangd may write one in another way than it was told: file:///c%3A/ for file:///C:/, or the whole
+ * name of a folder that Windows also knows by a short one. The folder is made for one start of clangd, so its name is enough.
+ */
+export function uriTail(uri) {
+  let text = String(uri);
+  try {
+    text = decodeURIComponent(text);
+  } catch {
+    // compared as it is
+  }
+  return text.split(/[\\/]/).slice(-2).join('/').toLowerCase();
+}
+
+/** `flags` for a file in plain C. */
+const withoutCpp = (flags) => flags.filter((flag, i) => !/^-(?:nostdinc\+\+|isystem)$/.test(flag) && flags[i - 1] !== '-isystem');
+
+/** So that <bits/stdc++.h> and the rest of GCC's headers are found. */
+function findHeaderFlags() {
+  if (IS_MAC) {
+    const dirs = findGccCppIncludeDirs();
+    return dirs.length ? ['-nostdinc++', ...dirs.flatMap((dir) => ['-isystem', dir])] : [];
+  }
+  const compiler = detectToolchains().cpp.default;
+  return compiler ? headerFlags(askCompiler(compiler)) : [];
 }
 
 function findGccCppIncludeDirs() {
@@ -117,6 +154,7 @@ class ClangdService {
     this.dir = null;
     this.fileUri = null;
     this.docOpened = false;
+    this.answered = false;
     this.docVersion = 0;
     this.activeStd = 'c++23';
     this.activeLang = 'cpp';
@@ -127,8 +165,15 @@ class ClangdService {
     this.buffer = Buffer.alloc(0);
     this.readyPromise = null;
     this.queue = Promise.resolve();
-    this.clangdPath = findClangd();
-    this.gccIncludes = findGccCppIncludeDirs();
+    this.foundPath = null;
+    this.headerFlags = null;
+    this.version = null;
+  }
+
+  /** Looked for when it is needed, and again until it is there, so that it can be installed while the runner runs. */
+  get clangdPath() {
+    this.foundPath ||= findClangd();
+    return this.foundPath;
   }
 
   isAvailable() {
@@ -139,15 +184,13 @@ class ClangdService {
     if (!this.dir) return;
     const headersDir = HEADERS_DIR;
     fs.mkdirSync(headersDir, { recursive: true });
+    this.version ??= versionOf(this.clangdPath);
     const lines = language === 'c'
       ? ['-std=c17', '-x', 'c', '-Wall', '-Wextra', '-Wno-unknown-pragmas', '-Wno-sign-compare', '-DLOCAL', '-I', headersDir]
-      : ['-std=' + (cppStd || 'c++23'), '-x', 'c++', '-Wall', '-Wextra', '-Wno-unknown-pragmas', '-Wno-sign-compare', '-Wno-vla-cxx-extension', '-DLOCAL', '-I', headersDir];
-    if (language !== 'c' && this.gccIncludes.length > 0) {
-      lines.push('-nostdinc++');
-      for (const inc of this.gccIncludes) {
-        lines.push('-isystem', inc);
-      }
-    }
+      : [...flagsForVersion(cppStd || 'c++23', this.version), '-x', 'c++', '-Wall', '-Wextra', '-Wno-unknown-pragmas', '-Wno-sign-compare', '-Wno-vla-cxx-extension', '-DLOCAL', '-I', headersDir];
+    this.headerFlags ??= findHeaderFlags();
+    // Without C++ only the kind of system and its C headers matter, which on Windows are GCC's too.
+    lines.push(...(language === 'c' ? withoutCpp(this.headerFlags) : this.headerFlags));
     fs.writeFileSync(path.join(this.dir, 'compile_flags.txt'), lines.join('\n') + '\n', 'utf8');
   }
 
@@ -167,8 +210,9 @@ class ClangdService {
     this.dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cfse-clangd-'));
     const filePath = path.join(this.dir, this.activeLang === 'c' ? 'main.c' : 'main.cpp');
     fs.writeFileSync(filePath, '', 'utf8');
-    this.fileUri = `file://${filePath}`;
+    this.fileUri = pathToFileURL(filePath).href;
     this.docOpened = false;
+    this.answered = false;
     this.docVersion = 0;
     this.buffer = Buffer.alloc(0);
     this.writeCompileFlags(this.activeStd, this.activeLang);
@@ -179,20 +223,23 @@ class ClangdService {
       '--log=error',
       '--sync',
     ], {
-      cwd: this.dir,
-      stdio: ['pipe', 'pipe', 'pipe'],
+      // Not its own folder: Windows does not remove a folder that a program runs in.
+      cwd: os.tmpdir(),
+      stdio: ['pipe', 'pipe', 'ignore'],
+      windowsHide: true,
     });
     this.proc = proc;
+    proc.stdin.on('error', () => { /* it has ended, which `close` tells */ });
 
     proc.stdout.on('data', (chunk) => this.handleStdout(chunk));
     proc.on('close', () => {
       if (this.proc === proc) {
         if (this.diagWaiter) {
-      clearTimeout(this.diagWaiter.timer);
-      this.diagWaiter.resolve([]);
-      this.diagWaiter = null;
-    }
-    for (const [, entry] of this.pending) {
+          clearTimeout(this.diagWaiter.timer);
+          this.diagWaiter.resolve([]);
+          this.diagWaiter = null;
+        }
+        for (const [, entry] of this.pending) {
           clearTimeout(entry.timer);
           entry.reject(new Error('clangd exited'));
         }
@@ -208,7 +255,7 @@ class ClangdService {
 
     this.readyPromise = this.request('initialize', {
       processId: process.pid,
-      rootUri: `file://${this.dir}`,
+      rootUri: pathToFileURL(this.dir).href,
       capabilities: {
         textDocument: {
           completion: {
@@ -223,7 +270,7 @@ class ClangdService {
           },
         },
       },
-    }, 4000).then(() => {
+    }, FIRST_ANSWER_MS).then(() => {
       this.notify('initialized', {});
       return true;
     }).catch(() => {
@@ -249,7 +296,7 @@ class ClangdService {
       try {
         const msg = JSON.parse(body);
         if (msg.method === 'textDocument/publishDiagnostics' && msg.params) {
-          if (msg.params.uri === this.fileUri) {
+          if (uriTail(msg.params.uri) === uriTail(this.fileUri)) {
             const compactMessage = (raw) => {
               let text = String(raw || '').replace(/\r/g, '');
               // Keep only the primary diagnostic line — drop huge "note: candidate..." dumps
@@ -288,6 +335,7 @@ class ClangdService {
               };
             });
             this.lastDiagnostics = mapped;
+            this.answered = true;
             if (this.diagWaiter) {
               const w = this.diagWaiter;
               this.diagWaiter = null;
@@ -375,7 +423,8 @@ class ClangdService {
           line: Math.max(0, Number(line) || 0),
           character: Math.max(0, Number(character) || 0),
         },
-      }, 2800);
+      }, this.answered ? 2800 : FIRST_ANSWER_MS);
+      this.answered = true;
 
       const rawItems = Array.isArray(result) ? result : (result?.items || []);
       const seen = new Set();
@@ -424,7 +473,7 @@ class ClangdService {
         const timer = setTimeout(() => {
           if (this.diagWaiter?.resolve === resolve) this.diagWaiter = null;
           resolve(this.lastDiagnostics);
-        }, 3200);
+        }, this.answered ? 3200 : FIRST_ANSWER_MS);
         this.diagWaiter = { resolve, timer };
       });
 
@@ -462,7 +511,7 @@ class ClangdService {
     if (!this.dir) return;
     const d = this.dir;
     this.dir = null;
-    try { fs.rmSync(d, { recursive: true, force: true }); } catch { /* ignore */ }
+    try { fs.rmSync(d, { recursive: true, force: true, maxRetries: IS_WINDOWS ? 3 : 0 }); } catch { /* ignore */ }
   }
 
   shutdown() {
@@ -481,7 +530,13 @@ class ClangdService {
     }
     this.pending.clear();
     if (proc) {
-      try { proc.kill('SIGTERM'); } catch { /* ignore */ }
+      if (IS_WINDOWS) {
+        // There is no polite signal. At the end of its input clangd leaves by itself, and takes its large temporary files away.
+        proc.stdin.end();
+        setTimeout(() => proc.kill(), 2000).unref();
+      } else {
+        try { proc.kill('SIGTERM'); } catch { /* ignore */ }
+      }
     }
     this.cleanupDir();
   }
