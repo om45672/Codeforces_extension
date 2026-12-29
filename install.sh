@@ -137,7 +137,7 @@ chmod 700 "$HOME/.cf-side-editor"
 
 # Generate (or reuse) a 256-bit shared secret token for 127.0.0.1 daemon auth
 if [ -f "$TOKEN_FILE" ] && [ -s "$TOKEN_FILE" ]; then
-  TOKEN="$(cat "$TOKEN_FILE" | tr -d '[:space:]')"
+  TOKEN="$(tr -d '[:space:]' < "$TOKEN_FILE")"
 else
   TOKEN="$("$NODE_BIN" -e "console.log(require('crypto').randomBytes(32).toString('hex'))")"
   umask 077
@@ -174,6 +174,7 @@ start_with_launchd() {
 
   # Write LaunchAgent plist so launchd runs server.js directly in your login session
   # (outside Chrome's quarantine process hierarchy, eliminating Gatekeeper popups).
+  # Interactive, because you wait for the compiler: launchd slows down other jobs.
   mkdir -p "$PLIST_DIR"
   cat > "$PLIST_PATH" << EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -202,6 +203,8 @@ start_with_launchd() {
   <true/>
   <key>KeepAlive</key>
   <true/>
+  <key>ProcessType</key>
+  <string>Interactive</string>
   <key>StandardOutPath</key>
   <string>$(xml "$LOG_DIR/daemon.log")</string>
   <key>StandardErrorPath</key>
@@ -256,6 +259,7 @@ start_with_systemd() {
   systemctl --user show-environment >/dev/null 2>&1 || return 1
   mkdir -p "$(dirname "$UNIT_PATH")"
   # The program itself takes a $ as it is, its arguments need two
+  # KillMode: only the runner is stopped, which ends the tests it runs. The VS Code it opened for you stays.
   cat > "$UNIT_PATH" << EOF
 [Unit]
 Description=CF Side Editor, runs your tests
@@ -267,6 +271,7 @@ Environment="CFSE_PORT=$(unit_text "$PORT")"
 Environment="CFSE_TOKEN_FILE=$(unit_text "$TOKEN_FILE")"
 Environment="CFSE_EXT_ID=$(unit_text "$EXT_ID")"
 Environment="PATH=$(unit_text "$RUNNER_PATH")"
+KillMode=process
 Restart=always
 RestartSec=2
 TimeoutStopSec=5
@@ -274,7 +279,7 @@ TimeoutStopSec=5
 [Install]
 WantedBy=default.target
 EOF
-  if systemctl --user daemon-reload && systemctl --user enable --now "$UNIT"; then return 0; fi
+  if systemctl --user daemon-reload && systemctl --user --quiet enable --now "$UNIT"; then return 0; fi
   bash "$REPO_DIR/uninstall.sh" --stop
   return 1
 }

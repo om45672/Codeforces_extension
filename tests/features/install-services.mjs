@@ -55,7 +55,8 @@ const calls = {
     }
     return 0;
   },
-  systemctl([, command, option, unit]) {
+  systemctl(all) {
+    const [, command, option, unit] = all.filter((arg) => arg !== '--quiet');
     // As the real one, --now does nothing to a service that already runs
     if (command === 'enable' && option === '--now' && !running()) start(readUnit(`${process.env.HOME}/.config/systemd/user/${unit}`));
     if (command === 'disable' && option === '--now' && running()) stop();

@@ -35,8 +35,9 @@ const folder = path.join(dataDir, 'open', 'cf-side-editor');
 
 test('the zip has one folder with what people need', () => {
   assert.ok(names.every((n) => n.startsWith('cf-side-editor/')));
-  assert.deepEqual(fs.readdirSync(folder).sort(), ['INSTALL.txt', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'extension', 'install.sh', 'native-host', 'uninstall.sh']);
-  for (const script of ['install.sh', 'uninstall.sh']) assert.ok(fs.statSync(path.join(folder, script)).mode & 0o100, `${script} can be run`);
+  assert.deepEqual(fs.readdirSync(folder).sort(), ['INSTALL.txt', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'extension', 'install.ps1', 'install.sh', 'native-host', 'uninstall.ps1', 'uninstall.sh']);
+  // Windows has no such permission
+  if (process.platform !== 'win32') for (const script of ['install.sh', 'uninstall.sh']) assert.ok(fs.statSync(path.join(folder, script)).mode & 0o100, `${script} can be run`);
 });
 
 test('nothing private and nothing that is only for development', () => {
@@ -91,9 +92,13 @@ test('packing stops at a file that does not belong', () => {
   refuses('extension/other-token.json', '{}', /does not belong/);
   refuses('extension/.env', 'A=1', /does not belong/);
   refuses('extension/notes.pages', 'x', /does not belong/);
-  refuses('native-host/run.sh', 'cd /Users/somebody/code\n', /folder of one computer/);
+  for (const place of ['/Users/somebody/code', '/home/somebody/code', 'C:\\Users\\somebody', 'c:\\\\users\\\\somebody', 'D:/Users/somebody']) refuses('native-host/run.sh', `cd ${place}\n`, /folder of one computer/);
   // Even when the ignore list is lost.
   refuses('.gitignore', '', /local-token\.json does not belong/);
+});
+
+test('the scripts for Windows are plain ASCII, as Windows PowerShell reads anything else wrong', () => {
+  for (const file of ['install.ps1', 'uninstall.ps1', 'site/install.ps1']) assert.doesNotMatch(fs.readFileSync(path.join(ROOT, file), 'latin1'), /[^\t\n\x20-\x7e]/, file);
 });
 
 test('versions agree, as a release checks them against its tag', () => {

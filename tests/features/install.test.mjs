@@ -1,19 +1,17 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
-import http from 'node:http';
+import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
 import { dataDir } from './helpers.mjs';
+import { EXTENSION_ID, ROOT, executable, freePort, ping, stopped, tokenIn } from './install-helpers.mjs';
 
 /**
  * Runs install.sh, uninstall.sh and site/install.sh for a made-up user: own HOME, own port, and stand-ins for open and
  * for launchctl or systemctl, see install-services.mjs. The scripts for Windows are in install-windows.test.mjs.
  */
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const BOOTSTRAP = path.join(ROOT, 'site/install.sh');
-const LIVE_PORT = 27125;
 /** The ways to start the runner that this system has. */
 const WAYS = { darwin: ['launchd'], linux: ['systemd', 'autostart'] }[process.platform] || [];
 const MAC = WAYS[0] === 'launchd';
@@ -24,14 +22,6 @@ process.on('exit', () => { for (const pid of pids) try { process.kill(pid); } ca
 
 if (!notHere) execFileSync(process.execPath, [path.join(ROOT, 'package.mjs'), '--out', dataDir], { stdio: 'pipe' });
 const ZIP = path.join(dataDir, 'cf-side-editor.zip');
-
-const executable = (file, text) => fs.writeFileSync(file, text, { mode: 0o755 });
-const freePort = () => new Promise((resolve) => {
-  const server = http.createServer().listen(0, '127.0.0.1', () => {
-    const { port } = server.address();
-    server.close(() => resolve(port));
-  });
-});
 
 /** What is in the home folder afterwards. */
 const ITS_OWN = ['.cf-side-editor', MAC ? 'Library' : '.config', 'cf-side-editor'];
@@ -45,7 +35,6 @@ async function user({ home: name = 'home', stubs = {}, way = WAYS[0] } = {}) {
   const pidFile = path.join(base, 'pid');
   const keepalive = path.join(home, '.cf-side-editor/keepalive.pid');
   const port = await freePort();
-  assert.notEqual(port, LIVE_PORT);
   fs.mkdirSync(home, { recursive: true });
   fs.mkdirSync(bin);
   fs.writeFileSync(log, '');
@@ -86,21 +75,6 @@ async function user({ home: name = 'home', stubs = {}, way = WAYS[0] } = {}) {
   };
 }
 
-const EXTENSION_ID = 'edekhijphildnmmepnonkohkobgidjam';
-const tokenIn = (folder) => JSON.parse(fs.readFileSync(path.join(folder, 'extension/local-token.json'), 'utf8')).token;
-/** With a connection of its own, as the runner behind the port is replaced between two of them. */
-const ping = (port, token, id = EXTENSION_ID) => new Promise((resolve, reject) => {
-  const headers = { 'X-CFSE-Token': token, Origin: `chrome-extension://${id}` };
-  http.get({ host: '127.0.0.1', port, path: '/ping', headers, agent: false }, (res) => resolve(res.resume().statusCode)).on('error', reject);
-});
-const stopped = async (port) => {
-  for (let i = 0; i < 50; i += 1) {
-    if (await ping(port, 'x').then(() => false, () => true)) return true;
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
-  return false;
-};
-
 for (const way of WAYS) test(`install.sh starts the runner from a folder with an awkward name, and uninstall.sh stops it (${way})`, async () => {
   const me = await user({ way, home: `it's "my" & <home> $HOME ${LINUX ? '100% `x`' : ''}` });
   const folder = me.unpack(path.join(me.home, 'some place'));
@@ -116,6 +90,12 @@ for (const way of WAYS) test(`install.sh starts the runner from a folder with an
   assert.equal(await ping(me.port, token, 'a'.repeat(32)), 403);
   for (const file of [path.join(folder, 'extension/local-token.json'), path.join(me.home, '.cf-side-editor/server-token')]) assert.equal(fs.statSync(file).mode & 0o777, 0o600);
 
+  // You wait for the compiler, so nothing may slow the runner down
+  const starter = fs.readFileSync(me.starter, 'utf8');
+  if (MAC) assert.match(starter, /<key>ProcessType<\/key>\s*<string>Interactive<\/string>/);
+  else assert.doesNotMatch(starter, /Nice|Weight|Quota|Scheduling|Slice/);
+  if (way === 'autostart') assert.equal(os.getPriority(Number(fs.readFileSync(path.join(me.home, '.cf-side-editor/keepalive.pid'), 'utf8'))), os.getPriority());
+
   const again = me.sh([path.join(folder, 'install.sh'), `${EXTENSION_ID},${'b'.repeat(32)}`]);
   assert.equal(again.status, 0, again.out);
   assert.equal(tokenIn(folder), token, 'the extension stays connected');
@@ -126,7 +106,7 @@ for (const way of WAYS) test(`install.sh starts the runner from a folder with an
   assert.equal(gone.status, 0, gone.out);
   assert.ok(await stopped(me.port));
   assert.ok(!fs.existsSync(me.starter));
-  if (LINUX) assert.deepEqual(fs.readdirSync(path.join(me.home, '.cf-side-editor')).filter((f) => !f.startsWith('daemon')), ['solutions']);
+  if (LINUX) assert.deepEqual(fs.readdirSync(path.join(me.home, '.cf-side-editor')), ['solutions']);
   assert.ok(!fs.existsSync(path.join(folder, 'extension/local-token.json')));
 });
 

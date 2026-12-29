@@ -37,6 +37,7 @@ stop_on_linux() {
 if [ "$(uname -s)" = "Linux" ]; then
   stop_on_linux
   if [ "${1:-}" = "--stop" ]; then exit 0; fi
+  rm -f "$DATA_DIR/daemon.log" "$DATA_DIR/daemon.err.log"
 fi
 
 rm -f "$HOME/.cf-side-editor/server-token" "$REPO_DIR/extension/local-token.json"

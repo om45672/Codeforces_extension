@@ -15,10 +15,11 @@ const NAME = 'cf-side-editor';
 const outArg = process.argv.indexOf('--out');
 const OUT_DIR = outArg > 0 ? path.resolve(process.argv[outArg + 1]) : path.join(ROOT, 'release');
 
-const PARTS = ['extension', 'native-host', 'install.sh', 'uninstall.sh', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'INSTALL.txt'];
-const KINDS = /(\.(js|json|css|html|png|sh|h|md|txt)|(^|\/)LICENSE)$/;
+const PARTS = ['extension', 'native-host', 'install.sh', 'uninstall.sh', 'install.ps1', 'uninstall.ps1', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'INSTALL.txt'];
+const KINDS = /(\.(js|json|css|html|png|sh|ps1|c|h|md|txt)|(^|\/)LICENSE)$/;
 const NEVER = /(^|\/)(\.|node_modules\/)|token/i;
-const PRIVATE = /\/Users\/(?!me\b)\w+|\/home\/\w+/;
+// Homebrew has the same home folder on every Linux
+const PRIVATE = /\/Users\/(?!me\b)\w+|\/home\/(?!linuxbrew\b)\w+|\b[a-z]:(\\+|\/)Users(\\+|\/)(?!(me|Public)\b)\w+/i;
 
 const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' });
 
