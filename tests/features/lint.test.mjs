@@ -47,7 +47,18 @@ test('a check never gets the answer for another text', { skip }, async () => {
 
 test('while typing, only the last request for suggestions matters', { skip }, async () => {
   const answers = await Promise.all(['n', 'n +', 'n + ma'].map(complete));
-  assert.ok(answers.at(-1).items.some((item) => item.matchText === 'max'));
+  const { ok, items } = answers.at(-1);
+  // clangd adds loose matches after the good ones
+  assert.ok(ok && /^ma/i.test(items[0]?.matchText), JSON.stringify(items));
+});
+
+test('going back to an earlier text, as with undo, is answered too', { skip }, async () => {
+  for (let i = 0; i < 10; i += 1) {
+    const begun = performance.now();
+    assert.equal(errorsIn(await clangdService.lint({ code: program('nn--;') })), 1);
+    assert.ok(performance.now() - begun < 2500, `took ${Math.round(performance.now() - begun)} ms`);
+    await Promise.all(['n', 'n +', 'n + ma'].map(complete));
+  }
 });
 
 test('whoever waits is told when clangd is stopped', { skip }, async () => {

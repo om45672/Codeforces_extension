@@ -163,8 +163,9 @@ class ClangdService {
     this.nextId = 1;
     this.pending = new Map();
     this.docText = null;
+    this.sentTexts = new Map();
     /** What clangd said last, and about which version of the text. */
-    this.published = { version: 0, diagnostics: [] };
+    this.published = { version: 0, text: null, diagnostics: [] };
     this.lintWaiters = new Set();
     this.completionId = null;
     this.buffer = Buffer.alloc(0);
@@ -220,7 +221,8 @@ class ClangdService {
     this.answered = false;
     this.docVersion = 0;
     this.docText = null;
-    this.published = { version: 0, diagnostics: [] };
+    this.sentTexts = new Map();
+    this.published = { version: 0, text: null, diagnostics: [] };
     this.buffer = Buffer.alloc(0);
     this.writeCompileFlags(this.activeStd, this.activeLang);
 
@@ -339,7 +341,9 @@ class ClangdService {
               };
             });
             this.answered = true;
-            this.published = { version: msg.params.version ?? this.docVersion, diagnostics: mapped };
+            const version = msg.params.version ?? this.docVersion;
+            this.published = { version, text: this.sentTexts.get(version), diagnostics: mapped };
+            for (const old of this.sentTexts.keys()) if (old <= version) this.sentTexts.delete(old);
             this.answerLints();
           }
           continue;
@@ -434,7 +438,7 @@ class ClangdService {
       const version = await this.show(code, cppStd, language);
       if (!version) return { ok: false, available: false, diagnostics: [] };
       return new Promise((resolve) => {
-        const waiter = { version, resolve, timer: setTimeout(() => this.releaseLints([waiter]), LINT_MS) };
+        const waiter = { version, text: String(code ?? ''), resolve, timer: setTimeout(() => this.releaseLints([waiter]), LINT_MS) };
         this.lintWaiters.add(waiter);
         this.answerLints(); // it may have been said already, when a completion brought the same text
       });
@@ -451,6 +455,7 @@ class ClangdService {
       if (text === this.docText) return this.docVersion;
       this.docText = text;
       this.docVersion += 1;
+      this.sentTexts.set(this.docVersion, text);
       const document = { uri: this.fileUri, version: this.docVersion };
       if (this.docOpened) this.notify('textDocument/didChange', { textDocument: document, contentChanges: [{ text }] });
       else this.notify('textDocument/didOpen', { textDocument: { ...document, languageId: this.activeLang, text } });
@@ -463,17 +468,18 @@ class ClangdService {
     return job;
   }
 
-  /** Hands out what clangd said last to everyone who asked about that version of the text, or about one before it. */
+  /**
+   * Hands out what clangd said last to everyone who asked about that text. The text counts and not its version: clangd says
+   * nothing new when the user goes back to what it checked last, such as with undo.
+   */
   answerLints() {
-    const { version, diagnostics } = this.published;
+    const { version, text, diagnostics } = this.published;
     for (const waiter of this.lintWaiters) {
-      if (waiter.version > version) continue;
-      if (waiter.version < version) this.releaseLints([waiter]);
-      else {
+      if (waiter.text === text) {
         clearTimeout(waiter.timer);
         this.lintWaiters.delete(waiter);
         waiter.resolve({ ok: true, available: true, diagnostics });
-      }
+      } else if (waiter.version <= version) this.releaseLints([waiter]);
     }
   }
 
