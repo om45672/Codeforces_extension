@@ -13,7 +13,7 @@ export const PANEL_CSS = `
 :host {
   --radius: 9px;
   --gap: 8px;
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, sans-serif;
   --font-ui: var(--font-sans);
   --check-icon: ${svgUrl('<path d="M20 6 9 17l-5-5"/>')};
   --chevron-down-icon: ${CHEVRON};
@@ -520,6 +520,7 @@ textarea.cfse-well::placeholder { color: var(--faint); }
 .cfse-appearance-body { display: grid; gap: 14px; }
 .cfse-keys { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; margin: 6px 0 0; }
 .cfse-keys > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 31px; border-bottom: 1px solid var(--border); }
+.cfse-keys > div > :last-child { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; padding: 5px 0; }
 .cfse-keys .kbd { height: 20px; padding: 0 6px; border-radius: 5px; font-size: 11.5px; }
 
 /* Library: list on the left, editor on the right */

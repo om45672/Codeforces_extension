@@ -1,4 +1,5 @@
 import { CM } from '../vendor/codemirror.js';
+import { hasMainKey } from '../state/platform.js';
 import { ICONS } from '../ui/icons.js';
 
 const MAX_COUNTED = 999;
@@ -102,8 +103,9 @@ export function createFindPanel(view) {
     const mod = e.metaKey || e.ctrlKey;
     const run = (command) => { e.preventDefault(); e.stopPropagation(); command(view); };
     if (e.key === 'Escape') run(actions.close);
-    else if (mod && e.key.toLowerCase() === 'g') run(e.shiftKey ? CM.findPrevious : CM.findNext);
+    else if (e.key === 'F3' || (mod && e.key.toLowerCase() === 'g')) run(e.shiftKey ? CM.findPrevious : CM.findNext);
     else if (mod && e.key.toLowerCase() === 'f') run(() => find.select());
+    else if (hasMainKey(e) && e.key.toLowerCase() === 'h') run(openReplace); // or Chrome opens its history
     else if (e.key === 'Enter' && !mod && !e.altKey) run(e.target === replace ? CM.replaceNext : e.shiftKey ? CM.findPrevious : CM.findNext);
   });
   dom.addEventListener('cfse:replace', () => { toggleReplace(true); (find.value ? replace : find).select(); });

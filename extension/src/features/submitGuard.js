@@ -1,3 +1,4 @@
+import { keyLabel } from '../state/platform.js';
 import { html, icon } from '../ui/dom.js';
 import { toggle } from '../ui/settingsDialog.js';
 import { didNotCompile, formatAgo, lowerFirst, templateOf } from './history.js';
@@ -57,7 +58,7 @@ class SubmitGuard {
   }
 
   settings() {
-    return [{ section: 'submit', fields: [toggle('submitGuard', 'Ask before a doubtful submission', 'When tests fail or were not run on this code, or you already sent it. ⌘↵ again submits anyway.')] }];
+    return [{ section: 'submit', fields: [toggle('submitGuard', 'Ask before a doubtful submission', `When tests fail or were not run on this code, or you already sent it. ${keyLabel('⌘↵')} again submits anyway.`)] }];
   }
 
   isAbout({ code, language }) {
@@ -147,7 +148,7 @@ class SubmitGuard {
     const { dialog } = this;
     const failed = id === 'failed';
     const safeRun = run && !failed; // running again what has just failed is not the likely wish
-    const button = (choice, label, key, primary) => html`<button type="button" class="btn" data-variant="${primary ? 'primary' : choice === 'cancel' ? 'ghost' : 'outline'}" data-choice="${choice}" ${primary ? 'autofocus' : ''}>${label}${key && html`<kbd class="kbd">${key}</kbd>`}</button>`;
+    const button = (choice, label, key, primary) => html`<button type="button" class="btn" data-variant="${primary ? 'primary' : choice === 'cancel' ? 'ghost' : 'outline'}" data-choice="${choice}" ${primary ? 'autofocus' : ''}>${label}${key && html`<kbd class="kbd">${keyLabel(key)}</kbd>`}</button>`;
     const cancel = button('cancel', 'Cancel', safeRun ? 'esc' : '↵', !safeRun);
     const tests = run && button('run', failed ? 'Run again' : id === 'running' ? 'Wait for the tests' : 'Run the tests first', safeRun ? '↵' : '', safeRun);
     const submit = button('submit', 'Submit anyway', '⌘↵');

@@ -1,4 +1,5 @@
-import { INSTALL_CMD, ON_MAC } from '../state/defaults.js';
+import { INSTALL_CMD } from '../state/defaults.js';
+import { HAS_RUNNER, TERMINAL, keyLabel } from '../state/platform.js';
 import { saveCustomTests } from '../state/storage.js';
 import { ConsolePane } from './consolePane.js';
 import { renderDiffHtml } from './diffView.js';
@@ -19,8 +20,8 @@ const VERDICTS = {
 const LOG = 'log';
 /** Everything a run needs goes to the local runner in one request of at most 8 MB. */
 const MAX_EXPECTED_CHARS = 4_000_000;
-const IDLE = "⌘' runs your code on these tests";
-const CONSOLE_IDLE = "⌘' runs your code, and you type its input";
+const IDLE = `${keyLabel("⌘'")} runs your code on these tests`;
+const CONSOLE_IDLE = `${keyLabel("⌘'")} runs your code, and you type its input`;
 /** Test data ends with a newline. The fields hide it, because it looks like an empty line there. */
 const forField = (text) => text.replace(/\n$/, '');
 const fromField = (text) => (text && !text.endsWith('\n') ? `${text}\n` : text);
@@ -432,7 +433,7 @@ export class TestsPane {
       this.finish('Interrupted', 'RE');
       this.show(LOG);
     } else {
-      this.finish(ON_MAC ? 'The local runner is off' : 'Running tests needs a Mac', 'CE');
+      this.finish(HAS_RUNNER ? 'The local runner is off' : 'Tests cannot run on this system', 'CE');
       replay(this.panel.$('banner'), 'nudge');
     }
   }
@@ -492,7 +493,7 @@ export class TestsPane {
       run_complete: () => {
         // A runner from before the console has run no tests at all.
         if (this.console.on) {
-          this.setLog({ verdict: 'WARN', title: 'The local runner is out of date', text: `Update it once in Terminal, then run your code again:\n${INSTALL_CMD}` });
+          this.setLog({ verdict: 'WARN', title: 'The local runner is out of date', text: `Update it once in ${TERMINAL}, then run your code again:\n${INSTALL_CMD}` });
           this.finish('The local runner is out of date', 'WARN');
           this.show(LOG);
           return;

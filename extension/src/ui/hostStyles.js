@@ -66,7 +66,7 @@ html.cfse-split-open body {
   border-radius: 8px;
   background: #1c1f2b;
   color: #f3f4f8;
-  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 8px 24px rgba(0, 0, 0, 0.35);
   user-select: text;
   animation: cfse-var-in 0.12s;
@@ -182,7 +182,7 @@ html.cfse-restyle {
 html.cfse-restyle body {
   background: transparent !important;
   color: var(--cfse-foreground) !important;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif !important;
   -webkit-font-smoothing: antialiased;
 }
 html.cfse-restyle ::selection {
@@ -371,7 +371,7 @@ html.cfse-restyle .problem-statement .header > :is(.input-standard, .output-stan
 html.cfse-restyle .problem-statement .section-title {
   margin: 28px 0 8px !important;
   color: var(--cfse-foreground) !important;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif !important;
   font-size: 17px !important;
   font-weight: 650 !important;
   letter-spacing: -0.01em;
@@ -402,7 +402,7 @@ html.cfse-restyle .problem-statement :is(.tex-font-style-tt, code, tt) {
   border-radius: 5px;
   background: var(--cfse-muted) !important;
   color: inherit !important;
-  font-family: "JetBrains Mono", "SF Mono", Menlo, monospace !important;
+  font-family: "JetBrains Mono", "SF Mono", Menlo, "Cascadia Mono", Consolas, "Ubuntu Mono", "DejaVu Sans Mono", monospace !important;
   font-size: 0.9em !important;
 }
 html.cfse-restyle .problem-statement pre {
@@ -410,7 +410,7 @@ html.cfse-restyle .problem-statement pre {
   border-radius: 8px;
   background: var(--cfse-well) !important;
   color: var(--cfse-foreground) !important;
-  font-family: "JetBrains Mono", "SF Mono", Menlo, monospace !important;
+  font-family: "JetBrains Mono", "SF Mono", Menlo, "Cascadia Mono", Consolas, "Ubuntu Mono", "DejaVu Sans Mono", monospace !important;
   font-size: 13px !important;
   line-height: 1.65 !important;
 }
@@ -458,7 +458,7 @@ html.cfse-restyle .problem-statement .sample-test .title {
   border: 0 !important;
   background: none !important;
   color: var(--cfse-muted-foreground) !important;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif !important;
   font-size: 12px !important;
   font-weight: 600 !important;
   line-height: 20px !important;
