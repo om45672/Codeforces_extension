@@ -50,7 +50,7 @@ test('crashes and endless loops of the solution are failures of the solution', a
 });
 
 test('mistakes of the helpers are not blamed on the solution', async () => {
-  const failing = cpp('#include <cstdlib>\nint main(){ return 3; }');
+  const failing = cpp('int main(){ return 5; }'); // 3 is what abort() gives on Windows
   const silent = cpp('int main(){}');
   const last = async (fields) => (await stress(fields)).at(-1);
   const brute = await last({ brute: failing });
@@ -58,7 +58,7 @@ test('mistakes of the helpers are not blamed on the solution', async () => {
   assert.ok(brute.input.trim(), 'shows the input it failed on');
   assert.match((await last({ brute: silent })).reason, /Printed nothing/);
   const broken = await last({ generator: failing });
-  assert.deepEqual([broken.part, broken.reason], ['generator', 'Exited with code 3']);
+  assert.deepEqual([broken.part, broken.reason], ['generator', 'Exited with code 5']);
   assert.match((await last({ generator: silent })).reason, /Printed nothing/);
 });
 

@@ -443,6 +443,9 @@ export function compileFlags({ language, settings = {}, compiler, platform = pro
   ];
 }
 
+/** C has its mathematics in a library of its own, but not with Visual Studio, where asking for it is an error. */
+export const mathLibrary = (language, compiler) => (language === 'c' && !/msvc/.test(compiler?.target || '') ? ['-lm'] : []);
+
 /** Compilers on Windows, and what they make, need the DLLs next to the compiler, and not the ones of another in PATH. */
 export const compilerEnv = (compiler) => (IS_WINDOWS && compiler ? pathWith(path.dirname(compiler.path)) : {});
 
@@ -459,7 +462,7 @@ function resolveCompileCommand({ language, fileName, dir, settings, toolchains }
     fs.mkdirSync(HEADERS_DIR, { recursive: true });
     return {
       cmd: compiler.path,
-      args: [...compileFlags({ language, settings, compiler }), fileName, '-o', program, ...(language === 'c' ? ['-lm'] : [])],
+      args: [...compileFlags({ language, settings, compiler }), fileName, '-o', program, ...mathLibrary(language, compiler)],
       runCmd: path.join(dir, program),
       runArgs: [],
       compileEnv: compilerEnv(compiler),

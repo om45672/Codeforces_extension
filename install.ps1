@@ -33,6 +33,8 @@ function Protect-File([string]$File) {
     $ErrorActionPreference = 'Continue'
     try {
         $me = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+        # Windows can give a new file rights of its own, for example to all administrators. The first line takes them away.
+        icacls.exe $File /reset 2>&1 | Out-Null
         icacls.exe $File /inheritance:r /grant:r "*${me}:(F)" '*S-1-5-18:(F)' 2>&1 | Out-Null
     } catch { return }
 }

@@ -66,9 +66,10 @@ try {
     $keeper = @(Get-Runner 'keepalive.js')
     $runner = @(Get-Runner 'server.js')
     Assert-That ($keeper.Count -eq 1 -and $runner.Count -eq 1) 'one runner, and one that looks after it'
+    $usual = (Get-Process -Id $PID).PriorityClass
     foreach ($process in (Get-Process -Id $keeper[0].ProcessId, $runner[0].ProcessId)) {
         Assert-That ($process.MainWindowHandle.ToInt64() -eq 0) "$($process.Id) has no window"
-        Assert-That ($process.PriorityClass -eq 'Normal') "$($process.Id) is as fast as any program"
+        Assert-That ($process.PriorityClass -eq $usual) "$($process.Id) is as fast as this window: $($process.PriorityClass), $usual"
     }
     Assert-That (Invoke-Code 'cpp' "#include <bits/stdc++.h>`nint main() { int a, b; std::cin >> a >> b; std::cout << a + b << '\n'; }") 'C++ runs'
     Assert-That (Invoke-Code 'python' 'print(sum(map(int, input().split())))') 'Python runs'

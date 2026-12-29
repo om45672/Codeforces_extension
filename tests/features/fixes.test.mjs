@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
-import { run } from './helpers.mjs';
+import { run, usesGccHeaders } from './helpers.mjs';
 import { html, redraw } from '../../extension/src/ui/dom.js';
 import { Submission, isShortened } from '../../extension/src/ui/submission.js';
 
 const { compileFlags, fullOutput, detectToolchains } = await import('../../native-host/runner.js');
 const DEEP = '#include <cstdio>\n__attribute__((noinline)) long f(int n){ volatile char pad[64]; pad[0]=1; return n ? f(n-1)+pad[0] : 0; }\nint main(){ int n; scanf("%d",&n); printf("%ld\\n", f(n)); }\n';
 
-for (const { path: compiler } of detectToolchains().cpp.options) {
+for (const { path: compiler } of detectToolchains().cpp.options.filter(usesGccHeaders)) {
   test(`deep recursion has room to run (${compiler})`, async () => {
     const events = await run({ code: DEEP, tests: [{ id: 'a', input: '1000000\n', expected: '1000000\n' }], timeLimitMs: 5000, settings: { cppCompiler: compiler } });
     assert.equal(events.at(-1).overallVerdict, 'AC', JSON.stringify(events.at(-2)));

@@ -52,7 +52,8 @@ function pbDsHeaders() {
 
 // ---- What a compiler can do ----
 
-const TRIVIAL = 'int main(void) { return 0; }\n';
+/** Has an index and a sum to check. Without any, the linker does not notice that the library of the checks is missing. */
+const CHECKED = 'int main(void) { volatile int n = 1; int a[3] = {0, 0, 0}; a[n] = n + 1; return a[n] - 2; }\n';
 const tried = new Map();
 
 /**
@@ -71,7 +72,7 @@ function tryFlags(compiler, language, flags) {
   try {
     const source = path.join(dir, language === 'c' ? 'try.c' : 'try.cpp');
     const program = path.join(dir, `try${EXE}`);
-    fs.writeFileSync(source, TRIVIAL);
+    fs.writeFileSync(source, CHECKED);
     return spawnSync(compiler, [...flags, source, '-o', program], options).status === 0 && spawnSync(program, options).status === 0;
   } finally {
     // Windows holds on to a program for a moment after its end.

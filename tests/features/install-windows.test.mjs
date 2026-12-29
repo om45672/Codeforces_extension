@@ -103,7 +103,8 @@ async function user(shell, { home: name = 'home', conhost = 'works' } = {}) {
     fs.mkdirSync(system, { recursive: true });
     const run = conhost === 'works' ? 'shift\n"$@" </dev/null >/dev/null 2>&1 &' : 'exit 1';
     executable(path.join(system, 'conhost.exe'), `#!/bin/bash\necho "$*" >> '${base}/conhost.log'\n${run}\n`);
-    for (const name of ['explorer.exe', 'msedge.exe']) executable(path.join(system, name), `#!/bin/bash\necho "${name} $*" >> '${base}/opened.log'\n`);
+    // The browser that is looked for first: a Linux with xdg-open hands it every program that is not there.
+    for (const name of ['explorer.exe', 'chrome.exe']) executable(path.join(system, name), `#!/bin/bash\necho "${name} $*" >> '${base}/opened.log'\n`);
     Object.assign(env, { OS: 'Windows_NT', SystemRoot: path.join(base, 'Windows'), PATH: `${system}:${process.env.PATH}` });
   }
   const run = (args, more = {}) => new Promise((resolve) => {
@@ -322,8 +323,10 @@ test('only you can read the key', { skip: skip || (!WINDOWS && 'permissions of W
   const me = await user(SHELLS[0]);
   assert.equal((await me.bootstrap()).status, 0);
   for (const file of [path.join(me.data, 'server-token'), path.join(me.target, 'extension/local-token.json')]) {
-    const { out } = await me.command(`(Get-Acl -LiteralPath '${file}').Access | ForEach-Object { $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value -eq [Security.Principal.WindowsIdentity]::GetCurrent().User.Value }`);
-    assert.deepEqual(out.trim().split(/\s+/).sort(), ['False', 'True'], 'you and the system');
+    const { out } = await me.command(`(Get-Acl -LiteralPath '${file}').Access | ForEach-Object { $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value }; [Security.Principal.WindowsIdentity]::GetCurrent().User.Value`);
+    const allowed = out.trim().split(/\s+/);
+    const you = allowed.pop();
+    assert.deepEqual(allowed.sort(), [you, 'S-1-5-18'].sort(), `you and the system: ${file}`);
   }
   await me.script(path.join(me.target, 'uninstall.ps1'));
 });
@@ -351,8 +354,8 @@ test('the first time it shows the folder to pick and a browser', { skip: skip ||
   assert.equal((await me.bootstrap({ CFSE_OPEN: '' })).status, 0);
   const opened = fs.readFileSync(me.opened, 'utf8').trim().split('\n').sort();
   assert.equal(opened.length, 2, 'nothing after an update');
-  assert.match(opened[0], /^explorer\.exe \/select,.*extension/);
-  assert.match(opened[1], /^msedge\.exe/);
+  assert.match(opened[0], /^chrome\.exe/);
+  assert.match(opened[1], /^explorer\.exe \/select,.*extension/);
   await me.script(path.join(me.target, 'uninstall.ps1'));
 });
 
