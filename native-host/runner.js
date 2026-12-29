@@ -432,7 +432,7 @@ export function compileFlags({ language, settings = {}, compiler, platform = pro
   return [
     `-std=${standardFor(std, language, compiler, platform)}`, '-O2', '-Wall', '-Wextra',
     ...(settings.defineLocal === false ? [] : ['-DLOCAL']),
-    ...(settings.debugMode ? debugFlags({ language, compiler }) : []),
+    ...(settings.debugMode ? debugFlags({ language, compiler }, { platform }) : []),
     ...stackFlags(stackBytesOf({ debug: settings.debugMode }), compiler, platform),
     '-I', HEADERS_DIR,
     ...splitFlags(settings.compileFlags),
@@ -547,7 +547,7 @@ export function failureOf(res, { plan, timeoutMs, memoryLimitBytes = Infinity })
   if (res.timedOut) return fail('TLE', `Exceeded time limit (${timeoutMs} ms)`);
   if (res.outputLimited) return fail('OLE', `Output exceeded ${Math.round(MAX_OUTPUT_BYTES / (1024 * 1024))} MB`);
   if (res.signal || res.exitCode !== 0) {
-    const report = plan.debug ? explainReport(res.stderr, plan.fileName) : null;
+    const report = plan.debug ? explainReport(res.stderr, plan.fileName, res) : null;
     if (report) return fail('RE', report.reason, report.diagnostics);
     return fail(
       'RE',

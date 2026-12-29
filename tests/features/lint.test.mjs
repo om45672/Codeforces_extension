@@ -10,6 +10,12 @@ const program = (line) => `#include <bits/stdc++.h>\nusing namespace std;\nint m
 const complete = (line) => clangdService.complete({ code: program(line), line: 4, character: 4 + line.length });
 const errorsIn = ({ diagnostics }) => diagnostics.filter((d) => d.severity === 'error').length;
 
+test('the very first suggestions know the standard library', { skip }, async () => {
+  const { items } = await clangdService.complete({ code: program('vector<int> v; v.'), line: 4, character: 21 });
+  // The list is short and in alphabetical order, so it ends before push_back.
+  for (const name of ['begin', 'clear']) assert.ok(items.some((item) => item.matchText === name), JSON.stringify(items));
+});
+
 test('a corrected mistake is gone with the next check, also when suggestions were asked for the same text', { skip }, async () => {
   assert.equal(errorsIn(await clangdService.lint({ code: program('n++;') })), 0);
   for (const [wrong, right] of [['nn++;', 'n++;'], ['n++', 'n += 2;']]) {
@@ -41,7 +47,18 @@ test('a check never gets the answer for another text', { skip }, async () => {
 
 test('while typing, only the last request for suggestions matters', { skip }, async () => {
   const answers = await Promise.all(['n', 'n +', 'n + ma'].map(complete));
-  assert.ok(answers.at(-1).items.some((item) => item.matchText === 'max'));
+  const { ok, items } = answers.at(-1);
+  // clangd adds loose matches after the good ones
+  assert.ok(ok && /^ma/i.test(items[0]?.matchText), JSON.stringify(items));
+});
+
+test('going back to an earlier text, as with undo, is answered too', { skip }, async () => {
+  for (let i = 0; i < 10; i += 1) {
+    const begun = performance.now();
+    assert.equal(errorsIn(await clangdService.lint({ code: program('nn--;') })), 1);
+    assert.ok(performance.now() - begun < 2500, `took ${Math.round(performance.now() - begun)} ms`);
+    await Promise.all(['n', 'n +', 'n + ma'].map(complete));
+  }
 });
 
 test('whoever waits is told when clangd is stopped', { skip }, async () => {
@@ -50,4 +67,16 @@ test('whoever waits is told when clangd is stopped', { skip }, async () => {
   clangdService.shutdown();
   const answer = await waiting;
   assert.equal(answer.ok, false);
+});
+
+test('no clangd is left behind when it is stopped', { skip }, async () => {
+  for (const wait of [0, 40, 400]) {
+    clangdService.lint({ code: program('nn++;') });
+    await new Promise((resolve) => { setTimeout(resolve, wait); });
+    while (!clangdService.proc) await new Promise((resolve) => { setTimeout(resolve, 5); });
+    const { proc } = clangdService;
+    clangdService.shutdown();
+    if (proc.exitCode === null && proc.signalCode === null) await new Promise((resolve) => { proc.once('exit', resolve); });
+    assert.notEqual(proc.exitCode ?? proc.signalCode, null);
+  }
 });

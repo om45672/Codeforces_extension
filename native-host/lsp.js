@@ -163,8 +163,9 @@ class ClangdService {
     this.nextId = 1;
     this.pending = new Map();
     this.docText = null;
+    this.sentTexts = new Map();
     /** What clangd said last, and about which version of the text. */
-    this.published = { version: 0, diagnostics: [] };
+    this.published = { version: 0, text: null, diagnostics: [] };
     this.lintWaiters = new Set();
     this.completionId = null;
     this.buffer = Buffer.alloc(0);
@@ -220,13 +221,16 @@ class ClangdService {
     this.answered = false;
     this.docVersion = 0;
     this.docText = null;
-    this.published = { version: 0, diagnostics: [] };
+    this.sentTexts = new Map();
+    this.published = { version: 0, text: null, diagnostics: [] };
     this.buffer = Buffer.alloc(0);
     this.writeCompileFlags(this.activeStd, this.activeLang);
 
     const proc = spawn(this.clangdPath, [
       '--header-insertion=never',
       '--limit-results=30',
+      // The first suggestions wait until the headers are read. Otherwise there would be none.
+      '--completion-parse=always',
       '--log=error',
     ], {
       // Not its own folder: Windows does not remove a folder that a program runs in.
@@ -337,7 +341,9 @@ class ClangdService {
               };
             });
             this.answered = true;
-            this.published = { version: msg.params.version ?? this.docVersion, diagnostics: mapped };
+            const version = msg.params.version ?? this.docVersion;
+            this.published = { version, text: this.sentTexts.get(version), diagnostics: mapped };
+            for (const old of this.sentTexts.keys()) if (old <= version) this.sentTexts.delete(old);
             this.answerLints();
           }
           continue;
@@ -432,7 +438,7 @@ class ClangdService {
       const version = await this.show(code, cppStd, language);
       if (!version) return { ok: false, available: false, diagnostics: [] };
       return new Promise((resolve) => {
-        const waiter = { version, resolve, timer: setTimeout(() => this.releaseLints([waiter]), LINT_MS) };
+        const waiter = { version, text: String(code ?? ''), resolve, timer: setTimeout(() => this.releaseLints([waiter]), LINT_MS) };
         this.lintWaiters.add(waiter);
         this.answerLints(); // it may have been said already, when a completion brought the same text
       });
@@ -449,6 +455,7 @@ class ClangdService {
       if (text === this.docText) return this.docVersion;
       this.docText = text;
       this.docVersion += 1;
+      this.sentTexts.set(this.docVersion, text);
       const document = { uri: this.fileUri, version: this.docVersion };
       if (this.docOpened) this.notify('textDocument/didChange', { textDocument: document, contentChanges: [{ text }] });
       else this.notify('textDocument/didOpen', { textDocument: { ...document, languageId: this.activeLang, text } });
@@ -461,17 +468,18 @@ class ClangdService {
     return job;
   }
 
-  /** Hands out what clangd said last to everyone who asked about that version of the text, or about one before it. */
+  /**
+   * Hands out what clangd said last to everyone who asked about that text. The text counts and not its version: clangd says
+   * nothing new when the user goes back to what it checked last, such as with undo.
+   */
   answerLints() {
-    const { version, diagnostics } = this.published;
+    const { version, text, diagnostics } = this.published;
     for (const waiter of this.lintWaiters) {
-      if (waiter.version > version) continue;
-      if (waiter.version < version) this.releaseLints([waiter]);
-      else {
+      if (waiter.text === text) {
         clearTimeout(waiter.timer);
         this.lintWaiters.delete(waiter);
         waiter.resolve({ ok: true, available: true, diagnostics });
-      }
+      } else if (waiter.version <= version) this.releaseLints([waiter]);
     }
   }
 
@@ -503,13 +511,12 @@ class ClangdService {
     }
     this.pending.clear();
     if (proc) {
-      if (IS_WINDOWS) {
-        // There is no polite signal. At the end of its input clangd leaves by itself, and takes its large temporary files away.
-        proc.stdin.end();
-        setTimeout(() => proc.kill(), 2000).unref();
-      } else {
-        try { proc.kill('SIGTERM'); } catch { /* ignore */ }
-      }
+      // At the end of its input clangd leaves by itself, on every system, and takes its large temporary files away. A signal
+      // does not do: Windows has none, and elsewhere it may reach a thread that takes no notice, and clangd stays for good.
+      proc.stdin.end();
+      const timer = setTimeout(() => proc.kill('SIGKILL'), 2000);
+      timer.unref();
+      proc.once('close', () => clearTimeout(timer));
     }
     this.cleanupDir();
   }
