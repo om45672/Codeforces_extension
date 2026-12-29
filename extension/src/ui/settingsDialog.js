@@ -1,4 +1,5 @@
-import { HEADERS_DIR, INSTALL_CMD, LANGUAGES, NEEDS_MAC, ON_MAC, pickBestCfProgramType } from '../state/defaults.js';
+import { HEADERS_DIR, INSTALL_CMD, LANGUAGES, pickBestCfProgramType } from '../state/defaults.js';
+import { COMPUTER, HAS_RUNNER, NO_RUNNER, ON_MAC, SYSTEM, TERMINAL, keyLabel } from '../state/platform.js';
 import { saveCachedCompilers, saveProblemMeta } from '../state/storage.js';
 import { copyFrom, html, icon, iconButton } from './dom.js';
 
@@ -11,6 +12,7 @@ const SECTIONS = [
 ];
 
 export const toggle = (key, label, hint) => ({ key, label, hint, type: 'switch' });
+/** An option is [value, text], and those that only one system has say which. */
 export const choice = (key, label, options, hint) => ({ key, label, hint, type: 'select', options });
 
 const PAGE_FIELDS = [
@@ -20,13 +22,16 @@ const PAGE_FIELDS = [
   choice('testsPosition', 'Tests', [['side', 'Beside the editor'], ['bottom', 'Below the editor']], 'A narrow editor always shows them below the code.'),
 ];
 const EDITOR_FIELDS = [
-  choice('fontFamily', 'Font', [['auto', 'Best installed'], ['fira', 'Fira Code'], ['jetbrains', 'JetBrains Mono'], ['sfmono', 'SF Mono'], ['menlo', 'Menlo']], 'Fira Code and JetBrains Mono are used when they are installed on this Mac.'),
-  { key: 'fontSize', label: 'Font size', type: 'number', min: 10.5, max: 20, step: 0.5, hint: '⌘= and ⌘- change it while you type.' },
+  choice('fontFamily', 'Font', [
+    ['auto', 'Best installed'], ['fira', 'Fira Code'], ['jetbrains', 'JetBrains Mono'],
+    ['sfmono', 'SF Mono', 'mac'], ['menlo', 'Menlo', 'mac'], ['cascadia', 'Cascadia Code', 'windows'], ['consolas', 'Consolas', 'windows'], ['ubuntu', 'Ubuntu Mono', 'linux'], ['dejavu', 'DejaVu Sans Mono', 'linux'],
+  ], `Fira Code and JetBrains Mono are used when they are installed on this ${COMPUTER}.`),
+  { key: 'fontSize', label: 'Font size', type: 'number', min: 10.5, max: 20, step: 0.5, hint: `${keyLabel('⌘=')} and ${keyLabel('⌘-')} change it while you type.` },
   toggle('fontLigatures', 'Ligatures', 'Draws <=, !=, -> and == as single symbols, if the font has them.'),
   choice('tabSize', 'Indentation', [['2', '2 spaces'], ['4', '4 spaces']]),
   toggle('wordWrap', 'Wrap long lines'),
   toggle('minimap', 'Minimap', 'A small overview of the code at the right edge.'),
-  toggle('autoSuggest', 'Suggestions while typing', 'Snippets, macros, names from your code and the standard library. ⌃Space opens them any time.'),
+  toggle('autoSuggest', 'Suggestions while typing', `Snippets, macros, names from your code and the standard library. ${keyLabel('⌃Space')} opens them any time.`),
   toggle('clangdEnabled', 'Smarter C++ suggestions', 'Adds results from clangd. Slower, but it knows the types of your variables.'),
   toggle('liveDiagnostics', 'Check the code while typing', 'Underlines errors, warnings and unused variables.'),
 ];
@@ -38,7 +43,7 @@ const RUNNER_FIELDS = [
 ];
 const DISK_FIELDS = [
   toggle('syncTemplatesToDisk', 'Keep a copy of the templates', '~/.cf-side-editor/templates.json'),
-  toggle('autoSaveToDisk', 'Save the solution when running or pressing ⌘S'),
+  toggle('autoSaveToDisk', `Save the solution when running or pressing ${keyLabel('⌘S')}`),
   { key: 'solutionsDir', label: 'Folder for solutions', type: 'text', placeholder: '~/.cf-side-editor/solutions' },
 ];
 const SUBMIT_FIELDS = [
@@ -47,6 +52,7 @@ const SUBMIT_FIELDS = [
   toggle('confetti', 'Confetti for Accepted'),
   toggle('autoTimer', 'Start the stopwatch with each new problem', 'It stops by itself when the solution is accepted.'),
 ];
+/** As on a Mac. `keyLabel` knows what they are elsewhere. */
 const KEYS = [
   ['Run tests', "⌘'"], ['Submit', '⌘↵'], ['Do anything', '⌘K'], ['Show or hide the editor', '⌘⇧E'], ['Save', '⌘S'], ['Go to line', '⌃G'],
   ['Find, replace', '⌘F  ⌥⌘F'], ['Next, previous match', '⌘G  ⌘⇧G'], ['Select word, then the next one', '⌘D'], ['Edit every occurrence', '⌘⇧L'], ['Select line', '⌘L'], ['Toggle comment', '⌘/'],
@@ -54,11 +60,14 @@ const KEYS = [
   ['Matching bracket', '⇧⌘\\'], ['Suggestions', '⌃Space'], ['Next problem in the code', 'F8'], ['Text size', '⌘=  ⌘-'],
 ];
 
+/** Two shortcuts share a box where they are signs. Written out they may need a line each. */
+const combos = (keys) => (ON_MAC ? [keys] : keyLabel(keys).split('  '));
+
 function field({ key, label, hint, type, options, ...attributes }, value) {
   const id = `cfse-set-${key}`;
   const control = {
     switch: () => html`<input type="checkbox" role="switch" class="input" data-size="sm" id="${id}" data-setting="${key}" ${value ? 'checked' : ''} />`,
-    select: () => html`<select class="select" id="${id}" data-setting="${key}">${options.map(([v, text]) => html`<option value="${v}" ${String(value ?? '') === v ? 'selected' : ''}>${text}</option>`)}</select>`,
+    select: () => html`<select class="select" id="${id}" data-setting="${key}">${options.filter(([v, , system]) => !system || system === SYSTEM || v === value).map(([v, text]) => html`<option value="${v}" ${String(value ?? '') === v ? 'selected' : ''}>${text}</option>`)}</select>`,
     number: () => html`<input type="number" class="input" id="${id}" data-setting="${key}" value="${value}" min="${attributes.min}" max="${attributes.max}" step="${attributes.step}" />`,
     text: () => html`<input type="text" class="input" id="${id}" data-setting="${key}" value="${value || ''}" placeholder="${attributes.placeholder}" spellcheck="false" autocomplete="off" />`,
   }[type]();
@@ -106,7 +115,7 @@ export class SettingsDialog {
     this.part('editor').innerHTML = html`${fields(EDITOR_FIELDS)}
       ${row('Snippets and headers', `Your VS Code snippets, and files like debug.h from ${HEADERS_DIR}.`, html`<div class="cfse-pair"><button type="button" class="btn" data-variant="outline" data-library="snippets">Snippets</button><button type="button" class="btn" data-variant="outline" data-library="headers">Headers</button></div>`)}${added('editor')}`;
 
-    this.part('keys').innerHTML = html`<div class="cfse-keys">${[...KEYS, ...this.panel.features.collect('keys')].map(([label, key]) => html`<div><span>${label}</span><kbd class="kbd">${key}</kbd></div>`)}</div><p class="cfse-note" style="margin-top:14px">⌃ also works in place of ⌘, except in ⌘K.</p>`;
+    this.part('keys').innerHTML = html`<div class="cfse-keys">${[...KEYS, ...this.panel.features.collect('keys')].map(([label, key]) => html`<div><span>${label}</span><span>${combos(key).map((combo) => html`<kbd class="kbd">${combo}</kbd>`)}</span></div>`)}</div>${ON_MAC && html`<p class="cfse-note" style="margin-top:14px">⌃ also works in place of ⌘, except in ⌘K.</p>`}`;
     const compilerRow = (key, label, tools) => {
       const options = tools?.options?.map((o) => [o.path, o.label]) || [];
       return field(choice(key, label, options.length ? options : [['', 'None found']]), settings[key] || tools?.default || '');
@@ -114,8 +123,8 @@ export class SettingsDialog {
     this.part('runner').innerHTML = html`
       ${row(
         'Local runner',
-        hostReady ? `Connected. ${toolchains?.python?.options?.[0]?.version || 'Python not found'}, Java ${toolchains?.java?.available ? 'found' : 'not installed'}.` : ON_MAC ? html`Not running. Start it once in Terminal:<br /><code>${INSTALL_CMD}</code>` : NEEDS_MAC,
-        html`<div class="cfse-pair">${!hostReady && ON_MAC && html`<button type="button" class="btn" data-variant="outline" data-copy-install>${icon('copy')}Copy command</button>`}<button type="button" class="btn" data-variant="outline" data-ping>${icon('reset')}${hostReady ? 'Check again' : 'Retry'}</button></div>`
+        hostReady ? `Connected. ${toolchains?.python?.options?.[0]?.version || 'Python not found'}, Java ${toolchains?.java?.available ? 'found' : 'not installed'}.` : HAS_RUNNER ? html`Not running. Start it once in ${TERMINAL}:<br /><code>${INSTALL_CMD}</code>` : NO_RUNNER,
+        html`<div class="cfse-pair">${!hostReady && HAS_RUNNER && html`<button type="button" class="btn" data-variant="outline" data-copy-install>${icon('copy')}Copy command</button>`}<button type="button" class="btn" data-variant="outline" data-ping>${icon('reset')}${hostReady ? 'Check again' : 'Retry'}</button></div>`
       )}
       ${row('Limits for this problem', 'Milliseconds and megabytes. Taken from the page unless you change them.', html`<div class="cfse-pair">
         <input type="number" class="input" data-limit="timeLimitMs" aria-label="Time limit in milliseconds" min="100" max="30000" step="100" value="${problem.timeLimitMsOverride || problem.timeLimitMs}" />
@@ -124,7 +133,7 @@ export class SettingsDialog {
       ${compilerRow('cCompiler', 'C compiler', toolchains?.c)}
       ${fields(RUNNER_FIELDS)}
       ${added('runner')}
-      <h3>Files on this Mac</h3>
+      <h3>Files on this ${COMPUTER}</h3>
       ${fields(DISK_FIELDS)}`;
 
     const { language } = settings;

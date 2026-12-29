@@ -1,17 +1,27 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { beforeEach, test } from 'node:test';
 import { dataDir } from './helpers.mjs';
 import { SharedFile, caretAfter } from '../../extension/src/features/vscode.js';
 
-const { editorCommands, expandFolder, fileInside, safeName, vscodeRoutes } = await import('../../native-host/routes/vscode.js');
+const { editorCommands, expandFolder, fileInside, parseSession, readShim, runCommand, safeName, vscodeRoutes } = await import('../../native-host/routes/vscode.js');
 const folder = path.join(dataDir, 'workspace');
 const file = path.join(folder, '1999C_showering.cpp');
 const opened = path.join(dataDir, 'opened.txt');
 // Stands in for the editor: it only writes down what it was asked to open.
-const stub = path.join(dataDir, 'editor.sh');
-fs.writeFileSync(stub, `#!/bin/sh\nprintf '%s\\n' "$@" >> "${opened}"\n`, { mode: 0o755 });
+const stub = path.join(dataDir, process.platform === 'win32' ? 'editor.exe' : 'editor.sh');
+if (process.platform === 'win32') {
+  // Windows starts no scripts without a shell, so there it is a program.
+  const { detectToolchains } = await import('../../native-host/runner.js');
+  const source = path.join(dataDir, 'editor.c');
+  fs.writeFileSync(source, `#include <stdio.h>\nint main(int n, char **args) { FILE *f = fopen(${JSON.stringify(opened)}, "a"); for (int i = 1; i < n; i++) fprintf(f, "%s\\n", args[i]); return fclose(f); }\n`);
+  execFileSync(detectToolchains().c.default, [source, '-o', stub]);
+} else {
+  fs.writeFileSync(stub, `#!/bin/sh\nprintf '%s\\n' "$@" >> "${opened}"\n`, { mode: 0o755 });
+}
 process.env.CFSE_EDITOR_COMMAND = stub;
 
 const call = async (route, body) => {
@@ -210,14 +220,15 @@ test('nothing outside the folder', async () => {
   fs.mkdirSync(folder, { recursive: true });
   const outside = path.join(dataDir, 'outside.cpp');
   fs.writeFileSync(outside, 'safe');
-  fs.symlinkSync(outside, path.join(folder, 'link.cpp'));
+  // Windows lets only some users make links to files, but everybody those to folders.
+  try { fs.symlinkSync(outside, path.join(folder, 'link.cpp')); } catch (err) { if (process.platform !== 'win32') throw err; fs.mkdirSync(path.join(folder, 'link.cpp')); }
   for (const fileName of ['../outside.cpp', '..', '.', '', '/etc/hosts', '.zshrc', 'a/b.cpp', '-rf', 'link.cpp', 'a\0.cpp', undefined]) {
     for (const route of ['read', 'write', 'open']) assert.equal((await call(`/vscode/${route}`, { folder, fileName, code: 'x' })).ok, false, `${route} ${fileName}`);
   }
   assert.equal(fs.readFileSync(outside, 'utf8'), 'safe');
   for (const bad of ['', '  ', 'relative/dir', '../x']) assert.throws(() => expandFolder(bad));
-  assert.equal(expandFolder('~/x'), path.join(process.env.HOME, 'x'));
-  fs.symlinkSync(dataDir, path.join(folder, 'dir'));
+  assert.equal(expandFolder('~/x'), path.join(os.homedir(), 'x'));
+  fs.symlinkSync(dataDir, path.join(folder, 'dir'), 'junction');
   assert.throws(() => fileInside(folder, ['dir', 'outside.cpp']), /link/);
 });
 
@@ -227,9 +238,71 @@ test('names of files', () => {
   assert.equal(safeName('Задача', 'x'), 'x');
 });
 
+test('folders and names on Windows', () => {
+  const windows = (folder) => expandFolder(folder, 'win32');
+  assert.equal(windows('C:\\Users\\me\\code\\'), 'C:\\Users\\me\\code');
+  assert.equal(windows(' d:/cp/round '), 'd:\\cp\\round');
+  assert.equal(windows('\\\\server\\share\\cp'), '\\\\server\\share\\cp');
+  for (const bad of ['\\code', '/code', 'C:code', 'code', '\\\\.\\C:', '\\\\?\\C:\\x', 'C:\\a\0b']) assert.throws(() => windows(bad), /a drive such as C:\\ or with ~/, bad);
+  assert.throws(() => expandFolder('C:\\code', 'linux'), /starting with \/ or ~\./);
+
+  assert.deepEqual(['CON', 'nul', 'aux.h', 'Com1', 'LPT9.tar.gz', 'console', 'com10'].map((name) => safeName(name, '', 'win32')), ['CON_', 'nul_', 'aux_.h', 'Com1_', 'LPT9_.tar.gz', 'console', 'com10']);
+  assert.equal(safeName('CON', '', 'linux'), 'CON');
+  fs.mkdirSync(folder, { recursive: true });
+  for (const name of ['nul', 'CON.cpp', 'com1.cpp', 'a.cpp.', 'x.']) assert.throws(() => fileInside(folder, [name], { platform: 'win32' }), /cannot be used/, name);
+  assert.ok(fileInside(folder, ['1999C_console.cpp'], { platform: 'win32' }));
+});
+
+test('editors on Windows are started without a shell', () => {
+  const env = { LOCALAPPDATA: 'C:\\Users\\me\\AppData\\Local', ProgramFiles: 'C:\\Program Files', Path: 'C:\\Windows;"D:\\Apps\\Code\\bin";relative' };
+  const shim = (program, script) => `@echo off\r\nsetlocal\r\nset VSCODE_DEV=\r\nset ELECTRON_RUN_AS_NODE=1\r\n"%~dp0${program}" "%~dp0${script}" %*\r\nendlocal\r\n`;
+  const files = {
+    'C:\\Users\\me\\AppData\\Local\\Programs\\Microsoft VS Code\\bin\\code.cmd': shim('..\\Code.exe', '..\\994fd12f8d\\resources\\app\\out\\cli.js'),
+    'C:\\Users\\me\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe': '',
+    'C:\\Users\\me\\AppData\\Local\\Programs\\Microsoft VS Code\\994fd12f8d\\resources\\app\\out\\cli.js': '',
+    'D:\\Apps\\Code\\bin\\code.cmd': shim('..\\Code.exe', '..\\resources\\app\\out\\cli.js'), // its Code.exe is gone
+    'C:\\Program Files\\cursor\\resources\\app\\bin\\cursor.cmd': shim('..\\..\\..\\Cursor.exe', '..\\out\\cli.js'),
+    'C:\\Program Files\\cursor\\Cursor.exe': '',
+    'C:\\Program Files\\cursor\\resources\\app\\out\\cli.js': '',
+  };
+  delete process.env.CFSE_EDITOR_COMMAND;
+  const found = editorCommands('C:\\Users\\me', (file) => file in files, { platform: 'win32', env, read: (file) => files[file] });
+  process.env.CFSE_EDITOR_COMMAND = stub;
+  assert.deepEqual(found.map((e) => [e.name, e.command, e.args[0]]), [
+    ['VS Code', 'C:\\Users\\me\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe', 'C:\\Users\\me\\AppData\\Local\\Programs\\Microsoft VS Code\\994fd12f8d\\resources\\app\\out\\cli.js'],
+    ['Cursor', 'C:\\Program Files\\cursor\\Cursor.exe', 'C:\\Program Files\\cursor\\resources\\app\\out\\cli.js'],
+  ]);
+  assert.deepEqual(found[0].env, { ELECTRON_RUN_AS_NODE: '1' });
+  assert.equal(readShim('C:\\x\\code.cmd', '@"D:\\scoop\\code.cmd" %*'), null);
+});
+
+test('editors on Linux: PATH, the usual folders and Flatpak', () => {
+  const files = ['/opt/mine/code', '/snap/bin/code', '/home/me/.local/share/flatpak/exports/bin/com.vscodium.codium'];
+  delete process.env.CFSE_EDITOR_COMMAND;
+  const found = editorCommands('/home/me', (file) => files.includes(file), { platform: 'linux', env: { PATH: '/opt/mine:.:/usr/bin' } });
+  process.env.CFSE_EDITOR_COMMAND = stub;
+  assert.deepEqual(found.map((e) => [e.name, e.command]), [['VS Code', files[0]], ['VS Code', files[1]], ['VSCodium', files[2]]]);
+  assert.deepEqual(parseSession("DISPLAY=:0\nHOME=/home/me\nSSH_AUTH_SOCK=/run/user/1000/keyring/ssh\nXAUTHORITY=$'/run/a b'\n"), { DISPLAY: ':0', SSH_AUTH_SOCK: '/run/user/1000/keyring/ssh' });
+});
+
+test('a command that hangs is stopped with its children, and an editor may stay', async () => {
+  const mark = path.join(dataDir, 'mark');
+  // The child writes long after both have to be gone.
+  const child = `setTimeout(() => require('fs').writeFileSync(${JSON.stringify(mark)}, 'alive'), 1500)`;
+  const parent = `require('child_process').spawn(process.execPath, ['-e', ${JSON.stringify(child)}], { stdio: 'inherit' }); console.log('started'); setInterval(() => {}, 1000)`;
+  const res = await runCommand(process.execPath, ['-e', parent], { timeoutMs: 500 });
+  assert.deepEqual([res.timedOut, res.stdout.trim()], [true, 'started']);
+  await new Promise((r) => setTimeout(r, 1500));
+  assert.equal(fs.existsSync(mark), false);
+  const editor = await runCommand(process.execPath, ['-e', child], { timeoutMs: 100, mayStay: true });
+  assert.equal(editor.timedOut, true);
+  await new Promise((r) => setTimeout(r, 2500));
+  assert.equal(fs.existsSync(mark), true);
+});
+
 test('editors are looked for in a sensible order, and a missing one is said plainly', async () => {
   delete process.env.CFSE_EDITOR_COMMAND;
-  const found = editorCommands('/Users/me', (f) => f === '/Users/me/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code' || f === '/usr/local/bin/cursor');
+  const found = editorCommands('/Users/me', (f) => f === '/Users/me/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code' || f === '/usr/local/bin/cursor', { platform: 'darwin' });
   assert.deepEqual(found.map((e) => [e.name, path.basename(e.command)]), [['VS Code', 'code'], ['VS Code', 'open'], ['Cursor', 'cursor'], ['Cursor', 'open'], ['VSCodium', 'open']]);
   process.env.CFSE_EDITOR_COMMAND = path.join(dataDir, 'nothing-here');
   const panel = fakePanel('mine');

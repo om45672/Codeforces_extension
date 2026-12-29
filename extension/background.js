@@ -42,7 +42,7 @@ async function daemonFetch(pathname, { method = 'GET', body = null, signal = und
     return {
       ok: false,
       hostMissing: true,
-      error: 'Missing local-token.json. Run install.sh, then reload the extension in chrome://extensions.',
+      error: 'The local runner is not set up yet. Install it with the command in Settings, then reload the extension in chrome://extensions.',
     };
   }
 
@@ -69,7 +69,7 @@ async function daemonFetch(pathname, { method = 'GET', body = null, signal = und
     return {
       ok: false,
       hostMissing: true,
-      error: 'Local runner daemon is not reachable on 127.0.0.1:27125. Run install.sh once in Terminal.',
+      error: 'The local runner does not answer on 127.0.0.1:27125. Settings has the command that starts it.',
     };
   }
 }

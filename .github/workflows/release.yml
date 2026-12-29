@@ -1,4 +1,4 @@
-# Push a tag such as v1.2.0 to publish that version: the tests run, and cf-side-editor.zip is attached to a new release.
+# Push a tag such as v1.2.0 to publish that version: the tests run on all three systems, and cf-side-editor.zip is attached to a new release.
 name: Release
 
 on:
@@ -8,8 +8,13 @@ on:
 permissions: {}
 
 jobs:
+  tests:
+    uses: ./.github/workflows/tests.yml
+    permissions:
+      contents: read
+
   package:
-    # The runner that is tested uses macOS tools such as /usr/bin/time -l
+    needs: tests
     runs-on: macos-26
     timeout-minutes: 30
     permissions:
@@ -30,13 +35,10 @@ jobs:
               exit 1
             fi
           done
-      - name: Install the compilers the tests use
-        run: brew install gcc llvm
       - name: Build, and check that the built file in the repository is up to date
         run: |
           npm run build
           git diff --exit-code --stat -- extension/dist
-      - run: npm test
       - run: npm run package
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:

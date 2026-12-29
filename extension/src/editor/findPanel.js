@@ -1,4 +1,5 @@
 import { CM } from '../vendor/codemirror.js';
+import { hasMainKey } from '../state/platform.js';
 import { ICONS } from '../ui/icons.js';
 
 const MAX_COUNTED = 999;
@@ -17,10 +18,10 @@ export function createFindPanel(view) {
           <output></output>
           <button type="button" class="cfse-find-flag" data-flag="caseSensitive" aria-pressed="false" data-tip="Match case" aria-label="Match case">${ICONS.caseSensitive}</button>
           <button type="button" class="cfse-find-flag" data-flag="wholeWord" aria-pressed="false" data-tip="Whole word" aria-label="Whole word">${ICONS.wholeWord}</button>
-          <button type="button" class="cfse-find-flag" data-flag="regexp" aria-pressed="false" data-tip="Regular expression" aria-label="Regular expression">${ICONS.regex}</button>
+          <button type="button" class="cfse-find-flag" data-flag="regexp" aria-pressed="false" data-tip="Regular expression" aria-label="Regular expression"><span aria-hidden="true">.*</span></button>
         </label>
-        <button type="button" class="btn" data-variant="ghost" data-size="icon-sm" data-find="prev" data-tip="Previous match" data-key="⇧↵" aria-label="Previous match">${ICONS.arrowUp}</button>
-        <button type="button" class="btn" data-variant="ghost" data-size="icon-sm" data-find="next" data-tip="Next match" data-key="↵" aria-label="Next match">${ICONS.arrowDown}</button>
+        <button type="button" class="btn" data-variant="ghost" data-size="icon-sm" data-find="prev" data-tip="Previous match" data-key="⇧↵" aria-label="Previous match">${ICONS.chevronUp}</button>
+        <button type="button" class="btn" data-variant="ghost" data-size="icon-sm" data-find="next" data-tip="Next match" data-key="↵" aria-label="Next match">${ICONS.chevronDown}</button>
         <button type="button" class="btn" data-variant="ghost" data-size="sm" data-find="select" data-tip="Put a cursor at every match">Select all</button>
         <button type="button" class="btn" data-variant="ghost" data-size="icon-sm" data-find="close" data-tip="Close" data-key="esc" aria-label="Close find">${ICONS.close}</button>
       </div>
@@ -102,8 +103,9 @@ export function createFindPanel(view) {
     const mod = e.metaKey || e.ctrlKey;
     const run = (command) => { e.preventDefault(); e.stopPropagation(); command(view); };
     if (e.key === 'Escape') run(actions.close);
-    else if (mod && e.key.toLowerCase() === 'g') run(e.shiftKey ? CM.findPrevious : CM.findNext);
+    else if (e.key === 'F3' || (mod && e.key.toLowerCase() === 'g')) run(e.shiftKey ? CM.findPrevious : CM.findNext);
     else if (mod && e.key.toLowerCase() === 'f') run(() => find.select());
+    else if (hasMainKey(e) && e.key.toLowerCase() === 'h') run(openReplace); // or Chrome opens its history
     else if (e.key === 'Enter' && !mod && !e.altKey) run(e.target === replace ? CM.replaceNext : e.shiftKey ? CM.findPrevious : CM.findNext);
   });
   dom.addEventListener('cfse:replace', () => { toggleReplace(true); (find.value ? replace : find).select(); });

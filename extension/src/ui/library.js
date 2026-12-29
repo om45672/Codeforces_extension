@@ -1,10 +1,12 @@
 import { CodeEditor } from '../editor/codeEditor.js';
 import { renderCode } from '../editor/editorTheme.js';
 import { parseVscodeSnippets } from '../editor/snippets.js';
-import { HEADERS_DIR, INSTALL_CMD, LANGUAGES, LANGUAGE_ORDER, NEEDS_MAC, ON_MAC, VSCODE_SNIPPETS_DIR, expandTemplatePlaceholders } from '../state/defaults.js';
+import { HEADERS_DIR, INSTALL_CMD, LANGUAGES, LANGUAGE_ORDER, expandTemplatePlaceholders } from '../state/defaults.js';
+import { COMPUTER, HAS_RUNNER, NO_RUNNER, SYSTEM, TERMINAL, snippetsPlace } from '../state/platform.js';
 import { copyFrom, formatBytes, html, icon, iconButton, raw } from './dom.js';
 
 const AUTOSAVE_MS = 500;
+const SNIPPETS = snippetsPlace(SYSTEM);
 const TOKENS = ['CURSOR', 'PROBLEM_NAME', 'CONTEST_ID', 'INDEX', 'URL', 'DATE', 'TIME_LIMIT', 'MEMORY_LIMIT'].map((t) => `{{${t}}}`);
 const NEW_PACK = `{
   "Disjoint set": {
@@ -272,7 +274,7 @@ class SnippetShelf extends Shelf {
     this.layout(
       html`${button('upload', 'upload', 'Add a VS Code file')}${button('create', 'plus', 'Write or paste one', 'ghost')}
         <div class="cfse-side-list">${packs.map((p) => entry(p.id, p.name, `${LANGUAGES[p.language]?.label || 'Any language'}, ${count(p)}`, p.id === this.id))}</div>
-        <p class="cfse-note">VS Code keeps yours in <code>${VSCODE_SNIPPETS_DIR}</code>. In the file picker press ⌘⇧G and paste the path. ${iconButton('copy', 'Copy the path', 'data-do="copyPath"')}</p>`,
+        <p class="cfse-note">VS Code keeps yours in <code>${SNIPPETS.folder}</code>. ${SNIPPETS.hint} ${iconButton('copy', 'Copy the path', 'data-do="copyPath"')}</p>`,
       pack ? html`
         <header>
           <input type="text" class="input" data-field="name" value="${pack.name}" aria-label="File name" spellcheck="false" />
@@ -383,7 +385,7 @@ class SnippetShelf extends Shelf {
   }
 
   copyPath(target) {
-    copyFrom(target, VSCODE_SNIPPETS_DIR);
+    copyFrom(target, SNIPPETS.folder);
   }
 }
 
@@ -407,7 +409,7 @@ class HeaderShelf extends Shelf {
 
   async render() {
     if (!this.panel.hostReady) {
-      this.el.innerHTML = html`<div class="cfse-empty">${icon('terminal')}<b>The local runner is not running</b>${ON_MAC ? html`<p>Headers are files on this Mac. Start the runner once in Terminal:</p><code>${INSTALL_CMD}</code>` : html`<p>${NEEDS_MAC}</p>`}</div>`;
+      this.el.innerHTML = html`<div class="cfse-empty">${icon('terminal')}<b>The local runner is not running</b>${HAS_RUNNER ? html`<p>Headers are files on this ${COMPUTER}. Start the runner once in ${TERMINAL}:</p><code>${INSTALL_CMD}</code>` : html`<p>${NO_RUNNER}</p>`}</div>`;
       return;
     }
     this.files = (await this.request('list')).headers || [];

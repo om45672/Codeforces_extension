@@ -10,12 +10,12 @@ import { Repository, describe as describeProblem, mayPublish, stillHeld } from '
 const home = path.join(dataDir, 'home');
 fs.mkdirSync(home);
 const globalConfig = path.join(home, 'gitconfig');
-Object.assign(process.env, { HOME: home, GIT_CONFIG_GLOBAL: globalConfig, GIT_CONFIG_NOSYSTEM: '1' });
+Object.assign(process.env, { HOME: home, USERPROFILE: home, GIT_CONFIG_GLOBAL: globalConfig, GIT_CONFIG_NOSYSTEM: '1' });
 for (const name of Object.keys(process.env)) if (/^GIT_(AUTHOR|COMMITTER)_/.test(name)) delete process.env[name];
 const IDENTITY = '[user]\n\tname = Ada\n\temail = ada@example.com\n[init]\n\tdefaultBranch = main\n';
 fs.writeFileSync(globalConfig, IDENTITY);
 
-const { explain, githubRoutes, shownAddress } = await import('../../native-host/routes/github.js');
+const { explain, gitCandidates, gitEnv, githubRoutes, shownAddress } = await import('../../native-host/routes/github.js');
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const call = async (route, body) => {
   try {
@@ -73,6 +73,39 @@ test('works in a repository without any commit', async () => {
   assert.deepEqual(log(), ['Solve 1999C Showering (Codeforces)']);
 });
 
+test('line breaks that git changes are no changes', async () => {
+  await call('/github/save', solution({ code: 'int main(){\n}\n' }));
+  // What Git for Windows leaves in a file it has written itself.
+  git(repo, 'config', 'core.autocrlf', 'true');
+  git(repo, 'config', 'core.safecrlf', 'true');
+  fs.rmSync(path.join(repo, FILE));
+  git(repo, 'checkout', '-q', '--', FILE);
+  assert.equal(fs.readFileSync(path.join(repo, FILE), 'utf8'), 'int main(){\r\n}\r\n');
+  assert.equal((await call('/github/save', solution({ code: 'int main(){\n}\n' }))).committed, false);
+  const better = await call('/github/save', solution({ code: 'int main(){\n  return 0;\n}\n' }));
+  assert.equal(better.committed, true, better.error);
+  assert.equal(git(repo, 'status', '--porcelain'), '');
+  assert.equal((await call('/github/save', solution({ code: 'int main(){\n  return 0;\n}\n' }))).committed, false);
+  const other = await call('/github/save', solution({ index: 'D' }));
+  assert.equal(other.committed, true, other.error);
+  assert.equal(execFileSync('git', ['show', `HEAD:${FILE}`], { cwd: repo, encoding: 'utf8' }), 'int main(){\n  return 0;\n}\n', 'the repository keeps plain ones');
+});
+
+test('git is found on every system and answers in English', () => {
+  const windows = gitCandidates('win32', { ProgramFiles: 'C:\\Program Files', LOCALAPPDATA: 'C:\\Users\\me\\AppData\\Local' }, 'C:\\Users\\me');
+  assert.equal(windows[0], 'C:\\Program Files\\Git\\cmd\\git.exe');
+  assert.ok(windows.includes('C:\\Users\\me\\AppData\\Local\\Programs\\Git\\cmd\\git.exe'));
+  assert.ok(gitCandidates('linux', {}).includes('/usr/bin/git'));
+  const linux = gitEnv({ PATH: '/snap/bin', LANGUAGE: 'de', LANG: 'de_DE.UTF-8', GIT_DIR: '/x' }, 'linux');
+  assert.deepEqual([linux.PATH, linux.LANGUAGE, linux.LC_ALL, linux.GIT_DIR], ['/snap/bin:/usr/local/bin:/usr/bin:/bin', undefined, 'C.UTF-8', undefined]);
+  const onWindows = gitEnv({ Path: 'C:\\Windows;C:\\Tools' }, 'win32');
+  assert.deepEqual([onWindows.Path, 'PATH' in onWindows], ['C:\\Windows;C:\\Tools', false]);
+  const ssh = (env) => [env.SSH_ASKPASS, env.SSH_ASKPASS_REQUIRE];
+  assert.deepEqual(ssh(onWindows), ['false', 'force'], 'ssh does not wait for a passphrase');
+  assert.deepEqual(ssh(gitEnv({ SSH_ASKPASS: 'C:\\ask.exe' }, 'win32')), ['C:\\ask.exe', 'force']);
+  assert.deepEqual(ssh(linux), [undefined, undefined]);
+});
+
 test("changes of the user's own are left alone", async () => {
   await call('/github/save', solution());
   fs.writeFileSync(path.join(repo, FILE), 'my notes');
@@ -97,7 +130,7 @@ test('ignored files, links and odd names', async () => {
   assert.match((await call('/github/save', solution())).error, /ignored/);
   const outside = path.join(dataDir, `outside-${count}`);
   fs.mkdirSync(outside);
-  fs.symlinkSync(outside, path.join(repo, 'atcoder'));
+  fs.symlinkSync(outside, path.join(repo, 'atcoder'), 'junction');
   assert.match((await call('/github/save', solution({ judge: 'atcoder' }))).error, /link/);
   assert.deepEqual(fs.readdirSync(outside), []);
   const res = await call('/github/save', solution({ judge: '../..', contest: '../x', index: '-A', name: 'a/b "c" $(d) Ü' }));

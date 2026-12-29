@@ -52,7 +52,7 @@
   <div class="front-side dark">
     <p class="lead">CF Side Editor is a free browser extension. Write, test and submit on the page you are reading, and see the verdict as it comes in.</p>
     <div class="front-go"><a class="btn" href="#install">Install</a><a class="btn" data-variant="outline" href="#demo" id="open-demo"><svg class="i" aria-hidden="true"><use href="img/icons.svg#play"/></svg>Demo</a></div>
-    <p class="fine">Codeforces and AtCoder, in Chrome, Edge, Brave and Arc. Running tests needs a Mac.</p>
+    <p class="fine">Codeforces and AtCoder, in Chrome, Edge, Brave and Arc. On a Mac, Windows or Linux.</p>
   </div>
   <p class="legal">Not affiliated with Codeforces or AtCoder.</p>
   <a class="down" href="#tools" aria-label="Scroll to the features"><svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></a>
@@ -130,7 +130,7 @@ int main() {
         <dl id="case"></dl>
         <div class="hidden-tests"><p>24 more tests when you submit</p><div class="cells" id="cells" aria-hidden="true"></div></div></div>
     </div>
-    <p class="fine">A small interpreter runs it here, so keep to simple C++ without vectors. The extension uses the compiler on your own Mac.</p>
+    <p class="fine">A small interpreter runs it here, so keep to simple C++ without vectors. The extension uses the compiler on your own computer.</p>
   </div>
 </section>
 
@@ -162,7 +162,7 @@ int main() {
       <div class="st-out"><dl><div><dt>Inputs tried</dt><dd id="st-n">0</dd></div><div><dt>Your answer</dt><dd id="st-yours">?</dd></div><div><dt>Right answer</dt><dd id="st-right">?</dd></div></dl>
       <p id="st-say" role="status">Press Start to try random inputs.</p></div>
     </div>
-    <p class="fine">Both solutions really run here, in JavaScript. In the extension it is your own program, on your Mac.</p>
+    <p class="fine">Both solutions really run here, in JavaScript. In the extension it is your own program, on your computer.</p>
   </div>
 </section>
 
@@ -175,7 +175,7 @@ int main() {
     <article class="tile w4" id="t-bar"><div class="tile-show" aria-hidden="true"><div class="round"><b id="clock">10:09</b><div id="round-tabs"></div></div></div><h3>The contest stays in view</h3><p>Solved, tried and the time left, in a row above your code.</p></article>
     <article class="tile w4" id="t-ask"><div class="tile-show" aria-hidden="true"><div class="ask"><b>Submit this code?</b><p id="ask-say"></p><span class="ask-row"><i>Submit anyway</i><i class="on">Cancel</i></span></div></div><h3>It asks before a mistake</h3><p>A failing test, code you already sent, tests you did not run.</p></article>
     <article class="tile w4" id="t-again"><div class="tile-show" aria-hidden="true"><div class="again" id="again"></div></div><h3>Problems come back</h3><p>Solve it again in days or months, depending on how it went.</p></article>
-    <article class="tile w5" id="t-git"><div class="tile-show" aria-hidden="true"><div class="git" id="git"><div><b>Your Mac</b><ul></ul></div><div><b>GitHub</b><ul></ul></div><p id="git-say"></p></div></div><h3>Solutions on your GitHub</h3><p>Each accepted solution is a commit. Pushing waits until the contest is over. Off until you turn it on.</p></article>
+    <article class="tile w5" id="t-git"><div class="tile-show" aria-hidden="true"><div class="git" id="git"><div><b>Your computer</b><ul></ul></div><div><b>GitHub</b><ul></ul></div><p id="git-say"></p></div></div><h3>Solutions on your GitHub</h3><p>Each accepted solution is a commit. Pushing waits until the contest is over. Off until you turn it on.</p></article>
     <article class="tile w7" id="t-keys"><div class="tile-show"><div class="kb" id="kb" aria-hidden="true"></div><div class="combos" id="combos" role="group" aria-label="Shortcuts"></div></div><h3>Hands on the keyboard</h3><p>Run, submit, search and move between problems without the mouse. Try one here, or on your own keyboard.</p></article>
     <article class="tile w4" id="t-heads"><div class="tile-show" aria-hidden="true"><pre class="code" id="heads"></pre></div><h3>Your headers, sent along</h3><p>The judge gets their code. Your editor keeps the one line.</p></article>
     <article class="tile w4" id="t-fill"><div class="tile-show" aria-hidden="true"><pre class="code" id="fill"></pre></div><h3>Templates fill themselves in</h3><p>Name, limits and date of the problem you opened.</p></article>
@@ -183,7 +183,6 @@ int main() {
     </div>
     <div class="accordion full">
       <details><summary>Every shortcut<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div>
-        <p id="keys-note" hidden>On Windows and Linux, press Ctrl for ⌘ and Alt for ⌥. The palette and the next problem have their buttons there, and Alt+Shift+E hides the editor.</p>
         <div class="keys">
         <table><caption>Solving</caption><thead class="sr"><tr><th scope="col">Shortcut</th><th scope="col">What it does</th></tr></thead><tbody>
 <tr><td><kbd class="kbd">⌘'</kbd></td><td>Run the tests, or stop them</td></tr>
@@ -215,8 +214,8 @@ int main() {
         </tbody></table>
         </div></div></details>
       <details><summary>Everything else it does<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div class="rest">
-        <div><h3>Editor</h3><ul><li>CodeMirror 6 with bracket colours, folding, several cursors and an optional minimap</li><li>Suggestions from your snippets, macros, code and the standard library</li><li>clangd on a Mac: types, errors and unused variables</li><li>Open in VS Code, Cursor or VSCodium, and both stay the same</li></ul></div>
-        <div><h3>Tests</h3><ul><li>C++, C and Python run on your Mac. Java has highlighting and templates</li><li>Processor time and memory of every test, with the time limit of the problem</li><li>256 MB of stack, so deep recursion works</li><li>Split a sample into its cases to see which one fails</li><li><code>LOCAL</code> is defined, and <code>stderr</code> is shown apart</li><li>Checkers in C++ with <code>testlib.h</code>, or in Python</li></ul></div>
+        <div><h3>Editor</h3><ul><li>CodeMirror 6 with bracket colours, folding, several cursors and an optional minimap</li><li>Suggestions from your snippets, macros, code and the standard library</li><li>With clangd: types, errors and unused variables</li><li>Open in VS Code, Cursor or VSCodium, and both stay the same</li></ul></div>
+        <div><h3>Tests</h3><ul><li>C++, C and Python run on your computer. Java has highlighting and templates</li><li>Processor time and memory of every test, with the time limit of the problem</li><li>256 MB of stack, so deep recursion works</li><li>Split a sample into its cases to see which one fails</li><li><code>LOCAL</code> is defined, and <code>stderr</code> is shown apart</li><li>Checkers in C++ with <code>testlib.h</code>, or in Python</li></ul></div>
         <div><h3>Reading</h3><ul><li>Text size of the problem, and a focus mode that hides the rest</li><li>Works on contests, the problem set, gyms, groups and courses</li><li>Drag the edges to give the code or the tests more room</li></ul></div>
         <div><h3>Practice</h3><ul><li>A list of everything due, planned or noted</li><li>At most one reminder a day</li><li>Ratings, tags and editorials stay closed while a contest runs</li><li>Templates, snippets and headers can be saved to a file and loaded again</li></ul></div></div></details>
     </div>
@@ -232,17 +231,24 @@ int main() {
 
 <section class="split install" id="install" aria-labelledby="h-install">
   <div class="side top"><div><h2 id="h-install">Install it in a minute or two.</h2></div></div>
-  <div class="side dark top say"><div><p>On a Mac, paste one command into Terminal. On Windows or Linux, download a zip. Then load the folder in your browser.</p>
+  <div class="side dark top say"><div><p>Paste one command, or download a zip. Then load the folder in your browser.</p>
     <p class="on-phone" id="on-phone" hidden><b>You are on a phone or tablet.</b> The extension needs a browser on a computer, so open this page there.</p></div></div>
   <div class="side way" id="on-mac"><div><h2>On a Mac <span class="badge" hidden>Your computer</span></h2><p>Paste this into Terminal and press Return.</p>
-    <div class="act"><code id="cmd"><span>curl -fsSL https://om45672.github.io/</span><wbr><span>Codeforces_extension/install.sh | bash</span></code><button type="button" class="btn" data-size="lg" data-copy="#cmd" data-what="command"><svg class="i" aria-hidden="true"><use href="img/icons.svg#copy"/></svg><span>Copy</span></button></div>
+    <div class="act"><code class="cmd" id="cmd-mac"><span>curl -fsSL https://om45672.github.io/</span><wbr><span>Codeforces_extension/install.sh | bash</span></code><button type="button" class="btn" data-size="lg" data-copy="#cmd-mac" data-what="command for a Mac"><svg class="i" aria-hidden="true"><use href="img/icons.svg#copy"/></svg><span>Copy</span></button></div>
     <dl><div><dt>What it does</dt><dd>Downloads the extension to <code>~/cf-side-editor</code>, sets up the small program that runs your tests, and opens <code>chrome://extensions</code>. You can <a href="install.sh">read the script</a> first.</dd></div>
-      <div><dt>For tests</dt><dd><a href="https://nodejs.org">Node.js</a> 18 or newer and a C++ compiler. <code>xcode-select --install</code> gets you Apple’s.</dd></div>
-      <div><dt>No Terminal</dt><dd><a href="https://github.com/om45672/Codeforces_extension/releases/latest/download/cf-side-editor.zip">Download the zip</a> and unpack it in your home folder: macOS keeps the test runner out of Desktop, Documents, Downloads and iCloud Drive. For tests, run <code>bash ~/cf-side-editor/install.sh</code>.</dd></div></dl></div></div>
-  <div class="side dark way" id="on-other"><div><h2>On Windows or Linux <span class="badge" hidden>Your computer</span></h2><p>Download this, unzip it, and put the folder where it can stay.</p>
+      <div><dt>For tests</dt><dd><a href="https://nodejs.org">Node.js</a> 18 or newer and a C++ compiler. <code>xcode-select --install</code> gets you Apple’s.</dd></div></dl></div></div>
+  <div class="side way dark" id="on-windows"><div><h2>On Windows <span class="badge" hidden>Your computer</span></h2><p>Paste this into PowerShell and press Enter.</p>
+    <div class="act"><code class="cmd" id="cmd-windows"><span>irm https://om45672.github.io/</span><wbr><span>Codeforces_extension/install.ps1 | iex</span></code><button type="button" class="btn" data-size="lg" data-copy="#cmd-windows" data-what="command for Windows"><svg class="i" aria-hidden="true"><use href="img/icons.svg#copy"/></svg><span>Copy</span></button></div>
+    <dl><div><dt>What it does</dt><dd>Downloads the extension to <code>cf-side-editor</code> in your user folder, sets up the small program that runs your tests, and opens your browser. You can <a href="install.ps1">read the script</a> first.</dd></div>
+      <div><dt>For tests</dt><dd><a href="https://nodejs.org">Node.js</a> 18 or newer and a C++ compiler. <code>winget install BrechtSanders.WinLibs.POSIX.UCRT</code> gets you GCC.</dd></div></dl></div></div>
+  <div class="side way" id="on-linux"><div><h2>On Linux <span class="badge" hidden>Your computer</span></h2><p>Paste this into a terminal and press Enter.</p>
+    <div class="act"><code class="cmd" id="cmd-linux"><span>curl -fsSL https://om45672.github.io/</span><wbr><span>Codeforces_extension/install.sh | bash</span></code><button type="button" class="btn" data-size="lg" data-copy="#cmd-linux" data-what="command for Linux"><svg class="i" aria-hidden="true"><use href="img/icons.svg#copy"/></svg><span>Copy</span></button></div>
+    <dl><div><dt>What it does</dt><dd>Downloads the extension to <code>~/cf-side-editor</code>, sets up the small program that runs your tests, and opens your browser. You can <a href="install.sh">read the script</a> first.</dd></div>
+      <div><dt>For tests</dt><dd><a href="https://nodejs.org">Node.js</a> 18 or newer and a C++ compiler. On Debian and Ubuntu, <code>sudo apt install g++</code> gets you GCC.</dd></div></dl></div></div>
+  <div class="side dark way zip" id="zip"><div><h2>Or download the zip</h2><p>Unzip it and put the folder into your home folder, where it can stay.</p>
     <div class="act"><p><code>cf-side-editor.zip</code><span>about 1 MB</span></p><a class="btn" data-size="lg" href="https://github.com/om45672/Codeforces_extension/releases/latest/download/cf-side-editor.zip"><svg class="i" aria-hidden="true"><use href="img/icons.svg#download"/></svg>Download the zip</a></div>
     <dl><div><dt>What works</dt><dd>The editor, templates, submitting, verdicts, themes, history, notes and editorials.</dd></div>
-      <div><dt>Needs a Mac</dt><dd>Running tests on your computer, stress tests, debug mode, the console, clangd, VS Code and GitHub.</dd></div>
+      <div><dt>For tests</dt><dd>Run <code>bash ~/cf-side-editor/install.sh</code>, or on Windows <code>powershell -ExecutionPolicy Bypass -File "$HOME\cf-side-editor\install.ps1"</code>. macOS keeps the test runner out of Desktop, Documents and Downloads.</dd></div>
       <div><dt>The folder</dt><dd>The browser reads the extension from there every time it starts, so do not move or delete it.</dd></div></dl></div></div>
 </section>
 <script src="js/system.js"></script>
@@ -276,16 +282,16 @@ int main() {
       <section class="topic" aria-labelledby="q-before"><h3 id="q-before">Before you install</h3><div class="accordion">
         <details id="q-contests"><summary>Is it allowed in contests?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>It is an editor: you write the code and press Submit. Ratings, tags and editorials are closed while a contest runs, and solutions are pushed to GitHub only after it ends. The rules are the judge’s to make, so check them if you are unsure.</p></div></details>
         <details id="q-password"><summary>Does it see my password?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>It does not ask for one. You sign in to the judge as always, and the extension uses the judge’s own form in your browser.</p></div></details>
-        <details id="q-permissions"><summary>What may it do in my browser?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>It asks Chrome for as little as it can.</p><dl><div><dt>codeforces.com, atcoder.jp</dt><dd>Show the editor, read the samples, fill in the submit form.</dd></div><div><dt>kenkoooo.com</dt><dd>Get the difficulty of an AtCoder problem, when you ask for it.</dd></div><div><dt>127.0.0.1:27125</dt><dd>The program on your own Mac that runs the tests. It only listens on that Mac and needs a private key made during installation, so websites cannot use it.</dd></div><div><dt>Scripting</dt><dd>Open the submit page in the background, fill it in and close it again.</dd></div><div><dt>Notifications, alarms</dt><dd>Verdicts while you are elsewhere, and the daily reminder.</dd></div><div><dt>Storage without a limit</dt><dd>Your code, tests, templates, notes and history.</dd></div></dl></div></details>
-        <details id="q-code"><summary>Where is my code kept?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>In your browser, on your computer. With the Mac runner, templates and saved solutions are also in <code>~/.cf-side-editor</code>. There is no account, no server of ours and no tracking, on this page either. Your code goes to the judge when you press Submit, and to your own GitHub if you turn that on.</p></div></details>
+        <details id="q-permissions"><summary>What may it do in my browser?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>It asks Chrome for as little as it can.</p><dl><div><dt>codeforces.com, atcoder.jp</dt><dd>Show the editor, read the samples, fill in the submit form.</dd></div><div><dt>kenkoooo.com</dt><dd>Get the difficulty of an AtCoder problem, when you ask for it.</dd></div><div><dt>127.0.0.1:27125</dt><dd>The program on your own computer that runs the tests. It only listens on that computer and needs a private key made during installation, so websites cannot use it.</dd></div><div><dt>Scripting</dt><dd>Open the submit page in the background, fill it in and close it again.</dd></div><div><dt>Notifications, alarms</dt><dd>Verdicts while you are elsewhere, and the daily reminder.</dd></div><div><dt>Storage without a limit</dt><dd>Your code, tests, templates, notes and history.</dd></div></dl></div></details>
+        <details id="q-code"><summary>Where is my code kept?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>In your browser, on your computer. With the test runner, templates and saved solutions are also in <code>.cf-side-editor</code> in your home folder. There is no account, no server of ours and no tracking, on this page either. Your code goes to the judge when you press Submit, and to your own GitHub if you turn that on.</p></div></details>
         <details id="q-browsers"><summary>Which browsers work?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>Chrome and others built on Chromium, such as Edge, Brave and Arc. Firefox and Safari do not.</p></div></details>
       </div></section>
       <section class="topic" aria-labelledby="q-after"><h3 id="q-after">Once it is installed</h3><div class="accordion">
         <details id="q-missing"><summary>The editor does not appear. What now?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>Refresh the problem page. Check that you picked the folder <code>extension</code> and not the one around it, and that the panel is not just hidden: <kbd class="kbd" data-mod>⌘⇧E</kbd> shows it. If it still does not appear, <a href="https://github.com/om45672/Codeforces_extension/issues">tell us on GitHub</a>.</p></div></details>
-        <details id="q-mac"><summary>Why do the tests need a Mac?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>They run on your own compiler, through a small program that is written for macOS. On Windows and Linux everything that needs only the browser works.</p></div></details>
-        <details id="q-update"><summary>How do I update it?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>It does not update by itself. On a Mac, run the same line in Terminal again. Elsewhere, download the new zip and replace the folder. Then press the reload button of the extension in <code>chrome://extensions</code>.</p></div></details>
+        <details id="q-tests"><summary>What do the tests need?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>Your own compiler, <a href="https://nodejs.org">Node.js</a> and the small program that the install command sets up, on macOS, Windows or Linux. Without them everything that needs only the browser works.</p></div></details>
+        <details id="q-update"><summary>How do I update it?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>It does not update by itself. Run the same command again, or download the new zip and replace the folder. Then press the reload button of the extension in <code>chrome://extensions</code>.</p></div></details>
         <details id="q-store"><summary>Why is it not in the Chrome Web Store?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>For now it is shared straight from GitHub. That is why you load it by hand, and why updates do not come by themselves.</p></div></details>
-        <details id="q-remove"><summary>How do I remove it?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>On a Mac with the test runner, first run <code>bash ~/cf-side-editor/uninstall.sh</code>. Then click Remove in <code>chrome://extensions</code> and delete the folder. Your saved files stay in <code>~/.cf-side-editor</code> until you delete that too.</p></div></details>
+        <details id="q-remove"><summary>How do I remove it?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>If you have the test runner, first run <code>bash ~/cf-side-editor/uninstall.sh</code>, or on Windows <code>powershell -ExecutionPolicy Bypass -File "$HOME\cf-side-editor\uninstall.ps1"</code>. Then click Remove in <code>chrome://extensions</code> and delete the folder. Your saved files stay in <code>.cf-side-editor</code> in your home folder until you delete that too.</p></div></details>
       </div></section>
     </div>
 </div></section>

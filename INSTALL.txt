@@ -2,16 +2,17 @@ CF Side Editor
 ==============
 
 A code editor beside every Codeforces and AtCoder problem, for Chrome, Edge,
-Brave, Arc and other Chromium browsers.
+Brave, Arc and other Chromium browsers on Mac, Windows and Linux.
 https://om45672.github.io/Codeforces_extension/
 
 
 1. Put this folder where it can stay
 
-   Move the whole "cf-side-editor" folder to your home folder. Not Desktop,
-   Documents or Downloads: macOS does not let the part that runs your tests
-   work from there. The browser reads the extension from this folder every
-   time it starts, so do not delete it.
+   Move the whole "cf-side-editor" folder to your home folder (on Windows:
+   your user folder). On a Mac not to Desktop, Documents or Downloads: macOS
+   does not let the part that runs your tests work from there. The browser
+   reads the extension from this folder every time it starts, so do not
+   delete it.
 
 2. Add it to your browser
 
@@ -23,14 +24,26 @@ https://om45672.github.io/Codeforces_extension/
    Open any problem and the editor is there. Writing code, submitting,
    verdicts, themes, history and notes need nothing else.
 
-3. To run tests on your own computer (Mac only)
+3. To run tests on your own computer
 
-   You need Node.js (https://nodejs.org) and a C++ compiler:
+   You need Node.js 18 or newer (https://nodejs.org) and a C++ compiler.
+   Then run one command. It needs no administrator and no sudo.
+
+   Mac, in Terminal
        xcode-select --install      Apple's compiler
-       brew install gcc            GCC, which also has <bits/stdc++.h>
-
-   Then in Terminal:
+       brew install gcc            or GCC, which also has <bits/stdc++.h>
        bash ~/cf-side-editor/install.sh
+
+   Windows 10 and 11, in PowerShell
+       winget install OpenJS.NodeJS.LTS
+       winget install BrechtSanders.WinLibs.POSIX.UCRT      GCC
+       powershell -ExecutionPolicy Bypass -File "$HOME\cf-side-editor\install.ps1"
+
+   Linux, in a terminal (the names are those of Debian and Ubuntu)
+       sudo apt install nodejs g++ clangd
+       bash ~/cf-side-editor/install.sh
+   A browser from Flatpak cannot see the folder until you let it in.
+   install.sh tells you how.
 
    Press the reload button of the extension in chrome://extensions and
    refresh the problem page.
@@ -38,19 +51,26 @@ https://om45672.github.io/Codeforces_extension/
 
 Update
 
-   On a Mac, one command does it all:
+   One command does it all. It uses the folder "cf-side-editor" in your home
+   folder.
+   Mac and Linux:
        curl -fsSL https://om45672.github.io/Codeforces_extension/install.sh | bash
-   It uses the folder ~/cf-side-editor. Then press the reload button of the
-   extension in chrome://extensions.
+   Windows, in PowerShell:
+       irm https://om45672.github.io/Codeforces_extension/install.ps1 | iex
+   Then press the reload button of the extension in chrome://extensions.
 
-   Elsewhere: download the new zip, replace this folder with the new one and
-   press the reload button.
+   Without step 3 you can also download the new zip, replace this folder with
+   the new one and press the reload button.
 
 Uninstall
 
-       bash ~/cf-side-editor/uninstall.sh      (Mac, if you did step 3)
+   If you did step 3, first run
+       bash ~/cf-side-editor/uninstall.sh
+   or on Windows
+       powershell -ExecutionPolicy Bypass -File "$HOME\cf-side-editor\uninstall.ps1"
    Then click Remove in chrome://extensions and delete this folder. Your
-   saved files stay in ~/.cf-side-editor until you delete that too.
+   saved files stay in the folder ".cf-side-editor" in your home folder until
+   you delete that too.
 
 
 Not affiliated with Codeforces or AtCoder. The licences of the open-source

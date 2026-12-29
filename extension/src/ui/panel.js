@@ -2,7 +2,8 @@ import { CodeEditor } from '../editor/codeEditor.js';
 import { getActiveSnippetItems } from '../editor/snippets.js';
 import { FEATURES } from '../features/index.js';
 import { Features } from '../features/registry.js';
-import { DEFAULT_SETTINGS, INSTALL_CMD, LANGUAGES, LANGUAGE_ORDER, NEEDS_MAC, ON_MAC, expandTemplatePlaceholders } from '../state/defaults.js';
+import { DEFAULT_SETTINGS, INSTALL_CMD, LANGUAGES, LANGUAGE_ORDER, expandTemplatePlaceholders } from '../state/defaults.js';
+import { HAS_RUNNER, NO_RUNNER, ON_MAC, TERMINAL, freeAltGr, hasMainKey, keyLabel } from '../state/platform.js';
 import {
   getDefaultTemplateForLang,
   loadCachedCompilers,
@@ -33,17 +34,23 @@ import { TestsPane } from './testsPane.js';
 import { panelThemeCss, themeById, themeFor } from './theme.js';
 import { installTooltips } from './tooltip.js';
 
-/** The logo, as in generate-assets.mjs. */
-const LOGO = html`<svg class="cfse-logo" viewBox="0 0 128 128" aria-hidden="true"><path fill="#fff" d="M64 3H31A28 28 0 0 0 3 31v66a28 28 0 0 0 28 28h33z"/><path fill="#000" d="M64 3h33a28 28 0 0 1 28 28v66a28 28 0 0 1-28 28H64z"/><rect x="3" y="3" width="122" height="122" rx="28" fill="none" stroke="#808080" stroke-width="6"/><path class="left" stroke="#000" d="M49 37 23 64l26 27"/><path class="right" stroke="#fff" d="m79 37 26 27-26 27"/></svg>`;
+const BARS = html`<span class="cfse-bars" aria-hidden="true"><i></i><i></i><i></i></span>`;
 const DRAFT_DELAY_MS = 320;
-const LINT_DELAY_MS = 350;
+const LINT_DELAY_MS = 200;
+const LINT_AGAIN_MS = 1000;
 const SAVED_VISIBLE_MS = 1500;
+/** What the systems bring along: macOS, Windows, then Linux. */
+const SYSTEM_FONTS = '"SF Mono", Menlo, Monaco, "Cascadia Code", "Cascadia Mono", Consolas, "Ubuntu Sans Mono", "Ubuntu Mono", "DejaVu Sans Mono", "Liberation Mono", monospace';
 const FONTS = {
-  auto: '"JetBrains Mono", "Fira Code", "SF Mono", Menlo, Monaco, Consolas, monospace',
-  fira: '"Fira Code", "JetBrains Mono", "SF Mono", Menlo, monospace',
-  jetbrains: '"JetBrains Mono", "Fira Code", "SF Mono", Menlo, monospace',
-  sfmono: '"SF Mono", Menlo, Monaco, Consolas, monospace',
-  menlo: 'Menlo, Monaco, Consolas, monospace',
+  auto: `"JetBrains Mono", "Fira Code", ${SYSTEM_FONTS}`,
+  fira: `"Fira Code", "JetBrains Mono", ${SYSTEM_FONTS}`,
+  jetbrains: `"JetBrains Mono", "Fira Code", ${SYSTEM_FONTS}`,
+  sfmono: SYSTEM_FONTS,
+  menlo: `Menlo, ${SYSTEM_FONTS}`,
+  cascadia: `"Cascadia Code", ${SYSTEM_FONTS}`,
+  consolas: `Consolas, ${SYSTEM_FONTS}`,
+  ubuntu: `"Ubuntu Sans Mono", "Ubuntu Mono", ${SYSTEM_FONTS}`,
+  dejavu: `"DejaVu Sans Mono", ${SYSTEM_FONTS}`,
 };
 /** Settings that other tabs and the popup can change while this page is open. */
 const SHARED_SETTINGS = ['theme', 'restylePage', 'darkTheme', 'lightTheme', 'statementZoom', 'variableHints', 'hideSidebar'];
@@ -56,22 +63,22 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 function runnerTrouble(error) {
   if (/context invalidated/i.test(error)) return { text: 'The extension was updated. Reload this page to go on.' };
   if (/token mismatch/i.test(error)) return { text: 'Tests cannot run until you reload the extension at chrome://extensions.' };
-  if (!ON_MAC) return { text: NEEDS_MAC, expected: true };
-  return { text: 'Tests cannot run: the local runner is off. Start it once in Terminal:', command: INSTALL_CMD };
+  if (!HAS_RUNNER) return { text: NO_RUNNER, expected: true };
+  return { text: `Tests cannot run: the local runner is off. Start it once in ${TERMINAL}:`, command: INSTALL_CMD };
 }
 
 function shell({ site, problem, settings }) {
   const name = problem.name || problem.title.replace(/^(?:[A-Z]\d*|Ex)\.\s*/, '');
   return html`
-    <button type="button" class="cfse-reopen" id="cfse-reopen" data-action="open" data-tip="Open the editor" data-key="⌘⇧E">${LOGO}<span>Editor</span></button>
+    <button type="button" class="cfse-reopen" id="cfse-reopen" data-action="open" data-tip="Open the editor" data-key="⌘⇧E">${BARS}<span>Editor</span></button>
     <aside class="cfse-root" id="cfse-root" aria-label="${site.name} side editor">
       <div class="cfse-resize cfse-resize-panel" id="cfse-resize-panel" role="separator" aria-orientation="vertical" aria-label="Width of the editor" tabindex="0" data-tip="Drag to resize. Double-click to reset."></div>
       <header class="cfse-header"><div class="cfse-bar">
-        ${LOGO}
+        ${BARS}
         <div class="cfse-problem"><b>${problem.label || `${problem.contestId}${problem.index}`}</b><span title="${name}">${name}</span></div>
         <button type="button" class="btn cfse-timer" id="cfse-timer" data-variant="ghost" data-action="timer">${icon('timer')}<span>0:00</span></button>
         ${iconButton('reset', 'Reset the stopwatch', 'id="cfse-timer-reset" data-action="resetTimer" hidden')}
-        <button type="button" class="btn cfse-search" data-variant="ghost" data-action="palette" data-tip="Find any action, theme or snippet" data-key="⌘K" aria-label="Command palette">${icon('command')}</button>
+        <button type="button" class="btn cfse-search" data-variant="ghost" data-action="palette" data-tip="Find any action, theme or snippet" data-key="⌘K" aria-label="Command palette">${icon(ON_MAC ? 'command' : 'search')}</button>
         <div class="popover cfse-practice" id="cfse-practice-menu">
           <button type="button" class="btn" data-variant="ghost" data-size="icon" aria-expanded="false" aria-controls="cfse-practice" aria-label="Practice" data-tip="Rating, editorial and notes">${icon('lightbulb')}</button>
           <div data-popover aria-hidden="true" data-align="end" id="cfse-practice"></div>
@@ -83,8 +90,8 @@ function shell({ site, problem, settings }) {
         <button type="button" class="btn" data-variant="ghost" data-size="icon" data-action="settings" data-tip="Settings" aria-label="Settings">${icon('settings')}</button>
         <button type="button" class="btn" data-variant="ghost" data-size="icon" data-action="close" data-tip="Hide the editor" data-key="⌘⇧E" aria-label="Hide the editor">${icon('collapse')}</button>
         <div class="cfse-main">
-          <button type="button" class="btn" id="cfse-run" data-variant="secondary" data-action="run">${icon('play')}<span>Run</span><kbd class="kbd">⌘'</kbd></button>
-          <button type="button" class="btn" id="cfse-submit" data-variant="primary" data-action="submit">Submit<kbd class="kbd">⌘↵</kbd></button>
+          <button type="button" class="btn" id="cfse-run" data-variant="secondary" data-action="run">${icon('play')}<span>Run</span><kbd class="kbd">${keyLabel("⌘'")}</kbd></button>
+          <button type="button" class="btn" id="cfse-submit" data-variant="primary" data-action="submit">Submit<kbd class="kbd">${keyLabel('⌘↵')}</kbd></button>
         </div>
       </div></header>
       <div class="cfse-bars-row" id="cfse-bars"></div>
@@ -104,7 +111,7 @@ function shell({ site, problem, settings }) {
             <span class="cfse-unfolded" id="cfse-layout"></span>
             <span id="cfse-fold"></span>
           </div>
-          <div class="cfse-tests-status"><div class="cfse-strip"></div><div class="cfse-tests-text" role="status">⌘' runs your code on these tests</div></div>
+          <div class="cfse-tests-status"><div class="cfse-strip"></div><div class="cfse-tests-text" role="status">${keyLabel("⌘'")} runs your code on these tests</div></div>
           <div class="cfse-tests-body">
             <div class="cfse-chips" id="cfse-chips"></div>
             <div id="cfse-submission"></div>
@@ -173,6 +180,7 @@ export class SideEditorPanel {
     this.focusMode = false;
     this.busy = new Set();
     this.lintSeq = 0;
+    this.checkerMissing = false;
 
     this.mount();
     this.page = new ProblemPage(site);
@@ -225,6 +233,7 @@ export class SideEditorPanel {
       minimap: settings.minimap,
       autoSuggest: settings.autoSuggest !== false,
       onChange: () => this.onCodeChange(),
+      checksWhileTyping: () => this.checksWhileTyping() && !this.checkerMissing,
       onRun: () => this.toggleRun(),
       onSubmit: () => this.submission.submit(),
       onSave: () => this.saveNow(),
@@ -275,6 +284,7 @@ export class SideEditorPanel {
       if (menu === 'open') this.library.open('templates');
     });
 
+    window.addEventListener('keydown', freeAltGr, true); // before anybody else hears of the key
     this.root.addEventListener('keydown', (e) => this.onKey(e, true));
     // The site never sees keys typed in the panel; the panel hears a few shortcuts pressed on the site.
     for (const type of ['keydown', 'keypress', 'keyup']) this.host.addEventListener(type, (e) => e.stopPropagation());
@@ -334,7 +344,7 @@ export class SideEditorPanel {
     let run = inDialog ? null : this.features.first('onKey', e, { inside });
     if (!run && (e.altKey || !(e.metaKey || e.ctrlKey))) return;
     if (run) { /* a feature takes it */ }
-    else if (e.metaKey && e.key.toLowerCase() === 'k' && !e.shiftKey) run = () => (inDialog ? this.$('palette').close() : this.palette.open());
+    else if (hasMainKey(e) && e.key.toLowerCase() === 'k' && !e.shiftKey) run = () => (inDialog ? this.$('palette').close() : this.palette.open());
     else if (!inDialog && (e.key === "'" || e.code === 'Quote')) run = () => this.toggleRun();
     else if (!inDialog && inside && e.key === 'Enter' && !e.shiftKey) run = () => this.submission.submit();
     else if (!inDialog && inside && e.key.toLowerCase() === 's') run = () => this.saveNow();
@@ -663,15 +673,23 @@ export class SideEditorPanel {
     this.toast({ title, undo: () => this.editor.run('undo') });
   }
 
+  checksWhileTyping() {
+    return this.hostReady && this.settings.liveDiagnostics !== false && ['cpp', 'c'].includes(this.settings.language);
+  }
+
   lintSoon(delay = LINT_DELAY_MS) {
     clearTimeout(this.lintTimer);
-    const { language, liveDiagnostics } = this.settings;
-    if (!this.hostReady || liveDiagnostics === false || !['cpp', 'c'].includes(language)) return;
+    this.lintSeq += 1; // an answer about the code before this change comes too late
+    if (!this.checksWhileTyping()) return;
     this.lintTimer = setTimeout(async () => {
-      this.lintSeq += 1;
       const seq = this.lintSeq;
-      const res = await this.send({ type: 'cfse:lint', code: this.editor.getValue(), language, cppStd: this.settings.cppStd || 'c++23' });
-      if (seq === this.lintSeq && res?.ok && Array.isArray(res.diagnostics)) this.editor.setDiagnostics(res.diagnostics);
+      const { language, cppStd } = this.settings;
+      const res = await this.send({ type: 'cfse:lint', code: this.editor.getValue(), language, cppStd: cppStd || 'c++23' });
+      if (seq !== this.lintSeq) return;
+      this.checkerMissing = res?.available === false;
+      // Another tab was checked in between, or the computer was too busy.
+      if (res?.outdated) this.lintSoon(LINT_AGAIN_MS);
+      else if (res?.ok && res.available !== false && Array.isArray(res.diagnostics)) this.editor.setDiagnostics(res.diagnostics);
     }, delay);
   }
 
@@ -686,7 +704,7 @@ export class SideEditorPanel {
     this.setBusy('run', on);
     this.$('submit').classList.remove('ready');
     this.$('run').classList.toggle('stop', on);
-    this.$('run').innerHTML = on ? html`${icon('stop')}<span>Stop</span>` : html`${icon('play')}<span>Run</span><kbd class="kbd">⌘'</kbd>`;
+    this.$('run').innerHTML = on ? html`${icon('stop')}<span>Stop</span>` : html`${icon('play')}<span>Run</span><kbd class="kbd">${keyLabel("⌘'")}</kbd>`;
   }
 
   setBusy(what, on) {
@@ -725,7 +743,7 @@ export class SideEditorPanel {
     const { language, cppStd, cppCompiler, cCompiler } = this.settings;
     const tools = { cpp: this.toolchains?.cpp, c: this.toolchains?.c }[language];
     const chosen = { cpp: cppCompiler, c: cCompiler }[language] || tools?.default;
-    const compiler = (tools?.options?.find((o) => o.path === chosen) || tools?.options?.[0])?.path?.split('/').pop();
+    const compiler = (tools?.options?.find((o) => o.path === chosen) || tools?.options?.[0])?.path?.split(/[\\/]/).pop().replace(/\.exe$/i, '');
     const label = language === 'cpp' ? (cppStd || 'c++23').toUpperCase() : LANGUAGES[language].label;
     this.$('host').lastElementChild.textContent = this.hostReady && compiler ? `${label}, ${compiler}` : label;
   }
@@ -758,7 +776,7 @@ export class SideEditorPanel {
     this.hostReady = Boolean(ok);
     const button = this.$('host');
     button.firstElementChild.className = `cfse-dot ${ok === null ? '' : ok ? 'ok' : 'err'}`;
-    button.dataset.tip = ok === null ? 'Looking for the local runner…' : ok ? 'Local runner connected' : ON_MAC ? `Local runner offline. ${error.split('\n')[0]}` : NEEDS_MAC;
+    button.dataset.tip = ok === null ? 'Looking for the local runner…' : ok ? 'Local runner connected' : HAS_RUNNER ? `Local runner offline. ${error.split('\n')[0]}` : NO_RUNNER;
     const banner = this.$('banner');
     const { text, command, expected } = runnerTrouble(error);
     banner.querySelector('p').innerHTML = html`${text} ${command && html`<code>${command}</code>`}`;

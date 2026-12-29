@@ -165,7 +165,7 @@ const manifest = {
   manifest_version: 3,
   name: 'CF Side Editor',
   version: '1.2.0',
-  description: 'Side-by-side Codeforces and AtCoder editor with custom templates, local Mac test runner (g++-16/clang++/python3), and auto-submit.',
+  description: 'Side-by-side Codeforces and AtCoder editor with custom templates, a test runner on your own computer, and auto-submit.',
   key: manifestKey,
   permissions: [
     'storage',

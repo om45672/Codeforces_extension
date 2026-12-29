@@ -92,5 +92,4 @@ export function startInstall() {
   startCopy();
   startQuestions();
   startPicture();
-  if (!isMac) for (const key of $$('[data-mod]')) key.textContent = key.textContent.replace('⌘⇧E', 'Alt+Shift+E').replace('⌘', 'Ctrl ');
 }

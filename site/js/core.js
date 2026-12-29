@@ -1,6 +1,6 @@
 export const $ = (selector, root = document) => root.querySelector(selector);
 export const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
-export const isMac = /mac/i.test(navigator.userAgentData?.platform || navigator.platform || '');
+export const isMac = /mac|iphone|ipad|ipod/i.test(navigator.userAgentData?.platform || navigator.platform || '');
 export const icon = (name) => `<svg class="i" aria-hidden="true"><use href="img/icons.svg#${name}"/></svg>`;
 export const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 export const escapeHtml = (text) => String(text).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);

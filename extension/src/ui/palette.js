@@ -1,5 +1,6 @@
 import { EXTRAS } from '../vendor/extras.js';
 import { LANGUAGES } from '../state/defaults.js';
+import { keyLabel } from '../state/platform.js';
 import { LOOKS, themesOfType, lookOf } from './theme.js';
 import { lookGlyph, themePaint } from './appearance.js';
 import { html, icon } from './dom.js';
@@ -94,7 +95,7 @@ export class CommandPalette {
     this.shown = this.search(this.input.value.trim());
     const groups = Map.groupBy(this.shown.map((item, index) => ({ ...item, index })), (item) => item.group);
     this.menu.innerHTML = html`${[...groups].map(([name, items]) => html`<div role="group" aria-label="${name}"><span role="heading">${name}</span>
-      ${items.map((item) => html`<div role="menuitem" data-index="${item.index}">${item.art || icon(item.icon)}<span>${item.title}</span>${item.note && html`<small>${item.note}</small>`}${item.key ? html`<span data-shortcut>${item.key}</span>` : item.current && html`<span data-shortcut>now</span>`}</div>`)}</div>`)}`;
+      ${items.map((item) => html`<div role="menuitem" data-index="${item.index}">${item.art || icon(item.icon)}<span>${item.title}</span>${item.note && html`<small>${item.note}</small>`}${item.key ? html`<span data-shortcut>${keyLabel(item.key)}</span>` : item.current && html`<span data-shortcut>now</span>`}</div>`)}</div>`)}`;
     this.menu.scrollTop = 0;
     this.command.refresh?.();
   }

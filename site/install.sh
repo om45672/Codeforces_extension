@@ -1,5 +1,5 @@
 #!/bin/bash
-# Installs or updates CF Side Editor on a Mac:
+# Installs or updates CF Side Editor on a Mac or on Linux (on Windows: install.ps1, beside this file):
 #
 #   curl -fsSL https://om45672.github.io/Codeforces_extension/install.sh | bash
 #
@@ -32,6 +32,31 @@ cfse_cleanup() {
   fi
 }
 
+# Shows the extensions page, and the first time the folder to pick there.
+cfse_open_on_mac() {
+  if [ -z "$1" ]; then open -R "$CFSE_TARGET/extension" || true; fi
+  local browser
+  for browser in "Google Chrome" "Brave Browser" "Microsoft Edge" "Arc" "Chromium"; do
+    if [ -d "/Applications/$browser.app" ] || [ -d "$HOME/Applications/$browser.app" ]; then
+      open -a "$browser" "chrome://extensions" || true
+      break
+    fi
+  done
+}
+
+# Only the browser: Chromium opens no chrome:// page for another program here, and xdg-open knows none, so typing the
+# address is left to you.
+cfse_open_on_linux() {
+  if [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] || [ -n "$1" ]; then return 0; fi
+  local browser
+  for browser in google-chrome google-chrome-stable brave-browser brave microsoft-edge microsoft-edge-stable vivaldi vivaldi-stable chromium chromium-browser; do
+    if command -v "$browser" >/dev/null 2>&1; then
+      nohup "$browser" >/dev/null 2>&1 </dev/null &
+      break
+    fi
+  done
+}
+
 cfse_main() {
   set -euo pipefail
   local site="https://github.com/om45672/Codeforces_extension"
@@ -39,11 +64,20 @@ cfse_main() {
   CFSE_TARGET="${CFSE_DIR:-$HOME/cf-side-editor}"
   CFSE_WORK=""
 
-  if [ "$(uname -s)" != "Darwin" ]; then
-    cfse_fail "This command is for a Mac, because the part that runs your tests only works there." \
-      "The editor itself works in any Chromium browser. Download the zip and load it by hand:" \
-      "  $url"
-  fi
+  local system
+  system="$(uname -s)"
+  case "$system" in
+    Darwin | Linux) ;;
+    MINGW* | MSYS* | CYGWIN*)
+      cfse_fail "This command is for Mac and Linux. On Windows, open PowerShell and run:" \
+        "  irm https://om45672.github.io/Codeforces_extension/install.ps1 | iex"
+      ;;
+    *)
+      cfse_fail "This command is for Mac and Linux, because the part that runs your tests does not work here." \
+        "The editor itself works in any Chromium browser. Download the zip and load it by hand:" \
+        "  $url"
+      ;;
+  esac
   if [ "$(id -u)" -eq 0 ]; then
     cfse_fail "Run this without sudo. Everything goes into your own user account."
   fi
@@ -63,6 +97,11 @@ cfse_main() {
     elif [ -n "$(ls -A "$CFSE_TARGET")" ]; then
       cfse_fail "$CFSE_TARGET already exists and holds something else, so it was left alone." "Move it away, then run this again."
     fi
+  fi
+
+  if ! command -v unzip >/dev/null 2>&1; then
+    cfse_fail "unzip is missing. Install it with the package manager of your system, for example:" \
+      "  sudo apt install unzip" "Then run this again."
   fi
 
   # Beside the target, so that moving the new folder into place is a rename and cannot stop halfway.
@@ -124,16 +163,8 @@ cfse_main() {
       "Fix it and run this command again. Writing and submitting code works without it."
   fi
 
-  if [ "${CFSE_OPEN:-1}" != "0" ]; then
-    if [ -z "$updating" ]; then open -R "$CFSE_TARGET/extension" || true; fi
-    local browser
-    for browser in "Google Chrome" "Brave Browser" "Microsoft Edge" "Arc" "Chromium"; do
-      if [ -d "/Applications/$browser.app" ] || [ -d "$HOME/Applications/$browser.app" ]; then
-        open -a "$browser" "chrome://extensions" || true
-        break
-      fi
-    done
-  fi
+  if [ "${CFSE_OPEN:-1}" = "0" ]; then return 0; fi
+  if [ "$system" = "Darwin" ]; then cfse_open_on_mac "$updating"; else cfse_open_on_linux "$updating"; fi
 }
 
 cfse_main "$@"
