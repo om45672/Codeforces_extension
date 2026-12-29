@@ -316,7 +316,7 @@ export function createRunnerServer({
   });
 }
 
-// Run as standalone LaunchAgent daemon when invoked directly
+// Run as standalone daemon when invoked directly: by launchd, systemd or keepalive.js
 const isMain = process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url));
 if (isMain) {
   const port = Number(process.env.CFSE_PORT) || DEFAULT_PORT;
@@ -326,7 +326,7 @@ if (isMain) {
   const expectedToken = loadToken(tokenFile);
 
   if (!expectedToken) {
-    console.error(`CF Side Editor daemon: missing token file at ${tokenFile}. Run install.sh first.`);
+    console.error(`CF Side Editor daemon: missing token file at ${tokenFile}. Run ${process.platform === 'win32' ? 'install.ps1' : 'install.sh'} first.`);
     process.exit(1);
   }
 
@@ -336,6 +336,14 @@ if (isMain) {
     allowedPort: port,
   });
 
+  server.on('error', (err) => {
+    console.error(
+      err.code === 'EADDRINUSE'
+        ? `CF Side Editor daemon: port ${port} is already taken, by another copy of the runner or another program. Close that one, or restart the computer.`
+        : `CF Side Editor daemon: cannot listen on port ${port}: ${err.message}`
+    );
+    process.exit(1);
+  });
   server.listen(port, DEFAULT_HOST, () => {
     console.log(`CF Side Editor daemon v${HOST_VERSION} listening on http://${DEFAULT_HOST}:${port}`);
   });
@@ -348,4 +356,6 @@ if (isMain) {
   };
   process.on('SIGTERM', shutdown);
   process.on('SIGINT', shutdown);
+  // keepalive.js closes its connection to end the runner, as Windows has no SIGTERM
+  process.on('disconnect', shutdown);
 }
