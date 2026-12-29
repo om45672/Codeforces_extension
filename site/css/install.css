@@ -20,7 +20,7 @@
 .way dl div { display: grid; grid-template-columns: minmax(96px, 25%) 1fr; gap: 2px 0; padding: 12px 0; border-top: 1px solid var(--line); }
 .way dl div:first-child { border: 0; }
 .way dt { font-weight: 500; } .way dd { color: var(--soft); text-wrap: pretty; } .way dd a { color: var(--foreground); }
-.way dd code, #steps span code { color: var(--foreground); white-space: nowrap; }
+.way dd code, #steps span code { color: var(--foreground); white-space: nowrap; } .zip dd code { white-space: normal; overflow-wrap: anywhere; }
 
 /* ---- Copy buttons: as wide as their longest word, so that nothing moves ---- */
 .faces { display: grid; }
