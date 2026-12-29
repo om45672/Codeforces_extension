@@ -6,11 +6,10 @@
     document.getElementById('on-phone').hidden = false;
     return;
   }
-  const [mac, other] = [document.getElementById('on-mac'), document.getElementById('on-other')];
-  const mine = /mac/i.test(system) ? mac : other;
+  if (/cros|chrome ?os|chromium os/i.test(system)) return; // it says that it is Linux too
+  const mine = document.getElementById(/mac/i.test(system) ? 'on-mac' : /\bwin/i.test(system) ? 'on-windows' : 'on-linux');
   mine.querySelector('.badge').hidden = false;
-  if (mine === mac) return;
-  mac.before(other);
-  other.classList.remove('dark');
-  mac.classList.add('dark');
+  document.getElementById('on-mac').before(mine);
+  // White on the left, black on the right.
+  document.querySelectorAll('.way').forEach((way, i) => way.classList.toggle('dark', i % 2 === 1));
 })();

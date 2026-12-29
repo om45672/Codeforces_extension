@@ -1,6 +1,7 @@
 import { clockOf, expandTemplatePlaceholders, reasonsToAsk, review, THEMES } from './product.js';
 import { $, $$, escapeHtml, icon, isMac, loop, motion, paint, press } from './core.js';
 import { setLook } from './demo.js';
+import { PC, pcCombo } from './keys.js';
 
 /** The small live pictures. What the extension decides (themes, questions, dates, clock, templates) comes from its own code. */
 
@@ -166,7 +167,7 @@ function commits() {
   once($('#git'), async (step) => {
     local.replaceChildren();
     remote.replaceChildren();
-    say.textContent = 'The contest is running. Nothing leaves your Mac.';
+    say.textContent = 'The contest is running. Nothing leaves your computer.';
     for (const n of names) { await step(1100); const li = item(n); local.append(li); from(li, -16); }
     await step(1400);
     say.textContent = 'The contest is over. Pushed.';
@@ -180,10 +181,8 @@ const ROWS = [
 ];
 const CODES = { Backquote: '`', Minus: '-', Equal: '=', Backspace: '⌫', Tab: '⇥', BracketLeft: '[', BracketRight: ']', Backslash: '\\', CapsLock: '⇪', Semicolon: ';', Quote: "'", Enter: '↵', ShiftLeft: '⇧', ShiftRight: '⇧', Comma: ',', Period: '.', Slash: '/', ControlLeft: '⌃', ControlRight: '⌃', AltLeft: '⌥', AltRight: '⌥', MetaLeft: '⌘', MetaRight: '⌘', Space: ' ', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓' };
 const WORDS = { '⌃': 'Control', '⌥': 'Option', '⇧': 'Shift', '⌘': 'Command', '↵': 'Enter', '↑': 'Up', '→': 'Right', '/': 'Slash', "'": 'Apostrophe' };
-const PC = { '⌃': 'Ctrl', '⌥': 'Alt', '⇧': 'Shift', '⌘': 'Win', '↵': 'Enter' };
-const COMBOS = isMac
-  ? [["⌘'", 'Run the tests'], ['⌘↵', 'Submit'], ['⌘K', 'Command palette'], ['⌃⌘→', 'Next problem'], ['⌘D', 'Select the word'], ['⌥↑', 'Move the line up'], ['⌘/', 'Comment the line'], ['⌘⇧E', 'Hide the editor']]
-  : [['⌃↵', 'Submit'], ['⌃F', 'Find'], ['⌃G', 'Go to line'], ['⌃L', 'Select the line'], ['⌃D', 'Select the word'], ['⌥↑', 'Move the line up'], ['⌃/', 'Comment the line'], ['⌥⇧E', 'Hide the editor']];
+const MAC_COMBOS = [["⌘'", 'Run the tests'], ['⌘↵', 'Submit'], ['⌘K', 'Command palette'], ['⌃⌘→', 'Next problem'], ['⌘D', 'Select the word'], ['⌥↑', 'Move the line up'], ['⌘/', 'Comment the line'], ['⌘⇧E', 'Hide the editor']];
+const COMBOS = isMac ? MAC_COMBOS : MAC_COMBOS.map(([combo, what]) => [pcCombo(combo), what]);
 function keyboard() {
   const board = $('#kb');
   const group = $('#combos');
@@ -234,8 +233,6 @@ function keyboard() {
     if (!down.size) rest(); // what was pressed stays lit for a moment
   });
   addEventListener('blur', () => { if (down.size) { down.clear(); rest(); } });
-  group.classList.toggle('pc', !isMac);
-  if (!isMac) $('#keys-note').hidden = false;
 }
 
 function headers() {
