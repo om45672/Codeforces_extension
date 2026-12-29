@@ -1,4 +1,4 @@
-import { $, $$, isMac, motion, press, wait } from './core.js';
+import { $, $$, motion, press, wait } from './core.js';
 
 /** The quick demo: the visitor's own C++, run by an interpreter in a worker (judge.js). */
 // It is on the page already, so there is something to read before the editor is there.
@@ -255,7 +255,6 @@ export function startRun() {
   $('#submit').addEventListener('click', submit);
   show.addEventListener('click', fix);
   for (const b of kinds) b.addEventListener('click', () => { if (edit) load(b.dataset.kind, b); });
-  if (!isMac) for (const k of $$('[data-mod]')) k.textContent = k.textContent.replace('⌘⇧E', 'Alt+Shift+E').replace('⌘', 'Ctrl ');
 
   // The editor and the interpreter are fetched when the visitor comes near.
   new IntersectionObserver(async ([entry], observer) => {

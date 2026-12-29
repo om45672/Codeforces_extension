@@ -1,9 +1,10 @@
+import { keyLabel } from '../state/platform.js';
 import { html } from './dom.js';
 
 const DELAY_MS = 380;
 const GAP = 7;
 
-/** One tooltip for everything with `data-tip` (and an optional shortcut in `data-key`). */
+/** One tooltip for everything with `data-tip` (and an optional shortcut in `data-key`, as on a Mac). */
 export function installTooltips(root, container) {
   const tip = document.createElement('div');
   tip.className = 'cfse-tip';
@@ -24,7 +25,7 @@ export function installTooltips(root, container) {
   };
   const show = () => {
     if (!target?.isConnected) return;
-    tip.innerHTML = html`${target.dataset.tip}${target.dataset.key && html`<kbd class="kbd">${target.dataset.key}</kbd>`}`;
+    tip.innerHTML = html`${target.dataset.tip}${target.dataset.key && html`<kbd class="kbd">${keyLabel(target.dataset.key)}</kbd>`}`;
     tip.showPopover();
     const at = target.getBoundingClientRect();
     const size = tip.getBoundingClientRect();

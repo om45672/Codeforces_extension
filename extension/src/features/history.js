@@ -1,5 +1,6 @@
 import { CodeEditor } from '../editor/codeEditor.js';
 import { LANGUAGES, expandTemplatePlaceholders } from '../state/defaults.js';
+import { COMPUTER } from '../state/platform.js';
 import { loadValue, saveValue } from '../state/storage.js';
 import { copyFrom, html, icon } from '../ui/dom.js';
 import { toggle } from '../ui/settingsDialog.js';
@@ -185,7 +186,7 @@ class CodeHistory {
   }
 
   settings() {
-    return [{ section: 'editor', fields: [toggle('keepHistory', 'Keep a history of your submissions', 'The code of every submission with its verdict. It stays on this Mac.')] }];
+    return [{ section: 'editor', fields: [toggle('keepHistory', 'Keep a history of your submissions', `The code of every submission with its verdict. It stays on this ${COMPUTER}.`)] }];
   }
 
   commands() {

@@ -1,5 +1,6 @@
 import { BASECOAT_CSS } from '../src/vendor/basecoat.js';
-import { INSTALL_CMD, NEEDS_MAC, ON_MAC } from '../src/state/defaults.js';
+import { INSTALL_CMD } from '../src/state/defaults.js';
+import { HAS_RUNNER, NO_RUNNER, TERMINAL, keyLabel } from '../src/state/platform.js';
 import { loadSettings, saveSettings } from '../src/state/storage.js';
 import { lookButtons } from '../src/ui/appearance.js';
 import { copyFrom, html, icon, raw } from '../src/ui/dom.js';
@@ -21,7 +22,7 @@ const toggle = (key, label) => html`
 root.innerHTML = html`<style>${raw(BASECOAT_CSS)}</style><style id="theme"></style><style>${raw(PANEL_CSS)}</style><link rel="stylesheet" href="popup.css" />
   <div class="cfse-app" id="app"><main class="cfse-popup">
     <header><div class="cfse-bars" aria-hidden="true"><i></i><i></i><i></i></div><b>CF Side Editor</b><span class="badge" data-variant="secondary" id="runner" role="status"><i class="cfse-dot"></i><span>Checking…</span></span></header>
-    <button type="button" class="btn" data-variant="primary" id="main">${onProblem ? html`Show or hide the editor<kbd class="kbd">⌘⇧E</kbd>` : html`Pick a problem on Codeforces${icon('external')}`}</button>
+    <button type="button" class="btn" data-variant="primary" id="main">${onProblem ? html`Show or hide the editor<kbd class="kbd">${keyLabel('⌘⇧E')}</kbd>` : html`Pick a problem on Codeforces${icon('external')}`}</button>
     <div id="looks"></div>
     <div class="cfse-pane cfse-rows">${toggle('autoOpen', 'Open on every problem')}${toggle('hideSidebar', 'Hide the Codeforces sidebar')}</div>
     <div class="cfse-pane" id="tools" hidden></div>
@@ -47,12 +48,12 @@ function showRunner(res) {
   dot.className = `cfse-dot ${res?.ok ? 'ok' : 'err'}`;
   label.textContent = res?.ok ? 'Runner connected' : 'Runner off';
   $('tools').hidden = false;
-  if (!res?.ok && !ON_MAC) {
-    $('tools').innerHTML = html`<div class="cfse-install"><p>${NEEDS_MAC}</p></div>`;
+  if (!res?.ok && !HAS_RUNNER) {
+    $('tools').innerHTML = html`<div class="cfse-install"><p>${NO_RUNNER}</p></div>`;
     return;
   }
   if (!res?.ok) {
-    $('tools').innerHTML = html`<div class="cfse-install"><p>Tests need the local runner. Start it once in Terminal:</p><code>${INSTALL_CMD}</code><button type="button" class="btn" data-variant="outline" data-size="sm" id="copy">${icon('copy')}Copy command</button></div>`;
+    $('tools').innerHTML = html`<div class="cfse-install"><p>Tests need the local runner. Start it once in ${TERMINAL}:</p><code>${INSTALL_CMD}</code><button type="button" class="btn" data-variant="outline" data-size="sm" id="copy">${icon('copy')}Copy command</button></div>`;
     $('copy').addEventListener('click', () => copyFrom($('copy'), INSTALL_CMD));
     return;
   }

@@ -1,4 +1,5 @@
 import { CM } from '../vendor/codemirror.js';
+import { ON_MAC } from '../state/platform.js';
 import { ICONS } from '../ui/icons.js';
 import { getCompletionContext, getLocalSuggestions, mergeSuggestions } from './autocomplete.js';
 import { toSnippetTemplate } from './snippets.js';
@@ -109,6 +110,9 @@ function toggleBlockComment(view) {
   return command(view) || CM.toggleComment(view);
 }
 
+/** Without the selecting that CodeMirror has on Shift+Alt with ← and →, because outside of macOS these lead to the next problem. */
+const DEFAULT_KEYS = ON_MAC ? CM.defaultKeymap : CM.defaultKeymap.map((b) => (/^Alt-Arrow(Left|Right)$/.test(b.key) ? { ...b, shift: undefined } : b));
+
 /** ⌥⇧A types "Å" on a Mac, so this one has to be matched by its physical key. */
 const blockCommentKey = EditorView.domEventHandlers({
   keydown: (e, view) => e.code === 'KeyA' && e.altKey && e.shiftKey && !e.metaKey && !e.ctrlKey && toggleBlockComment(view),
@@ -183,7 +187,7 @@ export class CodeEditor {
         CM.rectangularSelection(),
         CM.crosshairCursor(),
         EditorState.allowMultipleSelections.of(true),
-        EditorView.clickAddsSelectionRange.of((e) => e.altKey || e.metaKey),
+        EditorView.clickAddsSelectionRange.of((e) => e.altKey || (ON_MAC ? e.metaKey : e.ctrlKey)),
         CM.indentOnInput(),
         CM.closeBrackets(),
         CM.bracketMatching(),
@@ -208,7 +212,7 @@ export class CodeEditor {
         }),
         CM.keymap.of([
           { key: 'Tab', run: insertTab, shift: CM.indentLess },
-          ...CM.closeBracketsKeymap, ...CM.defaultKeymap, ...CM.searchKeymap, ...CM.historyKeymap, ...CM.foldKeymap,
+          ...CM.closeBracketsKeymap, ...DEFAULT_KEYS, ...CM.searchKeymap, ...CM.historyKeymap, ...CM.foldKeymap,
         ]),
         EditorState.transactionExtender.of((tr) => this.keepLinesAroundCaret(tr)),
         EditorView.contentAttributes.of({ 'aria-label': 'Code', spellcheck: 'false', autocorrect: 'off', autocapitalize: 'off' }),
@@ -258,7 +262,8 @@ export class CodeEditor {
     ];
     return [
       ...bindings,
-      ...bindings.map((b) => ({ ...b, key: b.key.replace('Mod-', 'Ctrl-') })), // ⌃ works wherever ⌘ does
+      // ⌃ works wherever ⌘ does. Elsewhere Mod is Ctrl already, and replacing is Ctrl+H, as in VS Code.
+      ...(ON_MAC ? bindings.map((b) => ({ ...b, key: b.key.replace('Mod-', 'Ctrl-') })) : [{ key: 'Ctrl-h', run: openReplace }]),
       { key: 'Ctrl-g', run: call('onGoToLine') },
       { key: 'Ctrl-Space', run: (view) => this.askForSuggestions(view) },
       { key: 'Alt-Escape', run: (view) => this.askForSuggestions(view) },

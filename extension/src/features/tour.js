@@ -1,4 +1,4 @@
-import { ON_MAC } from '../state/defaults.js';
+import { SYSTEM, keyLabel } from '../state/platform.js';
 import { finishTour, isTourDue, onTourFinished } from '../state/storage.js';
 import { html } from '../ui/dom.js';
 import { row } from '../ui/settingsDialog.js';
@@ -7,11 +7,11 @@ import { TOUR_CSS, showTour } from '../ui/tour.js';
 const SETTLE_MS = 350;
 const LOOK_AGAIN_MS = 400;
 
-const key = (mac, other) => html`<kbd class="kbd">${ON_MAC ? mac : other}</kbd>`;
+const canRun = (system) => system !== 'other';
 
 /** What running tests takes, as far as the panel knows it at this moment. */
-function aboutRunning(what, { onMac, hostReady }) {
-  if (!onMac) return `Running ${what} needs a Mac, so here you check your code by submitting it.`;
+function aboutRunning(what, { system, hostReady }) {
+  if (!canRun(system)) return `Running ${what} needs a computer with macOS, Windows or Linux, so here you check your code by submitting it.`;
   return hostReady ? '' : `Running ${what} needs the local runner, which is not connected yet: Settings has the command.`;
 }
 
@@ -26,22 +26,22 @@ function aboutTests({ interactive, tests, ...state }) {
  * `state` is asked when a step is shown, as the local runner may answer in the meantime.
  */
 export function tourSteps(state) {
-  const { onMac, siteName, interactive } = state();
+  const { system, siteName, interactive } = state();
+  const key = (keys) => html`<kbd class="kbd">${keyLabel(keys, system)}</kbd>`;
   const verdict = `the verdict appears ${interactive ? 'in the panel' : 'above the tests'}`;
   return [
     { id: 'code', parts: ['.cfse-code', '.cfse-code-head'], side: 'left', about: () => ({ title: 'Write your solution here', text: 'Pick a language at the top, and start from one of your templates. Your code is saved while you type.' }) },
     { id: 'tests', parts: ['.cfse-tests', '.cfse-tests-title'], side: 'top', about: () => aboutTests(state()) },
     {
       id: 'submit',
-      parts: [onMac ? '.cfse-main' : '#cfse-submit'],
+      parts: [canRun(system) ? '.cfse-main' : '#cfse-submit'],
       side: 'bottom',
-      about: () => (onMac
+      about: () => (canRun(system)
         ? { title: 'Run it, then submit', text: html`Run ${key("⌘'")} ${interactive ? 'starts your program' : 'tries your code on the tests'}. Submit ${key('⌘↵')} sends it to ${siteName} with your login, and ${verdict}.` }
-        : { title: 'Submit from here', text: html`Submit ${key('', 'Ctrl+Enter')} sends your code to ${siteName} with your login, and ${verdict}.` }),
+        : { title: 'Submit from here', text: html`Submit ${key('⌘↵')} sends your code to ${siteName} with your login, and ${verdict}.` }),
     },
-    // ⌘K has no counterpart on other systems.
-    { id: 'search', parts: ['.cfse-search'], side: 'bottom', about: () => ({ title: 'Find everything else', text: html`Themes, templates, notes, the editorial: type a few letters to find any action. ${onMac && html`${key('⌘K')} opens this search from anywhere.`}` }) },
-    { id: 'hide', parts: ['.cfse-bar [data-action="close"]'], side: 'bottom', about: () => ({ title: 'Hide it or resize it', text: html`Hide the editor here or with ${key('⌘⇧E', 'Alt+Shift+E')}, or drag its left edge to resize it. You can start this tour again in Settings.` }) },
+    { id: 'search', parts: ['.cfse-search'], side: 'bottom', about: () => ({ title: 'Find everything else', text: html`Themes, templates, notes, the editorial: type a few letters to find any action. ${key('⌘K')} opens this search from anywhere.` }) },
+    { id: 'hide', parts: ['.cfse-bar [data-action="close"]'], side: 'bottom', about: () => ({ title: 'Hide it or resize it', text: html`Hide the editor here or with ${key('⌘⇧E')}, or drag its left edge to resize it. You can start this tour again in Settings.` }) },
   ];
 }
 
@@ -55,7 +55,7 @@ export function tour(panel, show = showTour) {
   const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
   const state = () => ({
-    onMac: ON_MAC,
+    system: SYSTEM,
     hostReady: panel.hostReady,
     siteName: panel.site.name,
     interactive: panel.tests.console.on,
