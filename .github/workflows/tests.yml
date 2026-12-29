@@ -1,0 +1,99 @@
+# Runs all tests on the three systems. release.yml runs it too before it publishes anything.
+name: Tests
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  tests:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macOS, os: macos-26 }
+          - { name: Linux, os: ubuntu-latest }
+          - { name: Windows, os: windows-latest }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+      - name: Install the compilers the tests use (macOS)
+        if: runner.os == 'macOS'
+        run: brew install gcc llvm
+      - name: Install the compilers the tests use (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++ clang clangd python3 default-jdk-headless zip unzip g++-mingw-w64-x86-64
+      - name: Install the compilers the tests use (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: C:\msys64\usr\bin\bash.exe -lc 'pacman -Sy --noconfirm --needed zip unzip mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-clang-tools-extra'
+      - run: npm test
+        if: runner.os != 'Windows'
+      - name: npm test (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          # The Unix tools come last, as some have the name of a program of Windows
+          $env:PATH = "C:\msys64\ucrt64\bin;$env:PATH;C:\msys64\usr\bin"
+          npm test
+
+  # What people do: the command of the website in both PowerShells, with nothing changed or pretended.
+  install-on-windows:
+    name: Installation on Windows (${{ matrix.shell }})
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [powershell, pwsh]
+    needs: zip
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: zip
+          path: release
+      - name: Install, run code, crash, sign in again, update and uninstall
+        run: tests/install-on-windows.ps1
+
+  zip:
+    name: Zip for the installation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+      - run: node package.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: zip
+          path: release/
+          if-no-files-found: error

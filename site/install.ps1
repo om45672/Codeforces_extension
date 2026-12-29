@@ -78,9 +78,8 @@ function Install-CfSideEditor {
         if ($env:OS -ne 'Windows_NT') {
             throw "This command is for Windows. On Mac and Linux run:`n  curl -fsSL https://om45672.github.io/Codeforces_extension/install.sh | bash"
         }
-        if (-not [IO.Path]::IsPathRooted($target) -or [IO.Path]::GetFullPath($target) -ne $target -or $target -match '[\\/]$') {
-            throw 'CFSE_DIR must be a full path such as D:\cf-side-editor.'
-        }
+        if ($target -notmatch '^([A-Za-z]:[\\/]|\\\\|/).*[^\\/]$') { throw 'CFSE_DIR must be a full path such as D:\cf-side-editor.' }
+        $target = [IO.Path]::GetFullPath($target)
 
         $updating = $false
         if (Test-Path -LiteralPath $target) {

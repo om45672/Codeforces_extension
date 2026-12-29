@@ -29,8 +29,9 @@ const pack = (out) => {
   return path.join(out, 'cf-side-editor.zip');
 };
 const zip = pack(path.join(dataDir, 'one'));
-const names = run('unzip', ['-Z1', zip]).trim().split('\n');
-run('unzip', ['-q', zip, '-d', path.join(dataDir, 'open')]);
+const slashes = (file) => file.replaceAll('\\', '/');
+const names = run('unzip', ['-Z1', slashes(zip)]).trim().split('\n');
+run('unzip', ['-q', slashes(zip), '-d', slashes(path.join(dataDir, 'open'))]);
 const folder = path.join(dataDir, 'open', 'cf-side-editor');
 
 test('the zip has one folder with what people need', () => {
@@ -98,7 +99,7 @@ test('packing stops at a file that does not belong', () => {
 });
 
 test('the scripts for Windows are plain ASCII, as Windows PowerShell reads anything else wrong', () => {
-  for (const file of ['install.ps1', 'uninstall.ps1', 'site/install.ps1']) assert.doesNotMatch(fs.readFileSync(path.join(ROOT, file), 'latin1'), /[^\t\n\x20-\x7e]/, file);
+  for (const file of ['install.ps1', 'uninstall.ps1', 'site/install.ps1', 'tests/install-on-windows.ps1']) assert.doesNotMatch(fs.readFileSync(path.join(ROOT, file), 'latin1'), /[^\t\n\x20-\x7e]/, file);
 });
 
 test('versions agree, as a release checks them against its tag', () => {

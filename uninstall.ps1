@@ -35,10 +35,12 @@ $files = @(
     (Join-Path $dataDir 'server-token'),
     (Join-Path $dataDir 'daemon.log'),
     (Join-Path $dataDir 'daemon.err.log'),
+    # The runner builds what is in here itself
+    (Join-Path $dataDir 'bin'),
     (Join-Path $PSScriptRoot 'extension\local-token.json')
 )
 foreach ($file in $files) {
-    if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file -Force }
+    if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file -Recurse -Force }
 }
 
 Write-Host 'Uninstalled CF Side Editor runner.'

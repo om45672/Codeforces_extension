@@ -6,7 +6,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { dataDir } from './helpers.mjs';
-import { EXTENSION_ID, ROOT, executable, freePort, ping, stopped, tokenIn } from './install-helpers.mjs';
+import { installCommand } from '../../extension/src/state/platform.js';
+import { EXTENSION_ID, ROOT, checkRunning, executable, freePort, ping, stopped, tokenIn } from './install-helpers.mjs';
 
 /**
  * Runs install.ps1, uninstall.ps1 and site/install.ps1 for a made-up user, in Windows PowerShell 5.1 and PowerShell 7.
@@ -17,7 +18,7 @@ import { EXTENSION_ID, ROOT, executable, freePort, ping, stopped, tokenIn } from
 const WINDOWS = process.platform === 'win32';
 const SHELLS = (WINDOWS ? ['powershell', 'pwsh'] : ['pwsh']).filter((shell) => spawnSync(shell, ['-NoProfile', '-Command', 'exit 0']).status === 0);
 const skip = !SHELLS.length && 'needs PowerShell';
-const SCRIPTS = ['install.ps1', 'uninstall.ps1', 'site/install.ps1'];
+const SCRIPTS = ['install.ps1', 'uninstall.ps1', 'site/install.ps1', 'tests/install-on-windows.ps1'];
 const RUN_KEY = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run';
 const TEST_KEY = `HKCU:\\Software\\cfse-test-${process.pid}`;
 const pids = new Set();
@@ -49,9 +50,11 @@ function adapt(folder) {
   }
 }
 
+/** zip and unzip come from Unix. */
+const slashes = (file) => file.replaceAll('\\', '/');
 const unzip = (zip, to) => {
   fs.mkdirSync(to, { recursive: true });
-  execFileSync('unzip', ['-q', zip, '-d', to]);
+  execFileSync('unzip', ['-q', slashes(zip), '-d', slashes(to)]);
   return path.join(to, 'cf-side-editor');
 };
 const packed = path.join(dataDir, 'packed');
@@ -68,10 +71,10 @@ before(async () => {
   execFileSync(process.execPath, [path.join(ROOT, 'package.mjs'), '--out', packed], { stdio: 'pipe' });
   adapt(unzip(path.join(packed, 'cf-side-editor.zip'), path.join(packed, 'open')));
   const zip = path.join(packed, 'adapted.zip');
-  execFileSync('zip', ['-q', '-r', zip, 'cf-side-editor'], { cwd: path.join(packed, 'open') });
+  execFileSync('zip', ['-q', '-r', slashes(zip), 'cf-side-editor'], { cwd: path.join(packed, 'open') });
   files.set('/good.zip', fs.readFileSync(zip));
   files.set('/cut.zip', files.get('/good.zip').subarray(0, 200000));
-  execFileSync('zip', ['-q', path.join(packed, 'other.zip'), 'package.json'], { cwd: ROOT });
+  execFileSync('zip', ['-q', slashes(path.join(packed, 'other.zip')), 'package.json'], { cwd: ROOT });
   files.set('/other.zip', fs.readFileSync(path.join(packed, 'other.zip')));
   await new Promise((resolve) => website.listen(0, '127.0.0.1', resolve));
   site = `http://127.0.0.1:${website.address().port}`;
@@ -83,7 +86,7 @@ after(() => {
 
 let users = 0;
 async function user(shell, { home: name = 'home', conhost = 'works' } = {}) {
-  const base = path.join(dataDir, `user-${users += 1}`);
+  const base = path.join(fs.realpathSync.native(dataDir), `user-${users += 1}`);
   const home = path.join(base, name);
   const data = path.join(home, '.cf-side-editor');
   const port = await freePort();
@@ -92,6 +95,7 @@ async function user(shell, { home: name = 'home', conhost = 'works' } = {}) {
     ...process.env, HOME: home, USERPROFILE: home, LOCALAPPDATA: path.join(home, 'AppData/Local'), APPDATA: path.join(home, 'AppData/Roaming'),
     CFSE_PORT: String(port), CFSE_NODE: process.execPath, CFSE_ZIP_URL: `${site}/good.zip`, CFSE_OPEN: '0',
   };
+  delete env.CFSE_DATA_DIR; // so that everything goes into the made-up home folder
   // PowerShell 7 leaves its own folders here, and 5.1 cannot use them
   for (const key of Object.keys(env)) if (/^PSModulePath$/i.test(key)) delete env[key];
   if (!WINDOWS) {
@@ -134,9 +138,13 @@ async function user(shell, { home: name = 'home', conhost = 'works' } = {}) {
 }
 const contents = (folder) => fs.readdirSync(folder).filter((name) => !['AppData', 'registry.txt', '.cache', '.config', '.local', '.dotnet'].includes(name)).sort();
 
+test('the command in the extension is the one this site serves', () => {
+  assert.ok(files.get('/install.ps1').toString().includes(installCommand('windows')));
+});
+
 test('the scripts are valid in Windows PowerShell 5.1 and PowerShell 7', { skip }, () => {
   const tooNew = path.join(dataDir, 'too-new.ps1');
-  fs.writeFileSync(tooNew, 'Get-Uptime\nInvoke-WebRequest x -SkipCertificateCheck\n[Security.Cryptography.RandomNumberGenerator]::Fill($null)\n$null = $true ? 1 : 2\n');
+  fs.writeFileSync(tooNew, 'Get-Uptime\nInvoke-WebRequest x -SkipCertificateCheck\n[Text.Json.JsonDocument]::Parse(1)\n$null = $true ? 1 : 2\n');
   const analyze = (scripts) => `
 $ErrorActionPreference = 'Stop'
 $bad = @()
@@ -145,8 +153,10 @@ if ($lint) {
   # What Windows PowerShell 5.1 has, compared with 7. With all the lists that come along it needs gigabytes.
   $old = 'win-48_x64_10.0.17763.0_5.1.17763.316_x64_4.0.30319.42000_framework'
   $lists = Join-Path $lint.ModuleBase 'compatibility_profiles'
-  Copy-Item (Join-Path $lists "$old.json") '${dataDir}'
-  $compatible = @{ Enable = $true; TargetProfiles = @($old); ProfileDirPath = '${dataDir}'; AnyProfilePath = Join-Path $lists 'win-4_x64_10.0.18362.0_7.0.0_x64_3.1.2_core.json' }
+  $few = (New-Item -ItemType Directory -Force '${path.join(dataDir, 'lists')}').FullName
+  Copy-Item (Join-Path $lists "$old.json") $few
+  Copy-Item (Join-Path $lists 'win-4_x64_10.0.18362.0_7.0.0_x64_3.1.2_core.json') (Join-Path $few 'any.json')
+  $compatible = @{ Enable = $true; TargetProfiles = @($old); ProfileDirPath = $few; AnyProfilePath = Join-Path $few 'any.json' }
 }
 foreach ($file in ${scripts.map((file) => `'${file}'`).join(', ')}) {
   $errors = $null
@@ -155,8 +165,8 @@ foreach ($file in ${scripts.map((file) => `'${file}'`).join(', ')}) {
   if (-not $lint) { continue }
   $bad += Invoke-ScriptAnalyzer -Path $file -Settings @{
     IncludeDefaultRules = $true
-    # These scripts talk to a person, and their functions are not for others
-    ExcludeRules = @('PSAvoidUsingWriteHost', 'PSUseShouldProcessForStateChangingFunctions')
+    # These scripts talk to a person, their functions are not for others, and the command of the website is irm | iex
+    ExcludeRules = @('PSAvoidUsingInvokeExpression', 'PSAvoidUsingWriteHost', 'PSUseShouldProcessForStateChangingFunctions')
     Rules = @{ PSUseCompatibleSyntax = @{ Enable = $true; TargetVersions = @('5.1', '7.0') }; PSUseCompatibleCommands = $compatible; PSUseCompatibleTypes = $compatible }
   } | ForEach-Object { "$($_.ScriptName):$($_.Line) $($_.RuleName) $($_.Message)" }
 }
@@ -202,11 +212,13 @@ for (const shell of SHELLS) {
     assert.equal(tokenIn(folder), token, 'the extension stays connected');
     assert.equal(await ping(me.port, token, 'b'.repeat(32)), 200, 'a copy with another id is let in when asked for');
 
-    const gone = await me.script(path.join(folder, 'uninstall.ps1'));
-    assert.equal(gone.status, 0, gone.out);
+    await checkRunning(me.port, token, dataDir, async () => {
+      const gone = await me.script(path.join(folder, 'uninstall.ps1'));
+      assert.equal(gone.status, 0, gone.out);
+    });
     assert.ok(await stopped(me.port));
     assert.equal(await me.atLogon(), '');
-    assert.deepEqual(fs.readdirSync(me.data), ['solutions']);
+    assert.deepEqual(fs.readdirSync(me.data), ['headers', 'solutions']);
     assert.ok(!fs.existsSync(path.join(folder, 'extension/local-token.json')));
   });
 

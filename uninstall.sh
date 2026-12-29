@@ -37,7 +37,8 @@ stop_on_linux() {
 if [ "$(uname -s)" = "Linux" ]; then
   stop_on_linux
   if [ "${1:-}" = "--stop" ]; then exit 0; fi
-  rm -f "$DATA_DIR/daemon.log" "$DATA_DIR/daemon.err.log"
+  # The runner builds what is in bin itself
+  rm -rf "$DATA_DIR/daemon.log" "$DATA_DIR/daemon.err.log" "${DATA_DIR:?}/bin"
 fi
 
 rm -f "$HOME/.cf-side-editor/server-token" "$REPO_DIR/extension/local-token.json"

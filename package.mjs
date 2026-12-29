@@ -52,7 +52,8 @@ function pack() {
     fs.mkdirSync(OUT_DIR, { recursive: true });
     const zip = path.join(OUT_DIR, `${NAME}.zip`);
     fs.rmSync(zip, { force: true });
-    execFileSync('zip', ['-X', '-D', '-q', '-9', zip, '-@'], {
+    // zip comes from Unix, also on Windows, where MSYS2 has it
+    execFileSync('zip', ['-X', '-D', '-q', '-9', zip.replaceAll('\\', '/'), '-@'], {
       cwd: staging,
       env: { ...process.env, TZ: 'UTC', ZIPOPT: '' },
       input: files.map((f) => `${NAME}/${f}\n`).join(''),

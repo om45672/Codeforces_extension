@@ -4,8 +4,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
+import { installCommand } from '../../extension/src/state/platform.js';
 import { dataDir } from './helpers.mjs';
-import { EXTENSION_ID, ROOT, executable, freePort, ping, stopped, tokenIn } from './install-helpers.mjs';
+import { EXTENSION_ID, ROOT, checkRunning, executable, freePort, ping, stopped, tokenIn } from './install-helpers.mjs';
 
 /**
  * Runs install.sh, uninstall.sh and site/install.sh for a made-up user: own HOME, own port, and stand-ins for open and
@@ -94,6 +95,7 @@ for (const way of WAYS) test(`install.sh starts the runner from a folder with an
   const starter = fs.readFileSync(me.starter, 'utf8');
   if (MAC) assert.match(starter, /<key>ProcessType<\/key>\s*<string>Interactive<\/string>/);
   else assert.doesNotMatch(starter, /Nice|Weight|Quota|Scheduling|Slice/);
+  if (way === 'systemd') assert.match(starter, /^KillMode=process$/m, 'an editor that the runner opened stays');
   if (way === 'autostart') assert.equal(os.getPriority(Number(fs.readFileSync(path.join(me.home, '.cf-side-editor/keepalive.pid'), 'utf8'))), os.getPriority());
 
   const again = me.sh([path.join(folder, 'install.sh'), `${EXTENSION_ID},${'b'.repeat(32)}`]);
@@ -102,11 +104,13 @@ for (const way of WAYS) test(`install.sh starts the runner from a folder with an
   assert.equal(await ping(me.port, token), 200);
   assert.equal(await ping(me.port, token, 'b'.repeat(32)), 200, 'a copy with another id is let in when asked for');
 
-  const gone = me.sh([path.join(folder, 'uninstall.sh')]);
-  assert.equal(gone.status, 0, gone.out);
+  await checkRunning(me.port, token, dataDir, () => {
+    const gone = me.sh([path.join(folder, 'uninstall.sh')]);
+    assert.equal(gone.status, 0, gone.out);
+  });
   assert.ok(await stopped(me.port));
   assert.ok(!fs.existsSync(me.starter));
-  if (LINUX) assert.deepEqual(fs.readdirSync(path.join(me.home, '.cf-side-editor')), ['solutions']);
+  if (LINUX) assert.deepEqual(fs.readdirSync(path.join(me.home, '.cf-side-editor')), ['headers', 'solutions']);
   assert.ok(!fs.existsSync(path.join(folder, 'extension/local-token.json')));
 });
 
@@ -227,10 +231,10 @@ test('a script that is cut off while downloading runs nothing', { skip: notHere 
   assert.equal(me.calls(), '');
 });
 
-test('the command in the extension is the one this site serves', async () => {
-  const { INSTALL_CMD } = await import('../../extension/src/state/defaults.js');
-  assert.ok(fs.readFileSync(BOOTSTRAP, 'utf8').includes(INSTALL_CMD));
-  assert.ok(fs.readFileSync(path.join(ROOT, 'extension/dist/content.js'), 'utf8').includes(INSTALL_CMD), 'dist/content.js is built');
+test('the command in the extension is the one this site serves', () => {
+  for (const system of ['mac', 'linux']) assert.ok(fs.readFileSync(BOOTSTRAP, 'utf8').includes(installCommand(system)));
+  const built = fs.readFileSync(path.join(ROOT, 'extension/dist/content.js'), 'utf8');
+  for (const system of ['mac', 'windows']) assert.ok(built.includes(installCommand(system)), 'dist/content.js is built');
 });
 
 test('Linux: the service finds the programs that your terminal finds', { skip: !LINUX && 'Linux only' }, async () => {
