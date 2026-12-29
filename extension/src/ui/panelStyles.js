@@ -399,6 +399,7 @@ textarea.cfse-well::placeholder { color: var(--faint); }
 .cfse-find-box output.none { color: var(--destructive); }
 .cfse-find-flag { display: grid; place-items: center; width: 21px; height: 20px; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--faint); cursor: pointer; }
 .cfse-find-flag svg { width: 14px; height: 14px; }
+.cfse-find-flag span { font: 600 11px/1 var(--font-mono); }
 .cfse-find-flag:hover { background: var(--accent); color: var(--foreground); }
 .cfse-find-flag[aria-pressed="true"] { background: ${tint('primary', 24)}; color: var(--primary-text); }
 

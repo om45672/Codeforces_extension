@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import fs from 'node:fs';
+import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { quoteFolder } from '../../extension/src/features/github.js';
 import { freeAltGr, hasMainKey, installCommand, keyLabel, snippetsPlace, systemOf, terminalOf } from '../../extension/src/state/platform.js';
+import { ICONS } from '../../extension/src/ui/icons.js';
 import { pcLabel } from '../../site/js/keys.js';
 
 const read = (file) => fs.readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8');
@@ -157,4 +159,19 @@ test('the store text fits and is the same in both places', () => {
   assert.ok(description.length <= 132);
   assert.doesNotMatch(description, /Mac/);
   assert.ok(read('generate-assets.mjs').includes(`description: '${description}'`));
+});
+
+test('every icon the panel asks for is there', () => {
+  // A missing one shows up as the word "undefined" on a button.
+  const missing = [];
+  const look = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const file = path.join(dir, entry.name);
+      if (entry.isDirectory()) { if (entry.name !== 'vendor') look(file); continue; }
+      if (!entry.name.endsWith('.js')) continue;
+      for (const [, name] of fs.readFileSync(file, 'utf8').matchAll(/\bICONS\.(\w+)/g)) if (!(name in ICONS)) missing.push(`${entry.name}: ${name}`);
+    }
+  };
+  look(fileURLToPath(new URL('../../extension/src', import.meta.url)));
+  assert.deepEqual(missing, []);
 });
