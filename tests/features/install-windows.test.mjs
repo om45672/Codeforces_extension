@@ -300,15 +300,19 @@ for (const shell of SHELLS) {
   });
 }
 
-test('when something keeps the old folder, it stays and its runner is started again', { skip: skip || (!WINDOWS && 'only Windows refuses to move a folder that is in use') }, async () => {
+test('when something keeps the old folder, it stays and its runner is started again', { skip }, async () => {
   const me = await user(SHELLS[0]);
   assert.equal((await me.bootstrap()).status, 0);
   const token = tokenIn(me.target);
+  // Windows moves no folder that a program works in, and Linux none that you cannot write to
   const holder = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { cwd: me.target, stdio: 'ignore' });
+  if (!WINDOWS) fs.chmodSync(me.target, 0o555);
   const res = await me.bootstrap();
+  fs.chmodSync(me.target, 0o755);
   holder.kill();
   assert.equal(res.status, 1, res.out);
   assert.match(res.out, /still uses/);
+  assert.deepEqual(contents(me.home), ['.cf-side-editor', 'cf-side-editor']);
   assert.equal(tokenIn(me.target), token);
   assert.equal(await ping(me.port, token), 200);
   await me.script(path.join(me.target, 'uninstall.ps1'));
