@@ -3,7 +3,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { prepareChecker } from '../checker.js';
-import { compareOutputs, compileProgram, failureOf, runProgram, truncateText } from '../runner.js';
+import { removeFolder } from '../platform.js';
+import { compareOutputs, compileProgram, failureOf, keepAwake, runProgram, truncateText } from '../runner.js';
 import { DEBUG_TIME_FACTOR } from '../sanitize.js';
 
 /** The generator and the brute force may be slow. Past this they are most likely stuck. */
@@ -17,6 +18,11 @@ const MAX_TEST_BYTES = 1_000_000;
 
 const between = (low, value, high) => Math.max(low, Math.min(high, value));
 const withSeed = (plan, seed) => ({ ...plan, args: [...plan.args, String(seed)] });
+
+/** The text without the path of `dir` and the folder of the program in it, which can have spaces and both kinds of slashes. */
+export const withoutFolder = (text, dir) => text
+  .replaceAll(new RegExp(`${dir.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\\\\|\//g, '[\\\\/]')}[\\\\/]\\w+[\\\\/]`, 'gi'), '')
+  .replaceAll(/\S*cf-side-editor-stress-[^\\/\s]+[\\/]\w+[\\/]/g, '');
 
 /** What went wrong with the generator or the brute force, as a sentence. */
 function helperTrouble(result, plan) {
@@ -48,6 +54,7 @@ export async function runStress(request, emit, controller) {
   const send = (type, fields = {}) => emit({ type, runId, ...fields });
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cf-side-editor-stress-'));
   controller.tmpDir = tmpDir;
+  const endHeartbeat = keepAwake(emit, runId);
 
   /** The checks of the debug mode are for the solution. They would only slow the other two down. */
   const compile = async (part) => {
@@ -61,7 +68,7 @@ export async function runStress(request, emit, controller) {
   };
 
   /** The folder of a run means nothing to the reader of a compiler message. */
-  const readable = (text) => truncateText(String(text || '').replaceAll(/\S*cf-side-editor-stress-[^/\s]+\/\w+\//g, '')).text;
+  const readable = (text) => truncateText(withoutFolder(String(text || ''), tmpDir)).text;
 
   try {
     send('stress_start');
@@ -111,7 +118,7 @@ export async function runStress(request, emit, controller) {
       const bruteTrouble = helperTrouble(right, brute);
       if (bruteTrouble) return { trouble: { part: 'brute', seed, input: shown, ...bruteTrouble } };
 
-      // One slow start among hundreds of runs says more about this Mac than about the program.
+      // One slow start among hundreds of runs says more about the computer than about the program.
       if (result.timedOut && until === Infinity) result = await judge();
       if (controller.cancelled || (result.timedOut && performance.now() >= until)) return {};
       let failure = failureOf(result, { plan: solution, timeoutMs: limitMs, memoryLimitBytes });
@@ -171,9 +178,10 @@ export async function runStress(request, emit, controller) {
     }
     send('stress_done', { done, elapsedMs: elapsed(), different: inputs.size, nextSeed: firstSeed + done });
   } finally {
+    endHeartbeat();
     if (controller.cancelled) send('run_cancelled');
     controller.tmpDir = null;
-    fs.rmSync(tmpDir, { recursive: true, force: true });
+    await removeFolder(tmpDir);
   }
 }
 

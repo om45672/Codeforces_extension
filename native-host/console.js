@@ -1,26 +1,18 @@
 import { spawn } from 'node:child_process';
 import { StringDecoder } from 'node:string_decoder';
-import { detectToolchains, failureOf, parseTimeReport, whenCancelled } from './runner.js';
+import { endedByTimeLimit, withLimits } from './measure.js';
+import { IS_LINUX, IS_MAC, IS_WINDOWS, OWN_GROUP, UTF8_ENV, killTree } from './platform.js';
+import { detectToolchains, failureOf, helperHere, parseTimeReport, stackBytesOf, whenCancelled } from './runner.js';
 
 /** The user thinks and types meanwhile, so only processor time is limited. This stops endless loops. */
 const CPU_LIMIT_S = 30;
 /** For a page that went away without a word. */
 const IDLE_MS = 30 * 60 * 1000;
-/** Chrome stops the extension's background worker after 30 seconds without any event, and the run with it. */
-const HEARTBEAT_MS = 15000;
 /** Many small prints are sent together. */
 const BATCH_MS = 25;
 const MAX_OUTPUT_BYTES = 1024 * 1024;
-
-/** Also reaches what a program started and left behind, after it has ended itself. */
-function killGroup(child) {
-  if (!child.pid) return;
-  try {
-    process.kill(-child.pid, 'SIGKILL');
-  } catch {
-    // nothing left to stop
-  }
-}
+/** How long the output may stay open after the end of the program, for something it left behind that nothing here can stop. */
+const LEFT_OPEN_MS = 1000;
 
 /** The program that is waiting for input: `{ runId, write(text), end() }`. The server only has one run at a time. */
 let session = null;
@@ -39,25 +31,28 @@ export function sendInput({ runId, text = '', end = false }) {
  * `{ verdict: 'RAN' | 'RE' | 'TLE' | 'OLE', reason, diagnostics, elapsedMs, memoryBytes }`, or `run_cancelled`.
  * Whether the output is right is for the user to say.
  */
-export function runConsole(plan, { runId, emit, controller }) {
+export async function runConsole(plan, { runId, emit, controller }) {
+  const helper = await helperHere();
   return new Promise((resolve) => {
     // Judges run Python with buffered output. With -u a missing flush would only show up there.
     const args = plan.language === 'python' ? plan.args.filter((arg) => arg !== '-u') : plan.args;
-    const measured = detectToolchains(false).hasUsrBinTime;
-    // The program gets a pipe of its own for stderr, as `time` writes its report to the usual one.
+    const byTime = IS_MAC && detectToolchains(false).hasUsrBinTime;
+    // On a Mac the program gets a pipe of its own for stderr, as `time` writes its report to the usual one.
     const shell = ['sh', '-c', `ulimit -t ${CPU_LIMIT_S}; exec "$@" 2>&3 3>&-`, 'sh', plan.cmd, ...args];
-    const [cmd, ...cmdArgs] = measured ? ['/usr/bin/time', '-l', ...shell] : shell;
-    const child = spawn(cmd, cmdArgs, {
+    const start = IS_MAC
+      ? { cmd: byTime ? '/usr/bin/time' : shell[0], args: byTime ? ['-l', ...shell] : shell.slice(1) }
+      : withLimits({ helper, dir: plan.dir, cmd: plan.cmd, args, cpuSeconds: CPU_LIMIT_S, stackBytes: IS_LINUX ? stackBytesOf(plan) : 0 });
+    const child = spawn(start.cmd, start.args, {
       cwd: plan.dir,
-      detached: true,
-      stdio: ['pipe', 'pipe', 'pipe', 'pipe'],
-      env: { ...process.env, LANG: 'en_US.UTF-8', LC_ALL: 'en_US.UTF-8', ...plan.env },
+      ...OWN_GROUP,
+      stdio: ['pipe', 'pipe', 'pipe', ...(IS_MAC ? ['pipe'] : [])],
+      env: { ...process.env, ...UTF8_ENV, ...plan.env },
     });
 
     let stopped = null; // why we ended it ourselves: { verdict, reason }
     const stop = (why = null) => {
       stopped ||= why;
-      killGroup(child);
+      killTree(child);
     };
 
     let parts = [];
@@ -79,16 +74,24 @@ export function runConsole(plan, { runId, emit, controller }) {
     };
     const listen = (stream, from) => {
       const decoder = new StringDecoder('utf8');
+      // Programs on Windows write \r\n for every \n, and the two can come in different pieces.
+      let kept = '';
+      const clean = (text, last) => {
+        if (!IS_WINDOWS) return text;
+        const all = kept + text;
+        kept = !last && all.endsWith('\r') ? '\r' : '';
+        return all.slice(0, all.length - kept.length).replaceAll('\r\n', '\n');
+      };
       stream.on('data', (chunk) => {
         if (stopped) return;
         stayAwake();
         bytes += chunk.length;
-        const text = decoder.write(chunk);
+        const text = clean(decoder.write(chunk), false);
         if (from === 'err') programStderr += text;
         show(from, text);
         if (bytes > MAX_OUTPUT_BYTES) stop({ verdict: 'OLE', reason: 'Stopped: it printed more than 1 MB' });
       });
-      stream.on('end', () => show(from, decoder.end()));
+      stream.on('end', () => show(from, clean(decoder.end(), true)));
     };
 
     let idle = null;
@@ -96,12 +99,11 @@ export function runConsole(plan, { runId, emit, controller }) {
       clearTimeout(idle);
       idle = setTimeout(() => stop({ verdict: 'TLE', reason: 'Stopped after 30 minutes without any input or output' }), IDLE_MS);
     };
-    const heartbeat = setInterval(() => emit({ type: 'console_alive', runId }), HEARTBEAT_MS);
     stayAwake();
 
     listen(child.stdout, 'out');
-    listen(child.stdio[3], 'err');
-    child.stderr.on('data', (chunk) => { report += chunk; });
+    listen(IS_MAC ? child.stdio[3] : child.stderr, 'err');
+    if (IS_MAC) child.stderr.on('data', (chunk) => { report += chunk; });
     // Typing to a program that has just ended is nothing to worry about.
     child.stdin.on('error', () => {});
 
@@ -116,7 +118,6 @@ export function runConsole(plan, { runId, emit, controller }) {
     const finish = (exitCode, signal, startError = '') => {
       if (done) return;
       done = true;
-      clearInterval(heartbeat);
       clearTimeout(idle);
       forgetCancel();
       if (session === own) session = null;
@@ -126,8 +127,8 @@ export function runConsole(plan, { runId, emit, controller }) {
         resolve();
         return;
       }
-      const { cpuMs, memoryBytes } = measured ? parseTimeReport(report) : { cpuMs: null, memoryBytes: null };
-      const outOfTime = signal === 'SIGXCPU' || (signal === 'SIGKILL' && cpuMs >= CPU_LIMIT_S * 1000);
+      const { cpuMs, memoryBytes } = (byTime ? parseTimeReport(report) : start.report?.()) || { cpuMs: null, memoryBytes: null };
+      const outOfTime = endedByTimeLimit({ exitCode, signal, cpuMs }, CPU_LIMIT_S * 1000);
       const result = startError ? { verdict: 'RE', reason: startError }
         : stopped || (outOfTime
           ? { verdict: 'TLE', reason: `Stopped after ${CPU_LIMIT_S} seconds of computing` }
@@ -137,7 +138,10 @@ export function runConsole(plan, { runId, emit, controller }) {
     };
     child.on('error', (err) => finish(-1, null, err.message));
     // What the program started and left behind would keep the pipes open.
-    child.on('exit', () => killGroup(child));
+    child.on('exit', () => {
+      killTree(child);
+      setTimeout(() => child.stdio.forEach((stream) => stream?.destroy()), LEFT_OPEN_MS).unref();
+    });
     child.on('close', (exitCode, signal) => finish(exitCode, signal));
 
     if (controller.cancelled) stop();
