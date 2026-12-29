@@ -511,13 +511,12 @@ class ClangdService {
     }
     this.pending.clear();
     if (proc) {
-      if (IS_WINDOWS) {
-        // There is no polite signal. At the end of its input clangd leaves by itself, and takes its large temporary files away.
-        proc.stdin.end();
-        setTimeout(() => proc.kill(), 2000).unref();
-      } else {
-        try { proc.kill('SIGTERM'); } catch { /* ignore */ }
-      }
+      // At the end of its input clangd leaves by itself, on every system, and takes its large temporary files away. A signal
+      // does not do: Windows has none, and elsewhere it may reach a thread that takes no notice, and clangd stays for good.
+      proc.stdin.end();
+      const timer = setTimeout(() => proc.kill('SIGKILL'), 2000);
+      timer.unref();
+      proc.once('close', () => clearTimeout(timer));
     }
     this.cleanupDir();
   }

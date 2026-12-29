@@ -68,3 +68,15 @@ test('whoever waits is told when clangd is stopped', { skip }, async () => {
   const answer = await waiting;
   assert.equal(answer.ok, false);
 });
+
+test('no clangd is left behind when it is stopped', { skip }, async () => {
+  for (const wait of [0, 40, 400]) {
+    clangdService.lint({ code: program('nn++;') });
+    await new Promise((resolve) => { setTimeout(resolve, wait); });
+    while (!clangdService.proc) await new Promise((resolve) => { setTimeout(resolve, 5); });
+    const { proc } = clangdService;
+    clangdService.shutdown();
+    if (proc.exitCode === null && proc.signalCode === null) await new Promise((resolve) => { proc.once('exit', resolve); });
+    assert.notEqual(proc.exitCode ?? proc.signalCode, null);
+  }
+});
