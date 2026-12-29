@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { reasonsToAsk, stillCounts } from '../../extension/src/features/submitGuard.js';
 import { describeVerdict } from '../../extension/src/features/notify.js';
+import { classifyHtmlVerdict } from '../../extension/src/cf/submitter.js';
 
 const now = 1_800_000_000_000;
 const tests = (...verdicts) => verdicts.map((verdict, i) => ({ name: `Sample ${i + 1}`, verdict }));
@@ -60,4 +61,20 @@ test('what a notification says', () => {
   assert.deepEqual(describeVerdict({ label: 'Wrong answer on test 2', timeMs: 0, memoryBytes: 0 }, problem), { title: 'Wrong answer: 1999C Showering', message: 'On test 2, 0 ms' });
   assert.equal(describeVerdict({ label: 'Wrong answer on pretest 3' }, problem).message, 'On pretest 3');
   assert.deepEqual(describeVerdict({ label: 'Compilation error', timeMs: null, memoryBytes: null }, { label: 'ABC300 C', name: 'Cross', contestId: 'abc300', index: 'C' }), { title: 'Compilation error: ABC300 C Cross', message: '' });
+});
+
+test('an accepted submission is recognised in every season and language', () => {
+  const kind = (cell) => { const { cls, terminal } = classifyHtmlVerdict(cell); return terminal ? cls : 'running'; };
+  assert.equal(kind({ text: 'Accepted' }), 'ac');
+  // The page of a gym around New Year. Taken for no verdict at all, such solutions were never saved to the repository.
+  assert.equal(kind({ text: 'Happy New Year!' }), 'ac');
+  assert.equal(kind({ text: 'Happy New Year!', code: 'OK', className: 'verdict-accepted' }), 'ac');
+  assert.equal(kind({ text: 'Something new', className: 'verdict-accepted' }), 'ac');
+  assert.equal(kind({ text: 'Полное решение' }), 'ac');
+  assert.equal(kind({ text: 'Неправильный ответ на тесте 2', code: 'WRONG_ANSWER', className: 'verdict-rejected' }), 'wa');
+  assert.equal(kind({ text: 'Wrong answer on test 2', className: 'verdict-rejected' }), 'wa');
+  assert.equal(kind({ text: 'Running on test 3', code: 'TESTING', className: 'verdict-waiting' }), 'running');
+  assert.equal(kind({ text: 'In queue' }), 'running');
+  assert.equal(kind({ text: '' }), 'running');
+  assert.notEqual(kind({ text: 'Partial result: 30 points', className: 'verdict-accepted' }), 'ac');
 });

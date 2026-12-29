@@ -9,7 +9,7 @@ import { dataDir, run } from './helpers.mjs';
 const { crashReason, killTree, moveIntoPlace, onPath, pathWith, removeFolder, startProgram, whyRefused } = await import('../../native-host/platform.js');
 const { describeCompiler, findToolchains, installHint, stackFlags, standardFor } = await import('../../native-host/toolchains.js');
 const { endedByTimeLimit, measureHelper, withLimits } = await import('../../native-host/measure.js');
-const { compileFlags, compileProgram, createController, detectToolchains, endOf, failureOf, keepAwake, parseDiagnostics, runProgram, splitFlags } = await import('../../native-host/runner.js');
+const { compileFlags, compileProgram, createController, detectToolchains, endOf, failureOf, keepAwake, mathLibrary, parseDiagnostics, runProgram, splitFlags } = await import('../../native-host/runner.js');
 const { withoutFolder } = await import('../../native-host/routes/stress.js');
 const { readVerdict } = await import('../../native-host/testlib/tool.js');
 
@@ -173,6 +173,7 @@ test('the stack comes from the linker on a Mac and on Windows, and from the syst
   assert.deepEqual(stackFlags(256 * 1024 * 1024, {}, 'win32'), ['-Wl,--stack,268435456']);
   assert.deepEqual(stackFlags(256 * 1024 * 1024, { target: 'x86_64-pc-windows-msvc' }, 'win32'), ['-Wl,/STACK:268435456']);
   assert.deepEqual(stackFlags(256 * 1024 * 1024, {}, 'linux'), []);
+  assert.deepEqual([mathLibrary('c', {}), mathLibrary('c', { target: 'x86_64-pc-windows-msvc' }), mathLibrary('cpp', {})], [['-lm'], [], []]);
   const flags = compileFlags({ language: 'cpp', compiler: { path: 'C:\\MinGW\\bin\\g++.exe', isGcc: true, major: 6 }, platform: 'win32', settings: { compileFlags: '-O3 -I "C:\\my headers" -LC:\\libs' } });
   for (const flag of ['-std=c++1z', '-Wl,--stack,268435456', 'C:\\my headers', '-LC:\\libs']) assert.ok(flags.includes(flag), flag);
   const forEight = (compiler, platform = 'win32', language = 'cpp') => compileFlags({ language, compiler, platform }).includes('-D_GLIBCXX_FILESYSTEM');
@@ -348,8 +349,8 @@ test('memory over the limit, endless recursion and a division by zero are told a
   const [verdictOfDeep, deep] = await verdict('__attribute__((noinline)) int f(int n){ volatile int a[100]; a[n % 100] = n; return f(n + 1) + a[n % 100]; }\nint main(){ return f(0); }');
   assert.equal(verdictOfDeep, 'RE', deep);
   assert.match(deep, ON_WINDOWS ? /^The stack is full/ : /signal SIG(SEGV|BUS)/);
-  // Processors of Apple and other ARM ones divide by zero without a word.
-  if (process.arch === 'x64') assert.match((await verdict('int main(){ volatile int a = 0; return 1 / a; }'))[1], /SIGFPE|division by zero/);
+  // Not 1 / a, which compilers turn into something that never divides. Processors of Apple and other ARM ones divide by zero without a word.
+  if (process.arch === 'x64') assert.match((await verdict('int main(){ volatile int a = 0; return 100 / a; }'))[1], /SIGFPE|division by zero/);
 });
 
 test('compiling that takes too long is stopped and explained, and the page hears that the run goes on', { skip: !tools.cpp.available && 'no C++ compiler here' }, async () => {

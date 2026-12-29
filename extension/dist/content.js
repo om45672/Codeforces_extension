@@ -335,12 +335,27 @@ async function pollViaApi(problem, submissionId) {
   }
 }
 
-function classifyHtmlVerdict(text) {
-  const lower = (text || '').toLowerCase();
+/** Around New Year, Codeforces writes "Happy New Year!" in place of "Accepted". */
+const saysAccepted = (text) => /accepted|pretests passed|happy new year|полное решение|претесты пройдены|с новым годом/i.test(text || '');
+
+const CODES = ['OK', 'WRONG_ANSWER', 'TIME_LIMIT_EXCEEDED', 'MEMORY_LIMIT_EXCEEDED', 'RUNTIME_ERROR', 'COMPILATION_ERROR', 'IDLENESS_LIMIT_EXCEEDED', 'PRESENTATION_ERROR', 'CHALLENGED', 'SKIPPED'];
+
+/**
+ * What a cell of the status table says. `code` and `className` are what the page marks the verdict with. They count for
+ * more than its words, which depend on the language and the season.
+ */
+function classifyHtmlVerdict({ text = '', code = '', className = '' }) {
+  if (CODES.includes(code)) {
+    const { cls, short, terminal } = formatVerdictLabel(code);
+    return { cls, short, terminal };
+  }
+  const lower = text.toLowerCase();
+  if (/\bverdict-accepted\b/.test(className) && !/partial|частичн/.test(lower)) return { cls: 'ac', short: 'AC', terminal: true };
+  if (/\bverdict-waiting\b/.test(className)) return { cls: 'running', short: '…', terminal: false };
   if (!lower || lower.includes('in queue') || lower.includes('running') || lower.includes('judging') || lower.includes('pending')) {
     return { cls: 'running', short: '…', terminal: false };
   }
-  if (lower.includes('accepted') || lower.includes('pretests passed')) {
+  if (saysAccepted(text)) {
     return { cls: 'ac', short: 'AC', terminal: true };
   }
   if (lower.includes('wrong answer')) return { cls: 'wa', short: 'WA', terminal: true };
@@ -376,7 +391,11 @@ async function pollViaHtml(problem, submissionId) {
     const verdictText = (verdictEl?.textContent || '').replace(/\s+/g, ' ').trim();
     const timeMatch = (timeEl?.textContent || '').match(/(\d+)\s*ms/i);
     const memMatch = (memEl?.textContent || '').match(/(\d+)\s*kb/i);
-    const info = classifyHtmlVerdict(verdictText);
+    const info = classifyHtmlVerdict({
+      text: verdictText,
+      code: verdictEl?.querySelector('[submissionverdict]')?.getAttribute('submissionverdict') || '',
+      className: verdictEl?.querySelector('[class*="verdict-"]')?.getAttribute('class') || '',
+    });
 
     return {
       submissionId: id ? String(id) : null,
@@ -521,7 +540,7 @@ async function fetchSubmissionDetails(submissionUrl) {
     hasTestDetails: tests.length > 0,
   };
 }
-return { fetchCfCompilers, formatVerdictLabel, pollCodeforces, startVerdictPolling, fetchSubmissionDetails };
+return { fetchCfCompilers, formatVerdictLabel, classifyHtmlVerdict, pollCodeforces, startVerdictPolling, fetchSubmissionDetails, saysAccepted };
 })();
 
 // --- extension/src/ac/parser.js ---
@@ -13475,7 +13494,7 @@ const __mod_62 = (() => {
 const { CodeEditor } = __mod_20;
 const { LANGUAGES, pickBestCfProgramType } = __mod_11;
 const { saveCachedCompilers } = __mod_12;
-const { startVerdictPolling } = __mod_1;
+const { saysAccepted, startVerdictPolling } = __mod_1;
 const { renderDiffHtml } = __mod_5;
 const { copyFrom, formatBytes, formatDuration, html, icon, iconButton, prefersReducedMotion, raw } = __mod_6;
 const { mark } = __mod_22;
@@ -13487,8 +13506,9 @@ const needsUser = (site) => ({
 });
 
 function verdictOf(text) {
+  if (saysAccepted(text)) return 'AC';
   const t = (text || '').toLowerCase();
-  const found = [['accepted', 'AC'], ['wrong', 'WA'], ['time', 'TLE'], ['memory', 'MLE'], ['compilation', 'CE'], ['runtime', 'RE']].find(([word]) => t.includes(word));
+  const found = [['wrong', 'WA'], ['time', 'TLE'], ['memory', 'MLE'], ['compilation', 'CE'], ['runtime', 'RE']].find(([word]) => t.includes(word));
   return found ? found[1] : '';
 }
 

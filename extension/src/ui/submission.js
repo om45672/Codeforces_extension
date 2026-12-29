@@ -1,7 +1,7 @@
 import { CodeEditor } from '../editor/codeEditor.js';
 import { LANGUAGES, pickBestCfProgramType } from '../state/defaults.js';
 import { saveCachedCompilers } from '../state/storage.js';
-import { startVerdictPolling } from '../cf/submitter.js';
+import { saysAccepted, startVerdictPolling } from '../cf/submitter.js';
 import { renderDiffHtml } from './diffView.js';
 import { copyFrom, formatBytes, formatDuration, html, icon, iconButton, prefersReducedMotion, raw } from './dom.js';
 import { mark } from './testsPane.js';
@@ -14,8 +14,9 @@ const needsUser = (site) => ({
 });
 
 function verdictOf(text) {
+  if (saysAccepted(text)) return 'AC';
   const t = (text || '').toLowerCase();
-  const found = [['accepted', 'AC'], ['wrong', 'WA'], ['time', 'TLE'], ['memory', 'MLE'], ['compilation', 'CE'], ['runtime', 'RE']].find(([word]) => t.includes(word));
+  const found = [['wrong', 'WA'], ['time', 'TLE'], ['memory', 'MLE'], ['compilation', 'CE'], ['runtime', 'RE']].find(([word]) => t.includes(word));
   return found ? found[1] : '';
 }
 
