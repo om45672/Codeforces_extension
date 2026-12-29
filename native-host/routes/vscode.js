@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { COMPUTER, IS_LINUX, IS_WINDOWS, OWN_GROUP, expandHome, killTree } from '../platform.js';
+import { COMPUTER, IS_LINUX, IS_MAC, IS_WINDOWS, OWN_GROUP, expandHome, killTree } from '../platform.js';
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 /** An editor empties a file before it writes it. A file changed this recently is read again, so that half of one never arrives. */
@@ -76,7 +76,8 @@ export function writeFileSafely(file, code) {
 export function runCommand(command, args, { env = process.env, timeoutMs = 20000, mayStay = false } = {}) {
   return new Promise((resolve) => {
     // A group of its own: it can be stopped with its children, and has no terminal in which to ask for a password.
-    const child = spawn(command, args, { ...OWN_GROUP, env, stdio: mayStay ? 'ignore' : ['ignore', 'pipe', 'pipe'] });
+    // Windows ends the children of a program with it, unless they are detached.
+    const child = spawn(command, args, { ...OWN_GROUP, ...(mayStay ? { detached: true } : {}), env, stdio: mayStay ? 'ignore' : ['ignore', 'pipe', 'pipe'] });
     let stdout = '';
     let stderr = '';
     let timedOut = false;
@@ -220,8 +221,8 @@ export async function openRoute({ folder, fileName }) {
   if (!lstat(file)) throw new Error(`${file} is not there any more.`);
   const session = await sessionEnv();
   for (const { name, command, args, env } of editorCommands()) {
-    const { code, timedOut } = await runCommand(command, [...args, file], { env: { ...session, ...env }, timeoutMs: IS_LINUX ? LAUNCH_GRACE_MS : LAUNCH_TIMEOUT_MS, mayStay: IS_LINUX });
-    if (code === 0 || (IS_LINUX && timedOut)) return { editor: name, path: file };
+    const { code, timedOut } = await runCommand(command, [...args, file], { env: { ...session, ...env }, timeoutMs: IS_LINUX ? LAUNCH_GRACE_MS : LAUNCH_TIMEOUT_MS, mayStay: !IS_MAC });
+    if (code === 0 || (!IS_MAC && timedOut)) return { editor: name, path: file };
   }
   return { ok: false, missing: true, error: `VS Code was not found on this ${COMPUTER}. Install it, or Cursor or VSCodium, and try again.` };
 }
