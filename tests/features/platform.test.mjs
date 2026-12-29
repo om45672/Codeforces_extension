@@ -9,7 +9,7 @@ import { dataDir, run } from './helpers.mjs';
 const { crashReason, killTree, moveIntoPlace, onPath, pathWith, removeFolder } = await import('../../native-host/platform.js');
 const { describeCompiler, findToolchains, installHint, stackFlags, standardFor } = await import('../../native-host/toolchains.js');
 const { endedByTimeLimit, measureHelper, withLimits } = await import('../../native-host/measure.js');
-const { compileFlags, compileProgram, createController, detectToolchains, endOf, keepAwake, parseDiagnostics, splitFlags } = await import('../../native-host/runner.js');
+const { compileFlags, compileProgram, createController, detectToolchains, endOf, failureOf, keepAwake, parseDiagnostics, splitFlags } = await import('../../native-host/runner.js');
 const { withoutFolder } = await import('../../native-host/routes/stress.js');
 const { readVerdict } = await import('../../native-host/testlib/tool.js');
 
@@ -200,6 +200,13 @@ test('crashes on Windows in plain words', () => {
   assert.equal(endOf(139, { language: 'cpp' }, 'linux'), 'Exited with code 139');
   assert.equal(crashReason(null, 'win32'), '');
   assert.match(readVerdict({ exitCode: 5, signal: null }, { part: 'checker', language: 'cpp', answer: '1' }).reason, /it ended with code 5\.$/);
+});
+
+test('a debug run explains a crash that printed nothing, a normal run only names it', () => {
+  const reason = (debug, end) => failureOf({ stderr: '', memoryBytes: null, exitCode: null, signal: null, ...end }, { plan: { debug, language: 'cpp', fileName: 'solution.cpp' } }).reason;
+  assert.equal(reason(false, { signal: 'SIGILL' }), 'Terminated by signal SIGILL');
+  for (const end of [{ signal: 'SIGILL' }, { signal: 'SIGTRAP' }, { exitCode: 0xc000001d }]) assert.doesNotMatch(reason(true, end), /signal|Exited with|^Crashed/, JSON.stringify(end));
+  assert.equal(reason(true, { exitCode: 5 }), 'Exited with code 5');
 });
 
 test('messages of compilers on Windows point to the right line', () => {
