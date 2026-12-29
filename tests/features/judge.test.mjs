@@ -62,8 +62,11 @@ if a + b != want: sys.exit(f"{a} + {b} is not {want}")`;
   assert.match(broken.reason, /checker itself failed.*ValueError/);
 });
 
-for (const compiler of ['/opt/homebrew/bin/g++-16', '/usr/bin/clang++']) {
-  test(`a testlib checker with ${compiler}`, { skip: !fs.existsSync(compiler) && 'not installed' }, async () => {
+// One of each kind that is here.
+const gcc = tools.cpp.options.find((o) => o.isGcc);
+const clang = tools.cpp.options.findLast((o) => !o.isGcc);
+for (const { path: compiler } of [gcc, clang].filter(Boolean)) {
+  test(`a testlib checker with ${compiler}`, async () => {
     // A comment of its own makes sure that it is really compiled here and not found in the cache.
     const checker = { kind: 'custom', language: 'cpp', code: `${STARTERS.checker.cpp}\n// ${Math.random()}` };
     const settings = { cppCompiler: compiler, compileFlags: '-DBROKEN -std=nonsense', debugMode: true };
@@ -95,7 +98,7 @@ test('a checker that crashes is not the fault of the solution', { skip: noCpp },
   const checker = await prepareChecker({ kind: 'custom', language: 'cpp', code: '#include <cstdlib>\nint main() { abort(); }' }, context());
   const res = await checker.check({ input: '', output: '1', answer: '1' });
   assert.equal(res.failed, true);
-  assert.match(res.reason, /SIGABRT/);
+  assert.match(res.reason, process.platform === 'win32' ? /abort\(\)/ : /SIGABRT/);
 });
 
 test('the Python starter works too', { skip: noPython }, async () => {

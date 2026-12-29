@@ -1,5 +1,5 @@
-import fs from 'node:fs';
 import path from 'node:path';
+import { removeFolder } from './platform.js';
 import { compareOutputs, normalizeNewlines, runProgram } from './runner.js';
 import { prepareTool, readVerdict, writeTestFiles } from './testlib/tool.js';
 
@@ -67,7 +67,7 @@ export async function prepareChecker(checker, context) {
       if (res.timedOut) return { ok: false, failed: true, reason: `The checker did not finish within ${CHECKER_TIMEOUT_MS / 1000} seconds, so this says nothing about your program.` };
       return { failed: false, ...readVerdict(res, { part: 'checker', language: plan.language, answer }) };
     } finally {
-      fs.rmSync(dir, { recursive: true, force: true });
+      await removeFolder(dir);
     }
   };
   return { ok: true, needsAnswer: false, check };

@@ -1,9 +1,7 @@
-export const INSTALL_CMD = 'curl -fsSL https://om45672.github.io/Codeforces_extension/install.sh | bash';
-/** The local runner is for macOS only. Other systems are told so, and never offered a command that cannot work. */
-export const ON_MAC = /mac/i.test(globalThis.navigator?.platform ?? 'mac');
-export const NEEDS_MAC = 'Running tests needs a Mac. You can still write and submit code here.';
+import { SYSTEM, installCommand } from './platform.js';
+
+export const INSTALL_CMD = installCommand(SYSTEM);
 export const HEADERS_DIR = '~/.cf-side-editor/headers';
-export const VSCODE_SNIPPETS_DIR = '~/Library/Application Support/Code/User/snippets/';
 
 export const LANGUAGES = {
   cpp: {

@@ -54,7 +54,7 @@ function openTab({ dialog = null, sending = false, isOpen = true } = {}) {
 }
 
 const soon = (ms = 20) => new Promise((resolve) => { setTimeout(resolve, ms); });
-const about = (state, id) => tourSteps(() => ({ onMac: true, hostReady: true, siteName: 'AtCoder', interactive: false, tests: 2, ...state })).find((s) => s.id === id).about();
+const about = (state, id) => tourSteps(() => ({ system: 'mac', hostReady: true, siteName: 'AtCoder', interactive: false, tests: 2, ...state })).find((s) => s.id === id).about();
 
 test('a fresh installation gets the tour, once', async () => {
   assert.equal(await isTourDue(), false, 'nothing is due before the first problem page');
@@ -140,11 +140,11 @@ test('it can be started again, and hiding the editor ends it', async () => {
 });
 
 test('the steps are few, and say what is true', () => {
-  for (const onMac of [true, false]) {
+  for (const system of ['mac', 'windows', 'linux', 'other']) {
     for (const hostReady of [true, false]) {
       for (const interactive of [true, false]) {
         for (const tests of [0, 2]) {
-          const steps = tourSteps(() => ({ onMac, hostReady, interactive, tests, siteName: 'Codeforces' }));
+          const steps = tourSteps(() => ({ system, hostReady, interactive, tests, siteName: 'Codeforces' }));
           assert.ok(steps.length <= 5);
           for (const step of steps) {
             const { title, text } = step.about();
@@ -157,7 +157,12 @@ test('the steps are few, and say what is true', () => {
   }
   assert.doesNotMatch(about({}, 'tests').text, /runner|Mac/);
   assert.match(about({ hostReady: false }, 'tests').text, /needs the local runner/);
-  assert.match(about({ hostReady: false, onMac: false }, 'tests').text, /needs a Mac/);
+  assert.match(about({ hostReady: false, system: 'other' }, 'tests').text, /needs a computer with macOS, Windows or Linux/);
+  assert.match(String(about({}, 'search').text), /⌘K/);
+  assert.match(String(about({ system: 'linux' }, 'search').text), /Ctrl\+K/);
+  assert.match(String(about({ system: 'windows' }, 'submit').text), /Ctrl\+(?:'|&#39;).*tests.*Ctrl\+Enter/);
+  assert.match(String(about({ system: 'other' }, 'submit').text), /^Submit .*Ctrl\+Enter/);
+  assert.match(String(about({ system: 'windows' }, 'hide').text), /Alt\+Shift\+E/);
   assert.match(about({ tests: 0 }, 'tests').text, /no samples/);
   assert.match(about({ interactive: true }, 'tests').text, /interactive/);
   assert.match(String(about({}, 'submit').text), /on the tests.*sends it to AtCoder.*above the tests/);
@@ -166,8 +171,8 @@ test('the steps are few, and say what is true', () => {
 
 test('the parts exist in the panel', () => {
   const source = fs.readFileSync(new URL('../../extension/src/ui/panel.js', import.meta.url), 'utf8');
-  for (const onMac of [true, false]) {
-    for (const part of tourSteps(() => ({ onMac })).flatMap((s) => s.parts)) {
+  for (const system of ['mac', 'other']) {
+    for (const part of tourSteps(() => ({ system })).flatMap((s) => s.parts)) {
       const name = part.match(/^[.#]([\w-]+)$/)?.[1];
       assert.match(source, name ? new RegExp(`(?:class|id)="[^"]*\\b${name}\\b`) : /data-action="close"/, part);
     }

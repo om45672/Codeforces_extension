@@ -1,20 +1,59 @@
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { HEADERS_DIR } from './runner.js';
+import { pathToFileURL } from 'node:url';
+import { askCompiler, findLlvm, headerFlags } from './llvm.js';
+import { IS_MAC, IS_WINDOWS } from './platform.js';
+import { HEADERS_DIR, detectToolchains } from './runner.js';
 
-const CLANGD_CANDIDATES = [
-  '/opt/homebrew/opt/llvm/bin/clangd',
-  '/usr/local/opt/llvm/bin/clangd',
-  '/usr/bin/clangd',
-];
+/** Some packages of GCC for Windows bring clangd along. */
+const findClangd = () => findLlvm('clangd', IS_WINDOWS ? detectToolchains().cpp.options.map((o) => path.dirname(o.path)) : []);
 
-function findClangd() {
-  for (const p of CLANGD_CANDIDATES) {
-    if (fs.existsSync(p)) return p;
+/** The first answer has to wait until all headers are read, which slow computers need many seconds for. */
+const FIRST_ANSWER_MS = 15_000;
+/** Normally a fraction of a second. After a change of the headers, or on a busy computer, it takes far longer. */
+const LINT_MS = 20_000;
+
+/** clangd before version 17 does not know the final names of the newest standards, and refuses to work with them. */
+export function flagsForVersion(std, versionText) {
+  const major = Number(/clangd version (\d+)/.exec(versionText)?.[1]) || Infinity;
+  return major >= 17 ? [`-std=${std}`] : [`-std=${std.replace('++23', '++2b').replace('++26', '++2b')}`, '-Wno-unknown-warning-option'];
+}
+
+function versionOf(clangd) {
+  try {
+    return execFileSync(clangd, ['--version'], { encoding: 'utf8', timeout: 5000, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
+  } catch {
+    return '';
   }
-  return null;
+}
+
+/**
+ * Which file a URI means. clangd may write one in another way than it was told: file:///c%3A/ for file:///C:/, or the whole
+ * name of a folder that Windows also knows by a short one. The folder is made for one start of clangd, so its name is enough.
+ */
+export function uriTail(uri) {
+  let text = String(uri);
+  try {
+    text = decodeURIComponent(text);
+  } catch {
+    // compared as it is
+  }
+  return text.split(/[\\/]/).slice(-2).join('/').toLowerCase();
+}
+
+/** `flags` for a file in plain C. */
+const withoutCpp = (flags) => flags.filter((flag, i) => !/^-(?:nostdinc\+\+|isystem)$/.test(flag) && flags[i - 1] !== '-isystem');
+
+/** So that <bits/stdc++.h> and the rest of GCC's headers are found. */
+function findHeaderFlags() {
+  if (IS_MAC) {
+    const dirs = findGccCppIncludeDirs();
+    return dirs.length ? ['-nostdinc++', ...dirs.flatMap((dir) => ['-isystem', dir])] : [];
+  }
+  const compiler = detectToolchains().cpp.default;
+  return compiler ? headerFlags(askCompiler(compiler)) : [];
 }
 
 function findGccCppIncludeDirs() {
@@ -117,18 +156,29 @@ class ClangdService {
     this.dir = null;
     this.fileUri = null;
     this.docOpened = false;
+    this.answered = false;
     this.docVersion = 0;
     this.activeStd = 'c++23';
     this.activeLang = 'cpp';
     this.nextId = 1;
     this.pending = new Map();
-    this.diagWaiter = null;
-    this.lastDiagnostics = [];
+    this.docText = null;
+    /** What clangd said last, and about which version of the text. */
+    this.published = { version: 0, diagnostics: [] };
+    this.lintWaiters = new Set();
+    this.completionId = null;
     this.buffer = Buffer.alloc(0);
     this.readyPromise = null;
     this.queue = Promise.resolve();
-    this.clangdPath = findClangd();
-    this.gccIncludes = findGccCppIncludeDirs();
+    this.foundPath = null;
+    this.headerFlags = null;
+    this.version = null;
+  }
+
+  /** Looked for when it is needed, and again until it is there, so that it can be installed while the runner runs. */
+  get clangdPath() {
+    this.foundPath ||= findClangd();
+    return this.foundPath;
   }
 
   isAvailable() {
@@ -139,15 +189,13 @@ class ClangdService {
     if (!this.dir) return;
     const headersDir = HEADERS_DIR;
     fs.mkdirSync(headersDir, { recursive: true });
+    this.version ??= versionOf(this.clangdPath);
     const lines = language === 'c'
       ? ['-std=c17', '-x', 'c', '-Wall', '-Wextra', '-Wno-unknown-pragmas', '-Wno-sign-compare', '-DLOCAL', '-I', headersDir]
-      : ['-std=' + (cppStd || 'c++23'), '-x', 'c++', '-Wall', '-Wextra', '-Wno-unknown-pragmas', '-Wno-sign-compare', '-Wno-vla-cxx-extension', '-DLOCAL', '-I', headersDir];
-    if (language !== 'c' && this.gccIncludes.length > 0) {
-      lines.push('-nostdinc++');
-      for (const inc of this.gccIncludes) {
-        lines.push('-isystem', inc);
-      }
-    }
+      : [...flagsForVersion(cppStd || 'c++23', this.version), '-x', 'c++', '-Wall', '-Wextra', '-Wno-unknown-pragmas', '-Wno-sign-compare', '-Wno-vla-cxx-extension', '-DLOCAL', '-I', headersDir];
+    this.headerFlags ??= findHeaderFlags();
+    // Without C++ only the kind of system and its C headers matter, which on Windows are GCC's too.
+    lines.push(...(language === 'c' ? withoutCpp(this.headerFlags) : this.headerFlags));
     fs.writeFileSync(path.join(this.dir, 'compile_flags.txt'), lines.join('\n') + '\n', 'utf8');
   }
 
@@ -167,9 +215,12 @@ class ClangdService {
     this.dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cfse-clangd-'));
     const filePath = path.join(this.dir, this.activeLang === 'c' ? 'main.c' : 'main.cpp');
     fs.writeFileSync(filePath, '', 'utf8');
-    this.fileUri = `file://${filePath}`;
+    this.fileUri = pathToFileURL(filePath).href;
     this.docOpened = false;
+    this.answered = false;
     this.docVersion = 0;
+    this.docText = null;
+    this.published = { version: 0, diagnostics: [] };
     this.buffer = Buffer.alloc(0);
     this.writeCompileFlags(this.activeStd, this.activeLang);
 
@@ -177,22 +228,20 @@ class ClangdService {
       '--header-insertion=never',
       '--limit-results=30',
       '--log=error',
-      '--sync',
     ], {
-      cwd: this.dir,
-      stdio: ['pipe', 'pipe', 'pipe'],
+      // Not its own folder: Windows does not remove a folder that a program runs in.
+      cwd: os.tmpdir(),
+      stdio: ['pipe', 'pipe', 'ignore'],
+      windowsHide: true,
     });
     this.proc = proc;
+    proc.stdin.on('error', () => { /* it has ended, which `close` tells */ });
 
     proc.stdout.on('data', (chunk) => this.handleStdout(chunk));
     proc.on('close', () => {
       if (this.proc === proc) {
-        if (this.diagWaiter) {
-      clearTimeout(this.diagWaiter.timer);
-      this.diagWaiter.resolve([]);
-      this.diagWaiter = null;
-    }
-    for (const [, entry] of this.pending) {
+        this.releaseLints();
+        for (const [, entry] of this.pending) {
           clearTimeout(entry.timer);
           entry.reject(new Error('clangd exited'));
         }
@@ -208,7 +257,7 @@ class ClangdService {
 
     this.readyPromise = this.request('initialize', {
       processId: process.pid,
-      rootUri: `file://${this.dir}`,
+      rootUri: pathToFileURL(this.dir).href,
       capabilities: {
         textDocument: {
           completion: {
@@ -223,7 +272,7 @@ class ClangdService {
           },
         },
       },
-    }, 4000).then(() => {
+    }, FIRST_ANSWER_MS).then(() => {
       this.notify('initialized', {});
       return true;
     }).catch(() => {
@@ -249,7 +298,7 @@ class ClangdService {
       try {
         const msg = JSON.parse(body);
         if (msg.method === 'textDocument/publishDiagnostics' && msg.params) {
-          if (msg.params.uri === this.fileUri) {
+          if (uriTail(msg.params.uri) === uriTail(this.fileUri)) {
             const compactMessage = (raw) => {
               let text = String(raw || '').replace(/\r/g, '');
               // Keep only the primary diagnostic line — drop huge "note: candidate..." dumps
@@ -287,13 +336,9 @@ class ClangdService {
                 message,
               };
             });
-            this.lastDiagnostics = mapped;
-            if (this.diagWaiter) {
-              const w = this.diagWaiter;
-              this.diagWaiter = null;
-              clearTimeout(w.timer);
-              w.resolve(mapped);
-            }
+            this.answered = true;
+            this.published = { version: msg.params.version ?? this.docVersion, diagnostics: mapped };
+            this.answerLints();
           }
           continue;
         }
@@ -341,41 +386,21 @@ class ClangdService {
       return Promise.resolve({ ok: true, available: false, items: [] });
     }
 
-    const run = async () => {
-      const ready = await this.ensureStarted(cppStd, language);
-      if (!ready || !this.fileUri) {
-        return { ok: false, available: false, items: [] };
-      }
-
-      const text = String(code ?? '');
-      this.docVersion++;
-      if (!this.docOpened) {
-        this.docOpened = true;
-        this.notify('textDocument/didOpen', {
-          textDocument: {
-            uri: this.fileUri,
-            languageId: language === 'c' ? 'c' : 'cpp',
-            version: this.docVersion,
-            text,
-          },
-        });
-      } else {
-        this.notify('textDocument/didChange', {
-          textDocument: {
-            uri: this.fileUri,
-            version: this.docVersion,
-          },
-          contentChanges: [{ text }],
-        });
-      }
-
-      const result = await this.request('textDocument/completion', {
+    const job = (async () => {
+      if (!(await this.show(code, cppStd, language))) return { ok: false, available: false, items: [] };
+      // Only the answer for the last letter typed is of use.
+      if (this.completionId !== null) this.notify('$/cancelRequest', { id: this.completionId });
+      const answer = this.request('textDocument/completion', {
         textDocument: { uri: this.fileUri },
         position: {
           line: Math.max(0, Number(line) || 0),
           character: Math.max(0, Number(character) || 0),
         },
-      }, 2800);
+      }, this.answered ? 2800 : FIRST_ANSWER_MS);
+      const id = this.nextId - 1;
+      this.completionId = id;
+      const result = await answer.finally(() => { if (this.completionId === id) this.completionId = null; });
+      this.answered = true;
 
       const rawItems = Array.isArray(result) ? result : (result?.items || []);
       const seen = new Set();
@@ -391,11 +416,7 @@ class ClangdService {
       }
 
       return { ok: true, available: true, items };
-    };
-
-    // Serialize LSP calls so document versions stay ordered
-    const job = this.queue.then(run, run);
-    this.queue = job.catch(() => {});
+    })();
     return job.catch((err) => ({ ok: false, available: true, items: [], error: err?.message || String(err) }));
   }
 
@@ -407,62 +428,67 @@ class ClangdService {
       return Promise.resolve({ ok: true, available: false, diagnostics: [] });
     }
 
-    const run = async () => {
-      const ready = await this.ensureStarted(cppStd, language);
-      if (!ready || !this.fileUri) {
-        return { ok: false, available: false, diagnostics: [] };
-      }
-
-      const text = String(code ?? '');
-      if (this.diagWaiter) {
-        clearTimeout(this.diagWaiter.timer);
-        this.diagWaiter.resolve(this.lastDiagnostics);
-        this.diagWaiter = null;
-      }
-
-      const diagPromise = new Promise((resolve) => {
-        const timer = setTimeout(() => {
-          if (this.diagWaiter?.resolve === resolve) this.diagWaiter = null;
-          resolve(this.lastDiagnostics);
-        }, 3200);
-        this.diagWaiter = { resolve, timer };
+    const job = (async () => {
+      const version = await this.show(code, cppStd, language);
+      if (!version) return { ok: false, available: false, diagnostics: [] };
+      return new Promise((resolve) => {
+        const waiter = { version, resolve, timer: setTimeout(() => this.releaseLints([waiter]), LINT_MS) };
+        this.lintWaiters.add(waiter);
+        this.answerLints(); // it may have been said already, when a completion brought the same text
       });
+    })();
+    return job.catch((err) => ({ ok: false, available: true, diagnostics: [], error: err?.message || String(err) }));
+  }
 
-      this.docVersion++;
-      if (!this.docOpened) {
-        this.docOpened = true;
-        this.notify('textDocument/didOpen', {
-          textDocument: {
-            uri: this.fileUri,
-            languageId: language === 'c' ? 'c' : 'cpp',
-            version: this.docVersion,
-            text,
-          },
-        });
-      } else {
-        this.notify('textDocument/didChange', {
-          textDocument: {
-            uri: this.fileUri,
-            version: this.docVersion,
-          },
-          contentChanges: [{ text }],
-        });
-      }
-
-      const diagnostics = await diagPromise;
-      return { ok: true, available: true, diagnostics };
+  /** Starts clangd if needed and gives it the text. Resolves to the version the text has there, or 0 when clangd does not start. */
+  show(code, cppStd, language) {
+    const run = async () => {
+      if (!(await this.ensureStarted(cppStd, language)) || !this.fileUri) return 0;
+      const text = String(code ?? '');
+      // clangd says nothing about a text it has already, so the same one is not sent again.
+      if (text === this.docText) return this.docVersion;
+      this.docText = text;
+      this.docVersion += 1;
+      const document = { uri: this.fileUri, version: this.docVersion };
+      if (this.docOpened) this.notify('textDocument/didChange', { textDocument: document, contentChanges: [{ text }] });
+      else this.notify('textDocument/didOpen', { textDocument: { ...document, languageId: this.activeLang, text } });
+      this.docOpened = true;
+      return this.docVersion;
     };
-
+    // One after the other, so that the versions stay in order
     const job = this.queue.then(run, run);
     this.queue = job.catch(() => {});
-    return job.catch((err) => ({ ok: false, available: true, diagnostics: [], error: err?.message || String(err) }));
+    return job;
+  }
+
+  /** Hands out what clangd said last to everyone who asked about that version of the text, or about one before it. */
+  answerLints() {
+    const { version, diagnostics } = this.published;
+    for (const waiter of this.lintWaiters) {
+      if (waiter.version > version) continue;
+      if (waiter.version < version) this.releaseLints([waiter]);
+      else {
+        clearTimeout(waiter.timer);
+        this.lintWaiters.delete(waiter);
+        waiter.resolve({ ok: true, available: true, diagnostics });
+      }
+    }
+  }
+
+  /** No answer for these. Never the one for another text: the page would go on showing mistakes that are corrected. */
+  releaseLints(waiters = [...this.lintWaiters]) {
+    for (const waiter of waiters) {
+      clearTimeout(waiter.timer);
+      this.lintWaiters.delete(waiter);
+      waiter.resolve({ ok: false, available: true, outdated: true, diagnostics: [] });
+    }
   }
 
   cleanupDir() {
     if (!this.dir) return;
     const d = this.dir;
     this.dir = null;
-    try { fs.rmSync(d, { recursive: true, force: true }); } catch { /* ignore */ }
+    try { fs.rmSync(d, { recursive: true, force: true, maxRetries: IS_WINDOWS ? 3 : 0 }); } catch { /* ignore */ }
   }
 
   shutdown() {
@@ -470,18 +496,20 @@ class ClangdService {
     this.proc = null;
     this.readyPromise = null;
     this.docOpened = false;
-    if (this.diagWaiter) {
-      clearTimeout(this.diagWaiter.timer);
-      this.diagWaiter.resolve([]);
-      this.diagWaiter = null;
-    }
+    this.releaseLints();
     for (const [, entry] of this.pending) {
       clearTimeout(entry.timer);
       entry.reject(new Error('clangd stopped'));
     }
     this.pending.clear();
     if (proc) {
-      try { proc.kill('SIGTERM'); } catch { /* ignore */ }
+      if (IS_WINDOWS) {
+        // There is no polite signal. At the end of its input clangd leaves by itself, and takes its large temporary files away.
+        proc.stdin.end();
+        setTimeout(() => proc.kill(), 2000).unref();
+      } else {
+        try { proc.kill('SIGTERM'); } catch { /* ignore */ }
+      }
     }
     this.cleanupDir();
   }

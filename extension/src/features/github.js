@@ -1,11 +1,22 @@
 import { contestOf } from '../contest.js';
 import { LANGUAGES } from '../state/defaults.js';
+import { COMPUTER, SYSTEM, TERMINAL } from '../state/platform.js';
 import { loadValue, saveValue } from '../state/storage.js';
 import { html, icon } from '../ui/dom.js';
 import { row, toggle } from '../ui/settingsDialog.js';
 
 const HOLDS = 'github:holds';
 const UNPUSHED = 'github:unpushed';
+const GET_GIT = { mac: 'xcode-select --install', windows: 'winget install --id Git.Git -e', linux: 'sudo apt install git' }[SYSTEM];
+
+/** A folder as an argument of a command to paste. PowerShell escapes with ` and takes curly quotes for quotes. It leaves ~ to the program, which does not know it. */
+export function quoteFolder(folder, system = SYSTEM) {
+  if (system === 'windows') {
+    if (/^[\w:\\/.-]+$/.test(folder)) return folder;
+    return `"${folder.replace(/[`$"“”„]/g, '`$&').replace(/^~(?=[\\/]|$)/, '$HOME')}"`;
+  }
+  return /^[\w~/.-]+$/.test(folder) ? folder : `"${folder.replace(/["\\`$]/g, '\\$&').replace(/^~(?=\/|$)/, '$HOME')}"`;
+}
 /** Rounds are sometimes made longer at the last minute, so a stored end time only counts a while after it. */
 const MARGIN_MS = 15 * 60 * 1000;
 const LONGEST_WAIT_MS = 24 * 60 * 60 * 1000;
@@ -184,20 +195,20 @@ export class Repository {
     const { found, held = [] } = this;
     const { githubFolder: folder, githubPush } = this.panel.settings;
     const command = (text) => html`<br /><code>${text}</code>`;
-    const quoted = /^[\w~/.-]+$/.test(folder) ? folder : `"${folder.replace(/["\\`$]/g, '\\$&').replace(/^~(?=\/|$)/, '$HOME')}"`;
+    const quoted = quoteFolder(folder);
     const branch = html`Solutions are committed to ${found?.branch} as ${found?.name}`;
-    const [title, text] = !folder ? ['No repository yet', 'Enter the folder of a git repository on this Mac, such as a clone of one of yours on GitHub.']
+    const [title, text] = !folder ? ['No repository yet', `Enter the folder of a git repository on this ${COMPUTER}, such as a clone of one of yours on GitHub.`]
       : !found ? ['Looking at the folder…', '']
         : !found.ok ? ['The folder could not be checked', found.hostMissing ? 'The local runner is off.' : found.error]
           : {
-            ok: () => (!githubPush ? ['Ready', html`${branch}. They stay on this Mac.`]
+            ok: () => (!githubPush ? ['Ready', html`${branch}. They stay on this ${COMPUTER}.`]
               : found.remote ? ['Ready', html`${branch} and pushed to ${found.address || found.remote}, together with any other commits on that branch.`]
-                : ['Ready, but there is nowhere to push to', html`${branch}. To push them too, make an empty repository on GitHub and connect it in Terminal:${command(`git -C ${quoted} remote add origin <address>`)}`]),
-            git: () => ['Git is not installed', html`Install it in Terminal:${command('xcode-select --install')}`],
-            folder: () => ['There is no such folder', html`Check the path, or make a new repository there in Terminal:${command(`git init ${quoted}`)}`],
-            repository: () => ['This folder is not a git repository yet', html`Make it one in Terminal:${command(`git init ${quoted}`)}`],
-            branch: () => ['The repository is not on a branch', html`Switch to one in Terminal, for example:${command(`git -C ${quoted} switch main`)}`],
-            identity: () => ['Git does not know who you are yet', html`Tell it in Terminal:${command('git config --global user.name "Your Name"')}${command('git config --global user.email "you@example.com"')}`],
+                : ['Ready, but there is nowhere to push to', html`${branch}. To push them too, make an empty repository on GitHub and connect it in ${TERMINAL}:${command(`git -C ${quoted} remote add origin <address>`)}`]),
+            git: () => ['Git is not installed', html`Install it in ${TERMINAL}${SYSTEM === 'linux' && ', on Debian or Ubuntu with'}:${command(GET_GIT)}`],
+            folder: () => ['There is no such folder', html`Check the path, or make a new repository there in ${TERMINAL}:${command(`git init ${quoted}`)}`],
+            repository: () => ['This folder is not a git repository yet', html`Make it one in ${TERMINAL}:${command(`git init ${quoted}`)}`],
+            branch: () => ['The repository is not on a branch', html`Switch to one in ${TERMINAL}, for example:${command(`git -C ${quoted} switch main`)}`],
+            identity: () => ['Git does not know who you are yet', html`Tell it in ${TERMINAL}:${command('git config --global user.name "Your Name"')}${command('git config --global user.email "you@example.com"')}`],
             other: () => ['This folder cannot be used', found.error],
           }[found.state]();
     const unknown = held.filter((h) => h.phase === 'unknown');

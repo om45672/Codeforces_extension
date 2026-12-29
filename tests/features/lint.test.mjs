@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import { after, test } from 'node:test';
+import './helpers.mjs';
+import { clangdService } from '../../native-host/lsp.js';
+
+const skip = !clangdService.isAvailable() && 'clangd is not installed here';
+after(() => clangdService.shutdown());
+
+const program = (line) => `#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int n = 1;\n    ${line}\n    return n;\n}\n`;
+const complete = (line) => clangdService.complete({ code: program(line), line: 4, character: 4 + line.length });
+const errorsIn = ({ diagnostics }) => diagnostics.filter((d) => d.severity === 'error').length;
+
+test('a corrected mistake is gone with the next check, also when suggestions were asked for the same text', { skip }, async () => {
+  assert.equal(errorsIn(await clangdService.lint({ code: program('n++;') })), 0);
+  for (const [wrong, right] of [['nn++;', 'n++;'], ['n++', 'n += 2;']]) {
+    await complete(wrong);
+    assert.equal(errorsIn(await clangdService.lint({ code: program(wrong) })), 1, wrong);
+    await complete(right);
+    const begun = performance.now();
+    const answer = await clangdService.lint({ code: program(right) });
+    assert.equal(answer.ok, true);
+    assert.equal(errorsIn(answer), 0, right);
+    // It used to wait out a limit of 3.2 seconds here, as clangd says nothing about a text it knows.
+    assert.ok(performance.now() - begun < 2500, `took ${Math.round(performance.now() - begun)} ms`);
+  }
+});
+
+test('the same text can be checked again', { skip }, async () => {
+  const code = program('nn++;');
+  for (let i = 0; i < 3; i += 1) assert.equal(errorsIn(await clangdService.lint({ code })), 1);
+});
+
+test('a check never gets the answer for another text', { skip }, async () => {
+  const [first, second, third] = await Promise.all(['nn++;', 'n++;', 'nn--;'].map((line) => clangdService.lint({ code: program(line) })));
+  for (const answer of [first, second]) assert.ok(answer.outdated ? !answer.ok : answer.ok);
+  if (first.ok) assert.equal(errorsIn(first), 1);
+  if (second.ok) assert.equal(errorsIn(second), 0);
+  assert.equal(third.ok, true);
+  assert.equal(errorsIn(third), 1);
+});
+
+test('while typing, only the last request for suggestions matters', { skip }, async () => {
+  const answers = await Promise.all(['n', 'n +', 'n + ma'].map(complete));
+  assert.ok(answers.at(-1).items.some((item) => item.matchText === 'max'));
+});
+
+test('whoever waits is told when clangd is stopped', { skip }, async () => {
+  const waiting = clangdService.lint({ code: `#include <regex>\n${program('nn++;')}` });
+  await new Promise((resolve) => { setTimeout(resolve, 30); });
+  clangdService.shutdown();
+  const answer = await waiting;
+  assert.equal(answer.ok, false);
+});

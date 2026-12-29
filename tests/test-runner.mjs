@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import './features/helpers.mjs'; // first, so that nothing below touches the user's own files
 import {
   detectToolchains,
@@ -36,7 +37,7 @@ import { isLimited } from '../extension/src/ui/variableHints.js';
 import { expandTemplatePlaceholders, pickBestCfProgramType } from '../extension/src/state/defaults.js';
 import { slugifyFilename } from '../extension/src/state/storage.js';
 
-const ROOT = path.dirname(new URL(import.meta.url).pathname);
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const HOST_JS = path.resolve(ROOT, '../native-host/host.js');
 
 function sendNative(proc, obj) {
@@ -102,7 +103,7 @@ async function test(name, fn) {
 
 async function main() {
   // ---- Unit Tests ----
-  await test('Toolchain detection finds g++-16 and python3 on this Mac', () => {
+  await test('Toolchain detection finds a C++ compiler and Python 3 here', () => {
     const tc = detectToolchains(true);
     assert.equal(tc.cpp.available, true, 'C++ compiler must be available');
     assert.equal(tc.python.available, true, 'Python 3 must be available');

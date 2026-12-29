@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import test from 'node:test';
 import { run } from './helpers.mjs';
 
-const { debugEnv, debugFlags, explainReport } = await import('../../native-host/sanitize.js');
+const { debugEnv, debugFlags, explainReport, sanitizerOption } = await import('../../native-host/sanitize.js');
 const { compileFlags, detectToolchains } = await import('../../native-host/runner.js');
 const { debugMode, wantsDebugRun } = await import('../../extension/src/features/debug.js');
 
@@ -13,20 +13,50 @@ const explain = (stderr) => explainReport(stderr, 'solution.cpp');
 const reasonOf = (message) => explain(`${SOURCE}:7:4: runtime error: ${message}\n`).reason;
 
 test('flags follow the compiler and leave the last word to the user', () => {
-  const gcc = debugFlags({ language: 'cpp', compiler: GCC });
+  const mac = { platform: 'darwin' };
+  const gcc = debugFlags({ language: 'cpp', compiler: GCC }, mac);
   assert.ok(gcc.includes('-D_GLIBCXX_DEBUG') && gcc.includes('-fno-sanitize-recover=all'));
   // Its name contains "g++", which has been mistaken for GCC.
-  const clang = debugFlags({ language: 'cpp', compiler: { path: '/opt/homebrew/opt/llvm/bin/clang++', isGcc: true } });
+  const clang = debugFlags({ language: 'cpp', compiler: { path: '/opt/homebrew/opt/llvm/bin/clang++', isGcc: true } }, mac);
   assert.ok(clang.some((f) => f.includes('_LIBCPP_HARDENING_MODE')) && !clang.some((f) => /GLIBCXX|tree-ccp/.test(f)));
-  assert.ok(!debugFlags({ language: 'c', compiler: GCC }).some((f) => f.startsWith('-D')));
+  assert.ok(!debugFlags({ language: 'c', compiler: GCC }, mac).some((f) => f.startsWith('-D')));
   const all = compileFlags({ language: 'cpp', compiler: GCC, settings: { debugMode: true, compileFlags: '-O0' } });
   assert.ok(all.indexOf('-O2') < all.indexOf('-O1') && all.indexOf('-O1') < all.indexOf('-O0'));
   assert.ok(!compileFlags({ language: 'cpp', compiler: GCC, settings: {} }).includes('-O1'));
 });
 
+/** What `debugFlags` settles for when the compiler refuses every flag that `refused` matches. */
+const settled = (refused, compiler = { path: 'C:\\msys64\\ucrt64\\bin\\g++.exe', isGcc: true }, platform = 'win32') => debugFlags({ language: 'cpp', compiler }, { platform, can: (...flags) => !flags.some((f) => refused.test(f)) });
+
+test('a compiler that lacks some of the checks gets the others', () => {
+  // GCC for Windows: no library for the sanitizers at all.
+  const runtime = (flags) => flags.some((f) => /-fsanitize=.*address/.test(f)) || (flags.some((f) => /^-fsanitize=undefined/.test(f)) && !flags.some((f) => /trap/.test(f)));
+  const mingw = (known) => debugFlags({ language: 'cpp', compiler: { path: 'C:\\mingw64\\bin\\g++.exe', isGcc: true } }, { platform: 'win32', can: (...flags) => !runtime(flags) && flags.every(known) });
+  const newer = mingw(() => true);
+  assert.ok(newer.includes('-fsanitize-trap=all') && newer.includes('-ftrivial-auto-var-init=pattern') && newer.includes('-D_GLIBCXX_DEBUG') && newer.includes('-fno-tree-ccp'), newer.join(' '));
+  assert.ok(!newer.some((f) => /address|recover/.test(f)) && newer.some((f) => /^-fno-sanitize=.*vptr/.test(f)));
+  const older = mingw((f) => !/^-fsanitize-trap|trivial/.test(f));
+  assert.ok(older.includes('-fsanitize-undefined-trap-on-error') && !older.some((f) => /trivial|trap=/.test(f)), older.join(' '));
+
+  assert.ok(settled(/^$/).includes('-fsanitize=address,undefined,float-cast-overflow'));
+  const gcc11 = settled(/trivial/, { path: '/usr/bin/g++-11', isGcc: true }, 'linux');
+  assert.ok(gcc11.includes('-fsanitize=address,undefined,float-cast-overflow') && !gcc11.some((f) => /trivial/.test(f)));
+  const withoutAsan = settled(/address/, { path: '/usr/bin/g++', isGcc: true }, 'linux');
+  assert.ok(withoutAsan.includes('-fsanitize=undefined,float-cast-overflow') && withoutAsan.includes('-fno-sanitize-recover=all') && !withoutAsan.some((f) => /trap/.test(f)));
+  assert.ok(!settled(/sanitize/).some((f) => /sanitize/.test(f)));
+  // clang takes the standard library of GCC on Linux, and its own in some packages for Windows. Each ignores the macro of the other.
+  const clang = settled(/^$/, { path: '/usr/bin/clang++-19', isGcc: false }, 'linux');
+  assert.ok(clang.includes('-D_GLIBCXX_DEBUG') && clang.some((f) => f.includes('_LIBCPP_HARDENING_MODE')) && !clang.includes('-fno-tree-ccp'));
+});
+
+test('paths with a colon are kept whole in the options of a sanitizer', () => {
+  assert.equal(sanitizerOption('external_symbolizer_path', 'C:\\Program Files\\LLVM\\bin\\llvm-symbolizer.exe'), 'external_symbolizer_path="C:\\Program Files\\LLVM\\bin\\llvm-symbolizer.exe"');
+  assert.equal(sanitizerOption('external_symbolizer_path', '/usr/bin/llvm-symbolizer'), 'external_symbolizer_path=/usr/bin/llvm-symbolizer');
+});
+
 test('the environment names a symbolizer only where it exists', () => {
-  assert.doesNotMatch(debugEnv({ language: 'cpp', compiler: GCC }).ASAN_OPTIONS, /symbolizer/);
-  assert.doesNotMatch(debugEnv({ language: 'cpp', compiler: { path: '/nowhere/clang++' } }).ASAN_OPTIONS, /symbolizer/);
+  assert.doesNotMatch(debugEnv({ language: 'cpp', compiler: GCC }).ASAN_OPTIONS, /symbolizer_path/);
+  assert.doesNotMatch(debugEnv({ language: 'cpp', compiler: { path: '/nowhere/clang++' } }).ASAN_OPTIONS, /symbolizer_path/);
   assert.match(debugEnv({ language: 'cpp', compiler: GCC }).ASAN_OPTIONS, /handle_abort=1/);
 });
 
@@ -109,6 +139,40 @@ WRITE of size 24 at 0x1 thread T0
   assert.equal(explain('==1==ERROR: AddressSanitizer: SEGV on unknown address 0x000000000008 (pc 0x1)\n    #0 0x1 in main solution.cpp:3\n').reason, 'Uses a null pointer (line 3)');
 });
 
+test('reports from Linux', () => {
+  assert.equal(explain("solution: /tmp/cf-side-editor-1/solution/solution.cpp:4: int main(): Assertion `n == 6' failed.\nAddressSanitizer:DEADLYSIGNAL\n").reason, 'This assert failed: n == 6 (line 4)');
+  assert.equal(explain(`/usr/lib/gcc/aarch64-linux-gnu/14/../../../../include/c++/14/bits/basic_string.h:1396: reference std::basic_string<char>::operator[](size_type): Assertion '__pos <= size()' failed.
+==9==ERROR: AddressSanitizer: ABRT on unknown address 0x03e800000009 (pc 0x1 bp 0x2 sp 0x3 T0)
+    #0 0xffff in __pthread_kill_implementation nptl/pthread_kill.c:44
+    #5 0xaaaa in main /tmp/cf-side-editor-1/solution/solution.cpp:4:12
+`).reason, 'Index outside the string (line 4)');
+});
+
+test('reports from Windows: backslashes, drives and line breaks', () => {
+  const file = 'C:\\Users\\Jane Doe\\AppData\\Local\\Temp\\cf-side-editor-1\\solution\\solution.cpp';
+  assert.equal(explain(`${file}:12:5: runtime error: division by zero\r\n`).reason, 'Division by zero (line 12)');
+  // GCC there names the line only in what assert() prints, and everything else without a stack.
+  assert.equal(explain(`Assertion failed: n == 6, file ${file}, line 5\r\n`).reason, 'This assert failed: n == 6 (line 5)');
+  const vector = GCC_VECTOR.slice(0, GCC_VECTOR.indexOf('AddressSanitizer')).replace(/dbg 5.*?include/, 'dbg 5C:/msys64/ucrt64/include').replaceAll('\n', '\r\n');
+  assert.deepEqual(explain(vector), { reason: 'Index 5 is outside the vector, which has 5 elements', diagnostics: [] });
+  assert.equal(explain(vector.replaceAll('/', '\\')).reason, 'Index 5 is outside the vector, which has 5 elements');
+  const asan = explain(`==4==ERROR: AddressSanitizer: access-violation on unknown address 0x000000000000 (pc 0x7ff6 bp 0x1 sp 0x2 T0)\r\n    #0 0x7ff6bb101234 in main ${file}:7:10\r\n`);
+  assert.equal(asan.reason, 'Uses a null pointer (line 7)');
+  assert.deepEqual(asan.diagnostics.map((d) => [d.line, d.col]), [[7, 10]]);
+});
+
+test('a crash without a report is explained by how the program ended', () => {
+  const ended = (exitCode, signal = null) => explainReport('', 'solution.cpp', { exitCode, signal })?.reason;
+  assert.match(ended(3221225501), /check of the debug mode/);
+  assert.match(ended(0xc0000005 | 0), /does not belong to the program/, 'some report it as a negative number');
+  assert.match(ended(3221225725), /recursion/);
+  assert.equal(ended(3221225620), 'Division by zero');
+  assert.match(ended(null, 'SIGILL'), /check of the debug mode/);
+  assert.equal(ended(1), undefined);
+  assert.equal(ended(null, 'SIGKILL'), undefined);
+  assert.equal(explainReport(`${SOURCE}:7:4: runtime error: division by zero\n`, 'solution.cpp', { exitCode: 1 }).reason, 'Division by zero (line 7)');
+});
+
 test('what the program prints itself is not taken for a report', () => {
   assert.equal(explain(''), null);
   assert.equal(explain('Error: something.\nx = 5\n'), null);
@@ -123,18 +187,34 @@ const VECTOR = '#include <iostream>\n#include <vector>\nint main() {\n  int n; s
 const UNSET = '#include <stdio.h>\nint main(void) {\n  int n; scanf("%d", &n);\n  int k, a[5] = {1};\n  if (n > 9) k = 1;\n  printf("%d", a[k]);\n}\n';
 const tools = detectToolchains();
 const offered = [
-  ...tools.cpp.options.map((o) => ['cpp', 'cppCompiler', o.path, VECTOR, /outside the vector.*\(line 6\)$/]),
-  ...tools.c.options.map((o) => ['c', 'cCompiler', o.path, UNSET, /never set \(line 6\)$/]),
+  ...tools.cpp.options.map((o) => ['cpp', 'cppCompiler', o, VECTOR, /outside the vector.*\(line 6\)$/, /outside the vector/]),
+  ...tools.c.options.map((o) => ['c', 'cCompiler', o, UNSET, /never set \(line 6\)$/, /check of the debug mode|SIGTRAP|SIGILL|3221225501/]),
 ];
-for (const [language, setting, compiler, code, expected] of offered) {
+for (const [language, setting, option, code, precise, silent] of offered) {
+  const compiler = option.path;
   test(`debug run with ${compiler}`, { concurrency: true }, async () => {
     assert.ok(fs.existsSync(compiler));
     const events = await run({ language, code, tests: [{ id: 'a', input: '5\n', expected: '1' }], settings: { [setting]: compiler, debugMode: true } });
     const result = events.find((e) => e.type === 'test_result');
     assert.ok(result, JSON.stringify(events));
     assert.equal(result.verdict, 'RE');
-    assert.match(result.reason, expected);
+    // Where the libraries of the sanitizers are not installed, as with GCC for Windows, nothing knows the line.
+    if (debugFlags({ language, compiler: option }).some((f) => /trap/.test(f))) {
+      assert.match(result.reason, silent);
+      return;
+    }
+    assert.match(result.reason, precise);
     assert.equal(result.diagnostics[0].line, 6);
+  });
+}
+
+const ENDLESS = '#include <cstdio>\nint f(int n) { volatile char b[64]; b[0] = 1; return f(n + 1) + b[0]; }\nint main() { printf("%d", f(1)); }\n';
+for (const option of tools.cpp.options) {
+  test(`endless recursion is told soon, and not taken for a slow program, with ${option.path}`, async () => {
+    const events = await run({ code: ENDLESS, tests: [{ id: 'a', input: '', expected: '1' }], timeLimitMs: 1000, settings: { cppCompiler: option.path, debugMode: true } });
+    const result = events.find((e) => e.type === 'test_result');
+    assert.equal(result?.verdict, 'RE', JSON.stringify(events));
+    if (!debugFlags({ language: 'cpp', compiler: option }).some((f) => /trap/.test(f))) assert.match(result.reason, /^The stack is full/);
   });
 }
 

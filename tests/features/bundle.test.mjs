@@ -6,7 +6,8 @@ import { test } from 'node:test';
 import { dataDir } from './helpers.mjs';
 import { bundle, bundleWith, byteLength, directives, evaluate, headerBundling, includesOf } from '../../extension/src/features/bundle.js';
 
-const { bundleRoutes, readHeaders } = await import('../../native-host/routes/bundle.js');
+const { bundleRoutes, isInside, readHeaders } = await import('../../native-host/routes/bundle.js');
+const { compilerEnv } = await import('../../native-host/llvm.js');
 const { detectToolchains } = await import('../../native-host/runner.js');
 const headers = path.join(dataDir, 'headers');
 const put = (name, text) => { fs.mkdirSync(path.dirname(path.join(headers, name)), { recursive: true }); fs.writeFileSync(path.join(headers, name), text); };
@@ -18,8 +19,10 @@ function judge(code, { language = 'cpp', flags = [] } = {}) {
   const dir = fs.mkdtempSync(path.join(dataDir, 'judge-'));
   const source = path.join(dir, language === 'cpp' ? 'a.cpp' : 'a.c');
   fs.writeFileSync(source, code);
-  execFileSync(detectToolchains()[language].default, ['-w', '-DONLINE_JUDGE', ...flags, source, '-o', path.join(dir, 'a')], { stdio: ['ignore', 'pipe', 'pipe'] });
-  return execFileSync(path.join(dir, 'a'), { encoding: 'utf8' }).trim();
+  const compiler = detectToolchains()[language].default;
+  const env = compilerEnv(compiler); // on Windows both need the DLLs beside the compiler
+  execFileSync(compiler, ['-w', '-DONLINE_JUDGE', ...flags, source, '-o', path.join(dir, 'a')], { env, stdio: ['ignore', 'pipe', 'pipe'] });
+  return execFileSync(path.join(dir, 'a'), { env, encoding: 'utf8' }).trim();
 }
 
 test('only real preprocessor lines count', () => {
@@ -106,6 +109,12 @@ test('the runner reads nothing outside the headers folder', async () => {
   fs.writeFileSync(path.join(dataDir, 'secret.h'), 'secret');
   const { files } = await bundleRoutes[0].handle({ body: { names: ['../secret.h', '/etc/hosts', 'math', '', 'dsu.h', 'gone.h'] } });
   assert.deepEqual(Object.entries(files).map(([name, text]) => [name, typeof text === 'string']), [['../secret.h', false], ['/etc/hosts', false], ['math', false], ['', false], ['dsu.h', true], ['gone.h', false]]);
+});
+
+test('inside a folder on Windows: any case, any slash, no other drive', () => {
+  const inside = (name) => isInside('C:\\Users\\Me\\headers', path.win32.resolve('c:\\users\\me\\headers', name), path.win32);
+  for (const name of ['dsu.h', 'math/mod.h', 'math\\mod.h', '..dots.h']) assert.equal(inside(name), true, name);
+  for (const name of ['', '.', '..\\secret.h', '../headers2/x.h', 'D:\\x.h', 'D:x.h', '\\x.h', '\\\\server\\share\\x.h']) assert.equal(inside(name), false, name);
 });
 
 function fakePanel(answer, { site = 'codeforces', settings = {} } = {}) {

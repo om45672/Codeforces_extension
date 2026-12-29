@@ -1,4 +1,5 @@
 import { contestOf, noteVerdict, onContestChanged } from '../contest.js';
+import { SYSTEM } from '../state/platform.js';
 import { formatDuration, html, icon } from '../ui/dom.js';
 
 const LAST_MINUTES_MS = 10 * 60 * 1000;
@@ -24,9 +25,14 @@ export function neighbour(problems, step) {
   return (at < 0 ? null : problems[at + step]) || null;
 }
 
-/** ⌃⌘← and ⌃⌘→ give -1 and 1. ⌥⌘ with arrows switches tabs in Chrome, and ⌃⌥ with arrows moves windows in Rectangle and Magnet. */
-export function stepOf({ key, ctrlKey, metaKey, altKey, shiftKey }) {
-  if (!ctrlKey || !metaKey || altKey || shiftKey) return 0;
+/**
+ * ⌃⌘← and ⌃⌘→ give -1 and 1. ⌥⌘ with arrows switches tabs in Chrome, and ⌃⌥ with arrows moves windows in Rectangle and Magnet.
+ * On other systems it is Shift+Alt with the arrows. `platform.js` says why.
+ */
+export function stepOf({ key, ctrlKey, metaKey, altKey, shiftKey }, system = SYSTEM) {
+  const [held, free] = [[ctrlKey, metaKey], [altKey, shiftKey]];
+  const [wanted, others] = system === 'mac' ? [held, free] : [free, held];
+  if (!wanted.every(Boolean) || others.some(Boolean)) return 0;
   return { ArrowLeft: -1, ArrowRight: 1 }[key] || 0;
 }
 

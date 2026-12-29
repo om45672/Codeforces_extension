@@ -1,9 +1,11 @@
 import { CM } from '../vendor/codemirror.js';
+import { ON_MAC } from '../state/platform.js';
 import { ICONS } from '../ui/icons.js';
 import { getCompletionContext, getLocalSuggestions, mergeSuggestions } from './autocomplete.js';
 import { toSnippetTemplate } from './snippets.js';
 import { EDITOR_THEME, HIGHLIGHT, languageSupport, renderCode } from './editorTheme.js';
 import { createFindPanel, openReplace } from './findPanel.js';
+import { indentation } from './indent.js';
 import { ownInput } from './ownInput.js';
 
 const { EditorState, EditorSelection, EditorView, Decoration } = CM;
@@ -108,6 +110,9 @@ function toggleBlockComment(view) {
   return command(view) || CM.toggleComment(view);
 }
 
+/** Without the selecting that CodeMirror has on Shift+Alt with ← and →, because outside of macOS these lead to the next problem. */
+const DEFAULT_KEYS = ON_MAC ? CM.defaultKeymap : CM.defaultKeymap.map((b) => (/^Alt-Arrow(Left|Right)$/.test(b.key) ? { ...b, shift: undefined } : b));
+
 /** ⌥⇧A types "Å" on a Mac, so this one has to be matched by its physical key. */
 const blockCommentKey = EditorView.domEventHandlers({
   keydown: (e, view) => e.code === 'KeyA' && e.altKey && e.shiftKey && !e.metaKey && !e.ctrlKey && toggleBlockComment(view),
@@ -152,7 +157,7 @@ export class CodeEditor {
 
   slotContent(name) {
     const value = this.options[name];
-    if (name === 'language') return languageSupport(value);
+    if (name === 'language') return [languageSupport(value), indentation(value)];
     if (name === 'tabSize') return [EditorState.tabSize.of(value), CM.indentUnit.of(' '.repeat(value))];
     if (name === 'wordWrap') return value ? EditorView.lineWrapping : [];
     return value ? CM.showMinimap.of({ create: () => ({ dom: document.createElement('div') }), displayText: 'blocks', showOverlay: 'always' }) : [];
@@ -182,7 +187,7 @@ export class CodeEditor {
         CM.rectangularSelection(),
         CM.crosshairCursor(),
         EditorState.allowMultipleSelections.of(true),
-        EditorView.clickAddsSelectionRange.of((e) => e.altKey || e.metaKey),
+        EditorView.clickAddsSelectionRange.of((e) => e.altKey || (ON_MAC ? e.metaKey : e.ctrlKey)),
         CM.indentOnInput(),
         CM.closeBrackets(),
         CM.bracketMatching(),
@@ -207,7 +212,7 @@ export class CodeEditor {
         }),
         CM.keymap.of([
           { key: 'Tab', run: insertTab, shift: CM.indentLess },
-          ...CM.closeBracketsKeymap, ...CM.defaultKeymap, ...CM.searchKeymap, ...CM.historyKeymap, ...CM.foldKeymap,
+          ...CM.closeBracketsKeymap, ...DEFAULT_KEYS, ...CM.searchKeymap, ...CM.historyKeymap, ...CM.foldKeymap,
         ]),
         EditorState.transactionExtender.of((tr) => this.keepLinesAroundCaret(tr)),
         EditorView.contentAttributes.of({ 'aria-label': 'Code', spellcheck: 'false', autocorrect: 'off', autocapitalize: 'off' }),
@@ -257,7 +262,8 @@ export class CodeEditor {
     ];
     return [
       ...bindings,
-      ...bindings.map((b) => ({ ...b, key: b.key.replace('Mod-', 'Ctrl-') })), // ⌃ works wherever ⌘ does
+      // ⌃ works wherever ⌘ does. Elsewhere Mod is Ctrl already, and replacing is Ctrl+H, as in VS Code.
+      ...(ON_MAC ? bindings.map((b) => ({ ...b, key: b.key.replace('Mod-', 'Ctrl-') })) : [{ key: 'Ctrl-h', run: openReplace }]),
       { key: 'Ctrl-g', run: call('onGoToLine') },
       { key: 'Ctrl-Space', run: (view) => this.askForSuggestions(view) },
       { key: 'Alt-Escape', run: (view) => this.askForSuggestions(view) },
@@ -268,7 +274,10 @@ export class CodeEditor {
   }
 
   onUpdate(u) {
-    if (u.docChanged && !this.silent) this.options.onChange?.(this.getValue());
+    if (u.docChanged && !this.silent) {
+      if (!this.options.checksWhileTyping?.()) this.forgetChangedLines(u);
+      this.options.onChange?.(this.getValue());
+    }
     if (u.docChanged || u.selectionSet || u.transactions.some((tr) => tr.effects.length)) this.options.onStatus?.(this.status());
   }
 
@@ -400,7 +409,13 @@ export class CodeEditor {
         message: `${compactMessage(d.message)}${code}`,
       };
     }).sort((a, b) => a.from - b.from);
+    this.showDiagnostics(diagnostics);
+  }
 
+  /** Takes a list as CodeMirror has it, with positions in the text as it is now. */
+  showDiagnostics(diagnostics) {
+    const { state } = this.view;
+    const { doc } = state;
     const marks = new CM.RangeSetBuilder();
     const lines = new Set(diagnostics.filter((d) => d.severity === 'error').map((d) => doc.lineAt(d.from).from));
     for (const at of lines) marks.add(at, at, errorLine);
@@ -409,6 +424,19 @@ export class CodeEditor {
 
   clearDiagnostics() {
     this.setDiagnostics([]);
+  }
+
+  /** Nobody checks the code again before the next run, so a problem goes when its line is changed. */
+  forgetChangedLines({ state, changes }) {
+    const changed = [];
+    changes.iterChangedRanges((_from, _to, from, to) => changed.push([state.doc.lineAt(from).from, state.doc.lineAt(to).to]));
+    const kept = [];
+    let all = 0;
+    CM.forEachDiagnostic(state, (d, from, to) => {
+      all += 1;
+      if (!changed.some(([start, end]) => from <= end && to >= start)) kept.push({ ...d, from, to });
+    });
+    if (kept.length < all) this.showDiagnostics(kept);
   }
 
   /** What the status bar shows: caret, cursors, selection, problem counts and the problem on this line. */

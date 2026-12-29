@@ -1,10 +1,13 @@
-import { spawn, execFileSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { prepareChecker } from './checker.js';
 import { runConsole } from './console.js';
+import { endedByTimeLimit, measureHelper, withLimits } from './measure.js';
+import { COMPUTER, EXE, IS_LINUX, IS_MAC, IS_WINDOWS, OWN_GROUP, UTF8_ENV, crashReason, expandHome, killTree, pathWith, removeFolder } from './platform.js';
 import { DEBUG_TIME_FACTOR, debugEnv, debugFlags, explainReport } from './sanitize.js';
+import { findToolchains, installHint, stackFlags, standardFor } from './toolchains.js';
 
 const MAX_PREVIEW_BYTES = 48 * 1024;
 const MAX_OUTPUT_BYTES = 32 * 1024 * 1024; // 32 MB safety cap to stop runaway prints
@@ -14,8 +17,12 @@ const MAX_OUTPUT_BYTES = 32 * 1024 * 1024; // 32 MB safety cap to stop runaway p
  * this far: they are stopped by the processor time they use.
  */
 const CLOCK_SLACK_MS = 5000;
-/** Judges give the stack as much room as the memory limit. macOS gives 8 MB, too little for deep recursion. */
+/** Judges give the stack as much room as the memory limit. Systems give 8 MB or less, too little for deep recursion. */
 const STACK_BYTES = 256 * 1024 * 1024;
+/** Seconds are usual. On a computer that is busy with other things it can take ten times as long. */
+const COMPILE_LIMIT_MS = 60_000;
+/** Chrome stops the extension's background worker after 30 seconds without any event, and the run with it. */
+const HEARTBEAT_MS = 15_000;
 const MAX_KEPT_OUTPUT_BYTES = 64 * 1024 * 1024;
 export const DATA_DIR = process.env.CFSE_DATA_DIR || path.join(os.homedir(), '.cf-side-editor');
 const DEFAULT_SOLUTIONS_DIR = path.join(DATA_DIR, 'solutions');
@@ -23,143 +30,26 @@ export const HEADERS_DIR = path.join(DATA_DIR, 'headers');
 const TEMPLATES_FILE = path.join(DATA_DIR, 'templates.json');
 const SNIPPETS_FILE = path.join(DATA_DIR, 'snippets.json');
 
-/** Homebrew lives in /opt/homebrew on Apple silicon and in /usr/local on Intel. */
-const brew = (...files) => files.flatMap((file) => [`/opt/homebrew/${file}`, `/usr/local/${file}`]);
-
-const CPP_CANDIDATES = [
-  ...brew('bin/g++-16', 'bin/g++-15', 'bin/g++-14', 'bin/g++-13', 'opt/llvm/bin/clang++'),
-  '/usr/local/bin/g++',
-  '/usr/bin/g++',
-  '/usr/bin/clang++',
-];
-
-const C_CANDIDATES = [
-  ...brew('bin/gcc-16', 'bin/gcc-15', 'bin/gcc-14', 'bin/gcc-13', 'opt/llvm/bin/clang'),
-  '/usr/local/bin/gcc',
-  '/usr/bin/gcc',
-  '/usr/bin/clang',
-];
-
-const PYTHON_CANDIDATES = [
-  '/opt/homebrew/bin/python3',
-  '/usr/local/bin/python3',
-  '/usr/bin/python3',
-];
-
-const JAVA_CANDIDATES = [
-  ...brew('opt/openjdk/bin').map((bin) => ({ javac: `${bin}/javac`, java: `${bin}/java` })),
-  { javac: '/usr/bin/javac', java: '/usr/bin/java' },
-];
-
-function probeBinary(binPath, args = ['--version']) {
-  if (!binPath || !fs.existsSync(binPath)) return null;
-  try {
-    const out = execFileSync(binPath, args, {
-      encoding: 'utf8',
-      timeout: 3000,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
-    const firstLine = out.split('\n').map((l) => l.trim()).find(Boolean) || '';
-    return { path: binPath, version: firstLine };
-  } catch {
-    return null;
-  }
-}
-
 let cachedToolchains = null;
 
 export function detectToolchains(forceRefresh = false) {
-  if (cachedToolchains && !forceRefresh) return cachedToolchains;
-
-  const cppOptions = [];
-  const seenCpp = new Set();
-  for (const candidate of CPP_CANDIDATES) {
-    if (seenCpp.has(candidate)) continue;
-    const info = probeBinary(candidate, ['--version']);
-    if (info) {
-      seenCpp.add(candidate);
-      const isGcc = /^g\+\+/.test(path.basename(candidate)) && !/Apple clang/i.test(info.version);
-      const label = isGcc
-        ? `${path.basename(candidate)} (GCC)`
-        : /Apple clang/i.test(info.version)
-          ? `${path.basename(candidate)} (Apple Clang)`
-          : `${path.basename(candidate)} (LLVM Clang)`;
-      cppOptions.push({ ...info, label, isGcc });
-    }
+  if (!cachedToolchains || forceRefresh) {
+    cachedToolchains = {
+      ...findToolchains(),
+      hasUsrBinTime: fs.existsSync('/usr/bin/time'),
+      dataDir: DATA_DIR,
+      headersDir: HEADERS_DIR,
+      defaultSolutionsDir: DEFAULT_SOLUTIONS_DIR,
+    };
   }
-
-  const cOptions = [];
-  const seenC = new Set();
-  for (const candidate of C_CANDIDATES) {
-    if (seenC.has(candidate)) continue;
-    const info = probeBinary(candidate, ['--version']);
-    if (info) {
-      seenC.add(candidate);
-      const isGcc = /^gcc/.test(path.basename(candidate)) && !/Apple clang/i.test(info.version);
-      const label = isGcc
-        ? `${path.basename(candidate)} (GCC)`
-        : /Apple clang/i.test(info.version)
-          ? `${path.basename(candidate)} (Apple Clang)`
-          : `${path.basename(candidate)} (LLVM Clang)`;
-      cOptions.push({ ...info, label, isGcc });
-    }
-  }
-
-  const pythonOptions = [];
-  const seenPy = new Set();
-  for (const candidate of PYTHON_CANDIDATES) {
-    if (seenPy.has(candidate)) continue;
-    const info = probeBinary(candidate, ['--version']);
-    if (info) {
-      seenPy.add(candidate);
-      pythonOptions.push({ ...info, label: info.version });
-    }
-  }
-
-  let javaInfo = null;
-  for (const pair of JAVA_CANDIDATES) {
-    const javacInfo = probeBinary(pair.javac, ['-version']);
-    const javaRunInfo = probeBinary(pair.java, ['-version']);
-    if (javacInfo && javaRunInfo) {
-      javaInfo = {
-        available: true,
-        javac: pair.javac,
-        java: pair.java,
-        version: javaRunInfo.version,
-      };
-      break;
-    }
-  }
-
-  cachedToolchains = {
-    cpp: {
-      available: cppOptions.length > 0,
-      default: cppOptions[0]?.path || null,
-      options: cppOptions,
-    },
-    c: {
-      available: cOptions.length > 0,
-      default: cOptions[0]?.path || null,
-      options: cOptions,
-    },
-    python: {
-      available: pythonOptions.length > 0,
-      default: pythonOptions[0]?.path || null,
-      options: pythonOptions,
-    },
-    java: javaInfo || {
-      available: false,
-      javac: null,
-      java: null,
-      version: null,
-    },
-    hasUsrBinTime: fs.existsSync('/usr/bin/time'),
-    dataDir: DATA_DIR,
-    headersDir: HEADERS_DIR,
-    defaultSolutionsDir: DEFAULT_SOLUTIONS_DIR,
-  };
   return cachedToolchains;
 }
+
+/** The program that measures others, on systems where it is needed and can be made. */
+export const helperHere = () => measureHelper(detectToolchains(false), path.join(DATA_DIR, 'bin'));
+
+/** Stack for a program. The checks of the debug mode need more of it. */
+export const stackBytesOf = (plan) => STACK_BYTES * (plan.debug ? 2 : 1);
 
 export function truncateText(text, maxBytes = MAX_PREVIEW_BYTES) {
   if (typeof text !== 'string') return { text: '', truncated: false };
@@ -273,13 +163,15 @@ export function compareOutputs(expectedRaw, actualRaw, mode = 'tokens', floatEps
 export function parseDiagnostics(stderrText, language, sourceFileName) {
   const diags = [];
   const text = String(stderrText || '');
-  const baseName = path.basename(sourceFileName || '');
+  // Compilers on Windows write C:\folder\solution.cpp:3:5, and some mix both kinds of slashes.
+  const nameOf = (file) => file.split(/[\\/]/).pop();
+  const baseName = nameOf(sourceFileName || '');
 
   if (language === 'cpp' || language === 'c') {
     const regex = /^(.+?):(\d+):(?:(\d+):)?\s*(fatal error|error|warning|note):\s*(.+)$/gm;
     let m;
     while ((m = regex.exec(text)) !== null) {
-      const file = path.basename(m[1]);
+      const file = nameOf(m[1]);
       if (baseName && file !== baseName) continue;
       const severity = m[4] === 'note' ? 'info' : m[4] === 'warning' ? 'warning' : 'error';
       diags.push({
@@ -330,19 +222,6 @@ export function splitFlags(flagStr) {
   return out;
 }
 
-export function safeKillGroup(child, signal = 'SIGKILL') {
-  if (!child || child.exitCode !== null || child.signalCode !== null) return;
-  try {
-    process.kill(-child.pid, signal);
-  } catch {
-    try {
-      child.kill(signal);
-    } catch {
-      // process already gone
-    }
-  }
-}
-
 function parseMaxRssBytes(timeOutput) {
   if (!timeOutput) return null;
   const match = timeOutput.match(/(\d+)\s+maximum resident set size/i);
@@ -367,6 +246,12 @@ function detectJavaClassName(code) {
   return anyMatch ? anyMatch[1] : 'Main';
 }
 
+/** Sends an event now and then until the function it returns is called. Nothing has to be done with the event. */
+export function keepAwake(emit, runId, everyMs = HEARTBEAT_MS) {
+  const timer = setInterval(() => emit({ type: 'run_alive', runId }), everyMs);
+  return () => clearInterval(timer);
+}
+
 /** What a run is cancelled through. Several processes can belong to one run. */
 export function createController() {
   return { cancelled: false, onCancel: null, hooks: new Set(), tmpDir: null };
@@ -380,7 +265,11 @@ export function whenCancelled(controller, hook) {
   return () => controller.hooks.delete(hook);
 }
 
-function runSubprocess({ cmd, args, cwd, stdinData, timeoutMs, cpuLimitMs = 0, controller, measureMemory, env = {} }) {
+/**
+ * `measureMemory`: hold it to `cpuLimitMs` and find out what it used. `stackBytes` is for programs on Linux,
+ * where the size of the stack is up to whoever starts them, and `helper` is what helperHere() gave.
+ */
+function runSubprocess({ cmd, args, cwd, stdinData, timeoutMs, cpuLimitMs = 0, stackBytes = 0, helper = null, controller, measureMemory, env = {} }) {
   return new Promise((resolve) => {
     const startNs = process.hrtime.bigint();
     let stdoutChunks = [];
@@ -392,29 +281,39 @@ function runSubprocess({ cmd, args, cwd, stdinData, timeoutMs, cpuLimitMs = 0, c
     let cancelled = false;
     let settled = false;
 
-    const errFile = measureMemory
+    const cpuSeconds = Math.ceil(cpuLimitMs / 1000);
+    const byTime = measureMemory && IS_MAC;
+    const errFile = byTime
       ? path.join(cwd, `.err_${process.hrtime.bigint()}.txt`)
       : null;
 
     // On macOS, /usr/bin/time -l writes resource usage to its stderr.
     // Wrapping via sh redirects only the target program's stderr to errFile so
     // program stderr and time metrics never mix.
-    const actualCmd = measureMemory ? '/usr/bin/time' : cmd;
-    const actualArgs = measureMemory
-      ? ['-l', 'sh', '-c', `${cpuLimitMs ? `ulimit -t ${Math.ceil(cpuLimitMs / 1000)}; ` : ''}exec "$@" 2>"$0"`, errFile, cmd, ...args]
-      : args;
+    const start = byTime
+      ? { cmd: '/usr/bin/time', args: ['-l', 'sh', '-c', `${cpuLimitMs ? `ulimit -t ${cpuSeconds}; ` : ''}exec "$@" 2>"$0"`, errFile, cmd, ...args] }
+      : !IS_MAC && (measureMemory || stackBytes)
+        ? withLimits({ helper, dir: cwd, cmd, args, stackBytes, cpuSeconds: measureMemory ? cpuSeconds : 0 })
+        : { cmd, args };
 
-    const child = spawn(actualCmd, actualArgs, {
+    const child = spawn(start.cmd, start.args, {
       cwd,
-      detached: true,
+      ...OWN_GROUP,
       stdio: ['pipe', 'pipe', 'pipe'],
-      env: { ...process.env, LANG: 'en_US.UTF-8', LC_ALL: 'en_US.UTF-8', ...env },
+      env: { ...process.env, ...UTF8_ENV, ...env },
     });
+    const stop = () => {
+      killTree(child);
+      // Something it started can live on where killTree does not find it. Do not wait until that closes the output.
+      if (child.exitCode === null && child.signalCode === null) return;
+      child.stdout.destroy();
+      child.stderr.destroy();
+    };
 
     const onCancel = () => {
       if (settled) return;
       cancelled = true;
-      safeKillGroup(child, 'SIGKILL');
+      stop();
     };
     const forgetCancel = whenCancelled(controller, onCancel);
 
@@ -422,7 +321,7 @@ function runSubprocess({ cmd, args, cwd, stdinData, timeoutMs, cpuLimitMs = 0, c
       ? setTimeout(() => {
         if (settled) return;
         timedOut = true;
-        safeKillGroup(child, 'SIGKILL');
+        stop();
       }, timeoutMs)
       : null;
 
@@ -436,7 +335,7 @@ function runSubprocess({ cmd, args, cwd, stdinData, timeoutMs, cpuLimitMs = 0, c
       if (stdoutBytes > MAX_OUTPUT_BYTES) {
         outputLimited = true;
         stdoutChunks.push(chunk.subarray(0, Math.max(0, MAX_OUTPUT_BYTES - (stdoutBytes - chunk.length))));
-        safeKillGroup(child, 'SIGKILL');
+        stop();
         return;
       }
       stdoutChunks.push(chunk);
@@ -479,7 +378,8 @@ function runSubprocess({ cmd, args, cwd, stdinData, timeoutMs, cpuLimitMs = 0, c
       let memoryBytes = null;
       let cpuMs = null;
 
-      if (measureMemory) {
+      const used = start.report?.();
+      if (byTime) {
         cpuMs = parseCpuMs(rawStderr);
         memoryBytes = parseMaxRssBytes(rawStderr);
         if (errFile && fs.existsSync(errFile)) {
@@ -493,13 +393,17 @@ function runSubprocess({ cmd, args, cwd, stdinData, timeoutMs, cpuLimitMs = 0, c
         } else {
           programStderr = '';
         }
+      } else if (measureMemory && used) {
+        ({ cpuMs, memoryBytes } = used);
       }
 
+      // Programs on Windows write \r\n for every \n.
+      const clean = (text) => (IS_WINDOWS ? text.replaceAll('\r\n', '\n') : text);
       resolve({
         exitCode: code,
         signal,
-        stdout: Buffer.concat(stdoutChunks).toString('utf8'),
-        stderr: programStderr,
+        stdout: clean(Buffer.concat(stdoutChunks).toString('utf8')),
+        stderr: clean(programStderr),
         elapsedMs,
         cpuMs,
         memoryBytes,
@@ -523,43 +427,47 @@ function runSubprocess({ cmd, args, cwd, stdinData, timeoutMs, cpuLimitMs = 0, c
  * The usual flags with the user's own after them. Compilers go by the last of two flags that contradict
  * each other, so -O3 or -std=c++20 typed in the settings wins, and nothing else is lost.
  */
-export function compileFlags({ language, settings = {}, compiler }) {
+export function compileFlags({ language, settings = {}, compiler, platform = process.platform }) {
   const std = language === 'c' ? settings.cStd || 'c17' : settings.cppStd || 'c++23';
   return [
-    `-std=${std}`, '-O2', '-Wall', '-Wextra',
+    `-std=${standardFor(std, language, compiler, platform)}`, '-O2', '-Wall', '-Wextra',
     ...(settings.defineLocal === false ? [] : ['-DLOCAL']),
     ...(settings.debugMode ? debugFlags({ language, compiler }) : []),
-    ...(process.platform === 'darwin' ? [`-Wl,-stack_size,0x${(STACK_BYTES * (settings.debugMode ? 2 : 1)).toString(16)}`] : []),
+    ...stackFlags(stackBytesOf({ debug: settings.debugMode }), compiler, platform),
     '-I', HEADERS_DIR,
     ...splitFlags(settings.compileFlags),
   ];
 }
 
+/** Compilers on Windows, and what they make, need the DLLs next to the compiler, and not the ones of another in PATH. */
+export const compilerEnv = (compiler) => (IS_WINDOWS && compiler ? pathWith(path.dirname(compiler.path)) : {});
+
 function resolveCompileCommand({ language, sourcePath, outPath, dir, settings, toolchains }) {
   if (language === 'cpp' || language === 'c') {
     const [tools, requested, name] = language === 'cpp' ? [toolchains.cpp, settings.cppCompiler, 'C++'] : [toolchains.c, settings.cCompiler, 'C'];
     const compiler = tools.options.find((o) => o.path === requested) || tools.options.find((o) => o.path === tools.default);
-    if (!compiler) throw new Error(`No ${name} compiler found on this Mac.`);
+    if (!compiler) throw new Error(`No ${name} compiler found on this ${COMPUTER}.${installHint(`${name} compiler`)}`);
     fs.mkdirSync(HEADERS_DIR, { recursive: true });
     return {
       cmd: compiler.path,
       args: [...compileFlags({ language, settings, compiler }), sourcePath, '-o', outPath, ...(language === 'c' ? ['-lm'] : [])],
       runCmd: outPath,
       runArgs: [],
-      env: settings.debugMode ? debugEnv({ language, compiler }) : {},
-      compilerLabel: path.basename(compiler.path),
+      compileEnv: compilerEnv(compiler),
+      env: { ...compilerEnv(compiler), ...(settings.debugMode ? debugEnv({ language, compiler }) : {}) },
+      compilerLabel: path.basename(compiler.path, EXE),
     };
   }
 
   if (language === 'python') {
     const valid = toolchains.python.options.find((o) => o.path === settings.pythonBin);
     const pythonBin = valid?.path || toolchains.python.default;
-    if (!pythonBin) throw new Error('No Python 3 interpreter found on this Mac.');
-    return { cmd: null, args: [], runCmd: pythonBin, runArgs: ['-u', sourcePath], env: {}, compilerLabel: path.basename(pythonBin) };
+    if (!pythonBin) throw new Error(`No Python 3 interpreter found on this ${COMPUTER}.${installHint('Python')}`);
+    return { cmd: null, args: [], runCmd: pythonBin, runArgs: ['-u', sourcePath], env: {}, compilerLabel: path.basename(pythonBin, EXE) };
   }
 
   if (language === 'java') {
-    if (!toolchains.java.available) throw new Error('Java runtime is not installed on this Mac.');
+    if (!toolchains.java.available) throw new Error(`${IS_MAC ? 'Java runtime' : 'Java'} is not installed on this ${COMPUTER}.${installHint('Java')}`);
     return {
       cmd: toolchains.java.javac,
       args: ['-encoding', 'UTF-8', '-d', dir, sourcePath],
@@ -573,6 +481,13 @@ function resolveCompileCommand({ language, sourcePath, outPath, dir, settings, t
   throw new Error(`Unsupported language: ${language}`);
 }
 
+const tooSlow = (limitMs) => `Compiling was stopped after ${Math.round(limitMs / 1000)} seconds. Either this computer is very busy at the moment, or the code takes very long to compile. This does not mean that there is a mistake in it. Try again, best after closing programs that keep the computer busy.`;
+
+/** What is installed. Looks again when the language is missing, as it may have been installed since. */
+function toolchainsWith(language) {
+  return detectToolchains(detectToolchains(false)[language]?.available === false);
+}
+
 const EXTENSIONS = { cpp: '.cpp', c: '.c', python: '.py', java: '.java' };
 
 /**
@@ -580,19 +495,20 @@ const EXTENSIONS = { cpp: '.cpp', c: '.c', python: '.py', java: '.java' };
  * Returns `{ ok, plan, stderr, diagnostics, elapsedMs, cancelled }`; `plan` is what `runProgram` takes.
  * Throws when the compiler is missing.
  */
-export async function compileProgram({ language, code, dir, settings = {}, controller, onStart }) {
+export async function compileProgram({ language, code, dir, settings = {}, controller, onStart, limitMs = COMPILE_LIMIT_MS }) {
   fs.mkdirSync(dir, { recursive: true });
   const fileName = language === 'java' ? `${detectJavaClassName(code)}.java` : `solution${EXTENSIONS[language] || '.cpp'}`;
   const sourcePath = path.join(dir, fileName);
   fs.writeFileSync(sourcePath, String(code), 'utf8');
-  const command = resolveCompileCommand({ language, sourcePath, outPath: path.join(dir, 'solution'), dir, settings, toolchains: detectToolchains(false) });
+  const command = resolveCompileCommand({ language, sourcePath, outPath: path.join(dir, `solution${EXE}`), dir, settings, toolchains: toolchainsWith(language) });
   const plan = { language, fileName, dir, cmd: command.runCmd, args: command.runArgs, env: command.env, compilerLabel: command.compilerLabel, debug: Boolean(settings.debugMode) && ['cpp', 'c'].includes(language) };
+  void helperHere(); // compiled meanwhile, the first time
   if (!command.cmd) return { ok: true, plan, stderr: '', diagnostics: [], elapsedMs: 0, cancelled: false };
 
   onStart?.(plan);
-  const res = await runSubprocess({ cmd: command.cmd, args: command.args, cwd: dir, stdinData: '', timeoutMs: 25000, controller, measureMemory: false });
+  const res = await runSubprocess({ cmd: command.cmd, args: command.args, cwd: dir, env: command.compileEnv, stdinData: '', timeoutMs: limitMs, controller, measureMemory: false });
   const ok = !res.timedOut && !res.cancelled && res.exitCode === 0;
-  const stderr = res.timedOut ? 'Compilation timed out after 25s.' : ok ? (res.stderr || '').trim() : res.stderr || res.stdout || 'Compilation failed.';
+  const stderr = res.timedOut ? tooSlow(limitMs) : ok ? (res.stderr || '').trim() : res.stderr || res.stdout || 'Compilation failed.';
   return {
     ok,
     plan,
@@ -604,15 +520,25 @@ export async function compileProgram({ language, code, dir, settings = {}, contr
 }
 
 /** Runs a compiled program once. Returns `{ stdout, stderr, exitCode, signal, elapsedMs, memoryBytes, timedOut, outputLimited, cancelled }`. */
-export async function runProgram(plan, input, { timeoutMs, controller, measureMemory = detectToolchains(false).hasUsrBinTime }) {
+export async function runProgram(plan, input, { timeoutMs, controller, measureMemory = true }) {
+  const helper = await helperHere();
+  // Without a processor time to go by, the clock has to do.
+  const measured = measureMemory && (IS_MAC ? detectToolchains(false).hasUsrBinTime : helper !== null);
   const res = await runSubprocess({
-    cmd: plan.cmd, args: plan.args, env: plan.env, cwd: plan.dir, stdinData: input ?? '', controller, measureMemory,
+    cmd: plan.cmd, args: plan.args, env: plan.env, cwd: plan.dir, stdinData: input ?? '', controller, helper, measureMemory: measured,
+    stackBytes: IS_LINUX ? stackBytesOf(plan) : 0,
     cpuLimitMs: timeoutMs,
-    timeoutMs: timeoutMs + (measureMemory ? CLOCK_SLACK_MS : 0),
+    timeoutMs: timeoutMs + (measured ? CLOCK_SLACK_MS : 0),
   });
-  // SIGXCPU: the system stopped it for using up its processor time, now and then a few milliseconds early.
-  if (res.timedOut || res.signal === 'SIGXCPU' || (res.cpuMs !== null && res.cpuMs > timeoutMs)) return { ...res, elapsedMs: timeoutMs, timedOut: true };
+  // The system stops it for using up its processor time now and then a few milliseconds early.
+  if (res.timedOut || endedByTimeLimit(res, timeoutMs) || (res.cpuMs !== null && res.cpuMs > timeoutMs)) return { ...res, elapsedMs: timeoutMs, timedOut: true };
   return res.cpuMs === null ? res : { ...res, elapsedMs: res.cpuMs };
+}
+
+/** An exit code in words. On Windows a crash has one too, and abort() ends with 3. */
+export function endOf(exitCode, { language } = {}, platform = process.platform) {
+  const aborted = platform === 'win32' && exitCode === 3 && ['cpp', 'c'].includes(language);
+  return crashReason(exitCode, platform) || `Exited with code ${exitCode}${aborted ? ', as abort() and a failed assert do' : ''}`;
 }
 
 /** Why a run failed before its output matters: `{ verdict, reason, diagnostics }`, or null when it ended well. */
@@ -625,7 +551,7 @@ export function failureOf(res, { plan, timeoutMs, memoryLimitBytes = Infinity })
     if (report) return fail('RE', report.reason, report.diagnostics);
     return fail(
       'RE',
-      res.signal ? `Terminated by signal ${res.signal}` : `Exited with code ${res.exitCode}`,
+      res.signal ? `Terminated by signal ${res.signal}` : endOf(res.exitCode, plan),
       plan.language === 'python' && res.stderr ? parseDiagnostics(res.stderr, 'python', plan.fileName) : []
     );
   }
@@ -654,6 +580,7 @@ export async function executeRun(request, emit, controller) {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cf-side-editor-'));
   controller.tmpDir = tmpDir;
   longOutputs.clear();
+  const endHeartbeat = keepAwake(emit, runId);
   const cancelled = () => {
     if (controller.cancelled) emit({ type: 'run_cancelled', runId });
     return controller.cancelled;
@@ -760,8 +687,9 @@ export async function executeRun(request, emit, controller) {
   } catch (err) {
     emit({ type: 'run_error', runId, error: err?.message || String(err) });
   } finally {
+    endHeartbeat();
     controller.tmpDir = null;
-    fs.rmSync(tmpDir, { recursive: true, force: true });
+    await removeFolder(tmpDir);
   }
 }
 
@@ -790,7 +718,7 @@ export function loadTemplatesFromDisk() {
 
 export function saveSolutionToDisk({ directory, fileName, code }) {
   const targetDir = directory && directory.trim()
-    ? directory.trim().replace(/^~(?=\/|$)/, os.homedir())
+    ? expandHome(directory)
     : DEFAULT_SOLUTIONS_DIR;
   const safeBase = path.basename(fileName || 'solution.cpp').replace(/[^a-zA-Z0-9._-]/g, '_');
   fs.mkdirSync(targetDir, { recursive: true });

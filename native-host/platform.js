@@ -19,7 +19,16 @@ export const TERMINAL = IS_MAC ? 'Terminal' : IS_WINDOWS ? 'PowerShell' : 'a ter
 export function onPath(name, env = process.env) {
   const folders = (env.PATH ?? env.Path ?? '').split(path.delimiter).map((dir) => dir.replace(/^"|"$/g, '')).filter((dir) => path.isAbsolute(dir));
   const files = folders.map((dir) => path.join(dir, name + (path.extname(name).toLowerCase() === EXE ? '' : EXE)));
-  return [...new Set(files)].filter((file) => fs.statSync(file, { throwIfNoEntry: false })?.isFile());
+  return [...new Set(files)].filter(isFile);
+}
+
+/** Asking about the placeholders for programs of the Microsoft Store is an error, and they are no programs. */
+export function isFile(file) {
+  try {
+    return fs.statSync(file).isFile();
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -41,6 +50,56 @@ export function killTree(child, signal = 'SIGKILL') {
   } catch {
     // nothing left to stop
   }
+}
+
+/** PATH with `dir` first, to be added to `env`. Windows usually calls it Path, and only one of the two may be there. */
+export function pathWith(dir, env = process.env, platform = process.platform) {
+  const name = (platform === 'win32' && Object.keys(env).find((key) => key.toUpperCase() === 'PATH')) || 'PATH';
+  return { [name]: [dir, env[name]].filter(Boolean).join(platform === 'win32' ? ';' : ':') };
+}
+
+/** Windows holds on to the files of a program for a moment after it was stopped, and virus scanners to new ones. */
+const RETRY = { maxRetries: 8, retryDelay: 40 };
+
+/** Removes a temporary folder. One that cannot be removed is left for the system to clean up. */
+export const removeFolder = (dir) => fs.promises.rm(dir, { recursive: true, force: true, ...RETRY }).catch(() => {});
+
+/** Gives something that was built under another name its real one. Whoever builds the same at the same time may be first. */
+export async function moveIntoPlace(from, to) {
+  for (let tries = 0; ; tries += 1) {
+    try {
+      fs.renameSync(from, to);
+      return;
+    } catch (err) {
+      if (fs.existsSync(to)) return;
+      if (tries >= RETRY.maxRetries || !['EPERM', 'EACCES', 'EBUSY'].includes(err.code)) throw err;
+      await new Promise((resolve) => setTimeout(resolve, RETRY.retryDelay * (tries + 1)));
+    }
+  }
+}
+
+/** Windows has no signals: a program that crashes ends with one of these numbers. */
+const CRASHES = {
+  0xc0000005: 'Used memory that does not belong to it (access violation)',
+  0xc00000fd: 'The stack is full: the recursion never ends, or is too deep',
+  0xc0000094: 'Integer division by zero',
+  0xc0000095: 'Integer overflow in a division',
+  0xc0000374: 'Damaged the heap, for example by writing past the end of an array',
+  0xc0000409: 'Stopped itself, as abort() and a failed assert do',
+  0xc000001d: 'Illegal instruction, for example after a function that returns nothing',
+  0xc0000017: 'There was not enough memory',
+  0xc0000135: 'Could not start: a DLL is missing',
+  0xc0000139: 'Could not start: a DLL belongs to another compiler or version',
+  0xc0000142: 'Could not start: a DLL did not load',
+  0x80000003: 'Stopped at a breakpoint or a trap',
+  0xe06d7363: 'Nothing catches an exception',
+  0x20474343: 'Nothing catches an exception',
+};
+
+/** What an exit code of Windows says about a crash, or '' when the program ended by itself. */
+export function crashReason(exitCode, platform = process.platform) {
+  const code = platform === 'win32' && exitCode !== null ? exitCode >>> 0 : 0;
+  return CRASHES[code] || (code >= 0xc0000000 ? `Crashed with code 0x${code.toString(16).toUpperCase()}` : '');
 }
 
 /** Text goes in and out as UTF-8. Not every Linux has en_US, and C.UTF-8 is missing on macOS. */

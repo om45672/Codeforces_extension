@@ -4,7 +4,7 @@ A code editor beside every Codeforces and AtCoder problem, for Chrome and other 
 
 **[See it and try it](https://om45672.github.io/Codeforces_extension/)** · **[Download the zip](https://github.com/om45672/Codeforces_extension/releases/latest/download/cf-side-editor.zip)** · [All releases](https://github.com/om45672/Codeforces_extension/releases)
 
-| Works in any Chromium browser | Also needs the local runner (Mac only) |
+| Works in any Chromium browser | Also needs the local runner (macOS, Windows, Linux) |
 | --- | --- |
 | Editor, templates, snippets, themes, submitting with live verdicts, contest bar, history, notes, editorials, revisiting problems | Running tests, stress tests, debug mode, the console for interactive problems, clangd, headers, VS Code, solutions on GitHub |
 
@@ -16,7 +16,7 @@ Not affiliated with Codeforces or AtCoder.
   - Question cleanly reflows on the left (optionally hides Codeforces' right `#sidebar` for extra reading room).
   - Resizable Shadow-DOM editor pane on the right (width & bottom pane height persist automatically).
   - Tests sit beside the code or below it. In a narrow panel they always go below.
-  - Collapse to a slim edge tab anytime or toggle with `Cmd+Shift+E`.
+  - Collapse to a slim edge tab anytime or toggle with `Cmd+Shift+E` (`Alt+Shift+E` on Windows and Linux).
   - A short tour points out the main parts on the first problem page after installing. Start it again from the command palette or Settings → *Appearance*.
 - **Four looks, 20 themes** (palette button in the header, Settings → *Appearance*, or the toolbar popup):
   - *Dark*, *Light page, dark editor* (the site keeps its own light design, only the editor is dark), *Light*, and *Original light*.
@@ -25,7 +25,7 @@ Not affiliated with Codeforces or AtCoder.
 - **Help with reading the problem**:
   - Point at a variable in the statement to see its limits and everywhere it is used.
   - Bigger or smaller problem text, and a focus mode that shows only the problem.
-- **Command palette** (`Cmd+K`): every action, look, theme, template and snippet, found by typing a few letters.
+- **Command palette** (`Cmd+K` or `Ctrl+K`): every action, look, theme, template and snippet, found by typing a few letters.
 - **Editor built on CodeMirror 6** (bundled with the extension, nothing is loaded from the network):
   - Syntax highlighting for **C++**, **C**, **Python 3**, and **Java**, coloured bracket pairs, folding, multiple cursors, optional minimap.
   - Suggestions from your snippets, macros, code and the standard library, plus **clangd** if you turn it on. Errors, warnings and unused variables are underlined while you type.
@@ -35,16 +35,16 @@ Not affiliated with Codeforces or AtCoder.
   - Import your VS Code snippet files, and keep headers such as `debug.h` for local runs.
   - Supports placeholders: `{{CURSOR}}`, `{{PROBLEM_NAME}}`, `{{CONTEST_ID}}`, `{{INDEX}}`, `{{URL}}`, `{{DATE}}`, `{{TIME_LIMIT}}`, `{{MEMORY_LIMIT}}`.
   - Syncs templates to `~/.cf-side-editor/templates.json` when the local runner is connected.
-- **Local Test Case Runner (Authenticated Mac Loopback Daemon)**:
+- **Local test runner** for macOS, Windows and Linux:
   - Automatically scrapes all sample tests from the page (on Codeforces both the multi-line `<div class="test-example-line">` and classic `<br>` formats, on AtCoder both current and old contests).
   - Add, edit, delete, reset, and run individual or all test cases. A strip shows the result of every test at a glance.
-  - Displays `AC`, `WA` (with inline character diff), `TLE` (auto-initialized from problem TL, kills process group cleanly), `MLE`, `OLE`, `RE`, and `CE` (with clickable line jump links).
+  - Displays `AC`, `WA` (with inline character diff), `TLE` (auto-initialized from problem TL, stops everything the program started), `MLE`, `OLE`, `RE`, and `CE` (with clickable line jump links).
   - Programs get a 256 MB stack, as on the judges, so deep recursion works. Your own compiler flags are added to the usual ones.
-  - Shows processor time (ms), peak RSS memory (via `/usr/bin/time -l`), and separate `stderr` debug output (compiles with `-DLOCAL` by default).
-  - Uses your installed compilers directly (`g++-16` with `-std=c++23` by default, switchable to `clang++` or `g++`, plus `gcc-16` and `python3`).
-  - Runs as a user `LaunchAgent` on `127.0.0.1:27125` (authenticated with a random 256-bit token + strict `Origin`/`Host` checks) instead of a Chrome child process — so macOS Gatekeeper never blocks your compiled `solution` binary.
+  - Shows processor time (ms), peak memory, and separate `stderr` debug output (compiles with `-DLOCAL` by default).
+  - Uses the compilers you have: the newest `g++` with `-std=c++23` by default, switchable to `clang++`, plus `gcc` and Python 3.
+  - Runs in the background as your own user and listens only on `127.0.0.1:27125`, with a random 256-bit token and strict `Origin` and `Host` checks. It is started by a `LaunchAgent` on macOS, a `systemd` user service or an autostart entry on Linux, and an entry under Startup apps on Windows.
 - **Auto-Submit + Live Verdict**:
-  - Click **Submit** (`Cmd+Enter`) to submit through Codeforces' own logged-in form in a background tab (automatically selects the matching compiler such as `GNU G++23`, closes the helper tab after submit, and polls the live verdict right inside the editor with a clickable submission link).
+  - Click **Submit** (`Cmd+Enter` or `Ctrl+Enter`) to submit through Codeforces' own logged-in form in a background tab (automatically selects the matching compiler such as `GNU G++23`, closes the helper tab after submit, and polls the live verdict right inside the editor with a clickable submission link).
   - Look at the judge's tests without leaving the page and add the failing one to your own tests.
   - A stopwatch per problem that stops when the solution is accepted.
   - If the site requires login or verification, it pre-fills your code and focuses the submit tab so you can finish it directly.
@@ -52,7 +52,7 @@ Not affiliated with Codeforces or AtCoder.
   - If AtCoder has no verdict after 30 seconds, the submission also opens in a new tab.
   - AtCoder shows the result of each test case but not its data, so there are no failing tests to copy from there.
 
-- **Finding bugs** (⋯ over the tests, or `Cmd+K`):
+- **Finding bugs** (⋯ over the tests, or the command palette):
   - *Stress test*: write a slow but right solution and a small generator, and your solution runs on random inputs until the answers differ. The failing input is made as short as possible and becomes a test with one click. The generator gets a seed as its first argument and on standard input.
   - *Debug mode*: compiles C and C++ with extra checks and says in plain words what went wrong, and on which line: reading past the end of an array, integer overflow, and so on.
   - *Checker* for problems with several right answers: any letter case, any order, close numbers, or your own in C++ (with `testlib.h`) or Python.
@@ -60,14 +60,14 @@ Not affiliated with Codeforces or AtCoder.
   - *Split samples*: one test per case, to see which case fails.
 - **During a contest**:
   - The problems of the contest are in a row under the header, with a tick for solved, a dot for tried, and the time left.
-  - One short question before a doubtful submission: tests that fail or were not run on this code, or code you already sent. Enter takes the safe way, `Cmd+Enter` again submits anyway.
-  - A notification with the verdict when you are in another tab or app. Chrome must be allowed to send them in System Settings.
+  - One short question before a doubtful submission: tests that fail or were not run on this code, or code you already sent. Enter takes the safe way, the shortcut for submitting submits anyway.
+  - A notification with the verdict when you are in another tab or app. The system's settings must allow Chrome to send them.
   - `#include "dsu.h"` works on the judge too: files from your headers folder are put into the code you submit. Your editor text stays as it is.
 - **Your code**:
   - *History* (⋯ over the code): the code of each submission with its verdict. Compare them with what you have now and bring any of them back.
   - *Open in VS Code* (or Cursor, VSCodium): edit the same solution there and in the page. If both changed, neither version is lost.
   - *Solutions on GitHub* (Settings → *Submitting*, off by default): choose a local git repository and every accepted solution becomes a commit in your name. Pushing waits until the contest is over. A push sends the whole branch, so a repository only for solutions is best.
-- **Practice** (light bulb in the header, or `Cmd+K`):
+- **Practice** (light bulb in the header, or the command palette):
   - Rating and tags only when you ask, one tag at a time. On AtCoder the estimate of [AtCoder Problems](https://kenkoooo.com/atcoder/).
   - The editorial one paragraph at a time, with the solution code last behind its own button.
   - Both are closed while a contest runs. When it is not known whether one does, you are asked first.
@@ -76,66 +76,83 @@ Not affiliated with Codeforces or AtCoder.
 
 ## Install
 
-### On a Mac
+### With one command
 
-1. For running tests you need [Node.js](https://nodejs.org) 18 or newer and a C++ compiler: `xcode-select --install` for Apple's, or `brew install gcc` for GCC, which also has `<bits/stdc++.h>`.
-2. Run this in Terminal:
+For running tests you need [Node.js](https://nodejs.org) 18 or newer and a C++ compiler. GCC also has `<bits/stdc++.h>`.
+
+| System | A C++ compiler |
+| --- | --- |
+| macOS | `xcode-select --install` for Apple's, or `brew install gcc` for GCC |
+| Windows 10 and 11 | `winget install BrechtSanders.WinLibs.POSIX.UCRT` for GCC |
+| Linux | `sudo apt install g++` on Debian and Ubuntu, `sudo dnf install gcc-c++` on Fedora |
+
+1. On **macOS** and **Linux**, run this in a terminal:
    ```bash
    curl -fsSL https://om45672.github.io/Codeforces_extension/install.sh | bash
    ```
-   It downloads the latest release to `~/cf-side-editor`, starts the local runner in the background (a `LaunchAgent` of your own user, no `sudo`) and opens the extensions page. You can [read the script](site/install.sh) first.
-3. In `chrome://extensions`, turn on **Developer mode** (top right), click **Load unpacked** and pick the folder `extension` inside `cf-side-editor`. Chrome lets no installer do this step for you.
+   On **Windows**, run this in PowerShell:
+   ```powershell
+   irm https://om45672.github.io/Codeforces_extension/install.ps1 | iex
+   ```
+   It downloads the latest release to `cf-side-editor` in your home folder, starts the local runner in the background and opens the extensions page. The runner belongs to your own user, so it needs no `sudo` and no administrator. You can read the script first: [install.sh](site/install.sh), [install.ps1](site/install.ps1).
+2. In `chrome://extensions`, turn on **Developer mode** (top right), click **Load unpacked** and pick the folder `extension` inside `cf-side-editor`. Chrome lets no installer do this step for you.
 
-### On Windows, Linux, or without the runner
+### With the zip, or without the runner
 
-1. Download [cf-side-editor.zip](https://github.com/om45672/Codeforces_extension/releases/latest/download/cf-side-editor.zip), unpack it and put the folder where it can stay. The browser reads the extension from there every time it starts.
+1. Download [cf-side-editor.zip](https://github.com/om45672/Codeforces_extension/releases/latest/download/cf-side-editor.zip), unpack it and put the folder into your home folder, where it can stay. The browser reads the extension from there every time it starts.
 2. In `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick the folder `extension` inside `cf-side-editor`.
 
-On a Mac you can add the runner to the unpacked folder later with `bash install.sh`. Keep the folder out of Desktop, Documents and Downloads: macOS does not let the runner work from there.
+You can add the runner to that folder later:
+
+- macOS and Linux: `bash ~/cf-side-editor/install.sh`. On a Mac, keep the folder out of Desktop, Documents and Downloads: macOS does not let the runner work from there.
+- Windows, in PowerShell: `powershell -ExecutionPolicy Bypass -File "$HOME\cf-side-editor\install.ps1"`
 
 Then open any problem, such as [Codeforces 4A](https://codeforces.com/problemset/problem/4/A) or [ABC 300 A](https://atcoder.jp/contests/abc300/tasks/abc300_a). The editor opens by itself.
 
 ### Update
 
-- **Mac:** run the same command again. It replaces `~/cf-side-editor` and restarts the runner.
-- **Zip:** download the new one and replace the folder.
-- **Git checkout:** `git pull`, then `bash install.sh`.
+- **One command:** run the same one again. It replaces `cf-side-editor` and restarts the runner.
+- **Zip:** download the new one and replace the folder. With the runner, run the install script in it again.
+- **Git checkout:** `git pull`, then `bash install.sh`, or `powershell -ExecutionPolicy Bypass -File install.ps1` on Windows.
 
 Then press the reload button of the extension in `chrome://extensions` and refresh the problem page.
 
 ### Uninstall
 
-1. Stop and remove the runner: `bash ~/cf-side-editor/uninstall.sh`
+1. Stop and remove the runner: `bash ~/cf-side-editor/uninstall.sh`, or on Windows `powershell -ExecutionPolicy Bypass -File "$HOME\cf-side-editor\uninstall.ps1"`
 2. Click **Remove** on CF Side Editor in `chrome://extensions`.
-3. Delete `~/cf-side-editor`. Your saved headers and copies of templates and solutions are in `~/.cf-side-editor`. Delete that too if you do not want them.
+3. Delete `cf-side-editor`. Your saved headers and copies of templates and solutions are in `.cf-side-editor` in your home folder. Delete that too if you do not want them.
 
 ## Shortcuts
 
-| Shortcut | Action |
-| --- | --- |
-| `Cmd+'` | Run the tests, or stop them |
-| `Cmd+Enter` | Submit |
-| `Cmd+K` | Command palette |
-| `Ctrl+Cmd+Right` / `Ctrl+Cmd+Left` | Next / previous problem of the contest |
-| `Cmd+Shift+E` | Show / hide the side editor |
-| `Cmd+S` | Save draft (and copy to disk if enabled) |
-| `Cmd+F` / `Cmd+Option+F` | Find / replace (`Cmd+G` / `Cmd+Shift+G` for next / previous) |
-| `Ctrl+G` | Go to line |
-| `Cmd+D` | Select word, then its next occurrence |
-| `Cmd+Shift+L` | Edit every occurrence of the word |
-| `Cmd+L` | Select line (press again to extend) |
-| `Cmd+X` / `Cmd+C` (no selection) | Cut / copy the whole line |
-| `Option+Up` / `Option+Down` | Move line(s) up / down |
-| `Option+Shift+Up` / `Option+Shift+Down` | Copy line(s) up / down |
-| `Cmd+Shift+K` | Delete line(s) |
-| `Cmd+Shift+Enter` / `Cmd+Option+Enter` | New line above / below |
-| `Cmd+[` / `Cmd+]` | Outdent / indent line(s) |
-| `Cmd+/` | Toggle line comment |
-| `Option+Shift+A` | Toggle block comment (`/* ... */`) |
-| `Cmd+Shift+\` | Jump to the matching bracket |
-| `Ctrl+Space` | Suggestions |
-| `F8` | Next error or warning |
-| `Cmd+=` / `Cmd+-` | Code size |
+| macOS | Windows, Linux | Action |
+| --- | --- | --- |
+| `Cmd+'` | `Ctrl+'` | Run the tests, or stop them |
+| `Cmd+Enter` | `Ctrl+Enter` | Submit |
+| `Cmd+K` | `Ctrl+K` | Command palette |
+| `Ctrl+Cmd+Right` / `Ctrl+Cmd+Left` | `Shift+Alt+Right` / `Shift+Alt+Left` | Next / previous problem of the contest |
+| `Cmd+Shift+E` | `Alt+Shift+E` | Show / hide the side editor |
+| `Cmd+S` | `Ctrl+S` | Save draft (and copy to disk if enabled) |
+| `Cmd+F` / `Cmd+Option+F` | `Ctrl+F` / `Ctrl+H` | Find / replace |
+| `Cmd+G` / `Cmd+Shift+G` | `F3` / `Shift+F3` | Next / previous match |
+| `Ctrl+G` | `Ctrl+G` | Go to line |
+| `Cmd+D` | `Ctrl+D` | Select word, then its next occurrence |
+| `Cmd+Shift+L` | `Ctrl+Shift+L` | Edit every occurrence of the word |
+| `Cmd+L` | `Ctrl+L` | Select line (press again to extend) |
+| `Cmd+X` / `Cmd+C` | `Ctrl+X` / `Ctrl+C` | Cut / copy the whole line, with nothing selected |
+| `Option+Up` / `Option+Down` | `Alt+Up` / `Alt+Down` | Move line(s) up / down |
+| `Option+Shift+Up` / `Option+Shift+Down` | `Shift+Alt+Up` / `Shift+Alt+Down` | Copy line(s) up / down |
+| `Cmd+Shift+K` | `Ctrl+Shift+K` | Delete line(s) |
+| `Cmd+Shift+Enter` / `Cmd+Option+Enter` | `Ctrl+Shift+Enter` / `Ctrl+Alt+Enter` | New line above / below |
+| `Cmd+[` / `Cmd+]` | `Ctrl+[` / `Ctrl+]` | Outdent / indent line(s) |
+| `Cmd+/` | `Ctrl+/` | Toggle line comment |
+| `Option+Shift+A` | `Shift+Alt+A` | Toggle block comment (`/* ... */`) |
+| `Cmd+Shift+\` | `Ctrl+Shift+\` | Jump to the matching bracket |
+| `Ctrl+Space` | `Ctrl+Space` | Suggestions |
+| `F8` | `F8` | Next error or warning |
+| `Cmd+=` / `Cmd+-` | `Ctrl+=` / `Ctrl+-` | Code size |
+
+The next problem has keys of its own on Windows and Linux: the Windows key belongs to the system, `Ctrl+Alt` with the arrows switches workspaces on GNOME, and `Alt` with the arrows goes through the browser's history.
 
 ## Design Credits
 

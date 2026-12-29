@@ -101,6 +101,10 @@ test('next and previous problem', () => {
   assert.equal(neighbour(list, -1).index, 'A');
   assert.equal(neighbour(list.slice(0, 2), 1), null);
   assert.equal(neighbour([{ index: 'A' }], 1), null);
-  const key = (more) => stepOf({ key: 'ArrowRight', ctrlKey: true, metaKey: true, altKey: false, shiftKey: false, ...more });
+  const key = (more) => stepOf({ key: 'ArrowRight', ctrlKey: true, metaKey: true, altKey: false, shiftKey: false, ...more }, 'mac');
   assert.deepEqual([key({}), key({ key: 'ArrowLeft' }), key({ key: 'a' }), key({ altKey: true }), key({ ctrlKey: false }), key({ metaKey: false })], [1, -1, 0, 0, 0, 0]);
+  for (const system of ['windows', 'linux']) {
+    const pc = (more) => stepOf({ key: 'ArrowRight', ctrlKey: false, metaKey: false, altKey: true, shiftKey: true, ...more }, system);
+    assert.deepEqual([pc({}), pc({ key: 'ArrowLeft' }), pc({ key: 'ArrowUp' }), pc({ ctrlKey: true }), pc({ metaKey: true }), pc({ shiftKey: false }), pc({ altKey: false })], [1, -1, 0, 0, 0, 0, 0]);
+  }
 });

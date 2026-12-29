@@ -129,7 +129,7 @@ html.cfse-restyle {
 html.cfse-restyle body {
   background: transparent !important;
   color: var(--cfse-foreground) !important;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif !important;
   -webkit-font-smoothing: antialiased;
 }
 html.cfse-restyle ::selection {
@@ -274,7 +274,7 @@ html.cfse-restyle #task-statement pre {
   border-radius: 8px;
   background: var(--cfse-well) !important;
   color: var(--cfse-foreground) !important;
-  font-family: "JetBrains Mono", "SF Mono", Menlo, monospace !important;
+  font-family: "JetBrains Mono", "SF Mono", Menlo, "Cascadia Mono", Consolas, "Ubuntu Mono", "DejaVu Sans Mono", monospace !important;
   font-size: 13px !important;
   line-height: 1.65 !important;
 }
@@ -287,7 +287,7 @@ html.cfse-restyle #task-statement :not(pre) > code {
   border-radius: 5px;
   background: var(--cfse-muted) !important;
   color: inherit !important;
-  font-family: "JetBrains Mono", "SF Mono", Menlo, monospace !important;
+  font-family: "JetBrains Mono", "SF Mono", Menlo, "Cascadia Mono", Consolas, "Ubuntu Mono", "DejaVu Sans Mono", monospace !important;
   font-size: 0.9em !important;
 }
 html.cfse-restyle #main-container .btn-pre {
