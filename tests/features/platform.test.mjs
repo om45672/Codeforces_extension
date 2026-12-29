@@ -348,7 +348,7 @@ test('memory over the limit, endless recursion and a division by zero are told a
   assert.match(big, /^Peak memory 1[12]\d\.\d MB exceeded 64 MB$/);
   const [verdictOfDeep, deep] = await verdict('__attribute__((noinline)) int f(int n){ volatile int a[100]; a[n % 100] = n; return f(n + 1) + a[n % 100]; }\nint main(){ return f(0); }');
   assert.equal(verdictOfDeep, 'RE', deep);
-  assert.match(deep, ON_WINDOWS ? /^The stack is full/ : /signal SIG(SEGV|BUS)/);
+  assert.match(deep, ON_WINDOWS ? /^The stack is full|the recursion is too deep/ : /signal SIG(SEGV|BUS)/);
   // Not 1 / a, which compilers turn into something that never divides. Processors of Apple and other ARM ones divide by zero without a word.
   if (process.arch === 'x64') assert.match((await verdict('int main(){ volatile int a = 0; return 100 / a; }'))[1], /SIGFPE|division by zero/);
 });

@@ -109,7 +109,8 @@ export async function moveIntoPlace(from, to) {
 
 /** Windows has no signals: a program that crashes ends with one of these numbers. */
 const CRASHES = {
-  0xc0000005: 'Used memory that does not belong to it (access violation)',
+  // Windows also says this now and then when the stack is full.
+  0xc0000005: 'Used memory that does not belong to it, or the recursion is too deep (access violation)',
   0xc00000fd: 'The stack is full: the recursion never ends, or is too deep',
   0xc0000094: 'Integer division by zero',
   0xc0000095: 'Integer overflow in a division',
