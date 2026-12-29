@@ -208,6 +208,16 @@ for (const [language, setting, option, code, precise, silent] of offered) {
   });
 }
 
+const ENDLESS = '#include <cstdio>\nint f(int n) { volatile char b[64]; b[0] = 1; return f(n + 1) + b[0]; }\nint main() { printf("%d", f(1)); }\n';
+for (const option of tools.cpp.options) {
+  test(`endless recursion is told soon, and not taken for a slow program, with ${option.path}`, async () => {
+    const events = await run({ code: ENDLESS, tests: [{ id: 'a', input: '', expected: '1' }], timeLimitMs: 1000, settings: { cppCompiler: option.path, debugMode: true } });
+    const result = events.find((e) => e.type === 'test_result');
+    assert.equal(result?.verdict, 'RE', JSON.stringify(events));
+    if (!debugFlags({ language: 'cpp', compiler: option }).some((f) => /trap/.test(f))) assert.match(result.reason, /^The stack is full/);
+  });
+}
+
 test('a debug run is offered after crashes in C and C++ only', () => {
   const results = (r) => new Map([['a', r]]);
   const done = { completed: true, language: 'cpp', results: results({ verdict: 'RE', exitCode: null, signal: 'SIGSEGV' }) };
