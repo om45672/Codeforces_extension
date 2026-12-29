@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { test } from 'node:test';
 import './helpers.mjs';
 
@@ -33,6 +32,22 @@ function open(language, code) {
     end: () => sendInput({ runId, end: true }),
   };
 }
+
+/** Starts a program that stays behind, and prints its number. */
+const LEAVE_BEHIND = 'import subprocess, sys\nchild = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])\nprint("left", child.pid, flush=True)';
+const isGone = async (run) => {
+  const pid = Number(/left (\d+)/.exec(run.text())[1]);
+  for (let tries = 0; tries < 40; tries += 1) {
+    try {
+      process.kill(pid, 0);
+    } catch {
+      return true;
+    }
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  process.kill(pid, 'SIGKILL');
+  return false;
+};
 
 const GUESS = 'lo, hi = 1, 100\nwhile True:\n    m = (lo + hi) // 2\n    print("?", m, flush=True)\n    a = input()\n    if a == "=": break\n    if a == "<": hi = m - 1\n    else: lo = m + 1\nprint("!", m, flush=True)';
 
@@ -85,20 +100,18 @@ test('a program that never stops printing is stopped', { skip: noPython }, async
 });
 
 test('stopping it leaves nothing behind', { skip: noPython }, async () => {
-  const run = open('python', 'import subprocess\nsubprocess.Popen(["sleep", "987"])\nprint("up", flush=True)\ninput()');
-  await run.until(/up/);
+  const run = open('python', `${LEAVE_BEHIND}\ninput()`);
+  await run.until(/left \d+\s/);
   run.controller.cancelled = true;
   run.controller.onCancel();
   assert.equal((await run.done).type, 'run_cancelled');
-  await new Promise((r) => setTimeout(r, 100));
-  assert.doesNotMatch(execFileSync('/bin/ps', ['-A', '-o', 'command=']).toString(), /^sleep 987$/m);
+  assert.ok(await isGone(run));
 });
 
 test('what a program leaves behind does not keep the run going', { skip: noPython }, async () => {
-  const run = open('python', 'import subprocess\nsubprocess.Popen(["sleep", "986"])');
+  const run = open('python', LEAVE_BEHIND);
   assert.equal((await run.done).verdict, 'RAN');
-  await new Promise((r) => setTimeout(r, 100));
-  assert.doesNotMatch(execFileSync('/bin/ps', ['-A', '-o', 'command=']).toString(), /^sleep 986$/m);
+  assert.ok(await isGone(run));
 });
 
 test('input only reaches the run it is for', { skip: noPython }, async () => {
