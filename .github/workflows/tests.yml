@@ -37,7 +37,12 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y g++ clang clangd python3 default-jdk-headless zip unzip g++-mingw-w64-x86-64
+          # Java is on these machines already, and one of the two kinds of MinGW is enough. The download can be slow.
+          sudo apt-get install -y g++ clang clangd python3 zip unzip g++-mingw-w64-x86-64-posix
+          # Tests are skipped without these, so their absence has to be noticed here
+          javac -version
+          x86_64-w64-mingw32-gcc --version
+          x86_64-w64-mingw32-g++ --version
       - name: Install the compilers the tests use (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
