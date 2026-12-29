@@ -108,8 +108,8 @@ export function debugFlags({ language, compiler }, { platform = process.platform
   const mac = platform === 'darwin';
   return [
     '-g', '-O1', '-fno-omit-frame-pointer',
-    // Every compiler for the Mac has all of them.
-    ...(mac ? [...ALL_CHECKS, FILL_UNSET] : availableChecks(can)),
+    // Clang for the Mac always has all of them. What an older GCC brings along does not start on every macOS.
+    ...(mac && !gcc ? [...ALL_CHECKS, FILL_UNSET] : availableChecks(can)),
     // These passes of GCC see that such a variable was never set, and make up a convenient value instead.
     ...(gcc ? ['-fno-tree-ccp', '-fno-tree-fre'] : []),
     ...(language !== 'cpp' ? [] : [

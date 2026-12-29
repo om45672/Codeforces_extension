@@ -34,7 +34,9 @@ function Test-Path([Parameter(Position = 0)][string]$Path, [string]$LiteralPath,
 function Set-ItemProperty([string]$Path, [string]$Name, [string]$Value) { [IO.File]::WriteAllText((Get-EntryFile), $Value) }
 function Remove-ItemProperty([string]$Path, [string]$Name) { [IO.File]::Delete((Get-EntryFile)) }
 function Get-CimInstance([string]$Class, [string]$Filter) {
-    $line = [IO.File]::ReadAllText("/proc/$($Filter -replace '\\D', '')/cmdline") -replace "\`0", ' ' -replace '/', '\\'
+    $id = $Filter -replace '\\D', ''
+    $line = if ($IsMacOS) { /bin/ps -ww -o command= -p $id } else { [IO.File]::ReadAllText("/proc/$id/cmdline") -replace "\`0", ' ' }
+    $line = $line -replace '/', '\\'
     [pscustomobject]@{ CommandLine = $line }
 }
 `;
@@ -372,21 +374,22 @@ test('without a conhost.exe that can hide, the runner starts another way', { ski
   assert.ok(await stopped(me.port));
 });
 
-test('a number of another program in the file is not stopped', { skip }, async () => {
+test('a number of another program in the file is not stopped', { skip }, async (t) => {
   const me = await user(SHELLS[0]);
   const folder = me.unpack(path.join(me.home, 'code'));
   const other = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+  t.after(() => other.kill()); // or the tests would never end when one of these lines fails
   fs.mkdirSync(me.data);
   fs.writeFileSync(path.join(me.data, 'keepalive.pid'), String(other.pid));
   const res = await me.script(path.join(folder, 'uninstall.ps1'), ['-Stop']);
   assert.equal(res.status, 0, res.out);
   assert.equal(other.exitCode ?? other.signalCode, null, 'still running');
-  other.kill();
 
   // One of ours that hangs is
   const keeper = path.join(folder, 'native-host/keepalive.js');
   fs.writeFileSync(keeper, 'setInterval(() => {}, 1000);');
   const hanging = spawn(process.execPath, [keeper], { stdio: 'ignore' });
+  t.after(() => hanging.kill());
   fs.writeFileSync(path.join(me.data, 'keepalive.pid'), String(hanging.pid));
   const ended = new Promise((resolve) => hanging.on('exit', resolve));
   assert.equal((await me.script(path.join(folder, 'uninstall.ps1'), ['-Stop'])).status, 0);

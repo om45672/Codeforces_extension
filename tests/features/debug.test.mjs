@@ -13,7 +13,7 @@ const explain = (stderr) => explainReport(stderr, 'solution.cpp');
 const reasonOf = (message) => explain(`${SOURCE}:7:4: runtime error: ${message}\n`).reason;
 
 test('flags follow the compiler and leave the last word to the user', () => {
-  const mac = { platform: 'darwin' };
+  const mac = { platform: 'darwin', can: () => true };
   const gcc = debugFlags({ language: 'cpp', compiler: GCC }, mac);
   assert.ok(gcc.includes('-D_GLIBCXX_DEBUG') && gcc.includes('-fno-sanitize-recover=all'));
   // Its name contains "g++", which has been mistaken for GCC.
