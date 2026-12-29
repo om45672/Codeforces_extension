@@ -99,7 +99,7 @@ try {
     Assert-That (Test-Ping) 'the runner answers again'
     Assert-That ((Get-Token) -eq $token) 'the key is the same'
     Assert-That ([IO.File]::ReadAllText("$target\my notes [1].txt") -eq 'mine') 'your own files are kept'
-    Assert-That (-not (Get-ChildItem -LiteralPath $user -Force -Filter '.cf-side-editor.*')) 'no temporary folders are left'
+    Assert-That (-not (Get-ChildItem -LiteralPath $user -Force | Where-Object { $_.Name -like '.cf-side-editor.?*' })) 'no temporary folders are left'
 
     & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$target\uninstall.ps1"
     Assert-That (-not (Test-Ping)) 'the runner is gone'

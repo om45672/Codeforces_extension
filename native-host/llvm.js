@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { IS_MAC, onPath } from './platform.js';
+import { brokenHeaderFlags } from './toolchains.js';
 
 /** Finds programs of LLVM, and asks compilers where their headers are. */
 
@@ -76,5 +77,6 @@ export function headerFlags(answer, platform = process.platform) {
   if (!target) return [];
   // The headers that belong to one compiler alone (stddef.h, immintrin.h) are left out: clangd has its own.
   const ofC = folders.filter((dir) => !ofCpp.includes(dir) && !/[\\/]lib(?:64|exec)?[\\/](?:gcc|clang)[\\/].*[\\/]include(?:-fixed)?$/.test(dir));
-  return [`--target=${target}-w64-windows-gnu`, ...cpp, ...ofC.flatMap((dir) => ['-idirafter', dir])];
+  const broken = brokenHeaderFlags({ isGcc: true, major: Number(/[\\/]c\+\+[\\/]v?(\d+)/.exec(ofCpp[0])?.[1]) }, platform);
+  return [`--target=${target}-w64-windows-gnu`, ...broken, ...cpp, ...ofC.flatMap((dir) => ['-idirafter', dir])];
 }

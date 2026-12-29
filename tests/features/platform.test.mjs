@@ -6,10 +6,10 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { dataDir, run } from './helpers.mjs';
 
-const { crashReason, killTree, moveIntoPlace, onPath, pathWith, removeFolder } = await import('../../native-host/platform.js');
+const { crashReason, killTree, moveIntoPlace, onPath, pathWith, removeFolder, startProgram, whyRefused } = await import('../../native-host/platform.js');
 const { describeCompiler, findToolchains, installHint, stackFlags, standardFor } = await import('../../native-host/toolchains.js');
 const { endedByTimeLimit, measureHelper, withLimits } = await import('../../native-host/measure.js');
-const { compileFlags, compileProgram, createController, detectToolchains, endOf, failureOf, keepAwake, parseDiagnostics, splitFlags } = await import('../../native-host/runner.js');
+const { compileFlags, compileProgram, createController, detectToolchains, endOf, failureOf, keepAwake, parseDiagnostics, runProgram, splitFlags } = await import('../../native-host/runner.js');
 const { withoutFolder } = await import('../../native-host/routes/stress.js');
 const { readVerdict } = await import('../../native-host/testlib/tool.js');
 
@@ -175,6 +175,8 @@ test('the stack comes from the linker on a Mac and on Windows, and from the syst
   assert.deepEqual(stackFlags(256 * 1024 * 1024, {}, 'linux'), []);
   const flags = compileFlags({ language: 'cpp', compiler: { path: 'C:\\MinGW\\bin\\g++.exe', isGcc: true, major: 6 }, platform: 'win32', settings: { compileFlags: '-O3 -I "C:\\my headers" -LC:\\libs' } });
   for (const flag of ['-std=c++1z', '-Wl,--stack,268435456', 'C:\\my headers', '-LC:\\libs']) assert.ok(flags.includes(flag), flag);
+  const forEight = (compiler, platform = 'win32', language = 'cpp') => compileFlags({ language, compiler, platform }).includes('-D_GLIBCXX_FILESYSTEM');
+  assert.deepEqual([forEight({ isGcc: true, major: 8 }), forEight({ isGcc: true, major: 9 }), forEight({ isGcc: false, major: 8 }), forEight({ isGcc: true, major: 8 }, 'linux'), forEight({ isGcc: true, major: 8 }, 'win32', 'c')], [true, false, false, false, false]);
   assert.deepEqual(splitFlags("-I'C:\\a' -DX=\"1\""), ["-I'C:\\a'", '-DX="1"']);
 });
 
@@ -230,6 +232,38 @@ test('running out of time is told from other ends', () => {
   assert.equal(endedByTimeLimit({ exitCode: null, signal: 'SIGKILL', cpuMs: 2000 }, 1000), true);
   assert.equal(endedByTimeLimit({ exitCode: null, signal: 'SIGKILL', cpuMs: 10 }, 1000), false);
   assert.equal(endedByTimeLimit({ exitCode: null, signal: 'SIGKILL', cpuMs: null }, 1000), false);
+  const onWindows = (exitCode, cpuMs) => endedByTimeLimit({ exitCode, signal: null, cpuMs }, 1000, 'win32');
+  assert.deepEqual([onWindows(1816, 1001), onWindows(1816, null), onWindows(1816, 10), onWindows(1, null)], [true, true, false, false]);
+});
+
+// ---- Programs that Windows does not let start ----
+
+test('a new program that a virus scanner holds is started again, and a refusal is said in plain words', () => {
+  const failing = (code, times) => {
+    let calls = 0;
+    return { start: () => { calls += 1; if (calls <= times) throw Object.assign(new Error(`spawn ${code}`), { code }); return 'started'; }, calls: () => calls };
+  };
+  const held = failing('EBUSY', 2);
+  assert.equal(startProgram('x', [], {}, { platform: 'win32', start: held.start }), 'started');
+  assert.equal(held.calls(), 3);
+  const always = failing('EPERM', Infinity);
+  assert.throws(() => startProgram('x', [], {}, { platform: 'win32', start: always.start }), /Smart App Control or an antivirus/);
+  assert.equal(always.calls(), 11);
+  const blocked = failing('UNKNOWN', Infinity);
+  assert.throws(() => startProgram('x', [], {}, { platform: 'win32', start: blocked.start }), /Smart App Control/);
+  assert.equal(blocked.calls(), 1, 'a rule does not change while waiting');
+  assert.throws(() => startProgram('x', [], {}, { platform: 'linux', start: failing('EPERM', 1).start }), /^Error: spawn EPERM$/);
+
+  assert.match(whyRefused('Could not start the program (error 4551).\r\n', 'win32'), /Smart App Control/);
+  assert.equal(whyRefused('Could not start the program (error 2).\r\n', 'win32'), '');
+  assert.equal(whyRefused('Could not start the program (error 5).', 'linux'), '');
+  assert.deepEqual(failureOf({ startError: 'why', exitCode: -1 }, { plan: {} }), { verdict: 'RE', reason: 'why', diagnostics: [] });
+});
+
+test('a program that is not there is told, and nothing breaks', async () => {
+  const res = await runProgram({ cmd: path.join(dataDir, 'nothing here'), args: [], env: {}, dir: dataDir }, '', { timeoutMs: 1000, controller: createController(), measureMemory: false });
+  assert.notEqual(res.exitCode, 0);
+  assert.equal(res.timedOut, false);
 });
 
 // ---- The program that measures ----

@@ -42,6 +42,8 @@ test('the headers of GCC, on Windows with the C library of MinGW', () => {
     '-isystem', 'C:\\my gcc\\mingw64\\include\\c++\\14.2.0', '-isystem', 'C:\\my gcc\\mingw64\\include\\c++\\14.2.0\\x86_64-w64-mingw32', '-isystem', 'C:\\my gcc\\mingw64\\include\\c++\\14.2.0\\backward',
     '-idirafter', 'C:\\my gcc\\mingw64\\include', '-idirafter', 'C:\\my gcc\\mingw64\\x86_64-w64-mingw32\\include',
   ]);
+  const defines = (version) => headerFlags(answer('x86_64-w64-mingw32', [`C:/m/include/c++/${version}`]), 'win32').filter((flag) => flag.startsWith('-D'));
+  assert.deepEqual([defines('8.1.0'), defines('14.2.0')], [['-D_GLIBCXX_FILESYSTEM'], []]);
   assert.deepEqual(headerFlags(answer('x86_64-pc-windows-msvc', ['C:/VC/include/c++/x']), 'win32'), [], 'Visual Studio is what clangd expects anyway');
   assert.deepEqual(headerFlags('g++: error', 'linux'), []);
 });

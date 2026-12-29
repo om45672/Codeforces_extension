@@ -23,9 +23,9 @@ export function expandFolder(folder, platform = process.platform) {
   const text = expandHome(folder);
   if (!text) throw new Error('No folder is set.');
   // On Windows \code means another folder on every drive, and \\.\ is where the devices are. \\server\share is a folder.
-  const whole = windows ? /^(?:[A-Za-z]:[\\/]|[\\/]{2}[^\\/.?])/.test(text) : path.isAbsolute(text);
+  const whole = windows ? /^(?:[A-Za-z]:[\\/]|[\\/]{2}[^\\/.?])/.test(text) : path.posix.isAbsolute(text);
   if (!whole || text.includes('\0')) throw new Error(`Give the whole path of the folder, starting with ${windows ? 'a drive such as C:\\ or with ~' : '/ or ~'}.`);
-  return (windows ? path.win32 : path).resolve(text);
+  return (windows ? path.win32 : path.posix).resolve(text);
 }
 
 /** One file or folder name out of a title: plain letters, digits, `-`, `_` and `.`, never hidden and never a path. */
@@ -172,7 +172,7 @@ const EDITORS = [
 
 const macCommands = ({ name, app, command }, { home, exists }) => [
   ...['/opt/homebrew/bin', '/usr/local/bin', `/Applications/${app}.app/Contents/Resources/app/bin`, `${home}/Applications/${app}.app/Contents/Resources/app/bin`]
-    .map((dir) => path.join(dir, command)).filter((file) => exists(file)).map((file) => ({ name, command: file, args: [] })),
+    .map((dir) => path.posix.join(dir, command)).filter((file) => exists(file)).map((file) => ({ name, command: file, args: [] })),
   { name, command: '/usr/bin/open', args: ['-a', app] },
 ];
 

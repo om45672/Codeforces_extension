@@ -100,6 +100,10 @@ test('git is found on every system and answers in English', () => {
   assert.deepEqual([linux.PATH, linux.LANGUAGE, linux.LC_ALL, linux.GIT_DIR], ['/snap/bin:/usr/local/bin:/usr/bin:/bin', undefined, 'C.UTF-8', undefined]);
   const onWindows = gitEnv({ Path: 'C:\\Windows;C:\\Tools' }, 'win32');
   assert.deepEqual([onWindows.Path, 'PATH' in onWindows], ['C:\\Windows;C:\\Tools', false]);
+  const ssh = (env) => [env.SSH_ASKPASS, env.SSH_ASKPASS_REQUIRE];
+  assert.deepEqual(ssh(onWindows), ['false', 'force'], 'ssh does not wait for a passphrase');
+  assert.deepEqual(ssh(gitEnv({ SSH_ASKPASS: 'C:\\ask.exe' }, 'win32')), ['C:\\ask.exe', 'force']);
+  assert.deepEqual(ssh(linux), [undefined, undefined]);
 });
 
 test("changes of the user's own are left alone", async () => {

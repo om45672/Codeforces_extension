@@ -244,6 +244,12 @@ export function standardFor(std, language, compiler, platform = process.platform
   return known ? known[0].replace(/^c/, std.startsWith('gnu') ? 'gnu' : 'c') : std;
 }
 
+/**
+ * GCC 8 for Windows cannot compile its own <filesystem>, and from C++17 on <bits/stdc++.h> includes that.
+ * With this, which is what the header sets to be read only once, it is skipped.
+ */
+export const brokenHeaderFlags = (compiler, platform = process.platform) => (platform === 'win32' && compiler?.isGcc && compiler.major === 8 ? ['-D_GLIBCXX_FILESYSTEM'] : []);
+
 /** The linker option for a stack of this size. Linux decides about it when the program starts. */
 export function stackFlags(bytes, compiler, platform = process.platform) {
   if (platform === 'darwin') return [`-Wl,-stack_size,0x${bytes.toString(16)}`];

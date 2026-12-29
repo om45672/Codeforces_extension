@@ -25,6 +25,8 @@ const findGit = () => [...(IS_MAC ? [] : onPath('git')), ...gitCandidates()].fin
 /** The user's own setup, except that git must speak English and never wait for a password nobody can type. */
 export function gitEnv(from = process.env, platform = process.platform) {
   const env = { ...from, GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0', LC_ALL: platform === 'darwin' ? 'en_US.UTF-8' : 'C.UTF-8' };
+  // Nobody can type the passphrase of a key either. On Windows ssh would wait for it, so it gets a program that says no.
+  if (platform === 'win32') Object.assign(env, { SSH_ASKPASS: from.SSH_ASKPASS || 'false', SSH_ASKPASS_REQUIRE: from.SSH_ASKPASS_REQUIRE || 'force' });
   // LANGUAGE would win over LC_ALL.
   for (const name of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_PREFIX', 'LANGUAGE']) delete env[name];
   // For hooks and ssh. Git for Windows adds its own folders.

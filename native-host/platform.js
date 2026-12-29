@@ -37,6 +37,35 @@ export function isFile(file) {
  */
 export const OWN_GROUP = { detached: !IS_WINDOWS, windowsHide: true };
 
+const PATIENCE = { tries: 10, ms: 50 };
+const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+/**
+ * Why Windows refused to start a program, in plain words, or '' when it is something else. `error` is what `spawn` threw,
+ * or what measure.c printed. 5 is "access denied", 32 "in use", 225 and 226 are for viruses, 1260 and 4551 for rules
+ * about which programs may run.
+ */
+export function whyRefused(error, platform = process.platform) {
+  if (platform !== 'win32') return '';
+  const refused = typeof error === 'string' ? /^Could not start the program \(error (?:5|32|225|226|1260|4551)\)\./.test(error) : ['UNKNOWN', 'EPERM', 'EACCES', 'EBUSY'].includes(error?.code);
+  return refused ? 'Windows did not let the program start. Usually that is Smart App Control or an antivirus program, as both can stop programs that were made a moment ago. Windows Security shows which one under "App & browser control" and "Protection history".' : '';
+}
+
+/**
+ * `spawn` for programs that were just compiled. Virus scanners on Windows hold on to those for a moment, so it tries again
+ * for up to half a second. Throws an error with a readable message when Windows does not let the program start.
+ */
+export function startProgram(cmd, args, options, { platform = process.platform, start = spawn } = {}) {
+  for (let left = PATIENCE.tries; ; left -= 1) {
+    try {
+      return start(cmd, args, options);
+    } catch (err) {
+      if (platform !== 'win32' || !left || !['EPERM', 'EACCES', 'EBUSY'].includes(err.code)) throw new Error(whyRefused(err, platform) || err.message, { cause: err });
+      pause(PATIENCE.ms);
+    }
+  }
+}
+
 /** Stops a process started with OWN_GROUP and everything it started. */
 export function killTree(child, signal = 'SIGKILL') {
   if (!child?.pid) return;

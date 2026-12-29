@@ -1,7 +1,6 @@
-import { spawn } from 'node:child_process';
 import { StringDecoder } from 'node:string_decoder';
 import { endedByTimeLimit, withLimits } from './measure.js';
-import { IS_LINUX, IS_MAC, IS_WINDOWS, OWN_GROUP, UTF8_ENV, killTree } from './platform.js';
+import { IS_LINUX, IS_MAC, IS_WINDOWS, OWN_GROUP, UTF8_ENV, killTree, startProgram, whyRefused } from './platform.js';
 import { detectToolchains, failureOf, helperHere, parseTimeReport, stackBytesOf, whenCancelled } from './runner.js';
 
 /** The user thinks and types meanwhile, so only processor time is limited. This stops endless loops. */
@@ -42,12 +41,20 @@ export async function runConsole(plan, { runId, emit, controller }) {
     const start = IS_MAC
       ? { cmd: byTime ? '/usr/bin/time' : shell[0], args: byTime ? ['-l', ...shell] : shell.slice(1) }
       : withLimits({ helper, dir: plan.dir, cmd: plan.cmd, args, cpuSeconds: CPU_LIMIT_S, stackBytes: IS_LINUX ? stackBytesOf(plan) : 0 });
-    const child = spawn(start.cmd, start.args, {
-      cwd: plan.dir,
-      ...OWN_GROUP,
-      stdio: ['pipe', 'pipe', 'pipe', ...(IS_MAC ? ['pipe'] : [])],
-      env: { ...process.env, ...UTF8_ENV, ...plan.env },
-    });
+    let child;
+    try {
+      child = startProgram(start.cmd, start.args, {
+        cwd: plan.dir,
+        ...OWN_GROUP,
+        stdio: ['pipe', 'pipe', 'pipe', ...(IS_MAC ? ['pipe'] : [])],
+        env: { ...process.env, ...UTF8_ENV, ...plan.env },
+      });
+    } catch (err) {
+      emit({ type: 'console_start', runId });
+      emit({ type: 'console_end', runId, verdict: 'RE', reason: err.message, diagnostics: [], elapsedMs: null, memoryBytes: null });
+      resolve();
+      return;
+    }
 
     let stopped = null; // why we ended it ourselves: { verdict, reason }
     const stop = (why = null) => {
@@ -127,9 +134,11 @@ export async function runConsole(plan, { runId, emit, controller }) {
         resolve();
         return;
       }
-      const { cpuMs, memoryBytes } = (byTime ? parseTimeReport(report) : start.report?.()) || { cpuMs: null, memoryBytes: null };
+      const used = byTime ? parseTimeReport(report) : start.report?.();
+      const { cpuMs, memoryBytes } = used || { cpuMs: null, memoryBytes: null };
+      const refused = startError || (exitCode === 127 && !used && whyRefused(programStderr));
       const outOfTime = endedByTimeLimit({ exitCode, signal, cpuMs }, CPU_LIMIT_S * 1000);
-      const result = startError ? { verdict: 'RE', reason: startError }
+      const result = refused ? { verdict: 'RE', reason: refused }
         : stopped || (outOfTime
           ? { verdict: 'TLE', reason: `Stopped after ${CPU_LIMIT_S} seconds of computing` }
           : failureOf({ exitCode, signal, stderr: programStderr, memoryBytes }, { plan }));

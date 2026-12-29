@@ -72,9 +72,9 @@ int main(int argc, char **argv) {
   PROCESS_INFORMATION process;
   PROCESS_MEMORY_COUNTERS memory;
   HANDLE job, file;
-  DWORD code = 1, written;
+  DWORD code = 1, error, written;
   char text[64];
-  int length;
+  int length, tries = 0;
 
   (void)argv;
   if (argc < 5) return argc == 1 ? 0 : 127;
@@ -106,8 +106,14 @@ int main(int argc, char **argv) {
   start.hStdOutput = shared_handle(STD_OUTPUT_HANDLE);
   start.hStdError = shared_handle(STD_ERROR_HANDLE);
   /* The rest of the command line goes on as it is, so nothing has to be quoted again. */
-  if (!CreateProcessW(program, line, NULL, NULL, TRUE, CREATE_SUSPENDED, NULL, NULL, &start, &process)) {
-    fprintf(stderr, "Could not start the program (error %lu).\n", GetLastError());
+  while (!CreateProcessW(program, line, NULL, NULL, TRUE, CREATE_SUSPENDED, NULL, NULL, &start, &process)) {
+    error = GetLastError();
+    /* Virus scanners hold on to a new program for a moment. */
+    if ((error == ERROR_ACCESS_DENIED || error == ERROR_SHARING_VIOLATION) && tries++ < 10) {
+      Sleep(50);
+      continue;
+    }
+    fprintf(stderr, "Could not start the program (error %lu).\n", error);
     return 127;
   }
   if (!AssignProcessToJobObject(job, process.hProcess)) {

@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { askCompiler, findLlvm, headerFlags } from './llvm.js';
-import { IS_MAC, IS_WINDOWS } from './platform.js';
+import { IS_MAC, IS_WINDOWS, removeFolder } from './platform.js';
 import { HEADERS_DIR, detectToolchains } from './runner.js';
 
 /** Some packages of GCC for Windows bring clangd along. */
@@ -226,18 +226,25 @@ class ClangdService {
     this.buffer = Buffer.alloc(0);
     this.writeCompileFlags(this.activeStd, this.activeLang);
 
-    const proc = spawn(this.clangdPath, [
-      '--header-insertion=never',
-      '--limit-results=30',
-      // The first suggestions wait until the headers are read. Otherwise there would be none.
-      '--completion-parse=always',
-      '--log=error',
-    ], {
-      // Not its own folder: Windows does not remove a folder that a program runs in.
-      cwd: os.tmpdir(),
-      stdio: ['pipe', 'pipe', 'ignore'],
-      windowsHide: true,
-    });
+    let proc;
+    try {
+      proc = spawn(this.clangdPath, [
+        '--header-insertion=never',
+        '--limit-results=30',
+        // The first suggestions wait until the headers are read. Otherwise there would be none.
+        '--completion-parse=always',
+        '--log=error',
+      ], {
+        // Not its own folder: Windows does not remove a folder that a program runs in.
+        cwd: os.tmpdir(),
+        stdio: ['pipe', 'pipe', 'ignore'],
+        windowsHide: true,
+      });
+    } catch {
+      // Windows does not let it start, see whyRefused in platform.js. The editor does without it then.
+      void removeFolder(this.dir);
+      return Promise.resolve(false);
+    }
     this.proc = proc;
     proc.stdin.on('error', () => { /* it has ended, which `close` tells */ });
 

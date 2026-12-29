@@ -1,13 +1,12 @@
-import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { prepareChecker } from './checker.js';
 import { runConsole } from './console.js';
 import { endedByTimeLimit, measureHelper, withLimits } from './measure.js';
-import { COMPUTER, EXE, IS_LINUX, IS_MAC, IS_WINDOWS, OWN_GROUP, UTF8_ENV, crashReason, expandHome, killTree, pathWith, removeFolder } from './platform.js';
+import { COMPUTER, EXE, IS_LINUX, IS_MAC, IS_WINDOWS, OWN_GROUP, UTF8_ENV, crashReason, expandHome, killTree, pathWith, removeFolder, startProgram, whyRefused } from './platform.js';
 import { DEBUG_TIME_FACTOR, debugEnv, debugFlags, explainReport } from './sanitize.js';
-import { findToolchains, installHint, stackFlags, standardFor } from './toolchains.js';
+import { brokenHeaderFlags, findToolchains, installHint, stackFlags, standardFor } from './toolchains.js';
 
 const MAX_PREVIEW_BYTES = 48 * 1024;
 const MAX_OUTPUT_BYTES = 32 * 1024 * 1024; // 32 MB safety cap to stop runaway prints
@@ -296,12 +295,23 @@ function runSubprocess({ cmd, args, cwd, stdinData, timeoutMs, cpuLimitMs = 0, s
         ? withLimits({ helper, dir: cwd, cmd, args, stackBytes, cpuSeconds: measureMemory ? cpuSeconds : 0 })
         : { cmd, args };
 
-    const child = spawn(start.cmd, start.args, {
-      cwd,
-      ...OWN_GROUP,
-      stdio: ['pipe', 'pipe', 'pipe'],
-      env: { ...process.env, ...UTF8_ENV, ...env },
+    const notStarted = (message) => ({
+      exitCode: -1, signal: null, stdout: '', stderr: message, startError: message, elapsedMs: Number(process.hrtime.bigint() - startNs) / 1e6,
+      cpuMs: null, memoryBytes: null, timedOut: false, outputLimited: false, cancelled,
     });
+
+    let child;
+    try {
+      child = startProgram(start.cmd, start.args, {
+        cwd,
+        ...OWN_GROUP,
+        stdio: ['pipe', 'pipe', 'pipe'],
+        env: { ...process.env, ...UTF8_ENV, ...env },
+      });
+    } catch (err) {
+      resolve(notStarted(err.message));
+      return;
+    }
     const stop = () => {
       killTree(child);
       // Something it started can live on where killTree does not find it. Do not wait until that closes the output.
@@ -352,19 +362,7 @@ function runSubprocess({ cmd, args, cwd, stdinData, timeoutMs, cpuLimitMs = 0, s
       settled = true;
       if (timer) clearTimeout(timer);
       forgetCancel();
-      const elapsedMs = Number(process.hrtime.bigint() - startNs) / 1e6;
-      resolve({
-        exitCode: -1,
-        signal: null,
-        stdout: '',
-        stderr: err.message,
-        elapsedMs,
-        cpuMs: null,
-        memoryBytes: null,
-        timedOut: false,
-        outputLimited: false,
-        cancelled,
-      });
+      resolve(notStarted(err.message));
     });
 
     child.on('close', (code, signal) => {
@@ -379,6 +377,11 @@ function runSubprocess({ cmd, args, cwd, stdinData, timeoutMs, cpuLimitMs = 0, s
       let cpuMs = null;
 
       const used = start.report?.();
+      const refused = code === 127 && start.report && !used ? whyRefused(rawStderr) : '';
+      if (refused) {
+        resolve(notStarted(refused));
+        return;
+      }
       if (byTime) {
         cpuMs = parseCpuMs(rawStderr);
         memoryBytes = parseMaxRssBytes(rawStderr);
@@ -434,6 +437,7 @@ export function compileFlags({ language, settings = {}, compiler, platform = pro
     ...(settings.defineLocal === false ? [] : ['-DLOCAL']),
     ...(settings.debugMode ? debugFlags({ language, compiler }, { platform }) : []),
     ...stackFlags(stackBytesOf({ debug: settings.debugMode }), compiler, platform),
+    ...(language === 'cpp' ? brokenHeaderFlags(compiler, platform) : []),
     '-I', HEADERS_DIR,
     ...splitFlags(settings.compileFlags),
   ];
@@ -442,7 +446,12 @@ export function compileFlags({ language, settings = {}, compiler, platform = pro
 /** Compilers on Windows, and what they make, need the DLLs next to the compiler, and not the ones of another in PATH. */
 export const compilerEnv = (compiler) => (IS_WINDOWS && compiler ? pathWith(path.dirname(compiler.path)) : {});
 
-function resolveCompileCommand({ language, sourcePath, outPath, dir, settings, toolchains }) {
+/**
+ * Compilers start in `dir` and get plain names. Many a GCC for Windows cannot read a path with letters the language of
+ * the system does not have, as in the name of a user.
+ */
+function resolveCompileCommand({ language, fileName, dir, settings, toolchains }) {
+  const program = `solution${EXE}`;
   if (language === 'cpp' || language === 'c') {
     const [tools, requested, name] = language === 'cpp' ? [toolchains.cpp, settings.cppCompiler, 'C++'] : [toolchains.c, settings.cCompiler, 'C'];
     const compiler = tools.options.find((o) => o.path === requested) || tools.options.find((o) => o.path === tools.default);
@@ -450,8 +459,8 @@ function resolveCompileCommand({ language, sourcePath, outPath, dir, settings, t
     fs.mkdirSync(HEADERS_DIR, { recursive: true });
     return {
       cmd: compiler.path,
-      args: [...compileFlags({ language, settings, compiler }), sourcePath, '-o', outPath, ...(language === 'c' ? ['-lm'] : [])],
-      runCmd: outPath,
+      args: [...compileFlags({ language, settings, compiler }), fileName, '-o', program, ...(language === 'c' ? ['-lm'] : [])],
+      runCmd: path.join(dir, program),
       runArgs: [],
       compileEnv: compilerEnv(compiler),
       env: { ...compilerEnv(compiler), ...(settings.debugMode ? debugEnv({ language, compiler }) : {}) },
@@ -463,16 +472,16 @@ function resolveCompileCommand({ language, sourcePath, outPath, dir, settings, t
     const valid = toolchains.python.options.find((o) => o.path === settings.pythonBin);
     const pythonBin = valid?.path || toolchains.python.default;
     if (!pythonBin) throw new Error(`No Python 3 interpreter found on this ${COMPUTER}.${installHint('Python')}`);
-    return { cmd: null, args: [], runCmd: pythonBin, runArgs: ['-u', sourcePath], env: {}, compilerLabel: path.basename(pythonBin, EXE) };
+    return { cmd: null, args: [], runCmd: pythonBin, runArgs: ['-u', path.join(dir, fileName)], env: {}, compilerLabel: path.basename(pythonBin, EXE) };
   }
 
   if (language === 'java') {
     if (!toolchains.java.available) throw new Error(`${IS_MAC ? 'Java runtime' : 'Java'} is not installed on this ${COMPUTER}.${installHint('Java')}`);
     return {
       cmd: toolchains.java.javac,
-      args: ['-encoding', 'UTF-8', '-d', dir, sourcePath],
+      args: ['-encoding', 'UTF-8', '-d', '.', fileName],
       runCmd: toolchains.java.java,
-      runArgs: [`-Xss${STACK_BYTES / (1024 * 1024)}m`, '-cp', dir, path.basename(sourcePath, '.java')],
+      runArgs: [`-Xss${STACK_BYTES / (1024 * 1024)}m`, '-cp', '.', path.basename(fileName, '.java')],
       env: {},
       compilerLabel: 'javac',
     };
@@ -498,9 +507,8 @@ const EXTENSIONS = { cpp: '.cpp', c: '.c', python: '.py', java: '.java' };
 export async function compileProgram({ language, code, dir, settings = {}, controller, onStart, limitMs = COMPILE_LIMIT_MS }) {
   fs.mkdirSync(dir, { recursive: true });
   const fileName = language === 'java' ? `${detectJavaClassName(code)}.java` : `solution${EXTENSIONS[language] || '.cpp'}`;
-  const sourcePath = path.join(dir, fileName);
-  fs.writeFileSync(sourcePath, String(code), 'utf8');
-  const command = resolveCompileCommand({ language, sourcePath, outPath: path.join(dir, `solution${EXE}`), dir, settings, toolchains: toolchainsWith(language) });
+  fs.writeFileSync(path.join(dir, fileName), String(code), 'utf8');
+  const command = resolveCompileCommand({ language, fileName, dir, settings, toolchains: toolchainsWith(language) });
   const plan = { language, fileName, dir, cmd: command.runCmd, args: command.runArgs, env: command.env, compilerLabel: command.compilerLabel, debug: Boolean(settings.debugMode) && ['cpp', 'c'].includes(language) };
   void helperHere(); // compiled meanwhile, the first time
   if (!command.cmd) return { ok: true, plan, stderr: '', diagnostics: [], elapsedMs: 0, cancelled: false };
@@ -544,6 +552,7 @@ export function endOf(exitCode, { language } = {}, platform = process.platform) 
 /** Why a run failed before its output matters: `{ verdict, reason, diagnostics }`, or null when it ended well. */
 export function failureOf(res, { plan, timeoutMs, memoryLimitBytes = Infinity }) {
   const fail = (verdict, reason, diagnostics = []) => ({ verdict, reason, diagnostics });
+  if (res.startError) return fail('RE', res.startError);
   if (res.timedOut) return fail('TLE', `Exceeded time limit (${timeoutMs} ms)`);
   if (res.outputLimited) return fail('OLE', `Output exceeded ${Math.round(MAX_OUTPUT_BYTES / (1024 * 1024))} MB`);
   if (res.signal || res.exitCode !== 0) {

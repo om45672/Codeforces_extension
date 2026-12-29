@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
-import { run } from './helpers.mjs';
+import { run, usesGccHeaders } from './helpers.mjs';
 
 const { debugEnv, debugFlags, explainReport, sanitizerOption } = await import('../../native-host/sanitize.js');
 const { compileFlags, detectToolchains } = await import('../../native-host/runner.js');
@@ -187,7 +187,7 @@ const VECTOR = '#include <iostream>\n#include <vector>\nint main() {\n  int n; s
 const UNSET = '#include <stdio.h>\nint main(void) {\n  int n; scanf("%d", &n);\n  int k, a[5] = {1};\n  if (n > 9) k = 1;\n  printf("%d", a[k]);\n}\n';
 const tools = detectToolchains();
 const offered = [
-  ...tools.cpp.options.map((o) => ['cpp', 'cppCompiler', o, VECTOR, /outside the vector.*\(line 6\)$/, /outside the vector/]),
+  ...tools.cpp.options.filter(usesGccHeaders).map((o) => ['cpp', 'cppCompiler', o, VECTOR, /outside the vector.*\(line 6\)$/, /outside the vector/]),
   ...tools.c.options.map((o) => ['c', 'cCompiler', o, UNSET, /never set \(line 6\)$/, /check of the debug mode|SIGTRAP|SIGILL|3221225501/]),
 ];
 for (const [language, setting, option, code, precise, silent] of offered) {
@@ -209,7 +209,7 @@ for (const [language, setting, option, code, precise, silent] of offered) {
 }
 
 const ENDLESS = '#include <cstdio>\nint f(int n) { volatile char b[64]; b[0] = 1; return f(n + 1) + b[0]; }\nint main() { printf("%d", f(1)); }\n';
-for (const option of tools.cpp.options) {
+for (const option of tools.cpp.options.filter(usesGccHeaders)) {
   test(`endless recursion is told soon, and not taken for a slow program, with ${option.path}`, async () => {
     const events = await run({ code: ENDLESS, tests: [{ id: 'a', input: '', expected: '1' }], timeLimitMs: 1000, settings: { cppCompiler: option.path, debugMode: true } });
     const result = events.find((e) => e.type === 'test_result');

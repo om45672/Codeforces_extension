@@ -82,16 +82,21 @@ export function withLimits({ helper, dir, cmd, args, cpuSeconds = 0, stackBytes 
     report: () => {
       try {
         const [cpuMs, memoryBytes] = fs.readFileSync(file, 'utf8').trim().split(' ').map(Number);
-        fs.rmSync(file, { force: true });
         return { cpuMs, memoryBytes };
       } catch {
         return null; // it was stopped before it could write
+      } finally {
+        // A virus scanner can hold on to it for a moment. It goes with the folder of the run then.
+        try { fs.rmSync(file, { force: true }); } catch { /* see above */ }
       }
     },
   };
 }
 
 /** Whether the system ended a program for using up its processor time. */
-export function endedByTimeLimit({ exitCode, signal, cpuMs }, limitMs) {
-  return signal === 'SIGXCPU' || (cpuMs !== null && cpuMs >= limitMs && (signal === 'SIGKILL' || (IS_WINDOWS && exitCode === OUT_OF_TIME)));
+export function endedByTimeLimit({ exitCode, signal, cpuMs }, limitMs, platform = process.platform) {
+  if (signal === 'SIGXCPU') return true;
+  // The number says it all, so on Windows it also counts when the report could not be read.
+  if (platform === 'win32' && exitCode === OUT_OF_TIME) return cpuMs === null || cpuMs >= limitMs;
+  return cpuMs !== null && cpuMs >= limitMs && signal === 'SIGKILL';
 }

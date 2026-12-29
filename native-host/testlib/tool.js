@@ -63,7 +63,7 @@ export async function prepareTool(part, { language = 'cpp', code = '' }, { dir, 
   const own = {
     ...Object.fromEntries(['cppCompiler', 'cppStd', 'cCompiler', 'cStd', 'pythonBin'].map((key) => [key, settings[key]])),
     defineLocal: false,
-    compileFlags: `-O1 -w -I "${TESTLIB_DIR}"`,
+    compileFlags: `-O1 -w ${IS_WINDOWS ? '-DWIN32_LEAN_AND_MEAN ' : ''}-I "${TESTLIB_DIR}"`,
   };
   try {
     const cache = language === 'python' ? null : openCache();
@@ -96,7 +96,7 @@ export async function prepareTool(part, { language = 'cpp', code = '' }, { dir, 
 }
 
 /** Compiler messages with the name of the tool in place of the path of a temporary file. */
-const readable = ({ stderr, plan }, part) => stderr.replaceAll(path.join(plan.dir, plan.fileName), `${part}${path.extname(plan.fileName)}`);
+const readable = ({ stderr, plan }, part) => stderr.replaceAll(path.join(plan.dir, plan.fileName), plan.fileName).replaceAll(plan.fileName, `${part}${path.extname(plan.fileName)}`);
 
 /** The three files every checker is called with. */
 export function writeTestFiles(dir, { input, output, answer }) {
