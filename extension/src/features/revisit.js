@@ -51,6 +51,7 @@ const schedule = ({ due, interval, ease, history }) => ({ due, interval, ease, h
 
 /** Brings problems back after a while, and lists everything that was noted or planned. */
 export function revisit(panel) {
+  if (panel.covered) return null; // the list has notes of other days, and says which judge a problem is from
   let el = null;
   let record = null;
   const about = () => describeProblem(panel);

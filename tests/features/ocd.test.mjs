@@ -12,7 +12,8 @@ import { judgeFetch } from '../../extension/src/judgeFetch.js';
 import { hasProblem, problemUrl, readMessage, siteProblem } from '../../extension/src/ocd/protocol.js';
 import { statementHtml } from '../../extension/src/ocd/statement.js';
 import { readPage } from '../../extension/src/sites.js';
-import { latestEnd, withRound } from '../../extension/src/state/rounds.js';
+import { cleanRecord, describeProblem } from '../../extension/src/state/practice.js';
+import { forRound, latestEnd, withRound } from '../../extension/src/state/rounds.js';
 
 const HOUR = 60 * 60 * 1000;
 const MANIFEST = JSON.parse(fs.readFileSync(new URL('../../extension/manifest.json', import.meta.url), 'utf8'));
@@ -132,9 +133,20 @@ test('a contest of the site closes hints until it ends, whichever way it is open
     const contest = await contestOf({ site: { id: 'codeforces' }, problem: { key: 'contest:4:A', kind: 'problemset', contestId: '4' } });
     assert.deepEqual([contest.phase, contest.endsAt], ['running', now + 2 * HOUR]);
     assert.notEqual(closedBecause(contest, true), '', 'and nobody can open them anyway');
+    const inRound = await contestOf({ site: { id: 'codeforces' }, problem: forRound({ key: 'contest:4:A', kind: 'problemset', contestId: '4' }, { id: 1 }) });
+    assert.deepEqual([inRound.phase, inRound.round], ['running', true], 'the panel in the contest knows it as well');
   } finally {
     delete globalThis.chrome;
   }
+});
+
+test('what is kept for a problem in a contest is kept apart from the problem itself', () => {
+  const problem = { key: 'contest:4:A', title: 'A. Watermelon', contestId: '4', index: 'A', problemUrl: 'https://codeforces.com/problemset/problem/4/A' };
+  assert.equal(forRound(problem, null), problem);
+  const keys = [problem, forRound(problem, { id: 1 }), forRound(problem, { id: 12 })].map((p) => p.key);
+  assert.equal(new Set(keys).size, 3);
+  assert.equal(forRound(problem, { id: 1 }).title, problem.title);
+  for (const key of keys) assert.equal(cleanRecord({ ...describeProblem({ site: { id: 'codeforces' }, problem: { ...problem, key } }) })?.key, key, 'notes can be kept under it');
 });
 
 test('what keeps somebody in a contest is checked too', () => {

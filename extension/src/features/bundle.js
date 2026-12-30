@@ -1,3 +1,4 @@
+import { copyText } from '../ui/dom.js';
 import { toggle } from '../ui/settingsDialog.js';
 
 /** The most source code each judge takes, in bytes. */
@@ -295,7 +296,7 @@ export function headerBundling(panel) {
       return;
     }
     try {
-      await navigator.clipboard.writeText(result.code);
+      await copyText(result.code);
     } catch {
       panel.toast({ title: 'The code could not be copied', description: 'Click into the page and try again.', category: 'warning' });
       return;

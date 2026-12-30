@@ -1085,9 +1085,15 @@ function replay(el, className) {
 const iconButton = (name, label, attributes = '', key = '') =>
   html`<button type="button" class="btn" data-variant="ghost" data-size="icon-sm" aria-label="${label}" data-tip="${label}" ${key && html`data-key="${key}"`} ${raw(attributes)}>${icon(name)}</button>`;
 
+/** The OCD site refuses to paste into a contest what was copied elsewhere, so it is told about copies made here. */
+async function copyText(text) {
+  await navigator.clipboard.writeText(text);
+  document.dispatchEvent(new Event('cfse:copied'));
+}
+
 /** Shows a tick on a copy button for a moment, which says enough without a message. */
 async function copyFrom(button, text) {
-  await navigator.clipboard.writeText(text);
+  await copyText(text);
   const label = button.querySelector('svg');
   const before = label.outerHTML;
   if (button.classList.contains('done')) return;
@@ -1098,7 +1104,7 @@ async function copyFrom(button, text) {
     button.classList.remove('done');
   }, 1200);
 }
-return { redraw, formatBytes, formatDuration, replay, copyFrom, raw, icon, html, svgUrl, prefersReducedMotion, capital, formatLimit, iconButton };
+return { redraw, formatBytes, formatDuration, replay, copyText, copyFrom, raw, icon, html, svgUrl, prefersReducedMotion, capital, formatLimit, iconButton };
 })();
 
 // --- extension/src/ui/hostStyles.js ---
@@ -2698,7 +2704,13 @@ const rememberRound = async (key, round) => saveValue(STORE, withRound(await loa
 
 /** When the contest with this problem ends, or 0 when there is none now. */
 const roundEnd = async (key) => latestEnd(await loadValue(STORE, {}).catch(() => ({})), key); // it fails when the extension was reloaded
-return { withRound, latestEnd, rememberRound, roundEnd };
+
+/**
+ * A contest starts from the template, also for somebody who solved the problem before. So whatever is kept for a problem (code,
+ * tests, history, notes, time) is kept for the contest alone, during it and after it, and neither side changes the other.
+ */
+const forRound = (problem, round) => (round ? { ...problem, key: `${problem.key}:r${round.id}`, judgeKey: problem.key } : problem);
+return { withRound, latestEnd, rememberRound, roundEnd, forRound };
 })();
 
 // --- extension/src/vendor/codemirror.js ---
@@ -6914,7 +6926,7 @@ let known = null; // { info, at }, once `cached` has settled
 
 /** A problem of a contest on the OCD site counts as one of a running contest, however long ago the judge's own was. */
 async function contestOf(panel) {
-  const endsAt = await roundEnd(panel.problem.key);
+  const endsAt = await roundEnd(panel.problem.judgeKey || panel.problem.key);
   return endsAt ? { ...UNKNOWN, phase: 'running', endsAt, problems: [], round: true } : judgeContestOf(panel);
 }
 
@@ -8487,6 +8499,7 @@ return { quoteFolder, mayPublish, stillHeld, describe, githubSync, Repository };
 
 // --- extension/src/features/bundle.js ---
 const __mod_39 = (() => {
+const { copyText } = __mod_7;
 const { toggle } = __mod_26;
 /** The most source code each judge takes, in bytes. */
 const SOURCE_LIMITS = { codeforces: 64 * 1024, atcoder: 512 * 1024 };
@@ -8783,7 +8796,7 @@ function headerBundling(panel) {
       return;
     }
     try {
-      await navigator.clipboard.writeText(result.code);
+      await copyText(result.code);
     } catch {
       panel.toast({ title: 'The code could not be copied', description: 'Click into the page and try again.', category: 'warning' });
       return;
@@ -10596,6 +10609,7 @@ const schedule = ({ due, interval, ease, history }) => ({ due, interval, ease, h
 
 /** Brings problems back after a while, and lists everything that was noted or planned. */
 function revisit(panel) {
+  if (panel.covered) return null; // the list has notes of other days, and says which judge a problem is from
   let el = null;
   let record = null;
   const about = () => describeProblem(panel);
@@ -15079,7 +15093,7 @@ const { matchProblemUrl } = __mod_1;
 const { judgeFetch } = __mod_0;
 const { readPage } = __mod_10;
 const { prepareInstallCommand } = __mod_12;
-const { rememberRound } = __mod_14;
+const { forRound, rememberRound } = __mod_14;
 const { loadCustomTests, loadSettings, loadSnippetPacks, loadTemplates } = __mod_13;
 const { SideEditorPanel } = __mod_68;
 const { OcdPage } = __mod_69;
@@ -15138,8 +15152,10 @@ function coverUp({ site, problem, doc }, label) {
   };
 }
 
-async function createPanel(read, label) {
-  const { site, problem, doc } = label ? coverUp(read, label) : read;
+async function createPanel(read, round) {
+  const label = round?.label;
+  const { site, problem: found, doc } = label ? coverUp(read, label) : read;
+  const problem = forRound(found, round);
   const [settings, templates, savedTests, snippetPacks] = await Promise.all([loadSettings(), loadTemplates(), loadCustomTests(problem.key), loadSnippetPacks(), prepareInstallCommand()]);
   const page = new OcdPage();
   settings.theme = page.mode(); // for this panel only, it is not saved
@@ -15172,7 +15188,7 @@ async function open(request) {
     }
     if (!wanted) return;
     tellPage({ type: 'problem', problem: loaded.shown });
-    panel ||= await createPanel(loaded.page, request.round?.label);
+    panel ||= await createPanel(loaded.page, request.round);
     placePanel();
   } catch (err) {
     console.warn('[CF Side Editor]', err);

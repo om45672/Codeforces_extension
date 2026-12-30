@@ -82,9 +82,15 @@ export function replay(el, className) {
 export const iconButton = (name, label, attributes = '', key = '') =>
   html`<button type="button" class="btn" data-variant="ghost" data-size="icon-sm" aria-label="${label}" data-tip="${label}" ${key && html`data-key="${key}"`} ${raw(attributes)}>${icon(name)}</button>`;
 
+/** The OCD site refuses to paste into a contest what was copied elsewhere, so it is told about copies made here. */
+export async function copyText(text) {
+  await navigator.clipboard.writeText(text);
+  document.dispatchEvent(new Event('cfse:copied'));
+}
+
 /** Shows a tick on a copy button for a moment, which says enough without a message. */
 export async function copyFrom(button, text) {
-  await navigator.clipboard.writeText(text);
+  await copyText(text);
   const label = button.querySelector('svg');
   const before = label.outerHTML;
   if (button.classList.contains('done')) return;

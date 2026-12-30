@@ -3,7 +3,7 @@ import { matchProblemUrl } from '../cf/parser.js';
 import { judgeFetch } from '../judgeFetch.js';
 import { readPage } from '../sites.js';
 import { prepareInstallCommand } from '../state/defaults.js';
-import { rememberRound } from '../state/rounds.js';
+import { forRound, rememberRound } from '../state/rounds.js';
 import { loadCustomTests, loadSettings, loadSnippetPacks, loadTemplates } from '../state/storage.js';
 import { SideEditorPanel } from '../ui/panel.js';
 import { OcdPage } from './page.js';
@@ -63,8 +63,10 @@ function coverUp({ site, problem, doc }, label) {
   };
 }
 
-async function createPanel(read, label) {
-  const { site, problem, doc } = label ? coverUp(read, label) : read;
+async function createPanel(read, round) {
+  const label = round?.label;
+  const { site, problem: found, doc } = label ? coverUp(read, label) : read;
+  const problem = forRound(found, round);
   const [settings, templates, savedTests, snippetPacks] = await Promise.all([loadSettings(), loadTemplates(), loadCustomTests(problem.key), loadSnippetPacks(), prepareInstallCommand()]);
   const page = new OcdPage();
   settings.theme = page.mode(); // for this panel only, it is not saved
@@ -97,7 +99,7 @@ async function open(request) {
     }
     if (!wanted) return;
     tellPage({ type: 'problem', problem: loaded.shown });
-    panel ||= await createPanel(loaded.page, request.round?.label);
+    panel ||= await createPanel(loaded.page, request.round);
     placePanel();
   } catch (err) {
     console.warn('[CF Side Editor]', err);

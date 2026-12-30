@@ -250,7 +250,7 @@ let known = null; // { info, at }, once `cached` has settled
 
 /** A problem of a contest on the OCD site counts as one of a running contest, however long ago the judge's own was. */
 export async function contestOf(panel) {
-  const endsAt = await roundEnd(panel.problem.key);
+  const endsAt = await roundEnd(panel.problem.judgeKey || panel.problem.key);
   return endsAt ? { ...UNKNOWN, phase: 'running', endsAt, problems: [], round: true } : judgeContestOf(panel);
 }
 

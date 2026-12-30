@@ -21,3 +21,9 @@ export const rememberRound = async (key, round) => saveValue(STORE, withRound(aw
 
 /** When the contest with this problem ends, or 0 when there is none now. */
 export const roundEnd = async (key) => latestEnd(await loadValue(STORE, {}).catch(() => ({})), key); // it fails when the extension was reloaded
+
+/**
+ * A contest starts from the template, also for somebody who solved the problem before. So whatever is kept for a problem (code,
+ * tests, history, notes, time) is kept for the contest alone, during it and after it, and neither side changes the other.
+ */
+export const forRound = (problem, round) => (round ? { ...problem, key: `${problem.key}:r${round.id}`, judgeKey: problem.key } : problem);
