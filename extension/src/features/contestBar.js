@@ -38,6 +38,7 @@ export function stepOf({ key, ctrlKey, metaKey, altKey, shiftKey }, system = SYS
 
 /** The problems of the contest under the header, and the time that is left. */
 export function contestBar(panel) {
+  if (panel.hosted) return null; // the site has a contest of its own around the problem
   let el = null;
   let info = null;
   let timer = null;

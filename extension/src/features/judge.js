@@ -106,8 +106,8 @@ export function isInteractive({ headings, text }) {
     || /\binteractive (?:problem|task)\b|интерактивн(?:ая|ой) задач|インタラクティブ/i.test(text);
 }
 
-function readStatement() {
-  const el = document.querySelector('.problem-statement, #task-statement');
+function readStatement({ doc }) {
+  const el = doc.querySelector('.problem-statement, #task-statement');
   return { headings: [...(el?.querySelectorAll('.section-title, h3') || [])].map((h) => h.textContent), text: (el?.textContent || '').replace(/\s+/g, ' ') };
 }
 
@@ -315,7 +315,7 @@ export function judge(panel) {
     start() {
       ready = loadValue(key).then((saved) => {
         for (const name of Object.keys(feature.state)) if (saved?.[name] !== undefined) feature.state[name] = saved[name];
-        interactive = isInteractive(readStatement());
+        interactive = isInteractive(readStatement(panel));
         panel.tests.setConsole(feature.usesConsole());
         panel.features.refresh();
       });
@@ -386,9 +386,9 @@ export function judge(panel) {
       if (!completed || passed || offeredChecker || feature.state.checker !== 'standard') return;
       const wrong = tests.map((t) => ({ expected: t.expected, ...results.get(t.id) })).filter((r) => r.verdict === 'WA');
       if (!wrong.length) return;
-      const accepts = acceptsSeveralAnswers(readStatement().text);
+      const accepts = acceptsSeveralAnswers(readStatement(panel).text);
       // Most problems with a yes or no take any letter case, so that is only worth a word when it is the difference.
-      const onlyCase = ANY_CASE.test(readStatement().text) && wrong.every((r) => sameInAnyCase(r.expected, r.actual));
+      const onlyCase = ANY_CASE.test(readStatement(panel).text) && wrong.every((r) => sameInAnyCase(r.expected, r.actual));
       if (!onlyCase && accepts !== 'several') return;
       offeredChecker = panel.offer(onlyCase
         ? { title: 'Only the letter case differs', description: 'This problem accepts any.', action: { label: 'Accept any case', run: () => feature.change({ checker: 'case' }) } }

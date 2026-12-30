@@ -22,8 +22,8 @@ export const PAGE_FILTERS = `<svg id="cfse-filters" aria-hidden="true" width="0"
 <feComposite in="sum" in2="SourceAlpha" operator="in"/>
 </filter></svg>`;
 
-/** Makes room for the panel, on every site and in every appearance. */
-export const SHARED_PAGE_CSS = `
+/** Makes room for the panel, on every judge and in every appearance. */
+const ROOM_CSS = `
 html.cfse-split-open {
   overflow-x: hidden !important;
 }
@@ -34,7 +34,10 @@ html.cfse-split-open body {
   max-width: none !important;
   box-sizing: border-box !important;
 }
+`;
 
+/** What the extension draws over a page, its panel included. Touches nothing of the page itself. */
+export const OVERLAY_CSS = `
 /* Hovering a variable lights up every place it is used and shows its limits. The marks are drawn over
    the page, as MathJax clips what is inside a formula. */
 #cfse-var-layer {
@@ -92,6 +95,8 @@ html.cfse-reveal::view-transition-new(root) {
   pointer-events: none !important;
 }
 `;
+
+export const SHARED_PAGE_CSS = ROOM_CSS + OVERLAY_CSS;
 
 /** Keeps Codeforces usable next to the panel. Applies in every appearance. */
 const REFLOW_CSS = `

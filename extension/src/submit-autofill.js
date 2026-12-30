@@ -99,6 +99,12 @@
     return row ? row.getAttribute('data-submission-id') : null;
   }
 
+  /** With the name, Codeforces' public API can be asked for the verdict. The page of the problem may be older than the login. */
+  function signedInAs() {
+    const link = onAtCoder ? null : document.querySelector('#header .lang-chooser a[href^="/profile/"]');
+    return link ? decodeURIComponent(link.getAttribute('href').split(/[/?#]/)[2]) : null;
+  }
+
   function extractCompilerOptions() {
     const select = document.querySelector(LANGUAGE_SELECT);
     if (!select) return [];
@@ -119,7 +125,7 @@
 
       if (msg.phase === 'check_errors') {
         if (isStatusPage(url)) {
-          return { status: 'submitted', submissionId: extractLatestSubmissionId(), url };
+          return { status: 'submitted', submissionId: extractLatestSubmissionId(), handle: signedInAs(), url };
         }
         const challenge = detectVerificationChallenge();
         if (challenge.required) {
@@ -137,6 +143,7 @@
           return {
             status: 'submitted',
             submissionId: extractLatestSubmissionId(),
+            handle: signedInAs(),
             url,
           };
         }

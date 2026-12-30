@@ -76,6 +76,12 @@ export function readTaskLanguages(doc, taskId) {
   return [...(select?.options || [])].map((o) => ({ value: String(o.value), label: o.textContent.trim() })).filter((o) => o.value && o.label);
 }
 
+/** AtCoder names the user in a script of every page, and leaves the name empty for guests. */
+export function extractUser(doc) {
+  const named = [...doc.scripts].map((s) => /userScreenName\s*=\s*"([^"]*)"/.exec(s.textContent)).find(Boolean);
+  return named?.[1] || null;
+}
+
 export function parseTaskPage(doc = document, urlString = location.href) {
   const urlInfo = matchTaskUrl(urlString);
   const statement = urlInfo && doc.querySelector('#task-statement');
@@ -97,6 +103,7 @@ export function parseTaskPage(doc = document, urlString = location.href) {
     timeLimitMs: parseTimeLimitMs(timeText),
     memoryLimitMb: parseMemoryLimitMb(memoryText),
     samples: extractTaskSamples(statement),
+    handle: extractUser(doc),
     sidebarCompilers: readTaskLanguages(doc, urlInfo.taskId),
   };
 }

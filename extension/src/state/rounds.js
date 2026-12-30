@@ -1,0 +1,23 @@
+import { loadValue, saveValue } from './storage.js';
+
+/**
+ * Contests of the OCD site are made of old problems, which the judges know nothing about. So the extension remembers which
+ * problems are in one and until when: { "<problem key>#<contest id>": end in milliseconds }. It counts on the judge's own
+ * page as well. Two contests can have the same problem, and one that is over must not open it while the other goes on.
+ */
+const STORE = 'ocdRounds';
+const MOST = 200;
+
+/** What is stored after a problem was opened as part of a contest. A new end replaces the old one, as staff can move it. */
+export function withRound(rounds, key, { id, endsAt }, now = Date.now()) {
+  const own = `${key}#${id}`;
+  const others = Object.entries(rounds).filter(([other, end]) => other !== own && end > now);
+  return Object.fromEntries([...others, ...(endsAt > now ? [[own, endsAt]] : [])].slice(-MOST));
+}
+
+export const latestEnd = (rounds, key, now = Date.now()) => Math.max(0, ...Object.entries(rounds).filter(([id, end]) => id.startsWith(`${key}#`) && end > now).map(([, end]) => end));
+
+export const rememberRound = async (key, round) => saveValue(STORE, withRound(await loadValue(STORE, {}), key, round));
+
+/** When the contest with this problem ends, or 0 when there is none now. */
+export const roundEnd = async (key) => latestEnd(await loadValue(STORE, {}).catch(() => ({})), key); // it fails when the extension was reloaded

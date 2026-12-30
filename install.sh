@@ -29,6 +29,7 @@ LABEL="com.cf_side_editor.runner"
 SERVER_JS="$REPO_DIR/native-host/server.js"
 MANIFEST_JSON="$REPO_DIR/extension/manifest.json"
 TOKEN_FILE="$HOME/.cf-side-editor/server-token"
+PAIRED_FILE="$HOME/.cf-side-editor/paired"
 EXT_TOKEN_FILE="$REPO_DIR/extension/local-token.json"
 PLIST_DIR="$HOME/Library/LaunchAgents"
 PLIST_PATH="$PLIST_DIR/$LABEL.plist"
@@ -131,6 +132,11 @@ else
   " "$MANIFEST_JSON")"
 fi
 
+# The command in an extension from the Chrome Web Store brings its id and its key, as nobody can put a file into its folder
+if [ -n "${CFSE_PAIR:-}" ] && ! [[ "$CFSE_PAIR" =~ ^[a-p]{32}:[0-9a-f]{32}$ ]]; then
+  fail "The command is not complete. Copy it from CF Side Editor again."
+fi
+
 mkdir -p "$HOME/.cf-side-editor/solutions"
 # Your solutions and the key of the runner are nobody else's business on a shared computer
 chmod 700 "$HOME/.cf-side-editor"
@@ -148,6 +154,13 @@ chmod 600 "$TOKEN_FILE"
 umask 077
 printf '{\n  "token": "%s"\n}\n' "$TOKEN" > "$EXT_TOKEN_FILE"
 chmod 600 "$EXT_TOKEN_FILE"
+
+# One line for each browser that was connected. Only the last ones stay: removing the extension leaves its line behind.
+if [ -n "${CFSE_PAIR:-}" ]; then
+  PAIRED="$( { grep -vxF "${CFSE_PAIR/:/ }" "$PAIRED_FILE" 2>/dev/null || true; } | tail -n 9)"
+  printf '%s\n' ${PAIRED:+"$PAIRED"} "${CFSE_PAIR/:/ }" > "$PAIRED_FILE"
+  chmod 600 "$PAIRED_FILE"
+fi
 
 start_with_launchd() {
   # Remove any legacy Native Messaging manifests so macOS never spawns compilers
@@ -383,7 +396,10 @@ if [ "$SYSTEM" = "Linux" ]; then
     echo "  irm https://om45672.github.io/Codeforces_extension/install.ps1 | iex"
   fi
 fi
-if [ -z "${CFSE_NO_STEPS:-}" ]; then
+if [ -z "${CFSE_NO_STEPS:-}" ] && [ -n "${CFSE_PAIR:-}" ]; then
+  echo ""
+  echo "Your browser is connected. Refresh your problem tab and click Run."
+elif [ -z "${CFSE_NO_STEPS:-}" ]; then
   echo ""
   echo "Next steps:"
   echo "  1. Open chrome://extensions and click the Reload button on 'CF Side Editor'"

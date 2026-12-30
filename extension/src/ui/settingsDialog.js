@@ -1,7 +1,7 @@
-import { HEADERS_DIR, INSTALL_CMD, LANGUAGES, pickBestCfProgramType } from '../state/defaults.js';
+import { HEADERS_DIR, installCmd, LANGUAGES, pickBestCfProgramType } from '../state/defaults.js';
 import { COMPUTER, HAS_RUNNER, NO_RUNNER, ON_MAC, SYSTEM, TERMINAL, keyLabel } from '../state/platform.js';
 import { saveCachedCompilers, saveProblemMeta } from '../state/storage.js';
-import { copyFrom, html, icon, iconButton } from './dom.js';
+import { capital, copyFrom, html, icon, iconButton } from './dom.js';
 
 const SECTIONS = [
   ['appearance', 'Appearance', 'palette'],
@@ -15,6 +15,8 @@ export const toggle = (key, label, hint) => ({ key, label, hint, type: 'switch' 
 /** An option is [value, text], and those that only one system has say which. */
 export const choice = (key, label, options, hint) => ({ key, label, hint, type: 'select', options });
 
+/** What these do shows on the judge's own page only. */
+const JUDGE_PAGE_FIELDS = ['autoOpen', 'hideSidebar'];
 const PAGE_FIELDS = [
   toggle('autoOpen', 'Open on every problem', 'The editor appears as soon as a problem page loads.'),
   toggle('hideSidebar', 'Hide the Codeforces sidebar', 'Leaves more room for the problem.'),
@@ -106,12 +108,12 @@ export class SettingsDialog {
   }
 
   render() {
-    const { settings, problem, toolchains, hostReady, compilers, site } = this.panel;
+    const { settings, problem, toolchains, hostReady, compilers, site, hosted } = this.panel;
     const fields = (list) => list.map((f) => field(f, settings[f.key]));
     const groups = this.panel.features.collect('settings');
     // Groups without a heading come first, or they would seem to belong to the heading before them.
     const added = (section) => groups.filter((g) => g.section === section).sort((a, b) => Boolean(a.title) - Boolean(b.title)).map((g) => html`${g.title && html`<h3>${g.title}</h3>`}${fields(g.fields || [])}${g.body}`);
-    this.dialog.querySelector('[data-part="page"]').innerHTML = html`${fields(PAGE_FIELDS)}${added('appearance')}`;
+    this.dialog.querySelector('[data-part="page"]').innerHTML = html`${fields(PAGE_FIELDS.filter((f) => !hosted || !JUDGE_PAGE_FIELDS.includes(f.key)))}${added('appearance')}`;
     this.part('editor').innerHTML = html`${fields(EDITOR_FIELDS)}
       ${row('Snippets and headers', `Your VS Code snippets, and files like debug.h from ${HEADERS_DIR}.`, html`<div class="cfse-pair"><button type="button" class="btn" data-variant="outline" data-library="snippets">Snippets</button><button type="button" class="btn" data-variant="outline" data-library="headers">Headers</button></div>`)}${added('editor')}`;
 
@@ -123,7 +125,7 @@ export class SettingsDialog {
     this.part('runner').innerHTML = html`
       ${row(
         'Local runner',
-        hostReady ? `Connected. ${toolchains?.python?.options?.[0]?.version || 'Python not found'}, Java ${toolchains?.java?.available ? 'found' : 'not installed'}.` : HAS_RUNNER ? html`Not running. Start it once in ${TERMINAL}:<br /><code>${INSTALL_CMD}</code>` : NO_RUNNER,
+        hostReady ? `Connected. ${toolchains?.python?.options?.[0]?.version || 'Python not found'}, Java ${toolchains?.java?.available ? 'found' : 'not installed'}.` : HAS_RUNNER ? html`Not running. Start it once in ${TERMINAL}:<br /><code>${installCmd()}</code>` : NO_RUNNER,
         html`<div class="cfse-pair">${!hostReady && HAS_RUNNER && html`<button type="button" class="btn" data-variant="outline" data-copy-install>${icon('copy')}Copy command</button>`}<button type="button" class="btn" data-variant="outline" data-ping>${icon('reset')}${hostReady ? 'Check again' : 'Retry'}</button></div>`
       )}
       ${row('Limits for this problem', 'Milliseconds and megabytes. Taken from the page unless you change them.', html`<div class="cfse-pair">
@@ -140,7 +142,7 @@ export class SettingsDialog {
     const saved = settings[site.languageSetting]?.[language] || '';
     const best = compilers.find((c) => c.value === pickBestCfProgramType(compilers, language, '', site.languagePatterns))?.label;
     this.part('submit').innerHTML = html`${fields(SUBMIT_FIELDS)}
-      ${row(`${site.name} compiler for ${LANGUAGES[language].label}`, best && `Automatic picks ${best}.`, html`<div class="cfse-pair">
+      ${row(`${capital(site.name)} compiler for ${LANGUAGES[language].label}`, best && `Automatic picks ${best}.`, html`<div class="cfse-pair">
         <select class="select" data-program-type aria-label="${site.name} compiler">
           <option value="">Automatic</option>
           ${compilers.map((c) => html`<option value="${c.value}" ${String(c.value) === String(saved) ? 'selected' : ''}>${c.label}</option>`)}
@@ -180,7 +182,7 @@ export class SettingsDialog {
       this.dialog.close();
       panel.library.open(button.dataset.library);
     } else if ('copyInstall' in button.dataset) {
-      copyFrom(button, INSTALL_CMD);
+      copyFrom(button, installCmd());
     } else if ('ping' in button.dataset) {
       button.disabled = true;
       await panel.pingHost(true);

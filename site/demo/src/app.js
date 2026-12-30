@@ -96,6 +96,7 @@ export class App {
     const { runner, judge } = this;
     switch (message.type) {
       case 'cfse:native-ping': return runner.ping();
+      case 'cfse:runner-pair': return { pair: '' };
       case 'cfse:native-run': return runner.run(message.payload);
       case 'cfse:native-cancel': return { ok: true, cancelled: runner.cancel() };
       case 'cfse:daemon': return runner.daemon(message.path, message.body);
@@ -110,6 +111,7 @@ export class App {
       case 'cfse:native-save-solution': return { ok: false, error: 'The demo cannot write files on your computer.' };
       case 'cfse:submit': judge.submit(message.job); return { ok: true };
       case 'cfse:problem-rating': return judge.rating(message);
+      case 'cfse:judge-page': case 'cfse:ocd-solved': return { ok: false }; // not asked for on a judge's page of its own, and without an OCD account
       case 'cfse:notify': case 'cfse:notify-clear': return { ok: true };
       case 'cfse:open-url': this.explainLink(); return { ok: true };
       default: return { ok: false, error: 'This is not part of the demo.' };

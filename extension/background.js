@@ -1,4 +1,4 @@
-importScripts('background/notify.js', 'background/practice.js', 'background/revisit.js');
+importScripts('background/sites.js', 'background/lock.js', 'background/notify.js', 'background/practice.js', 'background/revisit.js', 'background/judge.js', 'background/ocd.js');
 
 const DAEMON_BASE = 'http://127.0.0.1:27125';
 
@@ -6,11 +6,12 @@ let cachedToken = null;
 let activeRunAbort = null;
 /** The worker opens nothing but web pages, and sends code to nobody but the judges. */
 const isSecure = (url) => /^https:\/\//i.test(url || '');
-const isJudge = (url) => /^https:\/\/((?:[a-z0-9-]+\.)?codeforces\.com|atcoder\.jp)\//i.test(url || '');
+const { isJudge } = self.cfseSites;
 const pendingSubmits = new Map();
 /** Submit tabs left to the user, by tab id. Stored, as the worker may stop before they are done. */
 const handedOverKey = (tabId) => `cfse:handedOver:${tabId}`;
 
+/** The key that install.sh puts beside an unpacked extension. */
 async function loadRunnerToken() {
   if (cachedToken) return cachedToken;
   try {
@@ -25,6 +26,29 @@ async function loadRunnerToken() {
   }
 }
 
+const RUNNER_KEY = 'cfse:runnerKey';
+let ownKey = null;
+/** An install from the Chrome Web Store has no such file. It makes its own key, and the command it shows gives it to the runner. */
+function loadOwnKey() {
+  ownKey ??= (async () => {
+    const stored = (await chrome.storage.local.get(RUNNER_KEY))[RUNNER_KEY];
+    if (/^[0-9a-f]{32}$/.test(stored)) return stored;
+    const key = [...crypto.getRandomValues(new Uint8Array(16))].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+    await chrome.storage.local.set({ [RUNNER_KEY]: key });
+    return key;
+  })().catch(() => { ownKey = null; return ''; });
+  return ownKey;
+}
+
+/** Why the runner refused, or null when it did not. */
+async function refusalOf(status) {
+  if (status !== 401 && status !== 403) return null;
+  cachedToken = null;
+  return (await loadRunnerToken())
+    ? 'Runner token mismatch. Reload the extension in chrome://extensions.'
+    : 'The local runner does not know this browser yet. Settings has the command that connects it.';
+}
+
 function sendToTab(tabId, message) {
   if (!tabId) return;
   try {
@@ -37,14 +61,7 @@ function sendToTab(tabId, message) {
 }
 
 async function daemonFetch(pathname, { method = 'GET', body = null, signal = undefined } = {}) {
-  const token = await loadRunnerToken();
-  if (!token) {
-    return {
-      ok: false,
-      hostMissing: true,
-      error: 'The local runner is not set up yet. Install it with the command in Settings, then reload the extension in chrome://extensions.',
-    };
-  }
+  const token = (await loadRunnerToken()) || (await loadOwnKey());
 
   const headers = { 'X-CFSE-Token': token };
   let encodedBody;
@@ -79,15 +96,8 @@ async function daemonJson(pathname, options) {
   if (!fetched.ok) return fetched;
   const { res } = fetched;
   const data = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
-  if (res.status === 401) {
-    cachedToken = null;
-    return {
-      ok: false,
-      hostMissing: true,
-      error: 'Runner token mismatch. Reload the extension in chrome://extensions.',
-    };
-  }
-  return data;
+  const refusal = await refusalOf(res.status);
+  return refusal ? { ok: false, hostMissing: true, error: refusal } : data;
 }
 
 async function handleStreamingRun(tabId, payload, path = '/run') {
@@ -124,16 +134,14 @@ async function handleStreamingRun(tabId, payload, path = '/run') {
   const { res } = fetched;
   if (!res.ok) {
     if (activeRunAbort === abortController) activeRunAbort = null;
-    if (res.status === 401) cachedToken = null;
+    const refusal = await refusalOf(res.status);
     const errBody = await res.json().catch(() => ({}));
     sendToTab(tabId, {
       type: 'cfse:native-event',
       event: {
         type: 'host_error',
         runId: payload.runId,
-        error: res.status === 401
-          ? 'Runner token mismatch. Reload the extension in chrome://extensions.'
-          : (errBody.error || `Runner HTTP ${res.status}`),
+        error: refusal || errBody.error || `Runner HTTP ${res.status}`,
       },
     });
     return;
@@ -378,12 +386,13 @@ async function sendSubmitStep(tabId, payload) {
 async function handleAutoSubmit(originTabId, job) {
   const openOnly = job.submitMode === 'open';
   const siteName = job.siteName || 'Codeforces';
+  const SiteName = siteName[0].toUpperCase() + siteName.slice(1); // to start a sentence with
   let submitTab = null;
 
   try {
     sendToTab(originTabId, {
       type: 'cfse:submit-event',
-      event: { status: 'opening', message: `Opening the ${siteName} submit form…` },
+      event: { status: 'opening', message: 'Opening the submit form…' },
     });
 
     submitTab = await chrome.tabs.create({
@@ -391,6 +400,7 @@ async function handleAutoSubmit(originTabId, job) {
       active: openOnly,
     });
     const tabId = submitTab.id;
+    await self.cfseLock.allow(tabId, job.submitUrl);
     pendingSubmits.set(tabId, { originTabId, openOnly });
 
     await waitForTabComplete(tabId, 25000);
@@ -407,7 +417,7 @@ async function handleAutoSubmit(originTabId, job) {
       autoClick: !openOnly,
     });
 
-    if (!step1) throw new Error(`No response from the ${siteName} submit page.`);
+    if (!step1) throw new Error('No response from the submit page.');
 
     if (step1.status === 'login_required') {
       await chrome.tabs.update(tabId, { active: true });
@@ -432,7 +442,7 @@ async function handleAutoSubmit(originTabId, job) {
         event: {
           status: 'verification_required',
           compilers: step1.compilers || [],
-          message: `${siteName} verification required — code is filled in the opened tab, complete it & click Submit.`,
+          message: `${SiteName} verification required — code is filled in the opened tab, complete it & click Submit.`,
         },
       });
       return;
@@ -486,7 +496,7 @@ async function handleAutoSubmit(originTabId, job) {
       pendingSubmits.delete(tabId);
       await handOver(tabId, originTabId, job);
       const reasonMsg = clickRes?.reason === 'verification_required'
-        ? `${siteName} verification required — code is filled in the opened tab.`
+        ? `${SiteName} verification required — code is filled in the opened tab.`
         : clickRes?.reason === 'button_disabled'
           ? 'Submit button stayed disabled — please click Submit in the opened tab.'
           : clickRes?.reason === 'no_button'
@@ -515,6 +525,7 @@ async function handleAutoSubmit(originTabId, job) {
           event: {
             status: 'submitted',
             submissionId: check.submissionId || null,
+            handle: check.handle,
             chosenCompiler: step1.chosenCompiler,
             compilers: step1.compilers || [],
             message: 'Submitted! Waiting for verdict…',
@@ -529,7 +540,7 @@ async function handleAutoSubmit(originTabId, job) {
           type: 'cfse:submit-event',
           event: {
             status: 'verification_required',
-            message: `${siteName} verification required — complete it & click Submit in the opened tab.`,
+            message: `${SiteName} verification required — complete it & click Submit in the opened tab.`,
           },
         });
         return;
@@ -539,7 +550,7 @@ async function handleAutoSubmit(originTabId, job) {
         await chrome.tabs.remove(tabId).catch(() => {});
         sendToTab(originTabId, {
           type: 'cfse:submit-event',
-          event: { status: 'error', message: check.error || `${siteName} rejected the submission.` },
+          event: { status: 'error', message: check.error || `${SiteName} rejected the submission.` },
         });
         return;
       }
@@ -571,6 +582,7 @@ async function handleAutoSubmit(originTabId, job) {
         event: {
           status: 'submitted',
           submissionId: subId,
+          handle: step2.handle,
           chosenCompiler: step1.chosenCompiler,
           compilers: step1.compilers || [],
           message: 'Submitted! Waiting for verdict…',
@@ -597,7 +609,7 @@ async function handleAutoSubmit(originTabId, job) {
         type: 'cfse:submit-event',
         event: {
           status: 'error',
-          message: step2.error || `${siteName} rejected the submission.`,
+          message: step2.error || `${SiteName} rejected the submission.`,
         },
       });
       return;
@@ -629,6 +641,13 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.type === 'cfse:native-ping') {
     const q = msg.refresh ? '?refresh=1' : '';
     daemonJson(`/ping${q}`).then(sendResponse);
+    return true;
+  }
+
+  if (msg.type === 'cfse:runner-pair') {
+    loadRunnerToken()
+      .then(async (token) => (token ? '' : `${chrome.runtime.id}:${await loadOwnKey()}`))
+      .then((pair) => sendResponse({ pair }));
     return true;
   }
 

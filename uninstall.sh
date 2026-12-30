@@ -41,7 +41,7 @@ if [ "$(uname -s)" = "Linux" ]; then
   rm -rf "$DATA_DIR/daemon.log" "$DATA_DIR/daemon.err.log" "${DATA_DIR:?}/bin"
 fi
 
-rm -f "$HOME/.cf-side-editor/server-token" "$REPO_DIR/extension/local-token.json"
+rm -f "$HOME/.cf-side-editor/server-token" "$HOME/.cf-side-editor/paired" "$REPO_DIR/extension/local-token.json"
 
 if [ "$(uname -s)" = "Darwin" ]; then
   launchctl bootout "gui/$UID_NUM/$LABEL" >/dev/null 2>&1 || true

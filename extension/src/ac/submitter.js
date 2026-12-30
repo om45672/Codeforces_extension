@@ -1,3 +1,4 @@
+import { judgeFetch } from '../judgeFetch.js';
 import { readTaskLanguages } from './parser.js';
 
 const STATUSES = {
@@ -12,11 +13,8 @@ const STATUSES = {
   IE: ['re', 'Internal error of the judge'],
 };
 
-/** Never waits forever: a request that hangs would end the updates of a verdict. */
-const get = (url) => fetch(url, { credentials: 'include', cache: 'no-store', signal: AbortSignal.timeout(10000) });
-
-async function fetchPage(url) {
-  const res = await get(url);
+async function fetchPage(url, options) {
+  const res = await judgeFetch(url, options);
   if (!res.ok) throw new Error(`HTTP ${res.status} loading ${new URL(url).pathname}`);
   if (new URL(res.url || url).pathname === '/login') throw new Error('You are not logged in to AtCoder');
   return new DOMParser().parseFromString(await res.text(), 'text/html');
@@ -130,5 +128,5 @@ export function readSubmissionPage(doc, url) {
 }
 
 export async function fetchTaskSubmission(url) {
-  return readSubmissionPage(await fetchPage(url), url);
+  return readSubmissionPage(await fetchPage(url, { tab: true }), url);
 }

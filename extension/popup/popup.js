@@ -1,6 +1,6 @@
 import { BASECOAT_CSS } from '../src/vendor/basecoat.js';
-import { INSTALL_CMD } from '../src/state/defaults.js';
-import { HAS_RUNNER, NO_RUNNER, TERMINAL, keyLabel } from '../src/state/platform.js';
+import { installCmd, prepareInstallCommand } from '../src/state/defaults.js';
+import { COMPUTER, HAS_RUNNER, NO_RUNNER, TERMINAL, keyLabel } from '../src/state/platform.js';
 import { loadSettings, saveSettings } from '../src/state/storage.js';
 import { lookButtons } from '../src/ui/appearance.js';
 import { copyFrom, html, icon, raw } from '../src/ui/dom.js';
@@ -11,9 +11,10 @@ const PROBLEM_SET = 'https://codeforces.com/problemset';
 const root = document.getElementById('popup').attachShadow({ mode: 'open' });
 const $ = (id) => root.getElementById(id);
 
-const settings = await loadSettings();
+const [settings] = await Promise.all([loadSettings(), prepareInstallCommand()]);
 const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-const onProblem = /^https:\/\/(([\w-]+\.)?codeforces\.com\/.*\/problem\/|atcoder\.jp\/contests\/[^/]+\/tasks\/[^/?#]+\/?(?:[?#]|$))/.test(tab?.url || '');
+const onJudgesProblem = /^https:\/\/(([\w-]+\.)?codeforces\.com\/.*\/problem\/|atcoder\.jp\/contests\/[^/]+\/tasks\/[^/?#]+\/?(?:[?#]|$))/.test(tab?.url || '');
+const onProblem = onJudgesProblem || (self.cfseSites.isOcd(tab?.url) && /^\/(?:solve|rounds\/\d+\/solve)\//.test(new URL(tab.url).pathname));
 
 const toggle = (key, label) => html`
   <div class="field" data-orientation="horizontal"><section><label for="${key}">${label}</label></section>
@@ -53,8 +54,8 @@ function showRunner(res) {
     return;
   }
   if (!res?.ok) {
-    $('tools').innerHTML = html`<div class="cfse-install"><p>Tests need the local runner. Start it once in ${TERMINAL}:</p><code>${INSTALL_CMD}</code><button type="button" class="btn" data-variant="outline" data-size="sm" id="copy">${icon('copy')}Copy command</button></div>`;
-    $('copy').addEventListener('click', () => copyFrom($('copy'), INSTALL_CMD));
+    $('tools').innerHTML = html`<div class="cfse-install"><p>Optional: to run tests on this ${COMPUTER}, set up the local runner once in ${TERMINAL}:</p><code>${installCmd()}</code><button type="button" class="btn" data-variant="outline" data-size="sm" id="copy">${icon('copy')}Copy command</button></div>`;
+    $('copy').addEventListener('click', () => copyFrom($('copy'), installCmd()));
     return;
   }
   const { cpp, c, python, java } = res.toolchains || {};

@@ -62,6 +62,9 @@ test('AltGr types characters and is no shortcut', () => {
 
 test('the commands and places of each system', () => {
   assert.match(installCommand('windows'), /^irm https:\S+\/install\.ps1 \| iex$/);
+  const pair = `${'a'.repeat(32)}:${'0'.repeat(32)}`;
+  assert.equal(installCommand('windows', pair), `$env:CFSE_PAIR='${pair}'; ${installCommand('windows')}`);
+  for (const system of ['mac', 'linux']) assert.equal(installCommand(system, pair), installCommand(system).replace('| bash', `| CFSE_PAIR=${pair} bash`));
   for (const system of ['mac', 'linux']) assert.match(installCommand(system), /^curl -fsSL https:\S+\/install\.sh \| bash$/);
   assert.deepEqual(['mac', 'windows', 'linux'].map(terminalOf), ['Terminal', 'PowerShell', 'a terminal']);
   assert.equal(snippetsPlace('windows').folder, '%APPDATA%\\Code\\User\\snippets');
@@ -118,13 +121,13 @@ test('nothing speaks of another computer', async () => {
     const { contestBar } = await load('features/contestBar.js');
     const { tourSteps } = await load('features/tour.js');
     const { keyLabel, SYSTEM, NO_RUNNER, COMPUTER, TERMINAL, HAS_RUNNER } = await load('state/platform.js');
-    const { INSTALL_CMD } = await load('state/defaults.js');
+    const { installCmd } = await load('state/defaults.js');
     const repository = new Repository(panel);
     const git = ['git', 'folder', 'repository', 'branch', 'identity', 'ok'].map((state) => { repository.found = { ok: true, state, branch: 'main', name: 'me' }; return String(repository.stateMarkup()); });
     settings.githubFolder = '';
     git.push(String(repository.stateMarkup()));
     const steps = [true, false].flatMap((hostReady) => tourSteps(() => ({ system: SYSTEM, hostReady, siteName: 'Codeforces', interactive: false, tests: 2 }))).map((s) => String(s.about().text));
-    return { git, texts: [JSON.stringify(submitGuard(panel).settings()), contestBar(panel).keys.map(([, k]) => keyLabel(k)), ...steps, COMPUTER, TERMINAL].map(String), INSTALL_CMD, HAS_RUNNER, NO_RUNNER };`;
+    return { git, texts: [JSON.stringify(submitGuard(panel).settings()), contestBar(panel).keys.map(([, k]) => keyLabel(k)), ...steps, COMPUTER, TERMINAL].map(String), INSTALL_CMD: installCmd(), HAS_RUNNER, NO_RUNNER };`;
   const [mac, windows, linux, other] = await Promise.all(['mac', 'windows', 'linux', 'other'].map((system) => onSystem(system, body)));
   for (const { git, texts } of [windows, linux, other]) for (const text of [...git, ...texts]) assert.doesNotMatch(text, MAC_WORDS);
   assert.match(mac.git[0], /in Terminal:.*xcode-select --install/);

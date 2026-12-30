@@ -1,4 +1,5 @@
 import { CodeEditor } from '../editor/codeEditor.js';
+import { judgeFetch } from '../judgeFetch.js';
 import { loadValue, saveValue } from '../state/storage.js';
 import { copyFrom, html, icon } from '../ui/dom.js';
 import { gateOf } from './insight.js';
@@ -548,15 +549,17 @@ export function blogText(doc) {
 const parse = (text) => new DOMParser().parseFromString(text, 'text/html');
 
 async function fetchPage(url, siteName) {
-  const res = await fetch(url, { credentials: 'include', signal: AbortSignal.timeout(20000) }).catch((err) => {
+  const res = await judgeFetch(url, { cache: 'default', timeoutMs: 20000, tab: true }).catch((err) => {
+    if (err?.code === 'verification_required') throw err;
     throw new Error(err?.name === 'TimeoutError' ? `${siteName} took too long to answer.` : `${siteName} could not be reached.`);
   });
   if (!res.ok) throw new Error(`${siteName} did not send the page (HTTP ${res.status}).`);
   return parse(await res.text());
 }
 
-/** Codeforces' own pages fill these parts in by script. This asks the way they do, with the token of the open page. */
-async function loadTutorial(problem, code) {
+/** Codeforces' own pages fill these parts in by script. This asks the way they do, with the token of the open page, so only there. */
+async function loadTutorial(problem, code, hosted) {
+  if (hosted) return null;
   const token = document.querySelector('meta[name="X-Csrf-Token"]')?.content || document.querySelector('.csrf-token[data-csrf]')?.dataset.csrf;
   if (!token) return null;
   try {
@@ -575,9 +578,9 @@ async function loadTutorial(problem, code) {
 }
 
 /** `{ url, sources: [{ url, label, load }], links: [{ url, label }] }`; `load` resolves to steps, or null when unsure. */
-async function findOnCodeforces(problem) {
+async function findOnCodeforces({ problem, doc = document, hosted }) {
   const contestUrl = problem.statusUrl.replace(/\/my$/, '');
-  let paths = tutorialLinks(document);
+  let paths = tutorialLinks(doc);
   if (!paths.length) paths = tutorialLinks(await fetchPage(contestUrl, 'Codeforces'));
   const name = problem.title.replace(/^[A-Z]\d*\.\s*/, '');
   const sources = paths.map((path, i) => {
@@ -594,7 +597,7 @@ async function findOnCodeforces(problem) {
         for (const block of part) {
           blocks.push(block);
           if (block.type !== 'tutorial' || part.some((b) => b.inside.includes(block.el))) continue;
-          const loaded = await loadTutorial(problem, block.code);
+          const loaded = await loadTutorial(problem, block.code, hosted);
           if (loaded) blocks.push(...flatten(loaded, [...block.inside, block.el]));
         }
         return toSteps(blocks, url);
@@ -642,7 +645,7 @@ export function editorialText(doc, taskId) {
 
 const editorialLabel = (e) => [e.japanese ? `${e.title} (Japanese)` : e.title, e.by && `by ${e.by}`, e.official && 'official'].filter(Boolean).join(', ');
 
-async function findOnAtCoder(problem) {
+async function findOnAtCoder({ problem }) {
   const url = `${problem.problemUrl}/editorial`;
   const list = editorialList(await fetchPage(url, 'AtCoder'), problem.contestId);
   const readable = list.filter((e) => e.onSite && !e.overall);
@@ -717,7 +720,7 @@ export function editorial(panel) {
   let progress = {}; // paragraphs already seen, by address
 
   const find = async () => {
-    found ??= await (site.id === 'atcoder' ? findOnAtCoder : findOnCodeforces)(problem);
+    found ??= await (site.id === 'atcoder' ? findOnAtCoder : findOnCodeforces)(panel);
     return found;
   };
 

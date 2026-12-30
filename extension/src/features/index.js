@@ -6,6 +6,7 @@ import { contestBar } from './contestBar.js';
 import { submitGuard } from './submitGuard.js';
 import { codeHistory } from './history.js';
 import { verdictNotifications } from './notify.js';
+import { ocdReports } from './ocd.js';
 import { vscode } from './vscode.js';
 import { githubSync } from './github.js';
 import { headerBundling } from './bundle.js';
@@ -25,6 +26,7 @@ export const FEATURES = [
   submitGuard,
   codeHistory,
   verdictNotifications,
+  ocdReports,
   vscode,
   githubSync,
   headerBundling,

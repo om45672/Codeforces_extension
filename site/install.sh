@@ -6,6 +6,9 @@
 # It downloads the latest release to ~/cf-side-editor and sets up the local runner, which compiles and
 # tests your code. No sudo. To take it away again: bash ~/cf-side-editor/uninstall.sh
 #
+# The same command in an extension from the Chrome Web Store has CFSE_PAIR in it, the id and the key of that extension, so
+# that the runner lets it in.
+#
 # Settings, mostly for tests: CFSE_ZIP_URL (another zip), CFSE_DIR (another folder), CFSE_OPEN=0 (open nothing).
 
 # Everything is in functions that the last line starts, so a download that is cut off runs nothing.
@@ -141,7 +144,9 @@ cfse_main() {
   CFSE_NO_STEPS=1 bash "$CFSE_TARGET/install.sh" </dev/null || runner=""
 
   echo ""
-  if [ -n "$updating" ]; then
+  if [ -n "${CFSE_PAIR:-}" ]; then
+    if [ -n "$runner" ]; then echo "Your browser is connected. Go back to it, refresh the problem page and click Run."; fi
+  elif [ -n "$updating" ]; then
     echo "CF Side Editor is up to date in $CFSE_TARGET"
     echo ""
     echo "Last step: open chrome://extensions, press the reload button of CF Side Editor, then refresh your problem page."
@@ -163,7 +168,7 @@ cfse_main() {
       "Fix it and run this command again. Writing and submitting code works without it."
   fi
 
-  if [ "${CFSE_OPEN:-1}" = "0" ]; then return 0; fi
+  if [ "${CFSE_OPEN:-1}" = "0" ] || [ -n "${CFSE_PAIR:-}" ]; then return 0; fi
   if [ "$system" = "Darwin" ]; then cfse_open_on_mac "$updating"; else cfse_open_on_linux "$updating"; fi
 }
 

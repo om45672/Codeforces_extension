@@ -1,4 +1,6 @@
 import { readStatus } from './ac/submitter.js';
+import { judgeFetch } from './judgeFetch.js';
+import { roundEnd } from './state/rounds.js';
 import { loadValue, saveValue } from './state/storage.js';
 
 const STORE = 'contests';
@@ -154,7 +156,7 @@ const atCoderTimesText = (doc) => {
 
 /** One page of the site as the user sees it, and how far the server's clock is ahead. */
 async function getPage(url) {
-  const res = await fetch(url, { credentials: 'include', cache: 'no-store', signal: AbortSignal.timeout(8000) });
+  const res = await judgeFetch(url, { timeoutMs: 8000 });
   if (!res.ok || (res.redirected && /^\/(?:login|enter)/.test(new URL(res.url).pathname))) throw new Error(`No access to ${url}`);
   const ahead = Date.parse(res.headers.get('date') || '') - Date.now();
   // The header counts whole seconds and took a moment to arrive, so a small difference means nothing.
@@ -164,7 +166,7 @@ async function getPage(url) {
 const softly = (promise) => promise.catch(() => null);
 
 const askStandings = (problem) => softly((async () => {
-  const res = await fetch(`${problem.origin}/api/contest.standings?contestId=${problem.contestId}&from=1&count=1`, { signal: AbortSignal.timeout(4000) });
+  const res = await judgeFetch(`${problem.origin}/api/contest.standings?contestId=${problem.contestId}&from=1&count=1`, { cache: 'default', timeoutMs: 4000 });
   return readStandings(await res.json());
 })());
 
@@ -182,9 +184,9 @@ const isFresh = (entry) => Boolean(entry) && Date.now() - entry.at < FRESH_MS;
 
 // ---- The sites ----
 
-async function loadCodeforces(id, problem, again) {
+async function loadCodeforces(id, problem, again, doc) {
   // Good enough to start with, but the browser may have restored an old copy, and the countdown in it.
-  const here = again ? UNKNOWN : readCodeforcesState(document, problem);
+  const here = again ? UNKNOWN : readCodeforcesState(doc, problem);
   if (problem.kind === 'edu') return { ...here, problems: [] };
   const url = problem.submissionBaseUrl.replace(/\/submission$/, '');
   const askable = problem.kind !== 'group';
@@ -204,12 +206,12 @@ async function loadCodeforces(id, problem, again) {
   return { ...settle(entry.page, entry.api), problems: entry.problems.map((p) => ({ ...p, url: `${url}/problem/${p.id}`, current: p.index.toUpperCase() === problem.index })) };
 }
 
-async function loadAtCoder(id, problem, again) {
+async function loadAtCoder(id, problem, again, doc) {
   const url = `${problem.origin}/contests/${problem.contestId}`;
   const old = await recall(id);
   let entry = !again && isFresh(old) ? old : null;
   if (!entry) {
-    const loggedOut = [...document.scripts].some((s) => /userScreenName\s*=\s*""/.test(s.textContent));
+    const loggedOut = [...doc.scripts].some((s) => /userScreenName\s*=\s*""/.test(s.textContent));
     const [tasks, mine] = await Promise.all([softly(getPage(`${url}/tasks`)), loggedOut ? null : softly(getPage(`${url}/submissions/me`))]);
     const read = tasks ? readAtCoderTasks(tasks.doc) : [];
     let pairs = mine ? readAtCoderSubmissions(mine.doc) : [];
@@ -226,8 +228,8 @@ async function loadAtCoder(id, problem, again) {
   }
   return {
     ...UNKNOWN,
-    name: textOf(document.querySelector('.contest-title')),
-    ...phaseByTime(readAtCoderTimes(atCoderTimesText(document)), { ahead: entry.ahead }),
+    name: textOf(doc.querySelector('.contest-title')),
+    ...phaseByTime(readAtCoderTimes(atCoderTimesText(doc)), { ahead: entry.ahead }),
     problems: entry.problems.map((p) => ({ ...p, url: `${url}/tasks/${p.id}`, current: p.id === problem.taskId })),
   };
 }
@@ -237,21 +239,27 @@ async function loadAtCoder(id, problem, again) {
  * `phase` is 'before', 'running', 'over' or 'unknown'. `virtual` is true while the user takes part virtually.
  * Times are milliseconds since 1970 by this computer's clock, or null. System tests count as running, without an end.
  * `problems` are { id, index, name, url, status, current }, and `status` is 'solved', 'tried' or ''.
- * `again` asks the site even if the answer is known.
+ * `again` asks the site even if the answer is known. `doc` is the judge's page of the problem.
  */
-export async function loadContest(site, problem, { again = false } = {}) {
-  return (site.id === 'atcoder' ? loadAtCoder : loadCodeforces)(storeId(site, problem), problem, again);
+export async function loadContest(site, problem, { again = false, doc = document } = {}) {
+  return (site.id === 'atcoder' ? loadAtCoder : loadCodeforces)(storeId(site, problem), problem, again, doc);
 }
 
 let cached = null;
 let known = null; // { info, at }, once `cached` has settled
 
-export function contestOf(panel) {
+/** A problem of a contest on the OCD site counts as one of a running contest, however long ago the judge's own was. */
+export async function contestOf(panel) {
+  const endsAt = await roundEnd(panel.problem.key);
+  return endsAt ? { ...UNKNOWN, phase: 'running', endsAt, problems: [], round: true } : judgeContestOf(panel);
+}
+
+function judgeContestOf(panel) {
   const last = known;
   const again = Boolean(last) && isDue(last.info, last.at);
   if (cached && !again) return cached;
   known = null;
-  cached = loadContest(panel.site, panel.problem, { again })
+  cached = loadContest(panel.site, panel.problem, { again, doc: panel.doc })
     .catch(() => ({ ...UNKNOWN, problems: [] }))
     .then((info) => {
       // A contest that was on is not suddenly a mystery because the site did not answer.

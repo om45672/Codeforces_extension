@@ -6,10 +6,15 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const SRC_DIR = path.join(ROOT, 'extension', 'src');
 const DIST_DIR = path.join(ROOT, 'extension', 'dist');
-const ENTRY = path.join(SRC_DIR, 'content.js');
-/** `--out <file>` builds somewhere else, for trying things out without touching the loaded extension. */
+/** What is built: each file of dist/ and where it starts. */
+const ENTRIES = { 'content.js': 'content.js', 'ocd.js': 'ocd/bridge.js' };
+/**
+ * `--out <folder>` builds somewhere else, for trying things out without touching the loaded extension. With the name of
+ * a .js file it is only the one with the panel.
+ */
 const outArg = process.argv.indexOf('--out');
-const OUT_FILE = outArg > 0 ? path.resolve(process.argv[outArg + 1]) : path.join(DIST_DIR, 'content.js');
+const OUT = outArg > 0 ? path.resolve(process.argv[outArg + 1]) : DIST_DIR;
+const TARGETS = OUT.endsWith('.js') ? [[OUT, ENTRIES['content.js']]] : Object.entries(ENTRIES).map(([name, entry]) => [path.join(OUT, name), entry]);
 const scriptsIn = (dir) => fs.readdirSync(path.join(ROOT, dir), { recursive: true }).filter((f) => /\.m?js$/.test(f)).map((f) => path.join(ROOT, dir, f));
 
 /**
@@ -99,19 +104,20 @@ function bundle(entryPath) {
   return chunks.join('\n');
 }
 
-function runBuild() {
-  fs.mkdirSync(DIST_DIR, { recursive: true });
-  const output = bundle(ENTRY);
+function build(outFile, entry) {
+  fs.mkdirSync(path.dirname(outFile), { recursive: true });
+  const output = bundle(path.join(SRC_DIR, entry));
   // Chrome rejects the whole script as "not UTF-8" when it holds an unescaped non-character like U+FFFF.
   const refused = output.match(/[\p{Noncharacter_Code_Point}\p{Surrogate}]/u);
   if (refused) throw new Error(`Character U+${refused[0].codePointAt(0).toString(16).toUpperCase()} must be escaped, or Chrome will not load the script`);
-  fs.writeFileSync(OUT_FILE, output, 'utf8');
+  fs.writeFileSync(outFile, output, 'utf8');
   // Verify syntax with Node
-  execFileSync(process.execPath, ['--check', OUT_FILE]);
-  const others = ['extension/background.js', 'extension/src/submit-autofill.js', 'extension/popup/popup.js'].map((f) => path.join(ROOT, f));
-  for (const file of [...others, ...scriptsIn('extension/background'), ...scriptsIn('native-host')]) execFileSync(process.execPath, ['--check', file]);
+  execFileSync(process.execPath, ['--check', outFile]);
   const kb = (Buffer.byteLength(output, 'utf8') / 1024).toFixed(1);
-  console.log(`Built ${path.relative(process.cwd(), OUT_FILE)} (${kb} KB) — syntax checks passed.`);
+  console.log(`Built ${path.relative(process.cwd(), outFile)} (${kb} KB)`);
 }
 
-runBuild();
+for (const [outFile, entry] of TARGETS) build(outFile, entry);
+const others = ['extension/background.js', 'extension/src/submit-autofill.js', 'extension/popup/popup.js'].map((f) => path.join(ROOT, f));
+for (const file of [...others, ...scriptsIn('extension/background'), ...scriptsIn('native-host')]) execFileSync(process.execPath, ['--check', file]);
+console.log('Syntax checks passed.');

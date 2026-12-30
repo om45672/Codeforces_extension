@@ -7,15 +7,20 @@ import { fileURLToPath } from 'node:url';
 
 /**
  * Makes release/cf-side-editor.zip, which people download, and its SHA-256 next to it.
+ *
+ * With --store it makes release/cf-side-editor-store.zip instead, for the Chrome Web Store: only the extension, with the
+ * manifest at the top and without its key. The store refuses a key in a new item and gives the extension an id of its own.
+ *
  * Files that git does not know or ignores never get in, and the same commit always gives the same zip.
  */
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
-const NAME = 'cf-side-editor';
+const FOR_STORE = process.argv.includes('--store');
+const NAME = FOR_STORE ? 'cf-side-editor-store' : 'cf-side-editor';
 /** `--out <folder>` puts it somewhere else. */
 const outArg = process.argv.indexOf('--out');
 const OUT_DIR = outArg > 0 ? path.resolve(process.argv[outArg + 1]) : path.join(ROOT, 'release');
 
-const PARTS = ['extension', 'native-host', 'install.sh', 'uninstall.sh', 'install.ps1', 'uninstall.ps1', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'INSTALL.txt'];
+const PARTS = FOR_STORE ? ['extension', 'LICENSE', 'THIRD_PARTY_NOTICES.md'] : ['extension', 'native-host', 'install.sh', 'uninstall.sh', 'install.ps1', 'uninstall.ps1', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'INSTALL.txt'];
 const KINDS = /(\.(js|json|css|html|png|sh|ps1|c|h|md|txt)|(^|\/)LICENSE)$/;
 const NEVER = /(^|\/)(\.|node_modules\/)|token/i;
 // Homebrew has the same home folder on every Linux
@@ -37,15 +42,23 @@ function filesToPack() {
   return files;
 }
 
+/** Where a file goes in the zip. */
+const placeOf = (file) => (FOR_STORE ? file.replace(/^extension\//, '') : `${NAME}/${file}`);
+
 function pack() {
   const files = filesToPack();
   const time = new Date(Number(git('log', '-1', '--format=%ct')) * 1000);
   const staging = fs.mkdtempSync(path.join(os.tmpdir(), 'cfse-package-'));
   try {
     for (const file of files) {
-      const to = path.join(staging, NAME, file);
+      const to = path.join(staging, placeOf(file));
       fs.mkdirSync(path.dirname(to), { recursive: true });
-      fs.copyFileSync(path.join(ROOT, file), to);
+      if (FOR_STORE && file === 'extension/manifest.json') {
+        const { key, ...manifest } = JSON.parse(fs.readFileSync(path.join(ROOT, file), 'utf8'));
+        fs.writeFileSync(to, `${JSON.stringify(manifest, null, 2)}\n`);
+      } else {
+        fs.copyFileSync(path.join(ROOT, file), to);
+      }
       fs.chmodSync(to, file.endsWith('.sh') ? 0o755 : 0o644);
       fs.utimesSync(to, time, time);
     }
@@ -56,7 +69,7 @@ function pack() {
     execFileSync('zip', ['-X', '-D', '-q', '-9', zip.replaceAll('\\', '/'), '-@'], {
       cwd: staging,
       env: { ...process.env, TZ: 'UTC', ZIPOPT: '' },
-      input: files.map((f) => `${NAME}/${f}\n`).join(''),
+      input: files.map((f) => `${placeOf(f)}\n`).join(''),
     });
     const bytes = fs.readFileSync(zip);
     fs.writeFileSync(`${zip}.sha256`, `${crypto.createHash('sha256').update(bytes).digest('hex')}  ${NAME}.zip\n`);

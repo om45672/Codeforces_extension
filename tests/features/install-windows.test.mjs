@@ -258,6 +258,23 @@ for (const shell of SHELLS) {
     assert.ok(await stopped(me.port));
   });
 
+  test(`${shell}: the command of an install from the Chrome Web Store connects it`, async () => {
+    const me = await user(shell);
+    const [first, second] = [['a', '1'], ['b', '2']].map(([id, key]) => ({ id: id.repeat(32), key: key.repeat(32) }));
+    for (const { id, key } of [first, second, second]) {
+      const res = await me.bootstrap({ CFSE_PAIR: `${id}:${key}` });
+      assert.equal(res.status, 0, res.out);
+      assert.match(res.out, /Your browser is connected/);
+      assert.doesNotMatch(res.out, /Load unpacked/);
+    }
+    assert.equal(fs.readFileSync(path.join(me.data, 'paired'), 'utf8'), `${first.id} ${first.key}\n${second.id} ${second.key}\n`);
+    for (const { id, key } of [first, second, { key: tokenIn(me.target) }]) assert.equal(await ping(me.port, key, id), 200);
+    assert.equal(await ping(me.port, first.key, 'c'.repeat(32)), 403);
+    assert.match((await me.bootstrap({ CFSE_PAIR: 'x' })).out, /not complete/);
+    await me.script(path.join(me.target, 'uninstall.ps1'));
+    assert.ok(!fs.existsSync(path.join(me.data, 'paired')));
+  });
+
   test(`${shell}: without Node the extension is still there, and the reason is given`, async () => {
     const me = await user(shell);
     const res = await me.bootstrap({ CFSE_NODE: path.join(me.home, 'nowhere.exe') });

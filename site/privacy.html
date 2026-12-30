@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy policy of CF Side Editor</title>
+<meta name="description" content="What the CF Side Editor extension stores, what it sends and to whom.">
+<link rel="canonical" href="https://om45672.github.io/Codeforces_extension/privacy.html">
+<link rel="icon" type="image/svg+xml" href="img/logo.svg">
+<link rel="stylesheet" href="css/basecoat.css">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/privacy.css">
+</head>
+<body>
+<main class="wrap policy">
+<p><a class="brand" href="./"><img src="img/logo.svg" width="28" height="28" alt="">CF Side Editor</a></p>
+<h1>Privacy policy</h1>
+<p class="soft">For the CF Side Editor browser extension and its local runner. Last changed on 30 December 2026.</p>
+
+<p>In short: your code and notes stay on your computer. Your code goes to Codeforces or AtCoder when you press Submit. If you use our practice site OCD, it learns which problems you solved. There is no advertising and no tracking.</p>
+
+<h2>What is kept in your browser</h2>
+<p>The extension keeps these in its own storage on your computer: your code, tests, templates, snippets, notes, practice plan, the history of your submissions with their verdicts, your settings, and what it needs to work, such as ratings of problems and the key of the local runner. None of it is sent to us, except the results for OCD described below. Removing the extension deletes it.</p>
+
+<h2>What is sent, and to whom</h2>
+<dl>
+<dt>Codeforces and AtCoder</dt>
+<dd>When you press Submit, your code goes to the judge of that problem through its own form, with your own login. The extension also reads pages there with that login: problems, verdicts of your submissions, and editorials and tests when you ask for them. It never asks for your password and does not read or store it.</dd>
+<dt>OCD (ocd-repo.vercel.app)</dt>
+<dd>Our own practice site for a college. This is only about you if you use it in the same browser. When a solution of yours is accepted, the extension tells OCD the judge, the problem, the number of the submission and that it was accepted. That is how your progress there updates. The site itself also learns the results of what you submit from its pages, and the name you are signed in with on the judge there, to check that it is the account you registered. Your code is never sent to OCD. Before you have opened OCD in this browser, nothing is sent to it. To stop reports of what you solve on the judges' own pages: Settings, Submitting, "Send accepted solutions to OCD".</dd>
+<dd>In a contest on OCD, after you press "Enter contest", the extension brings you back to the contest from other tabs. It does not tell OCD which pages those were. The site itself counts how often and how long you were away, and shows that to the host of the contest.</dd>
+<dt>AtCoder Problems (kenkoooo.com)</dt>
+<dd>When you ask for the difficulty of an AtCoder problem, the extension downloads the public list of all difficulties. The request does not say which problem you are on, or who you are.</dd>
+<dt>The local runner on your computer</dt>
+<dd>Only if you set it up. To run tests, your code and tests go to a program on the same computer, at 127.0.0.1, protected with a key. It keeps templates, headers and saved solutions in the folder .cf-side-editor in your home folder.</dd>
+<dt>Your own Git repository</dt>
+<dd>Off unless you turn it on. Accepted solutions are saved to a repository that you choose, and pushed to where that repository pushes, such as your GitHub.</dd>
+</dl>
+<p>Each of these sites sees what any website sees when your browser visits it, such as your IP address, and handles it under its own policy.</p>
+
+<h2>What we do not do</h2>
+<ul>
+<li>We do not collect your browsing history. The extension works on problem pages of Codeforces and AtCoder and on OCD, and nowhere else.</li>
+<li>We do not sell your data or give it to anybody but the services above.</li>
+<li>We do not use it for advertising, for credit decisions, or for anything but the features you use.</li>
+<li>We do not read your code, notes or tests. They never reach us. All that reaches us is what the part about OCD lists.</li>
+</ul>
+<p>The use of information received from Google APIs will adhere to the <a href="https://developer.chrome.com/docs/webstore/program-policies/user-data-faq">Chrome Web Store User Data Policy</a>, including the Limited Use requirements.</p>
+
+<h2>Your choices</h2>
+<ul>
+<li>Remove the extension to delete everything it kept in the browser.</li>
+<li>Remove the runner with the uninstall script in its folder, and delete the folder .cf-side-editor to delete the files it saved.</li>
+<li>What OCD, Codeforces or AtCoder have received stays there when you remove the extension. For what OCD has, ask an admin of OCD or write to us.</li>
+</ul>
+
+<h2>Changes and questions</h2>
+<p>Changes are published on this page with a new date, and the <a href="https://github.com/om45672/Codeforces_extension/commits/master/site/privacy.html">earlier versions</a> stay visible. For questions, write in the <a href="https://github.com/om45672/Codeforces_extension/issues">issues on GitHub</a>, or to the contact address on the Chrome Web Store page of the extension.</p>
+</main>
+</body>
+</html>

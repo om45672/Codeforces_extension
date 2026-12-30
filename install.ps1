@@ -13,6 +13,7 @@ $port = if ($env:CFSE_PORT) { $env:CFSE_PORT } else { '27125' }
 $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $dataDir = Join-Path $env:USERPROFILE '.cf-side-editor'
 $tokenFile = Join-Path $dataDir 'server-token'
+$pairedFile = Join-Path $dataDir 'paired'
 $extTokenFile = Join-Path $PSScriptRoot 'extension\local-token.json'
 $manifestJson = Join-Path $PSScriptRoot 'extension\manifest.json'
 $keepaliveJs = Join-Path $PSScriptRoot 'native-host\keepalive.js'
@@ -132,6 +133,11 @@ if ($ExtensionId) {
     $extId = -join ($hash[0..15] | ForEach-Object { [char](97 + ($_ -shr 4)); [char](97 + ($_ -band 15)) })
 }
 
+# The command in an extension from the Chrome Web Store brings its id and its key, as nobody can put a file into its folder
+if ($env:CFSE_PAIR -and $env:CFSE_PAIR -cnotmatch '^[a-p]{32}:[0-9a-f]{32}$') {
+    Stop-Install 'The command is not complete. Copy it from CF Side Editor again.'
+}
+
 $null = New-Item -ItemType Directory -Force -Path (Join-Path $dataDir 'solutions')
 
 # Generate (or reuse) the secret that the extension and the runner share
@@ -146,6 +152,15 @@ Write-Text $tokenFile "$token`n"
 Write-Text $extTokenFile "{`n  `"token`": `"$token`"`n}`n"
 Protect-File $tokenFile
 Protect-File $extTokenFile
+
+# One line for each browser that was connected. Only the last ones stay: removing the extension leaves its line behind.
+if ($env:CFSE_PAIR) {
+    $pair = $env:CFSE_PAIR -replace ':', ' '
+    $paired = @()
+    if (Test-Path -LiteralPath $pairedFile) { $paired = @([IO.File]::ReadAllLines($pairedFile) | Where-Object { $_ -and $_ -cne $pair } | Select-Object -Last 9) }
+    Write-Text $pairedFile ((($paired + $pair) -join "`n") + "`n")
+    Protect-File $pairedFile
+}
 
 $settings = @{ env = @{ CFSE_PORT = $port; CFSE_TOKEN_FILE = $tokenFile; CFSE_EXT_ID = $extId } }
 Write-Text (Join-Path $dataDir 'keepalive.json') ($settings | ConvertTo-Json)
@@ -217,7 +232,10 @@ Write-Host 'Done!'
 Write-Host "Extension ID : $extId"
 Write-Host "Started by   : CF Side Editor, under Startup apps in Task Manager"
 Write-Host "Token synced : $extTokenFile"
-if (-not $env:CFSE_NO_STEPS) {
+if (-not $env:CFSE_NO_STEPS -and $env:CFSE_PAIR) {
+    Write-Host ''
+    Write-Host 'Your browser is connected. Refresh your problem tab and click Run.'
+} elseif (-not $env:CFSE_NO_STEPS) {
     Write-Host ''
     Write-Host 'Next steps:'
     Write-Host "  1. Open chrome://extensions and click the Reload button on 'CF Side Editor'"

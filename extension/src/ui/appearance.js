@@ -50,20 +50,21 @@ export class Appearance {
   }
 
   render() {
-    const { settings, focusMode } = this.panel;
+    const { settings, focusMode, hosted } = this.panel;
     const theme = themeFor(settings);
     const zoom = settings.statementZoom || 1;
     for (const el of this.containers) {
       const focused = [...el.querySelectorAll('button, input')].indexOf(el.getRootNode().activeElement);
       el.innerHTML = html`
-        ${lookButtons(settings)}
+        ${!hosted && lookButtons(settings)}
         <div>
           <h3>${theme.type === 'dark' ? 'Dark' : 'Light'} theme</h3>
           <div class="cfse-swatches">
             ${themesOfType(theme.type).map((t) => html`<button type="button" class="cfse-swatch" data-theme-id="${t.id}" aria-pressed="${t === theme}">${themePaint(t)}<span>${t.name}</span></button>`)}
           </div>
+          ${hosted && html`<p class="cfse-note">Light or dark follows this site.</p>`}
         </div>
-        <div>
+        ${!hosted && html`<div>
           <div class="cfse-line">
             <span>Problem text size</span>
             <span class="cfse-line">${iconButton('zoomOut', 'Smaller problem text', 'data-zoom="-1"')}<output>${Math.round(zoom * 100)}%</output>${iconButton('zoomIn', 'Bigger problem text', 'data-zoom="1"')}</span>
@@ -72,7 +73,7 @@ export class Appearance {
             <label for="cfse-focus-${el.id}">Show only the problem on the page</label>
             <input type="checkbox" role="switch" class="input" data-size="sm" name="focus" id="cfse-focus-${el.id}" ${focusMode ? 'checked' : ''} />
           </div>
-        </div>`;
+        </div>`}`;
       el.querySelectorAll('button, input')[focused]?.focus({ preventScroll: true });
     }
   }

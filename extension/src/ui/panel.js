@@ -2,19 +2,21 @@ import { CodeEditor } from '../editor/codeEditor.js';
 import { getActiveSnippetItems } from '../editor/snippets.js';
 import { FEATURES } from '../features/index.js';
 import { Features } from '../features/registry.js';
-import { DEFAULT_SETTINGS, INSTALL_CMD, LANGUAGES, LANGUAGE_ORDER, expandTemplatePlaceholders } from '../state/defaults.js';
-import { HAS_RUNNER, NO_RUNNER, ON_MAC, TERMINAL, freeAltGr, hasMainKey, keyLabel } from '../state/platform.js';
+import { DEFAULT_SETTINGS, installCmd, LANGUAGES, LANGUAGE_ORDER, expandTemplatePlaceholders } from '../state/defaults.js';
+import { COMPUTER, HAS_RUNNER, NO_RUNNER, ON_MAC, TERMINAL, freeAltGr, hasMainKey, keyLabel } from '../state/platform.js';
 import {
   getDefaultTemplateForLang,
   loadCachedCompilers,
   loadDraft,
   loadProblemMeta,
+  loadValue,
   onSettingsChanged,
   saveCachedCompilers,
   saveDraft,
   saveSettings,
   saveSnippetPacks,
   saveTemplates,
+  saveValue,
   slugifyFilename,
 } from '../state/storage.js';
 import { BASECOAT_CSS } from '../vendor/basecoat.js';
@@ -54,28 +56,31 @@ const FONTS = {
 };
 /** Settings that other tabs and the popup can change while this page is open. */
 const SHARED_SETTINGS = ['theme', 'restylePage', 'darkTheme', 'lightTheme', 'statementZoom', 'variableHints', 'hideSidebar'];
+/** Those that are about the judge's own page, and light or dark, which follows the site around the panel elsewhere. */
+const PAGE_SETTINGS = ['theme', 'restylePage', 'statementZoom', 'hideSidebar'];
 /** Tests and code need this many pixels to sit side by side. A narrower panel stacks them, whatever the setting says. */
 const SIDE_BY_SIDE_MIN_PX = 560;
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
 /** Why tests cannot run, and the way out. */
-function runnerTrouble(error) {
+function runnerTrouble(error, connectedBefore) {
   if (/context invalidated/i.test(error)) return { text: 'The extension was updated. Reload this page to go on.' };
   if (/token mismatch/i.test(error)) return { text: 'Tests cannot run until you reload the extension at chrome://extensions.' };
   if (!HAS_RUNNER) return { text: NO_RUNNER, expected: true };
-  return { text: `Tests cannot run: the local runner is off. Start it once in ${TERMINAL}:`, command: INSTALL_CMD };
+  if (!connectedBefore) return { text: `Tests run in a small free program on this ${COMPUTER}. Set it up once in ${TERMINAL}, then press Retry:`, command: installCmd() };
+  return { text: `Tests cannot run: the local runner is off. Start it once in ${TERMINAL}:`, command: installCmd() };
 }
 
-function shell({ site, problem, settings }) {
+function shell({ site, problem, settings, covered }) {
   const name = problem.name || problem.title.replace(/^(?:[A-Z]\d*|Ex)\.\s*/, '');
   return html`
     <button type="button" class="cfse-reopen" id="cfse-reopen" data-action="open" data-tip="Open the editor" data-key="⌘⇧E">${BARS}<span>Editor</span></button>
-    <aside class="cfse-root" id="cfse-root" aria-label="${site.name} side editor">
+    <aside class="cfse-root" id="cfse-root" aria-label="${covered ? 'Side editor' : `${site.name} side editor`}">
       <div class="cfse-resize cfse-resize-panel" id="cfse-resize-panel" role="separator" aria-orientation="vertical" aria-label="Width of the editor" tabindex="0" data-tip="Drag to resize. Double-click to reset."></div>
       <header class="cfse-header"><div class="cfse-bar">
         ${BARS}
-        <div class="cfse-problem"><b>${problem.label || `${problem.contestId}${problem.index}`}</b><span title="${name}">${name}</span></div>
+        <div class="cfse-problem"><b>${problem.shownAs || problem.label || `${problem.contestId}${problem.index}`}</b><span title="${name}">${name}</span></div>
         <button type="button" class="btn cfse-timer" id="cfse-timer" data-variant="ghost" data-action="timer">${icon('timer')}<span>0:00</span></button>
         ${iconButton('reset', 'Reset the stopwatch', 'id="cfse-timer-reset" data-action="resetTimer" hidden')}
         <button type="button" class="btn cfse-search" data-variant="ghost" data-action="palette" data-tip="Find any action, theme or snippet" data-key="⌘K" aria-label="Command palette">${icon(ON_MAC ? 'command' : 'search')}</button>
@@ -158,7 +163,7 @@ function shell({ site, problem, settings }) {
     <dialog class="dialog cfse-sheet" id="cfse-settings" aria-label="Settings"></dialog>
     <dialog class="dialog cfse-sheet" id="cfse-library" aria-label="Library"></dialog>
     <dialog class="dialog cfse-sheet" id="cfse-details" aria-label="Submission"><div>
-      <header><h2></h2><span class="badge cfse-verdict" data-variant="secondary"></span><span class="cfse-spacer"></span><a class="btn" data-variant="outline" data-size="sm" target="_blank" rel="noopener noreferrer">Open on ${site.name}${icon('external')}</a></header>
+      <header><h2></h2><span class="badge cfse-verdict" data-variant="secondary"></span><span class="cfse-spacer"></span>${!covered && html`<a class="btn" data-variant="outline" data-size="sm" target="_blank" rel="noopener noreferrer">Open on ${site.name}${icon('external')}</a>`}</header>
       <div class="cfse-details-body"></div>
       <button type="button" class="btn cfse-close" data-variant="ghost" data-size="icon-sm" data-close aria-label="Close">${icon('close')}</button>
     </div></dialog>
@@ -166,16 +171,24 @@ function shell({ site, problem, settings }) {
 }
 
 export class SideEditorPanel {
-  constructor({ site, problem, settings, templates, tests, snippetPacks = [] }) {
+  /**
+   * `doc` is the judge's page of the problem. On another site it is not the page the panel is on: then `page` stands in for
+   * ProblemPage (see ocd/page.js), the panel is `hosted`, and whatever changes the judge's own page is off. `covered` hides
+   * which judge that is, and everything that leads to it.
+   */
+  constructor({ site, problem, settings, templates, tests, snippetPacks = [], doc = document, page = null, covered = false }) {
     this.site = site;
     this.problem = problem;
+    this.doc = doc;
+    this.hosted = Boolean(page);
+    this.covered = covered;
     this.settings = settings;
     this.templates = templates;
     this.snippetPacks = snippetPacks;
     this.compilers = problem.sidebarCompilers || [];
     this.toolchains = null;
     this.hostReady = false;
-    this.isOpen = Boolean(settings.autoOpen);
+    this.isOpen = this.hosted || Boolean(settings.autoOpen);
     this.minimized = false;
     this.focusMode = false;
     this.busy = new Set();
@@ -183,7 +196,7 @@ export class SideEditorPanel {
     this.checkerMissing = false;
 
     this.mount();
-    this.page = new ProblemPage(site);
+    this.page = page || new ProblemPage(site);
     this.tests = new TestsPane(this, this.$('tests'), tests);
     this.submission = new Submission(this, this.$('submission'), this.$('details'));
     this.settingsDialog = new SettingsDialog(this, this.$('settings'));
@@ -249,6 +262,8 @@ export class SideEditorPanel {
 
   async start() {
     await this.loadCode();
+    /** Whether the local runner was ever connected here. */
+    this.runnerUsed = await loadValue('runnerUsed', false);
     this.pingHost();
     this.features.emit('start');
     this.stopwatch.load(this.settings.autoTimer);
@@ -303,7 +318,7 @@ export class SideEditorPanel {
       this.onDisconnected();
     });
     onSettingsChanged((next) => {
-      const changed = SHARED_SETTINGS.filter((key) => next[key] !== this.settings[key]);
+      const changed = SHARED_SETTINGS.filter((key) => next[key] !== this.settings[key] && !(this.hosted && PAGE_SETTINGS.includes(key)));
       if (!changed.length) return;
       Object.assign(this.settings, Object.fromEntries(changed.map((key) => [key, next[key]])));
       this.paint();
@@ -373,7 +388,7 @@ export class SideEditorPanel {
       settings: () => this.settingsDialog.open(),
       runner: () => this.settingsDialog.open('runner'),
       limits: () => this.settingsDialog.open('runner'),
-      copyInstall: (button) => copyFrom(button, INSTALL_CMD),
+      copyInstall: (button) => copyFrom(button, installCmd()),
       retryHost: () => this.pingHost(true),
       addTest: () => this.tests.add(),
       resetTests: () => this.tests.resetToSamples(),
@@ -405,16 +420,18 @@ export class SideEditorPanel {
       { title: 'Start over from your template', icon: 'eraser', words: 'reset clear code', run: () => this.resetCode() },
       { title: 'Save my current code as a template', icon: 'filePlus', run: () => this.library.saveCurrentCode() },
       { title: 'Library: templates, snippets, headers', icon: 'library', words: 'debug.h vscode', run: () => this.library.open() },
-      { title: this.focusMode ? `Show the whole ${this.site.name} page` : 'Show only the problem on the page', icon: 'focus', words: 'focus mode zen', run: () => this.setFocusMode(!this.focusMode) },
-      { title: 'Bigger problem text', icon: 'zoomIn', words: 'statement zoom', run: () => this.appearance.zoomStatement(1) },
-      { title: 'Smaller problem text', icon: 'zoomOut', words: 'statement zoom', run: () => this.appearance.zoomStatement(-1) },
+      ...(this.hosted ? [] : [
+        { title: this.focusMode ? `Show the whole ${this.site.name} page` : 'Show only the problem on the page', icon: 'focus', words: 'focus mode zen', run: () => this.setFocusMode(!this.focusMode) },
+        { title: 'Bigger problem text', icon: 'zoomIn', words: 'statement zoom', run: () => this.appearance.zoomStatement(1) },
+        { title: 'Smaller problem text', icon: 'zoomOut', words: 'statement zoom', run: () => this.appearance.zoomStatement(-1) },
+      ]),
       { title: stopwatch.running ? 'Pause the stopwatch' : 'Start the stopwatch', icon: 'timer', words: 'timer clock', run: () => stopwatch.toggle() },
       { title: this.isSide() ? 'Put the tests below the editor' : 'Put the tests beside the editor', icon: this.isSide() ? 'layoutBottom' : 'layoutSide', words: 'layout', run: () => this.actions().layout() },
       toggle('minimap', 'the minimap'),
       toggle('wordWrap', 'line wrapping'),
       { title: 'Settings', icon: 'settings', words: 'preferences options', run: () => this.settingsDialog.open() },
       { title: 'Keyboard shortcuts', icon: 'keyboard', words: 'keys help', run: () => this.settingsDialog.open('keys') },
-      { title: 'My submissions', icon: 'history', words: 'open codeforces atcoder', run: () => window.open(this.problem.mySubmissionsUrl, '_blank', 'noopener') },
+      ...(this.covered ? [] : [{ title: 'My submissions', icon: 'history', words: 'open codeforces atcoder', run: () => window.open(this.problem.mySubmissionsUrl, '_blank', 'noopener') }]),
       { title: 'Hide the editor', icon: 'collapse', key: '⌘⇧E', run: () => this.toggleOpen(false) },
       ...this.features.collect('commands'),
     ];
@@ -458,7 +475,7 @@ export class SideEditorPanel {
     const theme = themeFor(settings);
     this.$('theme').textContent = panelThemeCss(theme);
     this.app.classList.toggle('dark', theme.type === 'dark');
-    this.app.classList.toggle('floating', settings.restylePage === false);
+    this.app.classList.toggle('floating', this.hosted || settings.restylePage === false);
     this.$('root').classList.toggle('closed', !this.isOpen);
     this.$('reopen').classList.toggle('visible', !this.isOpen);
     this.page.apply({ open: this.isOpen, settings, theme, focus: this.focusMode });
@@ -778,10 +795,11 @@ export class SideEditorPanel {
     button.firstElementChild.className = `cfse-dot ${ok === null ? '' : ok ? 'ok' : 'err'}`;
     button.dataset.tip = ok === null ? 'Looking for the local runner…' : ok ? 'Local runner connected' : HAS_RUNNER ? `Local runner offline. ${error.split('\n')[0]}` : NO_RUNNER;
     const banner = this.$('banner');
-    const { text, command, expected } = runnerTrouble(error);
+    const { text, command, expected } = runnerTrouble(error, this.runnerUsed);
     banner.querySelector('p').innerHTML = html`${text} ${command && html`<code>${command}</code>`}`;
     banner.querySelector('[data-action="copyInstall"]').hidden = !command;
-    banner.hidden = ok !== false || Boolean(expected);
+    // Writing and submitting works without the runner, so nobody hears about it before they want to run something
+    banner.hidden = ok !== false || Boolean(expected) || !(this.runnerUsed || this.runnerWanted);
     this.renderRunner();
   }
 
@@ -793,6 +811,10 @@ export class SideEditorPanel {
     }
     this.toolchains = res.toolchains;
     this.setHost(true);
+    if (!this.runnerUsed) {
+      this.runnerUsed = true;
+      void saveValue('runnerUsed', true);
+    }
     this.lintSoon(200);
     if (this.settings.syncTemplatesToDisk) this.syncTemplates();
     this.syncSnippetPacks();

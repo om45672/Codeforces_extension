@@ -1,6 +1,6 @@
 import { CodeEditor } from '../editor/codeEditor.js';
 import { getActiveSnippetItems } from '../editor/snippets.js';
-import { INSTALL_CMD, LANGUAGES, LANGUAGE_ORDER, expandTemplatePlaceholders } from '../state/defaults.js';
+import { installCmd, LANGUAGES, LANGUAGE_ORDER, expandTemplatePlaceholders } from '../state/defaults.js';
 import { HAS_RUNNER, NO_RUNNER, TERMINAL, keyLabel } from '../state/platform.js';
 import { getDefaultTemplateForLang, loadValue, saveValue } from '../state/storage.js';
 import { renderDiffHtml } from '../ui/diffView.js';
@@ -514,8 +514,8 @@ class StressTest {
     await panel.pingHost();
     if (this.job !== job) return;
     if (/context invalidated/i.test(error) || !chrome.runtime?.id) this.end({ kind: 'error', title: 'The extension was updated', note: 'Reload this page to go on.' });
-    else if (!panel.hostReady) this.end({ kind: 'error', title: 'The local runner is off', ...(HAS_RUNNER ? { note: `Start it once in ${TERMINAL}, then try again:`, command: INSTALL_CMD } : { note: NO_RUNNER }) });
-    else if (/^not found/i.test(error)) this.end({ kind: 'error', title: 'The local runner is out of date', note: `Update it once in ${TERMINAL}, then try again:`, command: INSTALL_CMD });
+    else if (!panel.hostReady) this.end({ kind: 'error', title: 'The local runner is off', ...(HAS_RUNNER ? { note: `Start it once in ${TERMINAL}, then try again:`, command: installCmd() } : { note: NO_RUNNER }) });
+    else if (/^not found/i.test(error)) this.end({ kind: 'error', title: 'The local runner is out of date', note: `Update it once in ${TERMINAL}, then try again:`, command: installCmd() });
     else this.end({ kind: 'error', title: 'The stress test was interrupted', note: error || 'The local runner did not answer.' });
   }
 
@@ -644,7 +644,7 @@ class StressTest {
   }
 
   copyCommand(button) {
-    copyFrom(button, INSTALL_CMD);
+    copyFrom(button, installCmd());
   }
 
   openChecker() {

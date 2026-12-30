@@ -1,7 +1,7 @@
 import { CodeEditor } from '../editor/codeEditor.js';
 import { renderCode } from '../editor/editorTheme.js';
 import { parseVscodeSnippets } from '../editor/snippets.js';
-import { HEADERS_DIR, INSTALL_CMD, LANGUAGES, LANGUAGE_ORDER, expandTemplatePlaceholders } from '../state/defaults.js';
+import { HEADERS_DIR, installCmd, LANGUAGES, LANGUAGE_ORDER, expandTemplatePlaceholders } from '../state/defaults.js';
 import { COMPUTER, HAS_RUNNER, NO_RUNNER, SYSTEM, TERMINAL, snippetsPlace } from '../state/platform.js';
 import { copyFrom, formatBytes, html, icon, iconButton, raw } from './dom.js';
 
@@ -409,7 +409,7 @@ class HeaderShelf extends Shelf {
 
   async render() {
     if (!this.panel.hostReady) {
-      this.el.innerHTML = html`<div class="cfse-empty">${icon('terminal')}<b>The local runner is not running</b>${HAS_RUNNER ? html`<p>Headers are files on this ${COMPUTER}. Start the runner once in ${TERMINAL}:</p><code>${INSTALL_CMD}</code>` : html`<p>${NO_RUNNER}</p>`}</div>`;
+      this.el.innerHTML = html`<div class="cfse-empty">${icon('terminal')}<b>The local runner is not running</b>${HAS_RUNNER ? html`<p>Headers are files on this ${COMPUTER}. Start the runner once in ${TERMINAL}:</p><code>${installCmd()}</code>` : html`<p>${NO_RUNNER}</p>`}</div>`;
       return;
     }
     this.files = (await this.request('list')).headers || [];

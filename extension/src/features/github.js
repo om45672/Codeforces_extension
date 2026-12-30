@@ -89,15 +89,16 @@ export class Repository {
     if (!fair) {
       // Noted before the commit exists, so that no push of another tab can slip in between.
       const others = before.filter((h) => h.key !== panel.problem.key);
-      await saveValue(HOLDS, [...others, { key: panel.problem.key, contest: this.contestKey, label, url: panel.problem.problemUrl, phase: contest.phase, endsAt: contest.endsAt ?? null }]);
+      await saveValue(HOLDS, [...others, { key: panel.problem.key, contest: contest.round ? `round:${panel.problem.key}` : this.contestKey, label, url: panel.problem.problemUrl, phase: contest.phase, endsAt: contest.endsAt ?? null }]);
     }
-    const res = await panel.daemon('/github/save', { folder, ...place, ext: LANGUAGES[language].ext, code, message: `${solved ? 'Solve' : 'Add'} ${label} (${panel.site.name})` });
+    const res = await panel.daemon('/github/save', { folder, ...place, ext: LANGUAGES[language].ext, code, message: `${solved ? 'Solve' : 'Add'} ${label} (${panel.site.ownName || panel.site.name})` });
     if (!res.ok) {
       if (!fair) await saveValue(HOLDS, before);
       panel.toast({ title: 'Not saved to your repository', description: res.hostMissing ? 'The local runner is off.' : res.error, category: 'warning', action: again, duration: 9000 });
       return;
     }
-    const known = { title: res.committed ? 'Saved to your repository' : 'Already in your repository', description: res.file, category: res.committed ? 'success' : 'info' };
+    const file = panel.covered ? 'Your solution' : res.file; // its folder is named after the judge
+    const known = { title: res.committed ? 'Saved to your repository' : 'Already in your repository', description: file, category: res.committed ? 'success' : 'info' };
     if (res.committed) await saveValue(UNPUSHED, true);
     else if (!fair) await saveValue(HOLDS, before); // committed earlier, so whatever was decided then still holds
     if (!githubPush) {
@@ -109,12 +110,12 @@ export class Repository {
     if (sent.held) {
       const reason = fair ? 'It is pushed together with others that still wait for the end of their contest.'
         : contest.phase === 'unknown' ? 'It is not pushed yet, as it is not clear whether the contest is over.' : 'It is pushed once the contest is over.';
-      panel.toast({ ...known, description: `${res.file}. ${reason}`, duration: 7000 });
+      panel.toast({ ...known, description: `${file}. ${reason}`, duration: 7000 });
       this.wakeUp(sent.held);
     } else if (sent.error) {
       panel.toast({ title: res.committed ? 'Saved to your repository, but not pushed' : 'Already in your repository, but not pushed', description: `${sent.error} The next push takes it along.`, category: 'warning', duration: 9000 });
     } else {
-      panel.toast({ ...known, description: sent.pushed ? `${res.file}, pushed to ${sent.remote}` : sent.noRemote ? `${res.file}. The repository has no remote to push to.` : res.file });
+      panel.toast({ ...known, description: sent.pushed ? `${file}, pushed to ${sent.remote}` : sent.noRemote ? `${file}. The repository has no remote to push to.` : file });
     }
   }
 

@@ -63,7 +63,7 @@ export function gateOf(panel) {
   let anyway = false;
   let own = null; // { contest, at }: what another try found out, as `contestOf` keeps its first "unknown"
   const askAgain = async () => {
-    const contest = await loadContest(panel.site, panel.problem, { again: true }).catch(() => null);
+    const contest = await loadContest(panel.site, panel.problem, { again: true, doc: panel.doc }).catch(() => null);
     if (contest && contest.phase !== 'unknown') own = { contest, at: Date.now() };
   };
   const gate = {
@@ -255,9 +255,9 @@ export function insight(panel) {
 
   function mountPage() {
     if (onAtCoder) return;
-    boxes = [...document.querySelectorAll('#sidebar .tag-box')];
+    boxes = [...panel.doc.querySelectorAll('#sidebar .tag-box')];
     const box = boxes[0]?.closest('.sidebox');
-    if (!box) return;
+    if (!box || panel.hosted) return;
     const style = document.createElement('style');
     style.id = 'cfse-spoiler-style';
     style.textContent = PAGE_CSS;

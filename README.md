@@ -42,7 +42,7 @@ Not affiliated with Codeforces or AtCoder.
   - Programs get a 256 MB stack, as on the judges, so deep recursion works. Your own compiler flags are added to the usual ones.
   - Shows processor time (ms), peak memory, and separate `stderr` debug output (compiles with `-DLOCAL` by default).
   - Uses the compilers you have: the newest `g++` with `-std=c++23` by default, switchable to `clang++`, plus `gcc` and Python 3.
-  - Runs in the background as your own user and listens only on `127.0.0.1:27125`, with a random 256-bit token and strict `Origin` and `Host` checks. It is started by a `LaunchAgent` on macOS, a `systemd` user service or an autostart entry on Linux, and an entry under Startup apps on Windows.
+  - Runs in the background as your own user and listens only on `127.0.0.1:27125`, with a secret key and strict `Origin` and `Host` checks. It is started by a `LaunchAgent` on macOS, a `systemd` user service or an autostart entry on Linux, and an entry under Startup apps on Windows.
 - **Auto-Submit + Live Verdict**:
   - Click **Submit** (`Cmd+Enter` or `Ctrl+Enter`) to submit through Codeforces' own logged-in form in a background tab (automatically selects the matching compiler such as `GNU G++23`, closes the helper tab after submit, and polls the live verdict right inside the editor with a clickable submission link).
   - Look at the judge's tests without leaving the page and add the failing one to your own tests.
@@ -74,6 +74,31 @@ Not affiliated with Codeforces or AtCoder.
   - Notes for each problem, with the reason it went wrong.
   - *Revisit*: pick when a problem should come back. Say how it went, and the break gets longer the better you do. *My practice* lists everything due, planned or noted. The toolbar icon shows how many are due, and there is at most one reminder a day.
 
+## With the OCD website
+
+[OCD](https://ocd-repo.vercel.app) is a college site with practice tasks and contests made of Codeforces and AtCoder problems. If you use it:
+
+- **Solve there.** Its problem pages show the statement on the left and this editor on the right, with the same code, tests, history and settings as on the judge's own page. The extension reads the problem with your login and submits as always, when you press Submit. Light or dark follows the site.
+- **Solved is solved.** A solution accepted on codeforces.com or atcoder.jp is reported to OCD: platform, problem and number of the submission, never your code. What cannot be sent is tried again for two days. Turn it off in Settings → *Submitting* → *Send accepted solutions to OCD*.
+- **Contests stay fair.** While an OCD contest runs, rating, tags and editorial of its problems are closed, also on the judge's own page. The panel does not say where a problem is from.
+- **In a contest you stay in its tab.** After you press *Enter contest* on OCD, other tabs and windows of this browser send you back until the contest ends, you finish early or you close its tab. Tabs the extension opens so you can sign in or pass a check stay usable.
+
+Nothing is sent to OCD before you have used it in this browser, and the setting only shows up then. When Codeforces wants to check your browser first, the problem opens in a background tab for a moment. That tab comes forward if the check needs you.
+
+A page of the site can only ask to show a problem, to keep you in a contest and to open a judge's sign-in page. It cannot run or submit code, or read it.
+
+### What the extension may access
+
+| Permission | For |
+| --- | --- |
+| `codeforces.com`, `atcoder.jp` | Showing the editor, reading problems and verdicts, filling in the submit form |
+| `ocd-repo.vercel.app` | The editor on OCD, and reporting accepted solutions there |
+| `kenkoooo.com` | The difficulty of an AtCoder problem, when you ask for it |
+| `127.0.0.1:27125` | The local runner |
+| Scripting | Filling in the submit page, and reading a problem in a tab after Codeforces' browser check |
+| Notifications, alarms | Verdicts while you are elsewhere, the daily reminder, and trying again to report to OCD |
+| Storage without a limit | Your code, tests, templates, notes and history |
+
 ## Install
 
 ### With one command
@@ -96,6 +121,10 @@ For running tests you need [Node.js](https://nodejs.org) 18 or newer and a C++ c
    ```
    It downloads the latest release to `cf-side-editor` in your home folder, starts the local runner in the background and opens the extensions page. The runner belongs to your own user, so it needs no `sudo` and no administrator. You can read the script first: [install.sh](site/install.sh), [install.ps1](site/install.ps1).
 2. In `chrome://extensions`, turn on **Developer mode** (top right), click **Load unpacked** and pick the folder `extension` inside `cf-side-editor`. Chrome lets no installer do this step for you.
+
+### From the Chrome Web Store
+
+Add it to Chrome, and everything but the local runner works. To run tests on your computer, open a problem, press Run and copy the command that the panel shows. It is the one above with a key in it that connects this browser, so there is nothing to load or reload. Each browser has a command of its own.
 
 ### With the zip, or without the runner
 
@@ -175,10 +204,16 @@ Licence texts are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Everythin
 
 Features live in `extension/src/features/`, one file each. `registry.js` there lists the hooks they can use, `index.js` lists the features, and what they add to the local runner is in `native-host/routes/`.
 
+`extension/src/ocd/` is the part for the OCD website: `bridge.js` runs on all its pages (`dist/ocd.js`), `solve.js` opens a problem (part of `dist/content.js`), and `protocol.js` has the messages, which must match `src/lib/bridge/protocol.ts` in the site's repository. The address of the site is in the manifest only. To try the extension with a site on your computer, make a copy that knows it as well, and load that in a browser profile without the real extension:
+
+```bash
+node dev-extension.mjs --site http://localhost:3100 --out ../cfse-dev
+```
+
 What differs between the judges is listed in `extension/src/sites.js`: reading a page (`cf/`, `ac/`), compilers, verdicts and page styles. The rest of the panel does not know which site it is on.
 
 ```bash
-# Rebuild extension/dist/content.js and syntax-check all files
+# Rebuild extension/dist/ and syntax-check all files
 node build.mjs
 
 # Regenerate the vendored icons, themes, components and editor (only when upgrading them)
@@ -193,6 +228,8 @@ npm run package
 ```
 
 To publish a version, set it in `extension/manifest.json`, `package.json` and `HOST_VERSION` in `native-host/server.js`, commit, then push a tag with the same number:
+
+For the Chrome Web Store, `npm run store` makes `release/cf-side-editor-store.zip`. Release the same version on GitHub first, as the command in the extension installs the runner from there.
 
 ```bash
 git tag v1.2.0 && git push origin v1.2.0

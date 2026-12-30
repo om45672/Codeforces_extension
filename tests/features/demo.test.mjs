@@ -69,7 +69,9 @@ test('demo: the guessing program finds every number', () => {
 });
 
 test('demo: it answers every message of the panel', () => {
-  const sources = fs.readdirSync(path.join(ROOT, 'extension', 'src'), { recursive: true }).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(ROOT, 'extension', 'src', f), 'utf8')).join('\n');
+  const sources = fs.readdirSync(path.join(ROOT, 'extension', 'src'), { recursive: true })
+    .filter((f) => f.endsWith('.js') && !f.startsWith('ocd')) // the demo is no page of the OCD site
+    .map((f) => fs.readFileSync(path.join(ROOT, 'extension', 'src', f), 'utf8')).join('\n');
   const sent = new Set([...sources.matchAll(/type: (?:stream \? )?'(cfse:[\w-]+)'(?: : '(cfse:[\w-]+)')?/g)].flatMap((m) => [m[1], m[2]]).filter(Boolean));
   const app = read('src', 'app.js');
   const missing = [...sent].filter((type) => !app.includes(`'${type}'`));

@@ -6,7 +6,7 @@ export function describeVerdict({ label, timeMs, memoryBytes, solvedIn }, proble
   const [, verdict, where] = /^(.*?)(?:\s+on\s+((?:pre)?test\s+\d+))?$/i.exec(label);
   const name = (problem.name || problem.title || '').replace(/^(?:[A-Z]\d*|Ex)\.\s*/, '');
   return {
-    title: `${verdict}: ${problem.label || `${problem.contestId}${problem.index}`} ${name}`.trim(),
+    title: `${verdict}: ${problem.shownAs || problem.label || `${problem.contestId}${problem.index}`} ${name}`.trim(),
     message: [where && `On ${where}`, Number.isFinite(timeMs) && `${timeMs} ms`, formatBytes(memoryBytes), solvedIn > 0 && `solved in ${formatDuration(solvedIn)}`].filter(Boolean).join(', '),
   };
 }

@@ -39,7 +39,7 @@ self.cfseHandlers ??= {};
     chrome.notifications.clear(id);
     const tab = await chrome.tabs.get(Number(tabId)).catch(() => null);
     // The tab may be closed, or its number may belong to another page since Chrome was started again.
-    if (tab && (!url || siteOf(tab.url) === siteOf(url))) {
+    if (tab && (!url || siteOf(tab.url) === siteOf(url) || self.cfseSites.isOcd(tab.url))) {
       await chrome.tabs.update(tab.id, { active: true });
       await chrome.windows.update(tab.windowId, { focused: true });
     } else if (url) {

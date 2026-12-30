@@ -315,6 +315,7 @@ export class SharedFile {
 }
 
 export function vscode(panel) {
+  if (panel.covered) return null; // the file is named after the judge's problem, and leaving the browser counts as being away
   const file = new SharedFile(panel);
   const entries = () => [
     { title: 'Open in VS Code', icon: 'openFile', words: 'cursor external editor file sync', note: file.link ? 'Linked' : '', run: () => file.open() },

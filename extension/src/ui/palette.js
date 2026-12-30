@@ -51,7 +51,7 @@ export class CommandPalette {
     const { panel } = this;
     const { settings } = panel;
     const actions = panel.commands().map((c) => ({ group: 'Actions', ...c }));
-    const looks = LOOKS.map((look) => ({
+    const looks = (panel.hosted ? [] : LOOKS).map((look) => ({
       group: 'Look',
       title: look.label,
       words: 'theme mode codeforces atcoder page editor appearance',

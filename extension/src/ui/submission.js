@@ -3,14 +3,14 @@ import { LANGUAGES, pickBestCfProgramType } from '../state/defaults.js';
 import { saveCachedCompilers } from '../state/storage.js';
 import { saysAccepted, startVerdictPolling } from '../cf/submitter.js';
 import { renderDiffHtml } from './diffView.js';
-import { copyFrom, formatBytes, formatDuration, html, icon, iconButton, prefersReducedMotion, raw } from './dom.js';
+import { capital, copyFrom, formatBytes, formatDuration, html, icon, iconButton, prefersReducedMotion, raw } from './dom.js';
 import { mark } from './testsPane.js';
 
 /** What the extension could not finish by itself, and what the user should do about it. */
 const needsUser = (site) => ({
   prefilled: { title: 'Ready in the submit tab', detail: 'Your code is filled in. Press Submit there.' },
   login_required: { title: `Log in to ${site}`, detail: 'Use the tab that just opened, then submit again.' },
-  verification_required: { title: `${site} wants to verify you`, detail: 'Finish it in the tab that just opened. Your code is already filled in.' },
+  verification_required: { title: `${capital(site)} wants to verify you`, detail: 'Finish it in the tab that just opened. Your code is already filled in.' },
 });
 
 function verdictOf(text) {
@@ -70,7 +70,7 @@ export class Submission {
     this.slot.querySelector('small').textContent = detail || '';
     this.slot.querySelector('.cfse-sub > div').innerHTML = html`
       ${id && !running && iconButton('eye', 'See tests and code', 'data-do="details"')}
-      ${url && html`<a class="btn" data-variant="ghost" data-size="icon-sm" href="${url}" target="_blank" rel="noopener noreferrer" data-tip="Open on ${this.panel.site.name}" aria-label="Open on ${this.panel.site.name}">${icon('external')}</a>`}
+      ${url && !this.panel.covered && html`<a class="btn" data-variant="ghost" data-size="icon-sm" href="${url}" target="_blank" rel="noopener noreferrer" data-tip="Open on ${this.panel.site.name}" aria-label="Open on ${this.panel.site.name}">${icon('external')}</a>`}
       ${!running && iconButton('close', 'Dismiss', 'data-do="dismiss"')}`;
   }
 
@@ -104,7 +104,7 @@ export class Submission {
     this.job = { id: null, code, sentCode, language, url: '' };
     this.stopFollowing();
     panel.setMinimized(false);
-    this.set({ running: true, title: 'Submitting…', detail: `Using your ${panel.site.name} login` });
+    this.set({ running: true, title: 'Submitting…', detail: `Using your login on ${panel.site.name}` });
     await panel.saveDraftNow();
 
     const res = await panel.send({
@@ -120,7 +120,8 @@ export class Submission {
         code: sentCode,
         programTypeId: pickBestCfProgramType(panel.compilers, language, settings[site.languageSetting]?.[language] || '', site.languagePatterns),
         matchPatterns: (LANGUAGES[language] || LANGUAGES.cpp)[site.languagePatterns].map((r) => r.source),
-        submitMode: settings.submitMode || 'background',
+        // The other ways end on a page of the judge
+        submitMode: (!panel.covered && settings.submitMode) || 'background',
       },
     });
     if (!res?.ok) this.fail(res?.error);
@@ -149,6 +150,7 @@ export class Submission {
     this.setSending(false);
     const request = needsUser(this.panel.site.name)[ev.status];
     if (request) this.set({ verdict: ev.status === 'prefilled' ? 'RAN' : 'TLE', ...request });
+    if (ev.handle) this.panel.problem.handle = ev.handle;
     if (ev.status === 'submitted') this.follow(ev.submissionId || null);
   }
 
@@ -173,7 +175,7 @@ export class Submission {
     if (id) this.reportSubmitted(id);
     this.set({ running: true, title: 'In queue', detail: id ? `Submission ${id}` : 'Waiting for the judge', url });
     this.polling = new AbortController();
-    if (site.openIfUnjudgedAfterMs && panel.settings.submitMode !== 'background_open') {
+    if (site.openIfUnjudgedAfterMs && !panel.covered && panel.settings.submitMode !== 'background_open') {
       this.slowTimer = setTimeout(() => {
         if (this.state?.running) panel.send({ type: 'cfse:open-url', url: this.state.url || url });
       }, site.openIfUnjudgedAfterMs);
@@ -201,7 +203,7 @@ export class Submission {
         });
         if (verdict) panel.features.emit('onVerdict', { ...this.job, verdict, label: status.label, timeMs: status.timeMs ?? null, memoryBytes: status.memoryBytes ?? null, accepted, solvedIn });
         if (accepted) panel.celebrate();
-        else if (verdict && panel.settings.openSubmissionOnFail) panel.send({ type: 'cfse:open-url', url: status.url || url });
+        else if (verdict && panel.settings.openSubmissionOnFail && !panel.covered) panel.send({ type: 'cfse:open-url', url: status.url || url });
       },
     });
   }
@@ -212,7 +214,7 @@ export class Submission {
     const { url, id, title } = this.state;
     const body = this.dialog.querySelector('.cfse-details-body');
     this.dialog.querySelector('h2').textContent = `Submission ${id}`;
-    this.dialog.querySelector('a.btn').href = url;
+    if (!this.panel.covered) this.dialog.querySelector('a.btn').href = url;
     this.dialog.querySelector('.cfse-verdict').textContent = title;
     this.dialog.querySelector('.cfse-verdict').dataset.verdict = this.state.verdict || '';
     body.innerHTML = html`<div class="cfse-empty"><span class="cfse-mark">${mark('RUNNING')}</span><p>Loading it from ${this.panel.site.name}…</p></div>`;
@@ -221,7 +223,7 @@ export class Submission {
       this.details = await this.panel.site.fetchSubmission(url);
       this.renderDetails(body);
     } catch (err) {
-      body.innerHTML = html`<div class="cfse-empty">${icon('cloud')}<b>${this.panel.site.name} did not show this submission</b><p>${err.message}. You can still open it in a tab.</p></div>`;
+      body.innerHTML = html`<div class="cfse-empty">${icon('cloud')}<b>${capital(this.panel.site.name)} did not show this submission</b><p>${this.panel.covered ? 'Please try again in a moment.' : `${err.message}. You can still open it in a tab.`}</p></div>`;
     }
   }
 
@@ -252,7 +254,7 @@ export class Submission {
           </div>
         </details>`))}`,
       compiler: pre(compilerMessage || '', 'log'),
-      code: source ? html`<div class="cfse-field-editor"></div>` : html`<div class="cfse-empty">${icon('code')}<b>The code is not visible here</b><p>Open the submission on ${this.panel.site.name} to see it.</p></div>`,
+      code: source ? html`<div class="cfse-field-editor"></div>` : html`<div class="cfse-empty">${icon('code')}<b>The code is not visible here</b><p>${this.panel.covered ? 'It is still in the editor and its history.' : `Open the submission on ${this.panel.site.name} to see it.`}</p></div>`,
     };
     body.innerHTML = html`
       ${!tests.some(hasContents) && html`<p class="cfse-note" style="padding:12px 18px 0">${this.panel.site.hiddenTestsNote}</p>`}
@@ -277,14 +279,14 @@ export class Submission {
     if (isShortened(test.input)) {
       this.panel.toast({
         title: `Test ${test.index} is not complete`,
-        description: `${this.panel.site.name} only shows the start of long tests, so this one would not work here.`,
+        description: `${capital(this.panel.site.name)} only shows the start of long tests, so this one would not work here.`,
         category: 'warning',
         action: { label: 'Add anyway', run: () => this.addJudgeTest(test, '') },
       });
       return;
     }
     await this.addJudgeTest(test, isShortened(test.answer) ? '' : test.answer);
-    if (isShortened(test.answer)) this.panel.toast({ title: 'Added without the expected output', description: `${this.panel.site.name} only shows the start of it.`, category: 'warning' });
+    if (isShortened(test.answer)) this.panel.toast({ title: 'Added without the expected output', description: `${capital(this.panel.site.name)} only shows the start of it.`, category: 'warning' });
   }
 
   async addJudgeTest(test, expected) {

@@ -1,4 +1,7 @@
+import { onJudge } from './judgeFetch.js';
+import { startSolve } from './ocd/solve.js';
 import { readPage } from './sites.js';
+import { prepareInstallCommand } from './state/defaults.js';
 import { loadSettings, loadTemplates, loadCustomTests, loadSnippetPacks } from './state/storage.js';
 import { SideEditorPanel } from './ui/panel.js';
 
@@ -16,6 +19,7 @@ async function init() {
     loadTemplates(),
     loadCustomTests(problem.key),
     loadSnippetPacks(),
+    prepareInstallCommand(),
   ]);
 
   const tests = savedTests !== null
@@ -25,7 +29,9 @@ async function init() {
   new SideEditorPanel({ site, problem, settings, templates, tests, snippetPacks });
 }
 
-if (document.readyState === 'loading') {
+if (!onJudge()) {
+  startSolve();
+} else if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', init, { once: true });
 } else {
   void init();

@@ -77,6 +77,20 @@ test('the same commit gives the same zip, and the checksum fits', () => {
   assert.equal(hash, crypto.createHash('sha256').update(fs.readFileSync(zip)).digest('hex'));
 });
 
+test('the zip for the Chrome Web Store is the extension alone, without its key', () => {
+  const out = path.join(dataDir, 'store');
+  run(process.execPath, [path.join(repo, 'package.mjs'), '--store', '--out', out], repo);
+  const storeZip = slashes(path.join(out, 'cf-side-editor-store.zip'));
+  const packed = run('unzip', ['-Z1', storeZip]).trim().split('\n').sort();
+  const expected = names.map((n) => n.replace('cf-side-editor/', '')).filter((n) => /^(extension\/|LICENSE|THIRD)/.test(n)).map((n) => n.replace('extension/', '')).sort();
+  assert.deepEqual(packed, expected);
+  const manifest = JSON.parse(run('unzip', ['-p', storeZip, 'manifest.json']));
+  const { key, ...same } = JSON.parse(fs.readFileSync(path.join(folder, 'extension/manifest.json'), 'utf8'));
+  assert.ok(key);
+  assert.deepEqual(manifest, same);
+  assert.ok(manifest.description.length <= 132, 'the store takes no more');
+});
+
 test('packing stops at a file that does not belong', () => {
   const refuses = (file, text, reason) => {
     const full = path.join(repo, file);

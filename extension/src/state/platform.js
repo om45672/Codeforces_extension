@@ -14,9 +14,10 @@ export const HAS_RUNNER = SYSTEM !== 'other';
 /** Said on the other systems, which are never offered a command that cannot work. */
 export const NO_RUNNER = 'Running tests needs a computer with macOS, Windows or Linux. You can still write and submit code here.';
 
-export const installCommand = (system) => (system === 'windows'
-  ? 'irm https://om45672.github.io/Codeforces_extension/install.ps1 | iex'
-  : 'curl -fsSL https://om45672.github.io/Codeforces_extension/install.sh | bash');
+/** `pair` is the id and the key of this extension. With it the runner lets in an install that has no folder to put a key into. */
+export const installCommand = (system, pair = '') => (system === 'windows'
+  ? `${pair && `$env:CFSE_PAIR='${pair}'; `}irm https://om45672.github.io/Codeforces_extension/install.ps1 | iex`
+  : `curl -fsSL https://om45672.github.io/Codeforces_extension/install.sh | ${pair && `CFSE_PAIR=${pair} `}bash`);
 
 /** For "in Terminal", "in PowerShell" and "in a terminal". */
 export const terminalOf = (system) => ({ mac: 'Terminal', windows: 'PowerShell' })[system] || 'a terminal';

@@ -1,4 +1,4 @@
-import { INSTALL_CMD } from '../state/defaults.js';
+import { installCmd } from '../state/defaults.js';
 import { HAS_RUNNER, TERMINAL, keyLabel } from '../state/platform.js';
 import { saveCustomTests } from '../state/storage.js';
 import { ConsolePane } from './consolePane.js';
@@ -427,6 +427,7 @@ export class TestsPane {
 
   /** The runner cannot be reached, or went away in the middle of a run. */
   async hostFailed(text) {
+    this.panel.runnerWanted = true;
     await this.panel.pingHost();
     if (this.panel.hostReady) {
       this.setLog({ verdict: 'RE', title: 'The run was interrupted', text });
@@ -493,7 +494,7 @@ export class TestsPane {
       run_complete: () => {
         // A runner from before the console has run no tests at all.
         if (this.console.on) {
-          this.setLog({ verdict: 'WARN', title: 'The local runner is out of date', text: `Update it once in ${TERMINAL}, then run your code again:\n${INSTALL_CMD}` });
+          this.setLog({ verdict: 'WARN', title: 'The local runner is out of date', text: `Update it once in ${TERMINAL}, then run your code again:\n${installCmd()}` });
           this.finish('The local runner is out of date', 'WARN');
           this.show(LOG);
           return;

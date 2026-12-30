@@ -24,7 +24,7 @@ import { sendInput } from './console.js';
 import { clangdService } from './lsp.js';
 import { ROUTES } from './routes/index.js';
 
-const HOST_VERSION = '1.2.1';
+const HOST_VERSION = '1.3.0';
 const DEFAULT_PORT = 27125;
 const DEFAULT_HOST = '127.0.0.1';
 const DEFAULT_TOKEN_FILE = path.join(DATA_DIR, 'server-token');
@@ -46,6 +46,13 @@ function loadToken(tokenFile) {
   if (process.env.CFSE_TOKEN) return process.env.CFSE_TOKEN.trim();
   if (!fs.existsSync(tokenFile)) return '';
   return fs.readFileSync(tokenFile, 'utf8').trim();
+}
+
+/** Installs from the Chrome Web Store bring a key of their own. Each line is the id of one and its key, see install.sh. */
+function loadPaired(file) {
+  if (!fs.existsSync(file)) return [];
+  const lines = [...fs.readFileSync(file, 'utf8').matchAll(/^([a-p]{32}) ([0-9a-f]{32,64})\s*$/gm)];
+  return lines.map(([, id, token]) => ({ id, token }));
 }
 
 function tokensEqual(provided, expected) {
@@ -130,9 +137,12 @@ async function streamRun(req, res, origin, handle) {
 
 export function createRunnerServer({
   expectedToken = '',
+  paired = [],
   allowedOrigins = new Set([`chrome-extension://${DEFAULT_EXT_ID}`]),
   allowedPort = null,
 } = {}) {
+  const origins = new Set([...allowedOrigins, ...paired.map(({ id }) => `chrome-extension://${id}`)]);
+  const tokens = [expectedToken, ...paired.map(({ token }) => token)];
   return http.createServer(async (req, res) => {
     const url = new URL(req.url || '/', `http://${DEFAULT_HOST}`);
     const origin = req.headers.origin || '';
@@ -151,7 +161,7 @@ export function createRunnerServer({
     }
 
     // Reject untrusted browser origins (allow empty Origin for CLI/health checks with valid token)
-    if (origin && !allowedOrigins.has(origin)) {
+    if (origin && !origins.has(origin)) {
       sendJson(res, 403, { ok: false, error: 'Forbidden origin' });
       return;
     }
@@ -163,7 +173,7 @@ export function createRunnerServer({
 
     // Require shared secret token on every endpoint
     const providedToken = String(req.headers['x-cfse-token'] || '');
-    if (!tokensEqual(providedToken, expectedToken)) {
+    if (!tokens.some((token) => tokensEqual(providedToken, token))) {
       sendJson(res, 401, { ok: false, error: 'Unauthorized: invalid or missing runner token' }, origin || undefined);
       return;
     }
@@ -321,7 +331,7 @@ const isMain = process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpa
 if (isMain) {
   const port = Number(process.env.CFSE_PORT) || DEFAULT_PORT;
   const tokenFile = process.env.CFSE_TOKEN_FILE || DEFAULT_TOKEN_FILE;
-  // Several ids, separated by commas, when the same runner also serves a copy from the Chrome Web Store.
+  // Several ids, separated by commas, when install.sh was given more than one
   const extIds = (process.env.CFSE_EXT_ID || DEFAULT_EXT_ID).split(',');
   const expectedToken = loadToken(tokenFile);
 
@@ -332,6 +342,7 @@ if (isMain) {
 
   const server = createRunnerServer({
     expectedToken,
+    paired: loadPaired(path.join(path.dirname(tokenFile), 'paired')),
     allowedOrigins: new Set(extIds.map((id) => `chrome-extension://${id}`)),
     allowedPort: port,
   });

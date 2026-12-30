@@ -172,6 +172,33 @@ for (const way of WAYS) test(`the one-liner installs, updates and keeps what is 
   me.sh([path.join(me.target, 'uninstall.sh')]);
 });
 
+test('the command of an install from the Chrome Web Store connects it, beside the others', { skip: notHere }, async () => {
+  const me = await user();
+  const [first, second] = [['a', '1'], ['b', '2']].map(([id, key]) => ({ id: id.repeat(32), key: key.repeat(32) }));
+  const connect = ({ id, key }) => me.bootstrap({ CFSE_PAIR: `${id}:${key}` });
+
+  const res = connect(first);
+  assert.equal(res.status, 0, res.out);
+  assert.match(res.out, /Your browser is connected/);
+  assert.doesNotMatch(res.out, /Load unpacked|chrome:\/\/extensions/);
+  assert.doesNotMatch(me.calls(), /^open/m, 'and opens nothing');
+  assert.equal(await ping(me.port, first.key, first.id), 200);
+  assert.equal(await ping(me.port, first.key, second.id), 403);
+  assert.equal(await ping(me.port, second.key, first.id), 401);
+
+  assert.equal(connect(second).status, 0);
+  assert.equal(connect(second).status, 0);
+  const file = path.join(me.home, '.cf-side-editor/paired');
+  assert.equal(fs.readFileSync(file, 'utf8'), `${first.id} ${first.key}\n${second.id} ${second.key}\n`);
+  assert.equal(fs.statSync(file).mode & 0o777, 0o600);
+  assert.equal(me.bootstrap({ CFSE_OPEN: '0' }).status, 0, 'also after an update without it');
+  for (const { id, key } of [first, second, { id: EXTENSION_ID, key: tokenIn(me.target) }]) assert.equal(await ping(me.port, key, id), 200);
+
+  for (const wrong of ['x', `${first.id}:`, `${first.id}:${first.key} x`, `${first.id}:$(id)`]) assert.match(connect({ id: wrong, key: '' }).out, /not complete/);
+  me.sh([path.join(me.target, 'uninstall.sh')]);
+  assert.ok(!fs.existsSync(file));
+});
+
 test('without Node the extension is still there, and the reason is given', { skip: notHere }, async () => {
   const me = await user();
   const res = me.bootstrap({ CFSE_NODE: '/nowhere/node' });
@@ -234,7 +261,7 @@ test('a script that is cut off while downloading runs nothing', { skip: notHere 
 test('the command in the extension is the one this site serves', () => {
   for (const system of ['mac', 'linux']) assert.ok(fs.readFileSync(BOOTSTRAP, 'utf8').includes(installCommand(system)));
   const built = fs.readFileSync(path.join(ROOT, 'extension/dist/content.js'), 'utf8');
-  for (const system of ['mac', 'windows']) assert.ok(built.includes(installCommand(system)), 'dist/content.js is built');
+  for (const system of ['mac', 'windows']) assert.ok(built.includes(installCommand(system).replace(/^curl.*\| bash$/, 'curl -fsSL https://om45672.github.io/Codeforces_extension/install.sh | ')), 'dist/content.js is built');
 });
 
 test('Linux: the service finds the programs that your terminal finds', { skip: !LINUX && 'Linux only' }, async () => {

@@ -52,6 +52,9 @@ export const svgUrl = (paths, stroke = '#000') =>
 
 export const prefersReducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/** For a name that starts a sentence. */
+export const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+
 export function formatBytes(bytes) {
   if (!Number.isFinite(bytes) || bytes <= 0) return '';
   if (bytes < 1024) return `${bytes} bytes`;

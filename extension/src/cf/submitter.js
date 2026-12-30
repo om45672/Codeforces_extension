@@ -1,9 +1,11 @@
+import { judgeFetch } from '../judgeFetch.js';
+
 /**
  * Fetches live compiler options from the Codeforces submit page (read-only GET).
  */
 export async function fetchCfCompilers(submitUrl) {
   try {
-    const res = await fetch(submitUrl, { credentials: 'include' });
+    const res = await judgeFetch(submitUrl, { cache: 'default' });
     if (!res.ok) return [];
     const html = await res.text();
     const doc = new DOMParser().parseFromString(html, 'text/html');
@@ -60,7 +62,7 @@ async function pollViaApi(problem, submissionId) {
   }
   try {
     const url = `https://codeforces.com/api/user.status?handle=${encodeURIComponent(problem.handle)}&from=1&count=15`;
-    const res = await fetch(url, { cache: 'no-store' });
+    const res = await judgeFetch(url);
     if (!res.ok) return null;
     const data = await res.json();
     if (data?.status !== 'OK' || !Array.isArray(data.result)) return null;
@@ -131,10 +133,7 @@ export function classifyHtmlVerdict({ text = '', code = '', className = '' }) {
 
 async function pollViaHtml(problem, submissionId) {
   try {
-    const res = await fetch(problem.mySubmissionsUrl, {
-      credentials: 'include',
-      cache: 'no-store',
-    });
+    const res = await judgeFetch(problem.mySubmissionsUrl);
     if (!res.ok) return null;
     const html = await res.text();
     const doc = new DOMParser().parseFromString(html, 'text/html');
@@ -228,11 +227,11 @@ function readBlockText(el) {
 }
 
 /**
- * Fetches and parses a Codeforces submission page (same-origin, logged-in cookies).
+ * Fetches and parses a Codeforces submission page (with the user's login).
  * Returns submitted source code, summary verdict, and any exposed judge test cases.
  */
 export async function fetchSubmissionDetails(submissionUrl) {
-  const res = await fetch(submissionUrl, { credentials: 'include', cache: 'no-store' });
+  const res = await judgeFetch(submissionUrl, { timeoutMs: 20000, tab: true });
   if (!res.ok) {
     throw new Error(`HTTP ${res.status} loading submission`);
   }

@@ -33,6 +33,7 @@ Remove-ItemProperty -Path $runKey -Name 'CF Side Editor' -ErrorAction SilentlyCo
 $files = @(
     (Join-Path $dataDir 'keepalive.json'),
     (Join-Path $dataDir 'server-token'),
+    (Join-Path $dataDir 'paired'),
     (Join-Path $dataDir 'daemon.log'),
     (Join-Path $dataDir 'daemon.err.log'),
     # The runner builds what is in here itself

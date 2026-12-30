@@ -7,6 +7,9 @@
 #
 #   powershell -ExecutionPolicy Bypass -File "$HOME\cf-side-editor\uninstall.ps1"
 #
+# The same command in an extension from the Chrome Web Store has CFSE_PAIR in it, the id and the key of that extension, so
+# that the runner lets it in.
+#
 # Settings, mostly for tests: CFSE_ZIP_URL (another zip), CFSE_DIR (another folder), CFSE_OPEN=0 (open nothing).
 
 # Everything is in functions that the last line starts, so a download that is cut off runs nothing. And nothing here
@@ -140,7 +143,9 @@ function Install-CfSideEditor {
         $runner = (Invoke-CfseScript (Join-Path $target 'install.ps1')) -eq 0
 
         Write-Host ''
-        if ($updating) {
+        if ($env:CFSE_PAIR) {
+            if ($runner) { Write-Host 'Your browser is connected. Go back to it, refresh the problem page and click Run.' }
+        } elseif ($updating) {
             Write-Host "CF Side Editor is up to date in $target"
             Write-Host ''
             Write-Host 'Last step: open chrome://extensions, press the reload button of CF Side Editor, then refresh your problem page.'
@@ -160,7 +165,7 @@ function Install-CfSideEditor {
         if (-not $runner) {
             throw "The local runner is not set up yet, so tests cannot run. The reason is above.`nFix it and run this command again. Writing and submitting code works without it."
         }
-        if ($env:CFSE_OPEN -ne '0' -and -not $updating) { Show-CfseFolder (Join-Path $target 'extension') }
+        if ($env:CFSE_OPEN -ne '0' -and -not $updating -and -not $env:CFSE_PAIR) { Show-CfseFolder (Join-Path $target 'extension') }
         $global:LASTEXITCODE = 0
     } catch {
         [Console]::Error.WriteLine("`n" + $_.Exception.Message)

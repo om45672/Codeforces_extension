@@ -129,15 +129,15 @@ export function withCases(tests, plans) {
 }
 
 /** What the page knows about a test: its marked lines, if this is a sample nobody has changed, and the rules. */
-function readPage(test) {
-  const text = (selector) => document.querySelector(selector)?.textContent || '';
+function readPage(test, doc = document) {
+  const text = (selector) => doc.querySelector(selector)?.textContent || '';
   const statement = text('.problem-statement') || text('#task-statement .lang-en') || text('#task-statement');
   const context = {
     statement,
     inputRules: text('.problem-statement .input-specification') || statement,
     outputRules: text('.problem-statement .output-specification') || statement,
   };
-  for (const pre of document.querySelectorAll('.sample-tests .sample-test .input pre')) {
+  for (const pre of doc.querySelectorAll('.sample-tests .sample-test .input pre')) {
     const marked = [...pre.querySelectorAll('.test-example-line')];
     const lines = marked.map((el) => el.textContent.replace(/\u00a0/g, ' ').replace(/\r/g, ''));
     if (!lines.length || linesOf(lines.join('\n')).join('\n') !== linesOf(test.input).join('\n')) continue;
@@ -154,7 +154,7 @@ export function splitSamples(panel) {
 
   const planFor = (test) => {
     if (!test || test.splitFrom) return null;
-    const plan = splitTest(test, readPage(test));
+    const plan = splitTest(test, readPage(test, panel.doc));
     return plan && !isSplit(panel.tests.tests, test, plan) ? plan : null;
   };
 
@@ -210,7 +210,7 @@ export function splitSamples(panel) {
         panel.tests.say(`${LABELS[verdict]} on ${failing.name}`, verdict);
       });
     } else if (splitRun && cases.length && cases.every((t) => results.get(t.id)?.verdict === 'AC')) {
-      const { total } = splitTest(first, readPage(first)) || {};
+      const { total } = splitTest(first, readPage(first, panel.doc)) || {};
       if (total === cases.length) panel.toast({ title: 'Every case passes on its own', description: 'So one case changes the next. Look for something that is not cleared between cases.', category: 'warning', duration: 9000 });
     }
   };

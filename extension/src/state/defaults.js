@@ -1,6 +1,14 @@
 import { SYSTEM, installCommand } from './platform.js';
 
-export const INSTALL_CMD = installCommand(SYSTEM);
+let runnerPair = '';
+/** The command that sets up the local runner and connects this install to it. */
+export const installCmd = () => installCommand(SYSTEM, runnerPair);
+
+/** Before the command is shown: puts in what connects this install to the runner, unless install.sh has done that already. */
+export async function prepareInstallCommand() {
+  const res = await chrome.runtime.sendMessage({ type: 'cfse:runner-pair' }).catch(() => null);
+  runnerPair = res?.pair || '';
+}
 export const HEADERS_DIR = '~/.cf-side-editor/headers';
 
 export const LANGUAGES = {
@@ -274,6 +282,7 @@ export const DEFAULT_SETTINGS = {
   githubFolder: '',
   githubPush: true,
   revisitReminders: true,
+  reportToOcd: true,
 };
 
 export function expandTemplatePlaceholders(code, problem) {
