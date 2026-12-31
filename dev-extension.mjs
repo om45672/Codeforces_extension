@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /**
- * Makes a copy of the extension that also works with an OCD site somewhere else, such as one on this computer:
+ * Makes a copy of the extension that also works with an OCD site somewhere else. The released one knows http://localhost:3000.
  *
  *   node dev-extension.mjs --site http://localhost:3100 --out ../cfse-dev
  *
@@ -23,7 +23,7 @@ const argument = (name) => {
 
 /** The manifest with a second site beside every mention of the real one. */
 export function withSite(manifest, origin) {
-  const both = (patterns) => patterns.flatMap((p) => (p.startsWith(`${LIVE_SITE}/`) ? [p, p.replace(LIVE_SITE, origin)] : [p]));
+  const both = (patterns) => [...new Set(patterns.flatMap((p) => (p.startsWith(`${LIVE_SITE}/`) ? [p, p.replace(LIVE_SITE, origin)] : [p])))];
   return {
     ...manifest,
     name: DEV_NAME,

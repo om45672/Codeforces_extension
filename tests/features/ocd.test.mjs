@@ -250,12 +250,17 @@ const said = (status, body) => ({ response: { status }, body });
 const confirmed = (completed = 0) => said(200, { status: 'confirmed', completed });
 const USED = { 'cfse:ocd': { site: SITE, at: 0 } };
 
-test('the manifest names the site once, and a copy for development adds another', () => {
-  assert.deepEqual(plain(worker().self.cfseSites.ocd), [SITE]);
+test('the manifest names the site and the one of developers, and a copy for development adds another', () => {
+  const LOCAL = 'http://localhost:3000';
+  const sites = (manifest) => plain(worker({ manifest }).self.cfseSites.ocd).sort();
+  assert.deepEqual(sites(MANIFEST), [LOCAL, SITE]);
   const dev = withSite(MANIFEST, 'http://localhost:3100');
-  assert.deepEqual(plain(worker({ manifest: dev }).self.cfseSites.ocd), [SITE, 'http://localhost:3100']);
-  assert.ok(dev.host_permissions.includes('http://localhost:3100/*') && !JSON.stringify(MANIFEST).includes('localhost'));
-  assert.deepEqual(dev.content_scripts.at(-1).matches, [`${SITE}/solve/*`, 'http://localhost:3100/solve/*', `${SITE}/rounds/*/solve/*`, 'http://localhost:3100/rounds/*/solve/*']);
+  assert.deepEqual(sites(dev), [LOCAL, 'http://localhost:3100', SITE]);
+  for (const site of [LOCAL, SITE, 'http://localhost:3100']) {
+    assert.ok(dev.host_permissions.includes(`${site}/*`));
+    for (const page of ['solve/*', 'rounds/*/solve/*']) assert.ok(dev.content_scripts.at(-1).matches.includes(`${site}/${page}`));
+  }
+  assert.deepEqual(withSite(MANIFEST, LOCAL).host_permissions, MANIFEST.host_permissions, 'nothing is in it twice');
 });
 
 test('only our own scripts on known pages get a page of a judge, and only of a judge', async () => {

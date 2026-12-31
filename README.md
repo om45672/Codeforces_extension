@@ -99,6 +99,7 @@ A page of the site can only ask to show a problem, to keep you in a contest and 
 | --- | --- |
 | `codeforces.com`, `atcoder.jp` | Showing the editor, reading problems and verdicts, filling in the submit form |
 | `ocd-repo.vercel.app` | The editor on OCD, and reporting accepted solutions there |
+| `localhost:3000` | The same for OCD on a developer's own computer. Nothing happens there unless OCD itself is running |
 | `kenkoooo.com` | The difficulty of an AtCoder problem, when you ask for it |
 | `127.0.0.1:27125` | The local runner |
 | Scripting | Filling in the submit page, and reading a problem in a tab after Codeforces' browser check |

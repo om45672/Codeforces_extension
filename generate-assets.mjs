@@ -180,6 +180,7 @@ const manifest = {
     'https://atcoder.jp/*',
     'https://kenkoooo.com/*',
     'https://ocd-repo.vercel.app/*',
+    'http://localhost:3000/*',
     'http://127.0.0.1:27125/*',
   ],
   background: {
@@ -218,8 +219,8 @@ const manifest = {
       run_at: 'document_end',
     },
     // Where dist/ocd.js runs also says which site the extension works with, see background/sites.js.
-    { matches: ['https://ocd-repo.vercel.app/*'], js: ['dist/ocd.js'], run_at: 'document_start' },
-    { matches: ['https://ocd-repo.vercel.app/solve/*'], js: ['dist/content.js'], run_at: 'document_start' },
+    { matches: ['https://ocd-repo.vercel.app/*', 'http://localhost:3000/*'], js: ['dist/ocd.js'], run_at: 'document_start' },
+    { matches: ['https://ocd-repo.vercel.app/solve/*', 'http://localhost:3000/solve/*', 'https://ocd-repo.vercel.app/rounds/*/solve/*', 'http://localhost:3000/rounds/*/solve/*'], js: ['dist/content.js'], run_at: 'document_start' },
   ],
   commands: {
     'toggle-editor': {

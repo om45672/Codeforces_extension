@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "CF Side Editor",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "Side-by-side Codeforces and AtCoder editor with custom templates, a built-in C++ compiler to run tests, and auto-submit.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA1YJkK30hQEBvr2h3MRzG4gIAbRB4L/oAxzmPiNJ0c1IbMGH0HwqAg7p6R3KNFAvFNCSH2+ArtniaF5+nrfXax21F671vn1zW7YO0rKmOS1LRh+/Ny85hmuuKL8P1SB5mzX8IpoXD+aqe+Z7h0wjkxtQvKFo9U2yguZfFW2s14vN6SoMSngtf5d8l3Et4/h5MkPMvVI/OAohhrWY4Yr/9CPHX5f7Kzn6wivnULFwewsaTpAzND1f8KqY6A43KyJ4Iu/KA8AAA5Mfef5Z6jMwmes7KV9OxAb8ugcsYFf18CQScwEXEwsn0K2+1FymSLVf/z/W7wPVM3rkxphUpaEqcUwIDAQAB",
   "permissions": [
@@ -18,6 +18,7 @@
     "https://atcoder.jp/*",
     "https://kenkoooo.com/*",
     "https://ocd-repo.vercel.app/*",
+    "http://localhost:3000/*",
     "http://127.0.0.1:27125/*"
   ],
   "content_security_policy": {
@@ -62,7 +63,8 @@
     },
     {
       "matches": [
-        "https://ocd-repo.vercel.app/*"
+        "https://ocd-repo.vercel.app/*",
+        "http://localhost:3000/*"
       ],
       "js": [
         "dist/ocd.js"
@@ -72,7 +74,9 @@
     {
       "matches": [
         "https://ocd-repo.vercel.app/solve/*",
-        "https://ocd-repo.vercel.app/rounds/*/solve/*"
+        "http://localhost:3000/solve/*",
+        "https://ocd-repo.vercel.app/rounds/*/solve/*",
+        "http://localhost:3000/rounds/*/solve/*"
       ],
       "js": [
         "dist/content.js"

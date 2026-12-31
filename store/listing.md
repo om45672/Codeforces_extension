@@ -112,6 +112,7 @@ The code of every submission is kept as a history, together with drafts, tests a
 ```
 codeforces.com and its subdomains, atcoder.jp: showing the editor on problem pages, reading samples, limits and verdicts, and filling in the submit form with the user's own login.
 ocd-repo.vercel.app: a practice site by the same developer. The editor runs on its problem pages, and accepted solutions are reported to it (judge, problem, submission number, never code), only for people who use that site in this browser.
+localhost:3000: the same site while its developers run it on their own computer, to test it with the released extension.
 kenkoooo.com: the public list of AtCoder problem difficulties, downloaded when the user asks for a difficulty.
 127.0.0.1:27125: the optional local runner that the user installs to run tests with their own compiler. Requests carry a secret key.
 ```
