@@ -10,7 +10,8 @@ import { rememberRound } from '../../extension/src/state/rounds.js';
 import { Stopwatch } from '../../extension/src/ui/stopwatch.js';
 
 const HOUR = 60 * 60 * 1000;
-const settled = () => new Promise((r) => { setTimeout(r, 10); });
+/** Long enough for a few timers in a row, which take up to 16 ms each on Windows. */
+const settled = () => new Promise((r) => { setTimeout(r, 120); });
 let stored;
 beforeEach(() => {
   stored = {};
