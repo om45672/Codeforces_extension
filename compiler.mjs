@@ -5,9 +5,11 @@
  *   @yowasp/clang (npm)       clang and wasm-ld 22, compiled to WebAssembly
  *   wasi-sdk (GitHub)         libc and libc++ with exceptions, from the same version of LLVM
  *   vendor/gcc                pb_ds, unchanged
- *   vendor/compiler           bits/stdc++.h and what else solutions expect of GCC, and the support library of the engine
+ *   vendor/compiler           bits/stdc++.h and what else solutions expect of GCC, the support library of the engine, and what
+ *                             unpacks the compiler in the browser
+ *   binaryen (npm)            wasm-opt, which slim.mjs uses. It does not end up in the extension
  *
- * The result is about 100 MB, so it is not in git: this script pins every download by its checksum. Without it the extension
+ * The result is about 15 MB, so it is not in git: this script pins every download by its checksum. Without it the extension
  * still works, and runs code with the local runner only.
  */
 import crypto from 'node:crypto';
@@ -17,6 +19,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { deepenStack } from './extension/engine/deepStack.js';
+import { pack, slimDown } from './slim.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 export const COMPILER_DIR = path.join(ROOT, 'extension', 'engine', 'llvm');
@@ -31,6 +34,10 @@ const DOWNLOADS = {
   sysroot: {
     url: 'https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-33/wasi-sysroot-33.0+m.tar.gz',
     sha256: '063bc1b56582b9923e08ac9b89e58789618d851763f01530b3ff20b9e5df0ca3',
+  },
+  binaryen: {
+    url: 'https://registry.npmjs.org/binaryen/-/binaryen-134.0.0.tgz',
+    sha256: '2b6d8f751d06b3631dc3ee7ffc91d5d76c13eb6352fb3743e98858036cb9705e',
   },
 };
 /** Clang's own headers that are not for one kind of processor or graphics card. */
@@ -130,7 +137,9 @@ function improve(gen) {
   const bundle = path.join(gen, 'bundle.js');
   const patch = (from, to) => replaceOnce(bundle, from, to);
   const text = fs.readFileSync(bundle, 'utf8');
-  fs.writeFileSync(bundle, `import { connectStacks } from '../deepStack.js';\n${text}`);
+  fs.writeFileSync(bundle, `import { connectStacks } from '../deepStack.js';\nimport { fetchUnpacked } from '../unpack.js';\n${text}`);
+  patch('await fetch3(new URL("./llvm.core.wasm", import.meta.url))', 'await fetchUnpacked("llvm.core.wasm", fetch3)');
+  patch('await fetch3(new URL("./llvm-resources.tar", import.meta.url))', 'await fetchUnpacked("llvm-resources.tar", fetch3)');
   patch('    run023Run = exports2["wasi:cli/run@0.2.3#run"];\n', '    connectStacks(exports1);\n    run023Run = WebAssembly.promising(exports2["wasi:cli/run@0.2.3#run"]);\n');
   patch('    function run() {\n', '    async function run() {\n');
   patch('const ret = run023Run();', 'const ret = await run023Run();');
@@ -153,6 +162,26 @@ function improve(gen) {
     }
     this.file.data.set(contents, offset);
 `);
+}
+
+/** The libraries come with a lot of data for debuggers, which linking (`-s` in compile.js) would drop from every program. */
+async function stripLibraries(usr, runLLVM) {
+  for (const file of filesUnder(usr).filter((f) => /\.(a|o)$/.test(f))) {
+    const full = path.join(usr, file);
+    let said = '';
+    // It writes the file and then cannot set its permissions, which do not exist here. Any other message is a real one.
+    const out = await runLLVM(['strip', '--strip-debug', '-o', 'out', 'library'], { library: new Uint8Array(fs.readFileSync(full)) }, { stderr: (b) => { if (b) said += Buffer.from(b).toString(); }, fetchProgress() {}, decodeASCII: false }).catch((err) => err.files);
+    if (said.replace(/^strip: error: 'out': Function not implemented\s*$/, '') || !out?.out?.length) throw new Error(`${file} could not be stripped: ${said}`);
+    fs.writeFileSync(full, out.out);
+  }
+}
+
+/** The decoder for what slim.mjs packs, also made by this compiler. */
+async function makeDecoder(runClang) {
+  const from = path.join(ROOT, 'vendor', 'compiler', 'unxz');
+  const files = Object.fromEntries(fs.readdirSync(from).map((name) => [name, fs.readFileSync(path.join(from, name), 'utf8')]));
+  const args = ['clang', '-O2', '-Wall', '-mbulk-memory', '-nostartfiles', '-nodefaultlibs', '-DXZ_DEC_SINGLE', '-Wl,--no-entry,-s', 'unxz.c', '-o', 'unxz.wasm'];
+  return (await runClang(args, files, { fetchProgress() {} }))['unxz.wasm'];
 }
 
 function filesUnder(dir, base = dir) {
@@ -212,7 +241,7 @@ function tar(dir) {
 
 /** What the compiler is made of. A build with something else is made again. */
 export function recipe() {
-  const hash = crypto.createHash('sha256').update(JSON.stringify(DOWNLOADS)).update(fs.readFileSync(fileURLToPath(import.meta.url)));
+  const hash = crypto.createHash('sha256').update(JSON.stringify(DOWNLOADS)).update(fs.readFileSync(fileURLToPath(import.meta.url))).update(fs.readFileSync(path.join(ROOT, 'slim.mjs')));
   for (const dir of ['vendor/gcc/ext', 'vendor/compiler']) for (const file of filesUnder(path.join(ROOT, dir)).filter((f) => !f.endsWith('.md'))) hash.update(file).update(fs.readFileSync(path.join(ROOT, dir, file)));
   return hash.update(fs.readFileSync(path.join(ROOT, 'extension/engine/deepStack.js'))).update(fs.readFileSync(path.join(ROOT, 'native-host/testlib/testlib.h'))).digest('hex');
 }
@@ -230,7 +259,7 @@ export async function makeCompiler() {
     assemble(usr, { clang, sysroot });
 
     // The support library is compiled by the very compiler it is for.
-    const { runClang } = await import(pathToFileURL(path.join(clang, 'gen', 'bundle.js')).href);
+    const { runClang, runLLVM } = await import(pathToFileURL(path.join(clang, 'gen', 'bundle.js')).href);
     const support = path.join(ROOT, 'vendor', 'compiler', 'support');
     const own = asTree(usr);
     for (const file of fs.readdirSync(support)) {
@@ -243,12 +272,19 @@ export async function makeCompiler() {
       fs.writeFileSync(path.join(usr, 'lib', 'cfse', file.replace(/\.\w+$/, '.o')), out['out.o']);
     }
 
+    await stripLibraries(usr, runLLVM);
+    const decoder = await makeDecoder(runClang);
+
+    slimDown(path.join(clang, 'gen', 'llvm.core.wasm'), path.join(await fetchArchive('binaryen', staging), 'bin', 'wasm-opt'));
     improve(path.join(clang, 'gen'));
     fs.rmSync(COMPILER_DIR, { recursive: true, force: true });
     fs.mkdirSync(COMPILER_DIR, { recursive: true });
-    for (const file of fs.readdirSync(path.join(clang, 'gen'))) if (/^bundle\.js$|\.wasm$/.test(file)) fs.copyFileSync(path.join(clang, 'gen', file), path.join(COMPILER_DIR, file));
-    fs.writeFileSync(path.join(COMPILER_DIR, 'llvm-resources.tar'), tar(usr));
-    fs.writeFileSync(ABOUT, `${JSON.stringify({ compiler: 'Clang 22', recipe: recipe() }, null, 2)}\n`);
+    for (const file of fs.readdirSync(path.join(clang, 'gen'))) if (/^bundle\.js$|\.core\d\.wasm$/.test(file)) fs.copyFileSync(path.join(clang, 'gen', file), path.join(COMPILER_DIR, file));
+    fs.writeFileSync(path.join(COMPILER_DIR, 'unxz.wasm'), decoder);
+    const large = { 'llvm.core.wasm': fs.readFileSync(path.join(clang, 'gen', 'llvm.core.wasm')), 'llvm-resources.tar': tar(usr) };
+    for (const [name, bytes] of Object.entries(large)) fs.writeFileSync(path.join(COMPILER_DIR, `${name}.xz`), pack(bytes));
+    const sizes = Object.fromEntries(Object.entries(large).map(([name, bytes]) => [name, bytes.length]));
+    fs.writeFileSync(ABOUT, `${JSON.stringify({ compiler: 'Clang 22', recipe: recipe(), sizes }, null, 2)}\n`);
     const size = fs.readdirSync(COMPILER_DIR).reduce((sum, f) => sum + fs.statSync(path.join(COMPILER_DIR, f)).size, 0);
     console.log(`Made ${path.relative(process.cwd(), COMPILER_DIR)} (${(size / 1e6).toFixed(0)} MB)`);
   } finally {

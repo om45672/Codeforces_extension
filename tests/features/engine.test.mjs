@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import { test } from 'node:test';
 import { browserFailure, checkArgs, diagnosticsIn, hasMain, programArgs, readable } from '../../extension/engine/compile.js';
 import { connectStacks, deepenStack, limitMemory } from '../../extension/engine/deepStack.js';
+import { fetchUnpacked, unxz } from '../../extension/engine/unpack.js';
 import { importsFor, Output, systemCalls } from '../../extension/engine/wasi.js';
 
 const at = (file) => new URL(`../../${file}`, import.meta.url);
@@ -129,6 +130,54 @@ test('output has a limit and keeps what came before it', () => {
   assert.equal(out.add(Uint8Array.from([97, 98, 99])), true);
   assert.equal(out.add(Uint8Array.from([100, 101, 102])), false);
   assert.equal(out.text(), 'abcde');
+});
+
+// ---- The packed files ----
+
+test('the packed compiler opens, and a damaged one is noticed', needsCompiler, () => {
+  const file = (name) => new Uint8Array(fs.readFileSync(at(`extension/engine/llvm/${name}`)));
+  const { sizes } = JSON.parse(fs.readFileSync(at('extension/engine/llvm/about.json'), 'utf8'));
+  const decoder = new WebAssembly.Module(file('unxz.wasm'));
+  const packed = file('llvm-resources.tar.xz');
+  const size = sizes['llvm-resources.tar'];
+  assert.equal(Buffer.from(unxz(decoder, packed, size).subarray(257, 262)).toString(), 'ustar');
+  const damaged = packed.slice();
+  damaged[packed.length >> 1] ^= 1;
+  assert.throws(() => unxz(decoder, damaged, size), /damaged/);
+  assert.throws(() => unxz(decoder, packed.subarray(0, 1000), size), /damaged/);
+});
+
+test('what was unpacked is kept until the next version, and a full disk does not matter', needsCompiler, async () => {
+  const load = async (url) => { asked.push(url.pathname.split('/').at(-1)); return new Response(fs.readFileSync(url)); };
+  let asked = [];
+  const stores = new Map([['cfse-compiler-old', new Map()], ['another', new Map()]]);
+  let isFull = true;
+  globalThis.location = { protocol: 'chrome-extension:' };
+  globalThis.caches = {
+    keys: async () => [...stores.keys()],
+    delete: async (name) => stores.delete(name),
+    async open(name) {
+      if (!stores.has(name)) stores.set(name, new Map());
+      const store = stores.get(name);
+      return {
+        match: async (key) => store.get(key)?.clone(),
+        async put(key, response) { if (isFull) throw new Error('QuotaExceededError'); store.set(key, response); },
+      };
+    },
+  };
+  try {
+    const open = async () => { asked = []; return (await (await fetchUnpacked('llvm-resources.tar', load)).arrayBuffer()).byteLength; };
+    const size = await open();
+    assert.ok(!stores.has('cfse-compiler-old') && stores.has('another'));
+    isFull = false;
+    assert.equal(await open(), size);
+    assert.ok(asked.includes('llvm-resources.tar.xz'), 'nothing was kept, so it is unpacked again');
+    assert.equal(await open(), size);
+    assert.deepEqual(asked, ['about.json']);
+  } finally {
+    delete globalThis.location;
+    delete globalThis.caches;
+  }
 });
 
 // ---- The compiler ----

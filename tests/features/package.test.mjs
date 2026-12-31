@@ -20,10 +20,10 @@ function copyRepo(name) {
   run('git', ['add', '-A'], repo);
   run('git', ['-c', 'user.name=T', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'x', '--no-verify'], repo);
   fs.writeFileSync(path.join(repo, 'extension/local-token.json'), JSON.stringify({ token: TOKEN }));
-  // In place of the real compiler, which is a hundred megabytes
+  // In place of the real compiler, which takes minutes to make
   const llvm = path.join(repo, 'extension/engine/llvm');
   fs.mkdirSync(llvm);
-  for (const file of ['bundle.js', 'llvm.core.wasm', 'llvm-resources.tar']) fs.writeFileSync(path.join(llvm, file), 'export {};\n');
+  for (const file of ['bundle.js', 'llvm.core.wasm.xz', 'llvm-resources.tar.xz']) fs.writeFileSync(path.join(llvm, file), 'export {};\n');
   const recipe = run(process.execPath, ['--input-type=module', '-e', "import { recipe } from './compiler.mjs'; process.stdout.write(recipe())"], repo);
   fs.writeFileSync(path.join(llvm, 'about.json'), JSON.stringify({ recipe }));
   return repo;
@@ -72,7 +72,14 @@ test('every file the browser is told to load is there', () => {
     return seen;
   };
   assert.ok(follow(path.join(extension, 'popup/popup.js')).size > 1);
+  for (const file of fs.globSync('**/*.js', { cwd: path.join(extension, 'src') })) follow(path.join(extension, 'src', file));
   follow(path.join(folder, 'native-host/server.js'));
+});
+
+test('source files that are in dist/ already are not in it twice', () => {
+  const sources = names.filter((n) => n.includes('/extension/src/'));
+  assert.ok(sources.some((n) => n.endsWith('/src/submit-autofill.js')), 'the background worker runs it by its name');
+  assert.ok(!sources.some((n) => /\/src\/(content|editor\/codeEditor|vendor\/codemirror)\.js$/.test(n)));
 });
 
 test('the built-in compiler is in it, unless it is old or not wanted', () => {

@@ -31,11 +31,32 @@ const PRIVATE = /\/Users\/(?!me\b)\w+|\/home\/(?!linuxbrew\b)\w+|\b[a-z]:(\\+|\/
 
 const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' });
 
+/**
+ * Most of extension/src/ is in extension/dist/ already, as readable code, and nothing loads it from there. What stays is what the
+ * other scripts import or name.
+ */
+function neededSources(files) {
+  const needed = new Set();
+  const follow = (file) => {
+    const text = fs.readFileSync(path.join(ROOT, file), 'utf8');
+    const imported = [...text.matchAll(/\b(?:from|import)\s*\(?\s*['"](\.[^'"]+)['"]/g)].map((m) => path.posix.join(path.posix.dirname(file), m[1]));
+    const named = [...text.matchAll(/['"`]\/?(src\/[\w/.-]+\.js)['"`]/g)].map((m) => `extension/${m[1]}`);
+    for (const next of [...imported, ...named]) {
+      if (needed.has(next)) continue;
+      needed.add(next);
+      if (files.includes(next)) follow(next);
+    }
+  };
+  for (const file of files) if (/^extension\/(?!src\/).*\.js(on)?$/.test(file)) follow(file);
+  return files.filter((file) => !file.startsWith('extension/src/') || needed.has(file));
+}
+
 function filesToPack() {
-  const files = git('ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', ...PARTS).split('\0').filter((f) => f && !f.startsWith(COMPILER)).sort();
+  const known = git('ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', ...PARTS).split('\0').filter((f) => f && !f.startsWith(COMPILER)).sort();
+  const files = neededSources(known);
   const missing = PARTS.filter((part) => !files.some((f) => f === part || f.startsWith(`${part}/`)));
   if (missing.length) throw new Error(`Missing from the package: ${missing.join(', ')}`);
-  for (const file of files) {
+  for (const file of known) {
     const full = path.join(ROOT, file);
     if (!fs.lstatSync(full).isFile()) throw new Error(`${file} is not a plain file`);
     if (NEVER.test(file) || !KINDS.test(file)) throw new Error(`${file} does not belong in the package`);

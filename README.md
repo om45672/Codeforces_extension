@@ -224,7 +224,7 @@ Features live in `extension/src/features/`, one file each. `registry.js` there l
 node dev-extension.mjs --site http://localhost:3100 --out ../cfse-dev
 ```
 
-`extension/engine/` is the built-in compiler: `engine.js` answers the same requests as the local runner, `deepStack.js` rewrites the compiled programs so that recursion can be deep, `wasi.js` is the system they see. `compiler.mjs` downloads Clang and the libraries, each pinned by its checksum. `native-host/shared/` is the judging code of both, and `build.mjs` copies it.
+`extension/engine/` is the built-in compiler: `engine.js` answers the same requests as the local runner, `deepStack.js` rewrites the compiled programs so that recursion can be deep, `wasi.js` is the system they see. `compiler.mjs` downloads Clang and the libraries, each pinned by its checksum. `slim.mjs` makes them small and packs them, and `unpack.js` opens them in the browser, once after each installation or update. `native-host/shared/` is the judging code of both, and `build.mjs` copies it.
 
 What differs between the judges is listed in `extension/src/sites.js`: reading a page (`cf/`, `ac/`), compilers, verdicts and page styles. The rest of the panel does not know which site it is on.
 
@@ -232,7 +232,7 @@ What differs between the judges is listed in `extension/src/sites.js`: reading a
 # Rebuild extension/dist/ and syntax-check all files
 node build.mjs
 
-# Put the built-in compiler into extension/engine/llvm/ (100 MB, not in git). Without it only the local runner runs code.
+# Put the built-in compiler into extension/engine/llvm/ (15 MB, not in git; it takes a few minutes and needs `xz`). Without it only the local runner runs code.
 npm run compiler
 
 # Regenerate the vendored icons, themes, components and editor (only when upgrading them)

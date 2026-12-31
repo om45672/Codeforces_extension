@@ -18,7 +18,10 @@ async function compile({ id, args, files, memoryBytes }) {
     // Clang ending with an error has said why. Anything else is a failure of the compiler itself.
     const broken = !/^Exited with status/.test(error?.message || '');
     const tooDeep = error instanceof RangeError && /call stack/.test(error.message);
-    postMessage({ id, ok: false, broken, said: tooDeep ? 'This code is nested too deeply for the built-in compiler.' : said || String(error?.message || error) });
+    // An internal check of Clang that failed, or a mistake in it. It has no text of its own, see slim.mjs.
+    const crashed = error instanceof WebAssembly.RuntimeError;
+    const why = crashed ? 'The built-in compiler crashed on this code. This is a mistake in the compiler, but changing the code it stops at usually helps. The local runner uses another one.' : String(error?.message || error);
+    postMessage({ id, ok: false, broken, said: tooDeep ? 'This code is nested too deeply for the built-in compiler.' : said || why });
   }
 }
 

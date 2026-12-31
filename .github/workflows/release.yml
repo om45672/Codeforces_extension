@@ -39,6 +39,8 @@ jobs:
         run: |
           npm run build
           git diff --exit-code --stat -- extension/dist extension/engine/shared
+      - name: xz, which packs the compiler
+        run: command -v xz || brew install xz
       - run: npm run package
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:

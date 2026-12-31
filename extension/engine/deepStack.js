@@ -10,7 +10,7 @@
  * around it, so no index in the module changes. A new table holds the way out to JavaScript (0) and, from 1 on, for each such
  * function one without parameters that takes them from global variables.
  */
-const SECTION = { type: 1, import: 2, function: 3, table: 4, memory: 5, global: 6, export: 7, element: 9, code: 10 };
+export const SECTION = { type: 1, import: 2, function: 3, table: 4, memory: 5, global: 6, export: 7, element: 9, code: 10, data: 11 };
 const ORDER = [1, 2, 3, 4, 5, 13, 6, 7, 8, 9, 12, 10, 11];
 const I32 = 0x7f;
 const ZERO = { 0x7f: [0x41, 0], 0x7e: [0x42, 0], 0x7d: [0x43, 0, 0, 0, 0], 0x7c: [0x44, 0, 0, 0, 0, 0, 0, 0, 0], 0x7b: [0xfd, 12, ...Array(16).fill(0)] };
@@ -41,7 +41,7 @@ function sleb(n) {
   }
 }
 
-class Reader {
+export class Reader {
   constructor(bytes, pos = 0, end = bytes.length) {
     this.bytes = bytes;
     this.pos = pos;
@@ -87,7 +87,7 @@ const memarg = (r) => {
 };
 
 /** Steps over one instruction and returns its opcode. Calls are told to `onCall`. */
-function instruction(r, onCall) {
+export function instruction(r, onCall) {
   const op = r.byte();
   if (op >= 0x45 && op <= 0xc4) return op;
   if (op >= 0x28 && op <= 0x3e) { memarg(r); return op; }
@@ -148,7 +148,7 @@ function instruction(r, onCall) {
   return op;
 }
 
-function readSections(bytes) {
+export function readSections(bytes) {
   const r = new Reader(bytes, 8);
   const sections = new Map();
   while (r.pos < r.end) {

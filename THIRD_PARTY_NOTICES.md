@@ -1249,7 +1249,7 @@ These parts are in `engine/llvm/` of the extension. `compiler.mjs` puts them the
 
 ### Clang and LLD, compiled to WebAssembly by YoWASP
 
-From the package [`@yowasp/clang`](https://github.com/YoWASP/clang), by Catherine "whitequark". The package is under the ISC License, its repository under the Apache License 2.0. `compiler.mjs` changes how the compiler is started, how it writes files, and gives it a call stack that grows. LLVM itself, with Clang, LLD, libc++, libc++abi, libunwind and compiler-rt:
+From the package [`@yowasp/clang`](https://github.com/YoWASP/clang), by Catherine "whitequark". The package is under the ISC License, its repository under the Apache License 2.0. `compiler.mjs` and `slim.mjs` change how the compiler is started, how it writes files, give it a call stack that grows, take the text out of its internal checks, optimize it for size and pack it. LLVM itself, with Clang, LLD, libc++, libc++abi, libunwind and compiler-rt:
 
 ```
 ==============================================================================
@@ -1530,6 +1530,26 @@ CONTRIBUTORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS WITH THE
 SOFTWARE.
+```
+
+### XZ Embedded
+
+`engine/llvm/unxz.wasm` is made from [XZ Embedded](https://github.com/tukaani-project/xz-embedded) at commit 52f2742ffcc8e19ad8fed94c03b8b16337b28bd0 and `vendor/compiler/unxz/unxz.c`.
+
+```
+Copyright (C) The XZ Embedded authors and contributors
+
+Permission to use, copy, modify, and/or distribute this
+software for any purpose with or without fee is hereby granted.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL
+WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL
+THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR
+CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM
+LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT,
+NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
+CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
 ### wasi-libc
@@ -1870,7 +1890,7 @@ SOFTWARE.
 
 ### pb_ds and other headers of GCC 13.2
 
-The ordered set and the other policy-based data structures (`ext/pb_ds`, `ext/typelist.h`) are unchanged files of the [GNU C++ Library](https://gcc.gnu.org). Their source is what the extension contains, in `engine/llvm/llvm-resources.tar`. They are licensed under the GNU General Public License, version 3 or later, with the GCC Runtime Library Exception, so programs that use them can have any licence.
+The ordered set and the other policy-based data structures (`ext/pb_ds`, `ext/typelist.h`) are unchanged files of the [GNU C++ Library](https://gcc.gnu.org). Their source is what the extension contains, in `engine/llvm/llvm-resources.tar.xz`, a tar archive packed with xz. They are licensed under the GNU General Public License, version 3 or later, with the GCC Runtime Library Exception, so programs that use them can have any licence.
 
 ```
 GCC RUNTIME LIBRARY EXCEPTION
