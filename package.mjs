@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { COMPILER_DIR, hasCompiler } from './compiler.mjs';
 
 /**
  * Makes release/cf-side-editor.zip, which people download, and its SHA-256 next to it.
@@ -11,7 +12,8 @@ import { fileURLToPath } from 'node:url';
  * With --store it makes release/cf-side-editor-store.zip instead, for the Chrome Web Store: only the extension, with the
  * manifest at the top and without its key. The store refuses a key in a new item and gives the extension an id of its own.
  *
- * Files that git does not know or ignores never get in, and the same commit always gives the same zip.
+ * Files that git does not know or ignores never get in, except for the built-in compiler that compiler.mjs makes. The same commit
+ * always gives the same zip. `--without-compiler` leaves the compiler out: then only the local runner can run code.
  */
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const FOR_STORE = process.argv.includes('--store');
@@ -20,6 +22,7 @@ const NAME = FOR_STORE ? 'cf-side-editor-store' : 'cf-side-editor';
 const outArg = process.argv.indexOf('--out');
 const OUT_DIR = outArg > 0 ? path.resolve(process.argv[outArg + 1]) : path.join(ROOT, 'release');
 
+const COMPILER = 'extension/engine/llvm/';
 const PARTS = FOR_STORE ? ['extension', 'LICENSE', 'THIRD_PARTY_NOTICES.md'] : ['extension', 'native-host', 'install.sh', 'uninstall.sh', 'install.ps1', 'uninstall.ps1', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'INSTALL.txt'];
 const KINDS = /(\.(js|json|css|html|png|sh|ps1|c|h|md|txt)|(^|\/)LICENSE)$/;
 const NEVER = /(^|\/)(\.|node_modules\/)|token/i;
@@ -29,7 +32,7 @@ const PRIVATE = /\/Users\/(?!me\b)\w+|\/home\/(?!linuxbrew\b)\w+|\b[a-z]:(\\+|\/
 const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' });
 
 function filesToPack() {
-  const files = git('ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', ...PARTS).split('\0').filter(Boolean).sort();
+  const files = git('ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', ...PARTS).split('\0').filter((f) => f && !f.startsWith(COMPILER)).sort();
   const missing = PARTS.filter((part) => !files.some((f) => f === part || f.startsWith(`${part}/`)));
   if (missing.length) throw new Error(`Missing from the package: ${missing.join(', ')}`);
   for (const file of files) {
@@ -39,7 +42,9 @@ function filesToPack() {
     const found = !file.endsWith('.png') && fs.readFileSync(full, 'utf8').match(PRIVATE);
     if (found) throw new Error(`${file} mentions a folder of one computer: ${found[0]}`);
   }
-  return files;
+  if (process.argv.includes('--without-compiler')) return files;
+  if (!hasCompiler()) throw new Error('The built-in compiler is missing or old: run `npm run compiler` first');
+  return [...files, ...fs.readdirSync(COMPILER_DIR).map((name) => `${COMPILER}${name}`)].sort();
 }
 
 /** Where a file goes in the zip. */
@@ -73,7 +78,7 @@ function pack() {
     });
     const bytes = fs.readFileSync(zip);
     fs.writeFileSync(`${zip}.sha256`, `${crypto.createHash('sha256').update(bytes).digest('hex')}  ${NAME}.zip\n`);
-    console.log(`Packed ${files.length} files into ${path.relative(process.cwd(), zip)} (${(bytes.length / 1024).toFixed(0)} KB)`);
+    console.log(`Packed ${files.length} files into ${path.relative(process.cwd(), zip)} (${(bytes.length / 1e6).toFixed(1)} MB)`);
   } finally {
     fs.rmSync(staging, { recursive: true, force: true });
   }

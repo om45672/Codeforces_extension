@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { EXE, IS_WINDOWS, moveIntoPlace, removeFolder } from '../platform.js';
-import { HEADERS_DIR, compileProgram, compilerEnv, detectToolchains, endOf } from '../runner.js';
+import { HEADERS_DIR, compileProgram, compilerEnv, detectToolchains } from '../runner.js';
 
 /** Checkers: how they are compiled, called and understood. testlib.h beside this file is by Mike Mirzayanov (MIT, see LICENSE). */
 
@@ -13,7 +13,6 @@ const TESTLIB_DIR = path.dirname(fileURLToPath(import.meta.url));
 const CACHE_DIR = path.join(os.tmpdir(), 'cf-side-editor-tools');
 const MAX_CACHED = 24;
 const IN_USE_MS = 60 * 60 * 1000;
-const MAX_REASON_CHARS = 400;
 
 let testlibHash = null;
 
@@ -106,26 +105,4 @@ export function writeTestFiles(dir, { input, output, answer }) {
     fs.writeFileSync(file, String(text ?? ''), 'utf8');
     return file;
   });
-}
-
-const sentence = (text) => (text ? text[0].toUpperCase() + text.slice(1) : '');
-
-/**
- * What the end of a checker means, by the exit codes of testlib:
- * `{ ok, reason }`, with `failed: true` when the tool itself broke and says nothing about the solution.
- */
-export function readVerdict({ exitCode, signal, stderr = '' }, { part, language, answer }) {
-  const crashed = language === 'python' && /^Traceback \(most recent call last\)|^\s*File ".*", line \d+[\s\S]*Error: /m.test(stderr);
-  const text = stderr.trim();
-  // The message is the last line of a Python report, and everything testlib prints.
-  const full = (crashed ? text.split('\n').pop() : text).replace(/^(ok|wrong answer|FAIL|points)\b:?\s*/, '');
-  const message = sentence(full.length > MAX_REASON_CHARS ? `${full.slice(0, MAX_REASON_CHARS)}…` : full);
-  if (!signal && !crashed) {
-    if (exitCode === 0) return { ok: true, reason: message };
-    if (exitCode === 1) return { ok: false, reason: message || `The ${part} says the answer is wrong` };
-    if (exitCode === 2) return { ok: false, reason: message || `The ${part} says the output has the wrong format` };
-  }
-  const why = signal ? `it was stopped by ${signal}` : exitCode === 7 ? 'it gives points, and only right or wrong is supported here' : message || endOf(exitCode, { language }).replace(/^Exited/, 'it ended').replace(/^[A-Z][a-z]/, (start) => start.toLowerCase());
-  const hint = String(answer ?? '').trim() ? '' : ' This test has no expected output, which it may need.';
-  return { ok: false, failed: true, reason: `The ${part} itself failed, so this says nothing about your program: ${why.replace(/\.$/, '')}.${hint}` };
 }

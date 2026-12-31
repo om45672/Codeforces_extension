@@ -38,7 +38,7 @@ jobs:
       - name: Build, and check that the built file in the repository is up to date
         run: |
           npm run build
-          git diff --exit-code --stat -- extension/dist
+          git diff --exit-code --stat -- extension/dist extension/engine/shared
       - run: npm run package
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:

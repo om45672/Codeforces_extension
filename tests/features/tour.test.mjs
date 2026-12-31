@@ -34,7 +34,8 @@ function openTab({ dialog = null, sending = false, isOpen = true } = {}) {
   const panel = {
     isOpen,
     minimized: true,
-    hostReady: false,
+    runsOn: () => false,
+    settings: { language: 'python' },
     site: { name: 'Codeforces' },
     root: { querySelector: () => panel.dialog },
     dialog,
@@ -156,12 +157,12 @@ test('the steps are few, and say what is true', () => {
     }
   }
   assert.doesNotMatch(about({}, 'tests').text, /runner|Mac/);
-  assert.match(about({ hostReady: false }, 'tests').text, /needs the local runner/);
+  assert.match(about({ hostReady: false, language: 'Python' }, 'tests').text, /C\+\+ and C run right here\. Python needs the local runner/);
   assert.match(about({ hostReady: false, system: 'other' }, 'tests').text, /needs a computer with macOS, Windows or Linux/);
   assert.match(String(about({}, 'search').text), /⌘K/);
   assert.match(String(about({ system: 'linux' }, 'search').text), /Ctrl\+K/);
   assert.match(String(about({ system: 'windows' }, 'submit').text), /Ctrl\+(?:'|&#39;).*tests.*Ctrl\+Enter/);
-  assert.match(String(about({ system: 'other' }, 'submit').text), /^Submit .*Ctrl\+Enter/);
+  assert.match(String(about({ system: 'other', hostReady: false }, 'submit').text), /^Submit .*Ctrl\+Enter/);
   assert.match(String(about({ system: 'windows' }, 'hide').text), /Alt\+Shift\+E/);
   assert.match(about({ tests: 0 }, 'tests').text, /no samples/);
   assert.match(about({ interactive: true }, 'tests').text, /interactive/);

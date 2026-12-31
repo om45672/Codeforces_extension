@@ -1,4 +1,4 @@
-importScripts('background/sites.js', 'background/lock.js', 'background/notify.js', 'background/practice.js', 'background/revisit.js', 'background/judge.js', 'background/ocd.js');
+importScripts('background/sites.js', 'background/lock.js', 'background/notify.js', 'background/practice.js', 'background/revisit.js', 'background/judge.js', 'background/ocd.js', 'background/engine.js');
 
 const DAEMON_BASE = 'http://127.0.0.1:27125';
 
@@ -640,8 +640,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
   if (msg.type === 'cfse:native-ping') {
     const q = msg.refresh ? '?refresh=1' : '';
-    daemonJson(`/ping${q}`).then(sendResponse);
+    Promise.all([daemonJson(`/ping${q}`), self.cfseEngine.isAvailable()]).then(([res, builtin]) => sendResponse({ ...res, builtin }));
     return true;
+  }
+
+  // From the compiler inside the extension, for the page that asked
+  if (msg.type === 'cfse:engine-event') {
+    if (!sender.tab) sendToTab(msg.tabId, { type: 'cfse:native-event', event: msg.event });
+    return false;
   }
 
   if (msg.type === 'cfse:runner-pair') {
@@ -713,6 +719,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       sendResponse({ ok: false, error: 'Unknown request' });
       return false;
     }
+    if (msg.builtin) {
+      self.cfseEngine.request(msg.path, msg.body, sender.tab?.id).then(sendResponse);
+      return true;
+    }
     if (msg.type === 'cfse:daemon-stream') {
       void handleStreamingRun(sender.tab?.id, msg.body, msg.path);
       sendResponse({ ok: true });
@@ -731,6 +741,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
   if (msg.type === 'cfse:native-run') {
     const tabId = sender.tab?.id;
+    if (msg.builtin) {
+      self.cfseEngine.request('/run', msg.payload, tabId).then(sendResponse);
+      return true;
+    }
     void handleStreamingRun(tabId, msg.payload);
     sendResponse({ ok: true, id: msg.payload?.runId });
     return false;
@@ -741,6 +755,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       activeRunAbort.abort();
       activeRunAbort = null;
     }
+    void self.cfseEngine.cancel();
     daemonJson('/cancel', { method: 'POST', body: {} }).then(sendResponse);
     return true;
   }
@@ -760,6 +775,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
 
   if (msg.type === 'cfse:lint') {
+    if (msg.builtin) {
+      self.cfseEngine.request('/lint', { language: msg.language, code: msg.code, cppStd: msg.cppStd }).then(sendResponse);
+      return true;
+    }
     daemonJson('/lint', {
       method: 'POST',
       body: {

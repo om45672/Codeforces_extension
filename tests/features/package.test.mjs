@@ -20,6 +20,12 @@ function copyRepo(name) {
   run('git', ['add', '-A'], repo);
   run('git', ['-c', 'user.name=T', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'x', '--no-verify'], repo);
   fs.writeFileSync(path.join(repo, 'extension/local-token.json'), JSON.stringify({ token: TOKEN }));
+  // In place of the real compiler, which is a hundred megabytes
+  const llvm = path.join(repo, 'extension/engine/llvm');
+  fs.mkdirSync(llvm);
+  for (const file of ['bundle.js', 'llvm.core.wasm', 'llvm-resources.tar']) fs.writeFileSync(path.join(llvm, file), 'export {};\n');
+  const recipe = run(process.execPath, ['--input-type=module', '-e', "import { recipe } from './compiler.mjs'; process.stdout.write(recipe())"], repo);
+  fs.writeFileSync(path.join(llvm, 'about.json'), JSON.stringify({ recipe }));
   return repo;
 }
 
@@ -67,6 +73,22 @@ test('every file the browser is told to load is there', () => {
   };
   assert.ok(follow(path.join(extension, 'popup/popup.js')).size > 1);
   follow(path.join(folder, 'native-host/server.js'));
+});
+
+test('the built-in compiler is in it, unless it is old or not wanted', () => {
+  const inside = (list) => list.filter((n) => n.includes('/engine/llvm/')).length;
+  assert.equal(inside(names), 4);
+  const out = path.join(dataDir, 'without');
+  const packWith = (...args) => spawnSync(process.execPath, [path.join(repo, 'package.mjs'), '--out', out, ...args], { cwd: repo, encoding: 'utf8' });
+  assert.equal(packWith('--without-compiler').status, 0);
+  const less = run('unzip', ['-Z1', slashes(path.join(out, 'cf-side-editor.zip'))]).trim().split('\n');
+  assert.equal(inside(less), 0);
+  assert.equal(less.length, names.length - 4);
+  const about = path.join(repo, 'extension/engine/llvm/about.json');
+  const before = fs.readFileSync(about);
+  fs.writeFileSync(about, '{"recipe":"of an older version"}');
+  assert.match(packWith().stderr, /run `npm run compiler` first/);
+  fs.writeFileSync(about, before);
 });
 
 test('the same commit gives the same zip, and the checksum fits', () => {

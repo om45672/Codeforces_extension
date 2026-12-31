@@ -108,7 +108,7 @@ export class SettingsDialog {
   }
 
   render() {
-    const { settings, problem, toolchains, hostReady, compilers, site, hosted } = this.panel;
+    const { settings, problem, toolchains, hostReady, builtin, compilers, site, hosted } = this.panel;
     const fields = (list) => list.map((f) => field(f, settings[f.key]));
     const groups = this.panel.features.collect('settings');
     // Groups without a heading come first, or they would seem to belong to the heading before them.
@@ -123,16 +123,17 @@ export class SettingsDialog {
       return field(choice(key, label, options.length ? options : [['', 'None found']]), settings[key] || tools?.default || '');
     };
     this.part('runner').innerHTML = html`
+      ${builtin && row('Built-in compiler', `Runs C++ and C inside your browser, with bits/stdc++.h, pb_ds and deep recursion. Nothing to install, and your code stays on this ${COMPUTER}.${hostReady ? ' While the local runner is connected, that one is used.' : ''}`, html`<span class="badge" data-variant="secondary">${hostReady ? 'Ready' : 'In use'}</span>`)}
       ${row(
-        'Local runner',
-        hostReady ? `Connected. ${toolchains?.python?.options?.[0]?.version || 'Python not found'}, Java ${toolchains?.java?.available ? 'found' : 'not installed'}.` : HAS_RUNNER ? html`Not running. Start it once in ${TERMINAL}:<br /><code>${installCmd()}</code>` : NO_RUNNER,
+        builtin ? 'Local runner (optional)' : 'Local runner',
+        hostReady ? `Connected. ${toolchains?.python?.options?.[0]?.version || 'Python not found'}, Java ${toolchains?.java?.available ? 'found' : 'not installed'}.` : HAS_RUNNER ? html`${builtin ? 'For Python and Java, and to use the compilers of this computer. It is started once in' : 'Not running. Start it once in'} ${TERMINAL}:<br /><code>${installCmd()}</code>` : NO_RUNNER,
         html`<div class="cfse-pair">${!hostReady && HAS_RUNNER && html`<button type="button" class="btn" data-variant="outline" data-copy-install>${icon('copy')}Copy command</button>`}<button type="button" class="btn" data-variant="outline" data-ping>${icon('reset')}${hostReady ? 'Check again' : 'Retry'}</button></div>`
       )}
       ${row('Limits for this problem', 'Milliseconds and megabytes. Taken from the page unless you change them.', html`<div class="cfse-pair">
         <input type="number" class="input" data-limit="timeLimitMs" aria-label="Time limit in milliseconds" min="100" max="30000" step="100" value="${problem.timeLimitMsOverride || problem.timeLimitMs}" />
         <input type="number" class="input" data-limit="memoryLimitMb" aria-label="Memory limit in megabytes" min="16" max="2048" value="${problem.memoryLimitMbOverride || problem.memoryLimitMb}" /></div>`)}
-      ${compilerRow('cppCompiler', 'C++ compiler', toolchains?.cpp)}
-      ${compilerRow('cCompiler', 'C compiler', toolchains?.c)}
+      ${(hostReady || !builtin) && html`${compilerRow('cppCompiler', 'C++ compiler', toolchains?.cpp)}
+      ${compilerRow('cCompiler', 'C compiler', toolchains?.c)}`}
       ${fields(RUNNER_FIELDS)}
       ${added('runner')}
       <h3>Files on this ${COMPUTER}</h3>

@@ -154,6 +154,8 @@ write(
   `## Colour themes (tm-themes ${version('tm-themes')})\n\nColours are taken from: ${THEME_LIST.map((t) => t.name).join(', ')}.\n\n${themeSection(themeNotices)}\n\n` +
   `## CF Themer\n\nThe readability guard in \`extension/src/ui/readability.js\` follows the approach of [CF Themer](https://github.com/rigvedrajput/cf-themer).\n\n\`\`\`\n${fs.readFileSync(path.join(ROOT, 'vendor/cf-themer.LICENSE'), 'utf8').trim()}\n\`\`\`\n` +
   `\n## Cult UI\n\nThe hand-drawn arrow in \`extension/src/ui/squiggle.js\` and on the website is the Squiggle Arrow of [Cult UI](https://cult-ui.com).\n\n\`\`\`\n${fs.readFileSync(path.join(ROOT, 'vendor/cult-ui.LICENSE'), 'utf8').trim()}\n\`\`\`\n` +
+  `\n${fs.readFileSync(path.join(ROOT, 'vendor/compiler/NOTICES.md'), 'utf8')}\n` +
+  `${['COPYING.RUNTIME', 'COPYING3'].map((file) => `\`\`\`\n${fs.readFileSync(path.join(ROOT, 'vendor/gcc', file), 'utf8').trim()}\n\`\`\`\n`).join('\n')}` +
   `\n${fs.readFileSync(path.join(ROOT, 'vendor/website-notices.md'), 'utf8')}`
 );
 

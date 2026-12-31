@@ -124,7 +124,7 @@ class SubmitGuard {
       tests: this.testStates(job),
       running: this.isRunning(job),
       compileFailed: this.isAbout(job) && this.compileFailed,
-      hostReady: panel.hostReady,
+      hostReady: Boolean(panel.runsOn()),
     });
     if (!reason) return true;
     const choice = await this.ask(reason);

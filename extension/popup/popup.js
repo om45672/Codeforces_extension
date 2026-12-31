@@ -46,9 +46,13 @@ function change(patch) {
 
 function showRunner(res) {
   const [dot, label] = $('runner').children;
-  dot.className = `cfse-dot ${res?.ok ? 'ok' : 'err'}`;
-  label.textContent = res?.ok ? 'Runner connected' : 'Runner off';
+  dot.className = `cfse-dot ${res?.ok || res?.builtin ? 'ok' : 'err'}`;
+  label.textContent = res?.ok ? 'Runner connected' : res?.builtin ? 'Compiler ready' : 'Runner off';
   $('tools').hidden = false;
+  if (!res?.ok && res?.builtin) {
+    $('tools').innerHTML = html`<dl class="cfse-tools"><dt>C++</dt><dd>Clang 22, built in</dd><dt>C</dt><dd>Clang 22, built in</dd></dl>`;
+    return;
+  }
   if (!res?.ok && !HAS_RUNNER) {
     $('tools').innerHTML = html`<div class="cfse-install"><p>${NO_RUNNER}</p></div>`;
     return;

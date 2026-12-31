@@ -93,7 +93,15 @@ test('scripts of a page cannot reach the panel, and the extension asks for no mo
   // With an open root, any script on a problem page could put a program into the editor and press Run.
   assert.match(source('src/ui/panel.js'), /attachShadow\(\{ mode: 'closed' \}\)/);
   const manifest = JSON.parse(source('manifest.json'));
-  assert.deepEqual(manifest.permissions.toSorted(), ['alarms', 'notifications', 'scripting', 'storage', 'unlimitedStorage']);
+  assert.deepEqual(manifest.permissions.toSorted(), ['alarms', 'notifications', 'offscreen', 'scripting', 'storage', 'unlimitedStorage']);
   assert.equal(manifest.web_accessible_resources, undefined, 'local-token.json stays private');
   assert.equal(manifest.externally_connectable, undefined);
+});
+
+test('a new user sees a light page with a dark editor in GitHub Dark', async () => {
+  const { DEFAULT_SETTINGS } = await import('../../extension/src/state/defaults.js');
+  const { lookOf, themeFor } = await import('../../extension/src/ui/theme.js');
+  assert.equal(lookOf(DEFAULT_SETTINGS).label, 'Light page, dark editor');
+  assert.equal(themeFor(DEFAULT_SETTINGS).name, 'GitHub Dark');
+  assert.equal(themeFor({ ...DEFAULT_SETTINGS, darkTheme: 'gone' }).name, 'GitHub Dark');
 });

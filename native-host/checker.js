@@ -1,42 +1,10 @@
 import path from 'node:path';
 import { removeFolder } from './platform.js';
-import { compareOutputs, normalizeNewlines, runProgram } from './runner.js';
-import { prepareTool, readVerdict, writeTestFiles } from './testlib/tool.js';
+import { endOf, runProgram } from './runner.js';
+import { builtinChecker, readVerdict } from './shared/judging.js';
+import { prepareTool, writeTestFiles } from './testlib/tool.js';
 
 const CHECKER_TIMEOUT_MS = 15000;
-
-const words = (text) => normalizeNewlines(text).split(/\s+/).filter(Boolean);
-/** Lines without the ones that are empty, and with single spaces. */
-const lines = (text) => normalizeNewlines(text).split('\n').map((line) => words(line).join(' ')).filter(Boolean);
-const short = (text) => (text.length > 60 ? `${text.slice(0, 60)}…` : text);
-
-/** Compares two lists in which the order does not matter. `what` names an entry. */
-function compareUnordered(expected, actual, what) {
-  const left = new Map();
-  for (const item of expected) left.set(item, (left.get(item) || 0) + 1);
-  for (const item of actual) {
-    const count = left.get(item);
-    if (count === undefined) return { ok: false, reason: `The ${what} "${short(item)}" is not in the expected output` };
-    if (count === 0) return { ok: false, reason: `The ${what} "${short(item)}" comes up too often` };
-    left.set(item, count - 1);
-  }
-  const missing = [...left].find(([, count]) => count > 0);
-  return missing ? { ok: false, reason: `The ${what} "${short(missing[0])}" is missing` } : { ok: true, reason: '' };
-}
-
-/** `(answer, output, checker) => ({ ok, reason })` */
-const BUILTINS = {
-  case: (answer, output) => {
-    const [expected, actual] = [words(answer), words(output)];
-    const at = expected.findIndex((word, i) => word.toLowerCase() !== actual[i]?.toLowerCase());
-    if (at !== -1 && at < actual.length) return { ok: false, reason: `Word ${at + 1}: expected "${short(expected[at])}", got "${short(actual[at])}"` };
-    if (expected.length !== actual.length) return { ok: false, reason: `Expected ${expected.length} words, got ${actual.length}` };
-    return { ok: true, reason: '' };
-  },
-  lines: (answer, output) => compareUnordered(lines(answer), lines(output), 'line'),
-  tokens: (answer, output) => compareUnordered(words(answer), words(output), 'word'),
-  numbers: (answer, output, { tolerance }) => compareOutputs(answer, output, 'float', tolerance),
-};
 
 /**
  * Decides whether an output is right when more than one answer is.
@@ -48,11 +16,7 @@ const BUILTINS = {
  */
 export async function prepareChecker(checker, context) {
   if (!checker) return null;
-  if (checker.kind === 'builtin') {
-    const compare = Object.hasOwn(BUILTINS, checker.name) ? BUILTINS[checker.name] : null;
-    if (!compare) return { ok: false, error: `There is no checker called "${checker.name}".`, diagnostics: [] };
-    return { ok: true, needsAnswer: true, check: async ({ output, answer }) => ({ failed: false, ...compare(answer ?? '', output ?? '', checker) }) };
-  }
+  if (checker.kind === 'builtin') return builtinChecker(checker);
 
   const tool = await prepareTool('checker', checker, context);
   if (!tool.ok) return tool;
@@ -65,7 +29,7 @@ export async function prepareChecker(checker, context) {
       const files = writeTestFiles(dir, { input, output, answer });
       const res = await runProgram({ ...plan, dir, args: [...plan.args, ...files.map((file) => path.basename(file))] }, '', { timeoutMs: CHECKER_TIMEOUT_MS, controller: context.controller, measureMemory: false });
       if (res.timedOut) return { ok: false, failed: true, reason: `The checker did not finish within ${CHECKER_TIMEOUT_MS / 1000} seconds, so this says nothing about your program.` };
-      return { failed: false, ...readVerdict(res, { part: 'checker', language: plan.language, answer }) };
+      return { failed: false, ...readVerdict(res, { part: 'checker', language: plan.language, answer, endOf }) };
     } finally {
       await removeFolder(dir);
     }

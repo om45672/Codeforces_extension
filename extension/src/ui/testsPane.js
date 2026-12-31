@@ -291,7 +291,7 @@ export class TestsPane {
   async fullOutput(id) {
     const { actual, actualTruncated } = this.results.get(id);
     if (!actualTruncated) return actual;
-    const res = await this.panel.daemon(`/run/output?testId=${encodeURIComponent(id)}`);
+    const res = await this.panel.daemon(`/run/output?testId=${encodeURIComponent(id)}`, null, { builtin: this.current?.builtin });
     if (res?.ok && res.output.length <= MAX_EXPECTED_CHARS) return res.output;
     this.panel.toast({
       title: 'This output is too long to keep',
@@ -390,9 +390,14 @@ export class TestsPane {
     panel.features.emit('onRunStart', this.current);
     await panel.saveDraftNow();
     if (settings.autoSaveToDisk && panel.hostReady) panel.saveToDisk(code);
+    // Something may have been started since the page was opened
+    if (!panel.runsOn()) await panel.pingHost();
+    const builtin = panel.runsOn() === 'builtin';
+    this.current.builtin = builtin;
 
     const res = await panel.send({
       type: 'cfse:native-run',
+      builtin,
       payload: await panel.features.pipe('runRequest', {
         runId,
         language: settings.language,
@@ -406,7 +411,7 @@ export class TestsPane {
         settings: Object.fromEntries(['cppCompiler', 'cppStd', 'cCompiler', 'cStd', 'pythonBin', 'compileFlags', 'defineLocal', 'debugMode'].map((k) => [k, settings[k]])),
       }),
     });
-    if (!res?.ok) this.hostFailed(res?.error || 'The local runner did not answer.');
+    if (!res?.ok && this.runId === runId) this.hostFailed(res?.error || `The ${builtin ? 'built-in compiler' : 'local runner'} did not answer.`);
   }
 
   async cancel() {
@@ -429,7 +434,7 @@ export class TestsPane {
   async hostFailed(text) {
     this.panel.runnerWanted = true;
     await this.panel.pingHost();
-    if (this.panel.hostReady) {
+    if (this.panel.runsOn()) {
       this.setLog({ verdict: 'RE', title: 'The run was interrupted', text });
       this.finish('Interrupted', 'RE');
       this.show(LOG);
@@ -439,7 +444,11 @@ export class TestsPane {
     }
   }
 
-  /** Events streamed from the local runner. */
+  runnerAnswered() {
+    if (!this.current?.builtin) this.panel.setHost(true);
+  }
+
+  /** Events streamed from the local runner or the built-in compiler. */
   onEvent(ev) {
     if (!ev || !this.runId || (ev.runId && ev.runId !== this.runId)) return;
     const handler = {
@@ -448,7 +457,7 @@ export class TestsPane {
       compile_error: () => {
         // The checker does not compile. Its lines are not lines of the solution.
         if (ev.part) {
-          this.panel.setHost(true);
+          this.runnerAnswered();
           this.setLog({ verdict: 'CE', title: `The ${ev.part} does not compile`, text: ev.output || 'Compilation failed.' });
           this.finish(`The ${ev.part} does not compile`, 'CE');
           this.show(LOG);
@@ -456,14 +465,14 @@ export class TestsPane {
         }
         const diagnostics = ev.diagnostics || [];
         const errors = diagnostics.filter((d) => d.severity === 'error').length;
-        this.panel.setHost(true);
+        this.runnerAnswered();
         this.panel.editor.setDiagnostics(diagnostics);
         this.setLog({ verdict: 'CE', title: 'Compilation error', text: ev.output || 'Compilation failed.', diagnostics });
         this.finish(errors ? `Does not compile · ${errors} error${errors > 1 ? 's' : ''}` : 'Does not compile', 'CE');
         this.show(LOG);
       },
       compile_done: () => {
-        this.panel.setHost(true);
+        this.runnerAnswered();
         if (ev.diagnostics?.length) this.panel.editor.setDiagnostics(ev.diagnostics);
         if (ev.warnings) this.setLog({ verdict: 'WARN', title: 'Compiler warnings', text: ev.warnings, diagnostics: ev.diagnostics || [] });
         this.say('Running…');

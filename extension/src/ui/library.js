@@ -409,7 +409,7 @@ class HeaderShelf extends Shelf {
 
   async render() {
     if (!this.panel.hostReady) {
-      this.el.innerHTML = html`<div class="cfse-empty">${icon('terminal')}<b>The local runner is not running</b>${HAS_RUNNER ? html`<p>Headers are files on this ${COMPUTER}. Start the runner once in ${TERMINAL}:</p><code>${installCmd()}</code>` : html`<p>${NO_RUNNER}</p>`}</div>`;
+      this.el.innerHTML = html`<div class="cfse-empty">${icon('terminal')}<b>The local runner is not running</b>${HAS_RUNNER ? html`<p>Headers of your own are files on this ${COMPUTER}, so only the local runner can use them. Start the runner once in ${TERMINAL}:</p><code>${installCmd()}</code>` : html`<p>${NO_RUNNER}</p>`}</div>`;
       return;
     }
     this.files = (await this.request('list')).headers || [];

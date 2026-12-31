@@ -5,11 +5,11 @@ import { prepareChecker } from './checker.js';
 import { runConsole } from './console.js';
 import { endedByTimeLimit, measureHelper, withLimits } from './measure.js';
 import { COMPUTER, EXE, IS_LINUX, IS_MAC, IS_WINDOWS, OWN_GROUP, UTF8_ENV, crashReason, expandHome, killTree, pathWith, removeFolder, startProgram, whyRefused } from './platform.js';
-import { DEBUG_TIME_FACTOR, debugEnv, debugFlags, explainReport } from './sanitize.js';
+import { DEBUG_TIME_FACTOR, debugEnv, debugFlags } from './sanitize.js';
+import { MAX_OUTPUT_BYTES, compareOutputs, failureOf as failureIn, normalizeNewlines, parseDiagnostics, splitFlags, truncateText } from './shared/judging.js';
+import { runTests } from './shared/testing.js';
 import { brokenHeaderFlags, findToolchains, installHint, stackFlags, standardFor } from './toolchains.js';
 
-const MAX_PREVIEW_BYTES = 48 * 1024;
-const MAX_OUTPUT_BYTES = 32 * 1024 * 1024; // 32 MB safety cap to stop runaway prints
 /**
  * How much longer than its limit a program may take by the clock. macOS checks a new program when it first starts
  * and holds a crashed one while it writes a report, and neither is the program's fault. Endless loops do not get
@@ -28,6 +28,8 @@ const DEFAULT_SOLUTIONS_DIR = path.join(DATA_DIR, 'solutions');
 export const HEADERS_DIR = path.join(DATA_DIR, 'headers');
 const TEMPLATES_FILE = path.join(DATA_DIR, 'templates.json');
 const SNIPPETS_FILE = path.join(DATA_DIR, 'snippets.json');
+
+export { compareOutputs, normalizeNewlines, parseDiagnostics, splitFlags, truncateText };
 
 let cachedToolchains = null;
 
@@ -49,177 +51,6 @@ export const helperHere = () => measureHelper(detectToolchains(false), path.join
 
 /** Stack for a program. The checks of the debug mode need more of it. */
 export const stackBytesOf = (plan) => STACK_BYTES * (plan.debug ? 2 : 1);
-
-export function truncateText(text, maxBytes = MAX_PREVIEW_BYTES) {
-  if (typeof text !== 'string') return { text: '', truncated: false };
-  const buf = Buffer.from(text, 'utf8');
-  if (buf.length <= maxBytes) return { text, truncated: false };
-  // Avoid cutting in the middle of a multi-byte UTF-8 character
-  let end = maxBytes;
-  while (end > 0 && (buf[end] & 0b11000000) === 0b10000000) end--;
-  return {
-    text: buf.subarray(0, end).toString('utf8') + `\n… [truncated, ${buf.length} bytes total]`,
-    truncated: true,
-  };
-}
-
-export function normalizeNewlines(s) {
-  return String(s ?? '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
-}
-
-function tokenize(s) {
-  return normalizeNewlines(s).trim().split(/\s+/).filter(Boolean);
-}
-
-function splitTrimmedLines(s) {
-  const lines = normalizeNewlines(s).split('\n').map((l) => l.trimEnd());
-  while (lines.length > 0 && lines[lines.length - 1] === '') lines.pop();
-  return lines;
-}
-
-function isFloatToken(tok) {
-  return /^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/.test(tok);
-}
-
-export function compareOutputs(expectedRaw, actualRaw, mode = 'tokens', floatEps = 1e-6) {
-  const expected = normalizeNewlines(expectedRaw);
-  const actual = normalizeNewlines(actualRaw);
-
-  if (mode === 'exact') {
-    const ok = expected === actual;
-    return { ok, reason: ok ? '' : 'Exact output mismatch' };
-  }
-
-  if (mode === 'lines') {
-    const expLines = splitTrimmedLines(expected);
-    const actLines = splitTrimmedLines(actual);
-    const len = Math.max(expLines.length, actLines.length);
-    for (let i = 0; i < len; i++) {
-      if (expLines[i] !== actLines[i]) {
-        return {
-          ok: false,
-          reason: `Line ${i + 1} differs`,
-          diffIndex: i,
-        };
-      }
-    }
-    return { ok: true, reason: '' };
-  }
-
-  if (mode === 'float') {
-    const expTok = tokenize(expected);
-    const actTok = tokenize(actual);
-    if (expTok.length !== actTok.length) {
-      return {
-        ok: false,
-        reason: `Token count mismatch: expected ${expTok.length}, got ${actTok.length}`,
-      };
-    }
-    const eps = Number.isFinite(Number(floatEps)) && Number(floatEps) > 0 ? Number(floatEps) : 1e-6;
-    for (let i = 0; i < expTok.length; i++) {
-      const e = expTok[i];
-      const a = actTok[i];
-      if (e === a) continue;
-      if (isFloatToken(e) && isFloatToken(a)) {
-        const ef = Number(e);
-        const af = Number(a);
-        const absDiff = Math.abs(ef - af);
-        const relDiff = absDiff / Math.max(1, Math.abs(ef));
-        if (Number.isFinite(af) && (absDiff <= eps || relDiff <= eps)) continue;
-        return {
-          ok: false,
-          reason: `Token ${i + 1}: expected ${e}, got ${a} (diff ${absDiff.toExponential(2)})`,
-        };
-      }
-      return {
-        ok: false,
-        reason: `Token ${i + 1}: expected "${e}", got "${a}"`,
-      };
-    }
-    return { ok: true, reason: '' };
-  }
-
-  // Default: 'tokens' (standard Codeforces whitespace-insensitive checker)
-  const expTok = tokenize(expected);
-  const actTok = tokenize(actual);
-  if (expTok.length !== actTok.length) {
-    return {
-      ok: false,
-      reason: `Token count mismatch: expected ${expTok.length}, got ${actTok.length}`,
-    };
-  }
-  for (let i = 0; i < expTok.length; i++) {
-    if (expTok[i] !== actTok[i]) {
-      return {
-        ok: false,
-        reason: `Token ${i + 1}: expected "${expTok[i].slice(0, 40)}", got "${actTok[i].slice(0, 40)}"`,
-      };
-    }
-  }
-  return { ok: true, reason: '' };
-}
-
-export function parseDiagnostics(stderrText, language, sourceFileName) {
-  const diags = [];
-  const text = String(stderrText || '');
-  // Compilers on Windows write C:\folder\solution.cpp:3:5, and some mix both kinds of slashes.
-  const nameOf = (file) => file.split(/[\\/]/).pop();
-  const baseName = nameOf(sourceFileName || '');
-
-  if (language === 'cpp' || language === 'c') {
-    const regex = /^(.+?):(\d+):(?:(\d+):)?\s*(fatal error|error|warning|note):\s*(.+)$/gm;
-    let m;
-    while ((m = regex.exec(text)) !== null) {
-      const file = nameOf(m[1]);
-      if (baseName && file !== baseName) continue;
-      const severity = m[4] === 'note' ? 'info' : m[4] === 'warning' ? 'warning' : 'error';
-      diags.push({
-        line: Number(m[2]),
-        col: m[3] ? Number(m[3]) : 1,
-        severity,
-        message: m[5].trim(),
-      });
-      if (diags.length >= 40) break;
-    }
-  } else if (language === 'python') {
-    const regex = /File "[^"]+", line (\d+)/g;
-    let lastLine = null;
-    let m;
-    while ((m = regex.exec(text)) !== null) {
-      lastLine = Number(m[1]);
-    }
-    const lines = text.trim().split('\n');
-    const msg = lines[lines.length - 1] || 'Python error';
-    if (lastLine) {
-      diags.push({ line: lastLine, col: 1, severity: 'error', message: msg });
-    }
-  } else if (language === 'java') {
-    const regex = /^(.+\.java):(\d+):\s*(error|warning):\s*(.+)$/gm;
-    let m;
-    while ((m = regex.exec(text)) !== null) {
-      diags.push({
-        line: Number(m[2]),
-        col: 1,
-        severity: m[3] === 'warning' ? 'warning' : 'error',
-        message: m[4].trim(),
-      });
-      if (diags.length >= 40) break;
-    }
-  }
-
-  return diags;
-}
-
-export function splitFlags(flagStr) {
-  if (!flagStr || typeof flagStr !== 'string') return [];
-  const out = [];
-  const regex = /"([^"]*)"|'([^']*)'|(\S+)/g;
-  let m;
-  while ((m = regex.exec(flagStr)) !== null) {
-    out.push(m[1] ?? m[2] ?? m[3]);
-  }
-  return out;
-}
 
 function parseMaxRssBytes(timeOutput) {
   if (!timeOutput) return null;
@@ -553,26 +384,7 @@ export function endOf(exitCode, { language } = {}, platform = process.platform) 
 }
 
 /** Why a run failed before its output matters: `{ verdict, reason, diagnostics }`, or null when it ended well. */
-export function failureOf(res, { plan, timeoutMs, memoryLimitBytes = Infinity }) {
-  const fail = (verdict, reason, diagnostics = []) => ({ verdict, reason, diagnostics });
-  if (res.startError) return fail('RE', res.startError);
-  if (res.timedOut) return fail('TLE', `Exceeded time limit (${timeoutMs} ms)`);
-  if (res.outputLimited) return fail('OLE', `Output exceeded ${Math.round(MAX_OUTPUT_BYTES / (1024 * 1024))} MB`);
-  if (res.signal || res.exitCode !== 0) {
-    const report = plan.debug ? explainReport(res.stderr, plan.fileName, res) : null;
-    if (report) return fail('RE', report.reason, report.diagnostics);
-    return fail(
-      'RE',
-      res.signal ? `Terminated by signal ${res.signal}` : endOf(res.exitCode, plan),
-      plan.language === 'python' && res.stderr ? parseDiagnostics(res.stderr, 'python', plan.fileName) : []
-    );
-  }
-  // The checks of the debug mode need far more memory than the program itself.
-  if (!plan.debug && res.memoryBytes !== null && res.memoryBytes > memoryLimitBytes) {
-    return fail('MLE', `Peak memory ${(res.memoryBytes / (1024 * 1024)).toFixed(1)} MB exceeded ${Math.round(memoryLimitBytes / (1024 * 1024))} MB`);
-  }
-  return null;
-}
+export const failureOf = (res, about) => failureIn(res, { ...about, endOf });
 
 /** Full outputs of the last run that were too long to send along with the results. */
 const longOutputs = new Map();
@@ -588,7 +400,7 @@ export function fullOutput(testId) {
 }
 
 export async function executeRun(request, emit, controller) {
-  const { runId, language = 'cpp', code = '', tests = [], compareMode = 'tokens', floatEps = 1e-6, settings = {} } = request;
+  const { runId, language = 'cpp', code = '', settings = {} } = request;
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cf-side-editor-'));
   controller.tmpDir = tmpDir;
   longOutputs.clear();
@@ -633,69 +445,14 @@ export async function executeRun(request, emit, controller) {
       return;
     }
 
-    const limit = Math.max(100, Math.min(30000, Number(request.timeLimitMs) || 2000));
-    const timeoutMs = plan.debug ? limit * DEBUG_TIME_FACTOR : limit;
-    const memoryLimitBytes = Math.max(16, Number(request.memoryLimitMb) || 256) * 1024 * 1024;
-    let passedCount = 0;
-    let overallVerdict = tests.length === 0 ? 'NO_TESTS' : 'AC';
-    let maxTimeMs = 0;
-    let maxMemoryBytes = 0;
-
-    for (let i = 0; i < tests.length; i++) {
-      if (cancelled()) return;
-      const test = tests[i];
-      const testId = test.id ?? String(i);
-      emit({ type: 'test_start', runId, index: i, testId });
-
-      const res = await runProgram(plan, test.input, { timeoutMs, controller });
-      if (cancelled()) return;
-
-      const elapsedMs = Math.round(res.elapsedMs);
-      maxTimeMs = Math.max(maxTimeMs, elapsedMs);
-      maxMemoryBytes = Math.max(maxMemoryBytes, res.memoryBytes || 0);
-
-      const expected = typeof test.expected === 'string' ? test.expected : '';
-      let result = failureOf(res, { plan, timeoutMs, memoryLimitBytes });
-      if (!result && checker && (expected || !checker.needsAnswer)) {
-        const { ok, reason, failed } = await checker.check({ input: test.input ?? '', output: res.stdout, answer: expected });
-        if (cancelled()) return;
-        result = { verdict: failed ? 'WARN' : ok ? 'AC' : 'WA', reason, failed };
-      }
-      if (!result && !checker && expected) {
-        const { ok, reason } = compareOutputs(expected, res.stdout, compareMode, floatEps);
-        result = { verdict: ok ? 'AC' : 'WA', reason };
-      }
-      result ||= { verdict: 'RAN', reason: 'No expected output provided' };
-      const { verdict, reason = '', diagnostics = [] } = result;
-
-      if (verdict === 'AC' || verdict === 'RAN') passedCount++;
-      else if (overallVerdict === 'AC') overallVerdict = verdict;
-
-      const actual = truncateText(res.stdout);
-      if (actual.truncated) keepLongOutput(testId, res.stdout);
-      const stderr = truncateText(res.stderr);
-      emit({
-        type: 'test_result',
-        runId,
-        index: i,
-        testId,
-        verdict,
-        reason,
-        elapsedMs,
-        memoryBytes: res.memoryBytes,
-        exitCode: res.exitCode,
-        signal: res.signal,
-        actual: actual.text,
-        actualTruncated: actual.truncated,
-        stderr: stderr.text,
-        stderrTruncated: stderr.truncated,
-        diagnostics,
-        // The checker broke. The solution may be right or wrong.
-        ...(result.failed ? { judgeFailed: true } : {}),
-      });
-    }
-
-    emit({ type: 'run_complete', runId, overallVerdict, passedCount, totalCount: tests.length, maxTimeMs, maxMemoryBytes: maxMemoryBytes || null });
+    await runTests(request, {
+      emit, checker, plan,
+      timeFactor: plan.debug ? DEBUG_TIME_FACTOR : 1,
+      run: (input, limits) => runProgram(plan, input, { ...limits, controller }),
+      isCancelled: cancelled,
+      failureOf,
+      keepOutput: keepLongOutput,
+    });
   } catch (err) {
     emit({ type: 'run_error', runId, error: err?.message || String(err) });
   } finally {

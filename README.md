@@ -4,9 +4,9 @@ A code editor beside every Codeforces and AtCoder problem, for Chrome and other 
 
 **[See it and try it](https://om45672.github.io/Codeforces_extension/)** · **[Download the zip](https://github.com/om45672/Codeforces_extension/releases/latest/download/cf-side-editor.zip)** · [All releases](https://github.com/om45672/Codeforces_extension/releases)
 
-| Works in any Chromium browser | Also needs the local runner (macOS, Windows, Linux) |
+| Works right away, from Chrome 137 on | With the optional local runner (macOS, Windows, Linux) |
 | --- | --- |
-| Editor, templates, snippets, themes, submitting with live verdicts, contest bar, history, notes, editorials, revisiting problems | Running tests, stress tests, debug mode, the console for interactive problems, clangd, headers, VS Code, solutions on GitHub |
+| Editor, running C++ and C with the built-in compiler, stress tests, debug mode, the console for interactive problems, templates, snippets, themes, submitting with live verdicts, contest bar, history, notes, editorials, revisiting problems | Python and Java, your own compilers, clangd, headers, VS Code, solutions on GitHub |
 
 Not affiliated with Codeforces or AtCoder.
 
@@ -35,7 +35,13 @@ Not affiliated with Codeforces or AtCoder.
   - Import your VS Code snippet files, and keep headers such as `debug.h` for local runs.
   - Supports placeholders: `{{CURSOR}}`, `{{PROBLEM_NAME}}`, `{{CONTEST_ID}}`, `{{INDEX}}`, `{{URL}}`, `{{DATE}}`, `{{TIME_LIMIT}}`, `{{MEMORY_LIMIT}}`.
   - Syncs templates to `~/.cf-side-editor/templates.json` when the local runner is connected.
-- **Local test runner** for macOS, Windows and Linux:
+- **Built-in compiler**, so that tests of C++ and C run with nothing to install:
+  - Clang 22, compiled to WebAssembly, is part of the extension. Your code is compiled and run in the browser, and is sent nowhere.
+  - `<bits/stdc++.h>`, the ordered set and the rest of **pb_ds** (the original files of GCC), `__gcd`, `_Find_first` and testlib work.
+  - Recursion as deep as on the judges: a DFS over a path of 10^6 nodes runs in milliseconds. Endless recursion is reported.
+  - The first run takes three or four seconds, later ones about two. Programs usually take up to twice as long as outside a browser.
+  - `long` and `size_t` have 32 bits here, so use `long long`. AVX instructions and your own headers need the local runner.
+- **Local test runner** for macOS, Windows and Linux, which takes over once you install it:
   - Automatically scrapes all sample tests from the page (on Codeforces both the multi-line `<div class="test-example-line">` and classic `<br>` formats, on AtCoder both current and old contests).
   - Add, edit, delete, reset, and run individual or all test cases. A strip shows the result of every test at a glance.
   - Displays `AC`, `WA` (with inline character diff), `TLE` (auto-initialized from problem TL, stops everything the program started), `MLE`, `OLE`, `RE`, and `CE` (with clickable line jump links).
@@ -103,7 +109,7 @@ A page of the site can only ask to show a problem, to keep you in a contest and 
 
 ### With one command
 
-For running tests you need [Node.js](https://nodejs.org) 18 or newer and a C++ compiler. GCC also has `<bits/stdc++.h>`.
+C++ and C run without any of this. The local runner is for Python, Java, your own compilers, clangd and saving to disk. It needs [Node.js](https://nodejs.org) 18 or newer and, for C++, a compiler. GCC also has `<bits/stdc++.h>`.
 
 | System | A C++ compiler |
 | --- | --- |
@@ -124,7 +130,7 @@ For running tests you need [Node.js](https://nodejs.org) 18 or newer and a C++ c
 
 ### From the Chrome Web Store
 
-Add it to Chrome, and everything but the local runner works. To run tests on your computer, open a problem, press Run and copy the command that the panel shows. It is the one above with a key in it that connects this browser, so there is nothing to load or reload. Each browser has a command of its own.
+Add it to Chrome, and tests of C++ and C run. If you want the local runner too, copy its command from Settings → *Running*. It is the one above with a key in it that connects this browser, so there is nothing to load or reload. Each browser has a command of its own.
 
 ### With the zip, or without the runner
 
@@ -198,7 +204,7 @@ The interface is put together from existing open-source work:
 - [CF Themer](https://github.com/rigvedrajput/cf-themer) (MIT): the way colours inside problems are kept readable
 - [testlib](https://github.com/MikeMirzayanov/testlib) (MIT): checkers, in `native-host/testlib`
 
-Licence texts are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Everything is vendored as generated files, so building needs no `node_modules`.
+Licence texts are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Everything but the compiler is vendored as generated files, so building needs no `node_modules`.
 
 ## Development & Tests
 
@@ -210,11 +216,16 @@ Features live in `extension/src/features/`, one file each. `registry.js` there l
 node dev-extension.mjs --site http://localhost:3100 --out ../cfse-dev
 ```
 
+`extension/engine/` is the built-in compiler: `engine.js` answers the same requests as the local runner, `deepStack.js` rewrites the compiled programs so that recursion can be deep, `wasi.js` is the system they see. `compiler.mjs` downloads Clang and the libraries, each pinned by its checksum. `native-host/shared/` is the judging code of both, and `build.mjs` copies it.
+
 What differs between the judges is listed in `extension/src/sites.js`: reading a page (`cf/`, `ac/`), compilers, verdicts and page styles. The rest of the panel does not know which site it is on.
 
 ```bash
 # Rebuild extension/dist/ and syntax-check all files
 node build.mjs
+
+# Put the built-in compiler into extension/engine/llvm/ (100 MB, not in git). Without it only the local runner runs code.
+npm run compiler
 
 # Regenerate the vendored icons, themes, components and editor (only when upgrading them)
 npm install && npm run vendor

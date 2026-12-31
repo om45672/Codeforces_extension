@@ -132,7 +132,7 @@ export class ConsolePane {
   deliver(message) {
     const { runId } = this.tests;
     this.sending = this.sending.then(async () => {
-      const res = await this.panel.daemon('/run/input', { runId, ...message });
+      const res = await this.panel.daemon('/run/input', { runId, ...message }, { builtin: this.tests.current?.builtin });
       // A program that ended just before is said so by the status line.
       if (!res?.ok && this.tests.runId === runId && this.live) this.panel.toast({ title: 'The input was not sent', description: res?.error, category: 'warning' });
     });

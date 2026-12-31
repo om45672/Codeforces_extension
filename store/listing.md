@@ -29,8 +29,12 @@ PRACTICE
 • Notes, and reminders to solve a problem again
 • All hints stay closed while a contest runs
 
-RUNNING TESTS (OPTIONAL)
-Tests run with your own compiler, on your own computer. A web extension cannot do that alone, so this part needs a small free program, the local runner, for macOS, Windows and Linux. The extension shows the one command that sets it up. It needs Node.js and, for C++, a compiler. With it you also get stress tests, a debug mode and a console for interactive problems. Everything else works without it.
+RUNNING TESTS
+• A C++ and C compiler is built in. Press Run and the samples are checked, with nothing to install
+• Deep recursion, bits/stdc++.h and the ordered set (pb_ds) work as on the judges
+• Stress tests, custom checkers, a debug mode that finds the line of a bug, and a console for interactive problems
+• Your code is compiled and run on your own computer
+Python, Java or your own compilers need a small free program as well, the local runner. Settings shows the one command for it.
 
 FOR MEMBERS OF OCD
 OCD (ocd-repo.vercel.app) is a practice site for a college. If you use it in this browser:
@@ -85,6 +89,12 @@ When the user presses Submit, the extension opens the judge's own submit page in
 Shows the verdict of a submission when the user is in another tab or program, and at most one reminder a day for problems the user chose to solve again.
 ```
 
+**offscreen**
+
+```
+The built-in C++ compiler and the programs it makes run in web workers, so that a long computation does not block a page and can be stopped. A service worker cannot start workers, so an offscreen document does. It is opened when the user runs code and closes itself after some minutes without use.
+```
+
 **alarms**
 
 ```
@@ -108,6 +118,8 @@ kenkoooo.com: the public list of AtCoder problem difficulties, downloaded when t
 
 **Remote code:** No, I am not using remote code.
 
+The compiler (Clang, as WebAssembly) and its libraries are files of the package. The programs it runs are made on this computer from the code that the user writes in the editor, and run in WebAssembly without access to the browser, pages, files or the network. `wasm-unsafe-eval` in the manifest is for this.
+
 **Data usage**, tick these two:
 
 - Personally identifiable information: the user name on the judge, which the OCD page gets to check that it is the registered one
@@ -128,6 +140,6 @@ No user name or password. Additional instructions:
 ```
 1. Open https://codeforces.com/problemset/problem/4/A. The editor opens on the right. No account is needed to write code and use templates, themes and notes.
 2. Submitting uses the reviewer's own Codeforces login. Without one, the submit page asks to sign in.
-3. Run needs the optional local runner. Without it, pressing Run shows how to set it up. That is expected.
+3. Paste a C++ solution and press Run. The built-in compiler checks it on the samples. The first run takes some seconds. Python and Java need the optional local runner, and Run then shows how to set it up. That is expected.
 4. OCD (ocd-repo.vercel.app) is a practice site for members of one college and needs an approved account. Keeping people in a contest's tab only happens there, after they press "Enter contest" and agree to the rules shown, and ends when the contest does, when they press "Finish early" or when they close the tab. The code is in background/lock.js.
 ```

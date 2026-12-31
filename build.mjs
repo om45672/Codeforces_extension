@@ -117,7 +117,15 @@ function build(outFile, entry) {
   console.log(`Built ${path.relative(process.cwd(), outFile)} (${kb} KB)`);
 }
 
+/** The compiler inside the extension judges as the local runner does, with the same code. */
+function copyShared() {
+  const [from, to] = [path.join(ROOT, 'native-host', 'shared'), path.join(ROOT, 'extension', 'engine', 'shared')];
+  fs.mkdirSync(to, { recursive: true });
+  for (const file of fs.readdirSync(from)) fs.writeFileSync(path.join(to, file), `// Copied from native-host/shared/${file} by build.mjs. Do not edit.\n${fs.readFileSync(path.join(from, file), 'utf8')}`);
+}
+
+copyShared();
 for (const [outFile, entry] of TARGETS) build(outFile, entry);
 const others = ['extension/background.js', 'extension/src/submit-autofill.js', 'extension/popup/popup.js'].map((f) => path.join(ROOT, f));
-for (const file of [...others, ...scriptsIn('extension/background'), ...scriptsIn('native-host')]) execFileSync(process.execPath, ['--check', file]);
+for (const file of [...others, ...scriptsIn('extension/background'), ...scriptsIn('extension/engine').filter((f) => !f.includes('llvm')), ...scriptsIn('native-host')]) execFileSync(process.execPath, ['--check', file]);
 console.log('Syntax checks passed.');

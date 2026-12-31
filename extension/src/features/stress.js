@@ -467,9 +467,13 @@ class StressTest {
     if (this.saveTimer) this.save();
 
     if (!panel.hostReady) await panel.pingHost();
-    const checker = panel.hostReady ? await panel.features.get('judge')?.checkerFor?.() : null;
+    // All three programs have to run in the same place
+    const places = Object.values(programs).map(({ language }) => panel.runsOn(language));
+    const builtin = places.includes('builtin') && !places.includes(null) && !places.includes('runner');
+    job.ready = panel.hostReady || builtin;
+    const checker = job.ready ? await panel.features.get('judge')?.checkerFor?.() : null;
     if (this.job !== job) return;
-    const res = panel.hostReady && await panel.daemon('/stress', {
+    const res = job.ready && await panel.daemon('/stress', {
       runId: job.runId,
       ...programs,
       runs: job.runs,
@@ -481,7 +485,7 @@ class StressTest {
       floatEps: Number(settings.floatEps) || 1e-6,
       checker,
       settings: Object.fromEntries(RUNNER_SETTINGS.map((key) => [key, settings[key]])),
-    }, { stream: true });
+    }, { stream: true, builtin });
     if (this.job === job && !res?.ok) this.hostFailed(res?.error || '');
   }
 
@@ -514,9 +518,9 @@ class StressTest {
     await panel.pingHost();
     if (this.job !== job) return;
     if (/context invalidated/i.test(error) || !chrome.runtime?.id) this.end({ kind: 'error', title: 'The extension was updated', note: 'Reload this page to go on.' });
-    else if (!panel.hostReady) this.end({ kind: 'error', title: 'The local runner is off', ...(HAS_RUNNER ? { note: `Start it once in ${TERMINAL}, then try again:`, command: installCmd() } : { note: NO_RUNNER }) });
+    else if (!panel.hostReady && !job.ready) this.end({ kind: 'error', title: panel.builtin ? 'This needs the local runner' : 'The local runner is off', ...(HAS_RUNNER ? { note: panel.builtin ? `Without it, all three programs have to be in C++ or C. Start it once in ${TERMINAL}, then try again:` : `Start it once in ${TERMINAL}, then try again:`, command: installCmd() } : { note: NO_RUNNER }) });
     else if (/^not found/i.test(error)) this.end({ kind: 'error', title: 'The local runner is out of date', note: `Update it once in ${TERMINAL}, then try again:`, command: installCmd() });
-    else this.end({ kind: 'error', title: 'The stress test was interrupted', note: error || 'The local runner did not answer.' });
+    else this.end({ kind: 'error', title: 'The stress test was interrupted', note: error || 'Nothing answered.' });
   }
 
   /** The runner does one thing at a time, and the user has just asked for the other one. */

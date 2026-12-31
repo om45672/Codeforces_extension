@@ -2423,13 +2423,13 @@ public class Main {
 const DEFAULT_SETTINGS = {
   autoOpen: true,
   hideSidebar: true,
-  restylePage: true,
+  restylePage: false,
   panelWidthPct: 60,
   bottomHeightPx: 270,
   testsPosition: 'side',
   sidePaneWidthPx: 268,
   theme: 'dark',
-  darkTheme: 'tokyo-night',
+  darkTheme: 'github-dark-default',
   lightTheme: 'github-light-default',
   statementZoom: 1,
   variableHints: true,
@@ -4508,7 +4508,7 @@ class ConsolePane {
   deliver(message) {
     const { runId } = this.tests;
     this.sending = this.sending.then(async () => {
-      const res = await this.panel.daemon('/run/input', { runId, ...message });
+      const res = await this.panel.daemon('/run/input', { runId, ...message }, { builtin: this.tests.current?.builtin });
       // A program that ended just before is said so by the status line.
       if (!res?.ok && this.tests.runId === runId && this.live) this.panel.toast({ title: 'The input was not sent', description: res?.error, category: 'warning' });
     });
@@ -4811,7 +4811,7 @@ class TestsPane {
   async fullOutput(id) {
     const { actual, actualTruncated } = this.results.get(id);
     if (!actualTruncated) return actual;
-    const res = await this.panel.daemon(`/run/output?testId=${encodeURIComponent(id)}`);
+    const res = await this.panel.daemon(`/run/output?testId=${encodeURIComponent(id)}`, null, { builtin: this.current?.builtin });
     if (res?.ok && res.output.length <= MAX_EXPECTED_CHARS) return res.output;
     this.panel.toast({
       title: 'This output is too long to keep',
@@ -4910,9 +4910,14 @@ class TestsPane {
     panel.features.emit('onRunStart', this.current);
     await panel.saveDraftNow();
     if (settings.autoSaveToDisk && panel.hostReady) panel.saveToDisk(code);
+    // Something may have been started since the page was opened
+    if (!panel.runsOn()) await panel.pingHost();
+    const builtin = panel.runsOn() === 'builtin';
+    this.current.builtin = builtin;
 
     const res = await panel.send({
       type: 'cfse:native-run',
+      builtin,
       payload: await panel.features.pipe('runRequest', {
         runId,
         language: settings.language,
@@ -4926,7 +4931,7 @@ class TestsPane {
         settings: Object.fromEntries(['cppCompiler', 'cppStd', 'cCompiler', 'cStd', 'pythonBin', 'compileFlags', 'defineLocal', 'debugMode'].map((k) => [k, settings[k]])),
       }),
     });
-    if (!res?.ok) this.hostFailed(res?.error || 'The local runner did not answer.');
+    if (!res?.ok && this.runId === runId) this.hostFailed(res?.error || `The ${builtin ? 'built-in compiler' : 'local runner'} did not answer.`);
   }
 
   async cancel() {
@@ -4949,7 +4954,7 @@ class TestsPane {
   async hostFailed(text) {
     this.panel.runnerWanted = true;
     await this.panel.pingHost();
-    if (this.panel.hostReady) {
+    if (this.panel.runsOn()) {
       this.setLog({ verdict: 'RE', title: 'The run was interrupted', text });
       this.finish('Interrupted', 'RE');
       this.show(LOG);
@@ -4959,7 +4964,11 @@ class TestsPane {
     }
   }
 
-  /** Events streamed from the local runner. */
+  runnerAnswered() {
+    if (!this.current?.builtin) this.panel.setHost(true);
+  }
+
+  /** Events streamed from the local runner or the built-in compiler. */
   onEvent(ev) {
     if (!ev || !this.runId || (ev.runId && ev.runId !== this.runId)) return;
     const handler = {
@@ -4968,7 +4977,7 @@ class TestsPane {
       compile_error: () => {
         // The checker does not compile. Its lines are not lines of the solution.
         if (ev.part) {
-          this.panel.setHost(true);
+          this.runnerAnswered();
           this.setLog({ verdict: 'CE', title: `The ${ev.part} does not compile`, text: ev.output || 'Compilation failed.' });
           this.finish(`The ${ev.part} does not compile`, 'CE');
           this.show(LOG);
@@ -4976,14 +4985,14 @@ class TestsPane {
         }
         const diagnostics = ev.diagnostics || [];
         const errors = diagnostics.filter((d) => d.severity === 'error').length;
-        this.panel.setHost(true);
+        this.runnerAnswered();
         this.panel.editor.setDiagnostics(diagnostics);
         this.setLog({ verdict: 'CE', title: 'Compilation error', text: ev.output || 'Compilation failed.', diagnostics });
         this.finish(errors ? `Does not compile · ${errors} error${errors > 1 ? 's' : ''}` : 'Does not compile', 'CE');
         this.show(LOG);
       },
       compile_done: () => {
-        this.panel.setHost(true);
+        this.runnerAnswered();
         if (ev.diagnostics?.length) this.panel.editor.setDiagnostics(ev.diagnostics);
         if (ev.warnings) this.setLog({ verdict: 'WARN', title: 'Compiler warnings', text: ev.warnings, diagnostics: ev.diagnostics || [] });
         this.say('Running…');
@@ -5515,9 +5524,13 @@ class StressTest {
     if (this.saveTimer) this.save();
 
     if (!panel.hostReady) await panel.pingHost();
-    const checker = panel.hostReady ? await panel.features.get('judge')?.checkerFor?.() : null;
+    // All three programs have to run in the same place
+    const places = Object.values(programs).map(({ language }) => panel.runsOn(language));
+    const builtin = places.includes('builtin') && !places.includes(null) && !places.includes('runner');
+    job.ready = panel.hostReady || builtin;
+    const checker = job.ready ? await panel.features.get('judge')?.checkerFor?.() : null;
     if (this.job !== job) return;
-    const res = panel.hostReady && await panel.daemon('/stress', {
+    const res = job.ready && await panel.daemon('/stress', {
       runId: job.runId,
       ...programs,
       runs: job.runs,
@@ -5529,7 +5542,7 @@ class StressTest {
       floatEps: Number(settings.floatEps) || 1e-6,
       checker,
       settings: Object.fromEntries(RUNNER_SETTINGS.map((key) => [key, settings[key]])),
-    }, { stream: true });
+    }, { stream: true, builtin });
     if (this.job === job && !res?.ok) this.hostFailed(res?.error || '');
   }
 
@@ -5562,9 +5575,9 @@ class StressTest {
     await panel.pingHost();
     if (this.job !== job) return;
     if (/context invalidated/i.test(error) || !chrome.runtime?.id) this.end({ kind: 'error', title: 'The extension was updated', note: 'Reload this page to go on.' });
-    else if (!panel.hostReady) this.end({ kind: 'error', title: 'The local runner is off', ...(HAS_RUNNER ? { note: `Start it once in ${TERMINAL}, then try again:`, command: installCmd() } : { note: NO_RUNNER }) });
+    else if (!panel.hostReady && !job.ready) this.end({ kind: 'error', title: panel.builtin ? 'This needs the local runner' : 'The local runner is off', ...(HAS_RUNNER ? { note: panel.builtin ? `Without it, all three programs have to be in C++ or C. Start it once in ${TERMINAL}, then try again:` : `Start it once in ${TERMINAL}, then try again:`, command: installCmd() } : { note: NO_RUNNER }) });
     else if (/^not found/i.test(error)) this.end({ kind: 'error', title: 'The local runner is out of date', note: `Update it once in ${TERMINAL}, then try again:`, command: installCmd() });
-    else this.end({ kind: 'error', title: 'The stress test was interrupted', note: error || 'The local runner did not answer.' });
+    else this.end({ kind: 'error', title: 'The stress test was interrupted', note: error || 'Nothing answered.' });
   }
 
   /** The runner does one thing at a time, and the user has just asked for the other one. */
@@ -5842,7 +5855,7 @@ class SettingsDialog {
   }
 
   render() {
-    const { settings, problem, toolchains, hostReady, compilers, site, hosted } = this.panel;
+    const { settings, problem, toolchains, hostReady, builtin, compilers, site, hosted } = this.panel;
     const fields = (list) => list.map((f) => field(f, settings[f.key]));
     const groups = this.panel.features.collect('settings');
     // Groups without a heading come first, or they would seem to belong to the heading before them.
@@ -5857,16 +5870,17 @@ class SettingsDialog {
       return field(choice(key, label, options.length ? options : [['', 'None found']]), settings[key] || tools?.default || '');
     };
     this.part('runner').innerHTML = html`
+      ${builtin && row('Built-in compiler', `Runs C++ and C inside your browser, with bits/stdc++.h, pb_ds and deep recursion. Nothing to install, and your code stays on this ${COMPUTER}.${hostReady ? ' While the local runner is connected, that one is used.' : ''}`, html`<span class="badge" data-variant="secondary">${hostReady ? 'Ready' : 'In use'}</span>`)}
       ${row(
-        'Local runner',
-        hostReady ? `Connected. ${toolchains?.python?.options?.[0]?.version || 'Python not found'}, Java ${toolchains?.java?.available ? 'found' : 'not installed'}.` : HAS_RUNNER ? html`Not running. Start it once in ${TERMINAL}:<br /><code>${installCmd()}</code>` : NO_RUNNER,
+        builtin ? 'Local runner (optional)' : 'Local runner',
+        hostReady ? `Connected. ${toolchains?.python?.options?.[0]?.version || 'Python not found'}, Java ${toolchains?.java?.available ? 'found' : 'not installed'}.` : HAS_RUNNER ? html`${builtin ? 'For Python and Java, and to use the compilers of this computer. It is started once in' : 'Not running. Start it once in'} ${TERMINAL}:<br /><code>${installCmd()}</code>` : NO_RUNNER,
         html`<div class="cfse-pair">${!hostReady && HAS_RUNNER && html`<button type="button" class="btn" data-variant="outline" data-copy-install>${icon('copy')}Copy command</button>`}<button type="button" class="btn" data-variant="outline" data-ping>${icon('reset')}${hostReady ? 'Check again' : 'Retry'}</button></div>`
       )}
       ${row('Limits for this problem', 'Milliseconds and megabytes. Taken from the page unless you change them.', html`<div class="cfse-pair">
         <input type="number" class="input" data-limit="timeLimitMs" aria-label="Time limit in milliseconds" min="100" max="30000" step="100" value="${problem.timeLimitMsOverride || problem.timeLimitMs}" />
         <input type="number" class="input" data-limit="memoryLimitMb" aria-label="Memory limit in megabytes" min="16" max="2048" value="${problem.memoryLimitMbOverride || problem.memoryLimitMb}" /></div>`)}
-      ${compilerRow('cppCompiler', 'C++ compiler', toolchains?.cpp)}
-      ${compilerRow('cCompiler', 'C compiler', toolchains?.c)}
+      ${(hostReady || !builtin) && html`${compilerRow('cppCompiler', 'C++ compiler', toolchains?.cpp)}
+      ${compilerRow('cCompiler', 'C compiler', toolchains?.c)}`}
       ${fields(RUNNER_FIELDS)}
       ${added('runner')}
       <h3>Files on this ${COMPUTER}</h3>
@@ -7640,7 +7654,7 @@ class SubmitGuard {
       tests: this.testStates(job),
       running: this.isRunning(job),
       compileFailed: this.isAbout(job) && this.compileFailed,
-      hostReady: panel.hostReady,
+      hostReady: Boolean(panel.runsOn()),
     });
     if (!reason) return true;
     const choice = await this.ask(reason);
@@ -11137,6 +11151,7 @@ return { hasRoom, showTour, TOUR_CSS };
 
 // --- extension/src/features/tour.js ---
 const __mod_48 = (() => {
+const { LANGUAGES } = __mod_12;
 const { SYSTEM, keyLabel } = __mod_11;
 const { finishTour, isTourDue, onTourFinished } = __mod_13;
 const { html } = __mod_7;
@@ -11145,12 +11160,13 @@ const { TOUR_CSS, showTour } = __mod_47;
 const SETTLE_MS = 350;
 const LOOK_AGAIN_MS = 400;
 
-const canRun = (system) => system !== 'other';
+const canRun = ({ system, hostReady }) => hostReady || system !== 'other';
 
 /** What running tests takes, as far as the panel knows it at this moment. */
-function aboutRunning(what, { system, hostReady }) {
-  if (!canRun(system)) return `Running ${what} needs a computer with macOS, Windows or Linux, so here you check your code by submitting it.`;
-  return hostReady ? '' : `Running ${what} needs the local runner, which is not connected yet: Settings has the command.`;
+function aboutRunning(what, { system, hostReady, language = 'This language' }) {
+  if (hostReady) return '';
+  if (!canRun({ system, hostReady })) return `Running ${what} needs a computer with macOS, Windows or Linux, so here you check your code by submitting it.`;
+  return `C++ and C run right here. ${language} needs the local runner, which is not connected yet: Settings has the command.`;
 }
 
 function aboutTests({ interactive, tests, ...state }) {
@@ -11164,7 +11180,8 @@ function aboutTests({ interactive, tests, ...state }) {
  * `state` is asked when a step is shown, as the local runner may answer in the meantime.
  */
 function tourSteps(state) {
-  const { system, siteName, interactive } = state();
+  const { system, hostReady, siteName, interactive } = state();
+  const runs = canRun({ system, hostReady });
   const key = (keys) => html`<kbd class="kbd">${keyLabel(keys, system)}</kbd>`;
   const verdict = `the verdict appears ${interactive ? 'in the panel' : 'above the tests'}`;
   return [
@@ -11172,9 +11189,9 @@ function tourSteps(state) {
     { id: 'tests', parts: ['.cfse-tests', '.cfse-tests-title'], side: 'top', about: () => aboutTests(state()) },
     {
       id: 'submit',
-      parts: [canRun(system) ? '.cfse-main' : '#cfse-submit'],
+      parts: [runs ? '.cfse-main' : '#cfse-submit'],
       side: 'bottom',
-      about: () => (canRun(system)
+      about: () => (runs
         ? { title: 'Run it, then submit', text: html`Run ${key("⌘'")} ${interactive ? 'starts your program' : 'tries your code on the tests'}. Submit ${key('⌘↵')} sends it to ${siteName} with your login, and ${verdict}.` }
         : { title: 'Submit from here', text: html`Submit ${key('⌘↵')} sends your code to ${siteName} with your login, and ${verdict}.` }),
     },
@@ -11194,7 +11211,8 @@ function tour(panel, show = showTour) {
 
   const state = () => ({
     system: SYSTEM,
-    hostReady: panel.hostReady,
+    hostReady: Boolean(panel.runsOn()),
+    language: LANGUAGES[panel.settings.language].label,
     siteName: panel.site.name,
     interactive: panel.tests.console.on,
     tests: panel.tests.tests.length,
@@ -11504,7 +11522,7 @@ return { THEMES, EASINGS };
 // --- extension/src/ui/theme.js ---
 const __mod_53 = (() => {
 const { THEMES, EASINGS } = __mod_52;
-const DEFAULT_THEME_IDS = { dark: 'tokyo-night', light: 'github-light-default' };
+const DEFAULT_THEME_IDS = { dark: 'github-dark-default', light: 'github-light-default' };
 
 /**
  * The four ways the page and the editor can be combined. `theme` is the editor's mode and
@@ -12158,7 +12176,7 @@ class HeaderShelf extends Shelf {
 
   async render() {
     if (!this.panel.hostReady) {
-      this.el.innerHTML = html`<div class="cfse-empty">${icon('terminal')}<b>The local runner is not running</b>${HAS_RUNNER ? html`<p>Headers are files on this ${COMPUTER}. Start the runner once in ${TERMINAL}:</p><code>${installCmd()}</code>` : html`<p>${NO_RUNNER}</p>`}</div>`;
+      this.el.innerHTML = html`<div class="cfse-empty">${icon('terminal')}<b>The local runner is not running</b>${HAS_RUNNER ? html`<p>Headers of your own are files on this ${COMPUTER}, so only the local runner can use them. Start the runner once in ${TERMINAL}:</p><code>${installCmd()}</code>` : html`<p>${NO_RUNNER}</p>`}</div>`;
       return;
     }
     this.files = (await this.request('list')).headers || [];
@@ -14135,11 +14153,15 @@ const SIDE_BY_SIDE_MIN_PX = 560;
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
+/** What the compiler inside the extension knows. */
+const BUILTIN_LANGUAGES = ['cpp', 'c'];
+
 /** Why tests cannot run, and the way out. */
-function runnerTrouble(error, connectedBefore) {
+function runnerTrouble(error, connectedBefore, language) {
   if (/context invalidated/i.test(error)) return { text: 'The extension was updated. Reload this page to go on.' };
   if (/token mismatch/i.test(error)) return { text: 'Tests cannot run until you reload the extension at chrome://extensions.' };
   if (!HAS_RUNNER) return { text: NO_RUNNER, expected: true };
+  if (language) return { text: `${language} runs in a small free program on this ${COMPUTER}. Set it up once in ${TERMINAL}, then press Retry. C++ and C run without it.`, command: installCmd() };
   if (!connectedBefore) return { text: `Tests run in a small free program on this ${COMPUTER}. Set it up once in ${TERMINAL}, then press Retry:`, command: installCmd() };
   return { text: `Tests cannot run: the local runner is off. Start it once in ${TERMINAL}:`, command: installCmd() };
 }
@@ -14259,7 +14281,9 @@ class SideEditorPanel {
     this.snippetPacks = snippetPacks;
     this.compilers = problem.sidebarCompilers || [];
     this.toolchains = null;
+    /** Whether the local runner answers, and whether the extension has its own compiler. See `runsOn`. */
     this.hostReady = false;
+    this.builtin = false;
     this.isOpen = this.hosted || Boolean(settings.autoOpen);
     this.minimized = false;
     this.focusMode = false;
@@ -14531,7 +14555,7 @@ class SideEditorPanel {
       this.applyDimensions();
       this.paint();
       this.appearance.render();
-      this.renderRunner();
+      this.showHost();
       this.renderStatus(this.editor.status());
       saveSettings(patch);
       this.features.emit('onSettings', patch);
@@ -14762,8 +14786,15 @@ class SideEditorPanel {
     this.toast({ title, undo: () => this.editor.run('undo') });
   }
 
+  /** What runs code in a language: 'runner', 'builtin' (the compiler inside the extension), or null when nothing here can. */
+  runsOn(language = this.settings.language) {
+    if (this.hostReady && this.toolchains?.[language]?.available !== false) return 'runner';
+    if (this.builtin && BUILTIN_LANGUAGES.includes(language)) return 'builtin';
+    return this.hostReady ? 'runner' : null; // the runner says what is missing
+  }
+
   checksWhileTyping() {
-    return this.hostReady && this.settings.liveDiagnostics !== false && ['cpp', 'c'].includes(this.settings.language);
+    return this.runsOn() && this.settings.liveDiagnostics !== false && ['cpp', 'c'].includes(this.settings.language);
   }
 
   lintSoon(delay = LINT_DELAY_MS) {
@@ -14773,7 +14804,7 @@ class SideEditorPanel {
     this.lintTimer = setTimeout(async () => {
       const seq = this.lintSeq;
       const { language, cppStd } = this.settings;
-      const res = await this.send({ type: 'cfse:lint', code: this.editor.getValue(), language, cppStd: cppStd || 'c++23' });
+      const res = await this.send({ type: 'cfse:lint', builtin: this.runsOn() === 'builtin', code: this.editor.getValue(), language, cppStd: cppStd || 'c++23' });
       if (seq !== this.lintSeq) return;
       this.checkerMissing = res?.available === false;
       // Another tab was checked in between, or the computer was too busy.
@@ -14834,7 +14865,8 @@ class SideEditorPanel {
     const chosen = { cpp: cppCompiler, c: cCompiler }[language] || tools?.default;
     const compiler = (tools?.options?.find((o) => o.path === chosen) || tools?.options?.[0])?.path?.split(/[\\/]/).pop().replace(/\.exe$/i, '');
     const label = language === 'cpp' ? (cppStd || 'c++23').toUpperCase() : LANGUAGES[language].label;
-    this.$('host').lastElementChild.textContent = this.hostReady && compiler ? `${label}, ${compiler}` : label;
+    const on = this.runsOn();
+    this.$('host').lastElementChild.textContent = on === 'builtin' ? `${label}, built-in` : on && compiler ? `${label}, ${compiler}` : label;
   }
 
   renderLimits() {
@@ -14863,20 +14895,32 @@ class SideEditorPanel {
   /** `ok` is null while the first answer is awaited. */
   setHost(ok, error = '') {
     this.hostReady = Boolean(ok);
+    this.hostError = error;
+    this.hostAsked = ok !== null;
+    this.showHost();
+  }
+
+  /** Also after the language changed, as each can run somewhere else. */
+  showHost() {
+    const [ok, error] = [this.hostAsked ? this.hostReady : null, this.hostError || ''];
+    const on = this.runsOn();
     const button = this.$('host');
-    button.firstElementChild.className = `cfse-dot ${ok === null ? '' : ok ? 'ok' : 'err'}`;
-    button.dataset.tip = ok === null ? 'Looking for the local runner…' : ok ? 'Local runner connected' : HAS_RUNNER ? `Local runner offline. ${error.split('\n')[0]}` : NO_RUNNER;
+    button.firstElementChild.className = `cfse-dot ${ok === null ? '' : on ? 'ok' : 'err'}`;
+    button.dataset.tip = ok === null ? 'Getting ready to run code…'
+      : on === 'builtin' ? 'Runs with the built-in compiler, inside your browser'
+        : on ? 'Local runner connected' : HAS_RUNNER ? `Local runner offline. ${error.split('\n')[0]}` : NO_RUNNER;
     const banner = this.$('banner');
-    const { text, command, expected } = runnerTrouble(error, this.runnerUsed);
+    const { text, command, expected } = runnerTrouble(error, this.runnerUsed, this.builtin && LANGUAGES[this.settings.language].label);
     banner.querySelector('p').innerHTML = html`${text} ${command && html`<code>${command}</code>`}`;
     banner.querySelector('[data-action="copyInstall"]').hidden = !command;
     // Writing and submitting works without the runner, so nobody hears about it before they want to run something
-    banner.hidden = ok !== false || Boolean(expected) || !(this.runnerUsed || this.runnerWanted);
+    banner.hidden = ok === null || Boolean(on) || Boolean(expected) || !(this.runnerUsed || this.runnerWanted);
     this.renderRunner();
   }
 
   async pingHost(refresh = false) {
     const res = await this.send({ type: 'cfse:native-ping', refresh });
+    this.builtin = Boolean(res?.builtin);
     if (!res?.ok) {
       this.setHost(false, res?.error || '');
       return;
@@ -14952,9 +14996,10 @@ class SideEditorPanel {
   /**
    * Asks the local runner. `body` makes it a POST. Resolves to its answer, `{ ok: false, error }` when that fails.
    * With `stream` the answer comes as events with the `runId` of the body, through the features' `onNativeEvent`.
+   * With `builtin` the compiler inside the extension is asked instead. It knows what runs code: /run, /stress, /lint and /cancel.
    */
-  daemon(path, body = null, { stream = false } = {}) {
-    return this.send({ type: stream ? 'cfse:daemon-stream' : 'cfse:daemon', path, body });
+  daemon(path, body = null, { stream = false, builtin = false } = {}) {
+    return this.send({ type: stream ? 'cfse:daemon-stream' : 'cfse:daemon', path, body, builtin });
   }
 
   /**

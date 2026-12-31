@@ -1,13 +1,14 @@
 {
   "name": "cf-side-editor",
-  "version": "1.3.1",
+  "version": "1.4.0",
   "private": true,
-  "description": "Chrome extension adding a side-by-side Codeforces editor with templates, a local test runner for Mac, Windows and Linux, and auto-submit.",
+  "description": "Chrome extension adding a side-by-side Codeforces editor with templates, a built-in C++ compiler, an optional local test runner for Mac, Windows and Linux, and auto-submit.",
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "package": "node build.mjs && node package.mjs",
-    "store": "node build.mjs && node package.mjs --store",
+    "compiler": "node compiler.mjs",
+    "package": "node build.mjs && node compiler.mjs && node package.mjs",
+    "store": "node build.mjs && node compiler.mjs && node package.mjs --store",
     "assets": "node generate-assets.mjs",
     "vendor": "node vendor.mjs",
     "test": "node tests/test-runner.mjs && node --test \"tests/features/*.test.mjs\""

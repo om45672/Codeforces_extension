@@ -21,12 +21,12 @@ https://om45672.github.io/Codeforces_extension/
    - Click "Load unpacked" and pick the folder "extension" inside
      "cf-side-editor"
 
-   Open any problem and the editor is there. Writing code, submitting,
+   Open any problem and the editor is there. Running C++ and C, submitting,
    verdicts, themes, history and notes need nothing else.
 
-3. To run tests on your own computer
+3. For Python, Java or your own compilers (optional)
 
-   You need Node.js 18 or newer (https://nodejs.org) and a C++ compiler.
+   You need Node.js 18 or newer (https://nodejs.org) and, for C++, a compiler.
    Then run one command. It needs no administrator and no sudo.
 
    Mac, in Terminal

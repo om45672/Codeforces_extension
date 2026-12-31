@@ -63,11 +63,15 @@ const SIDE_BY_SIDE_MIN_PX = 560;
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
+/** What the compiler inside the extension knows. */
+const BUILTIN_LANGUAGES = ['cpp', 'c'];
+
 /** Why tests cannot run, and the way out. */
-function runnerTrouble(error, connectedBefore) {
+function runnerTrouble(error, connectedBefore, language) {
   if (/context invalidated/i.test(error)) return { text: 'The extension was updated. Reload this page to go on.' };
   if (/token mismatch/i.test(error)) return { text: 'Tests cannot run until you reload the extension at chrome://extensions.' };
   if (!HAS_RUNNER) return { text: NO_RUNNER, expected: true };
+  if (language) return { text: `${language} runs in a small free program on this ${COMPUTER}. Set it up once in ${TERMINAL}, then press Retry. C++ and C run without it.`, command: installCmd() };
   if (!connectedBefore) return { text: `Tests run in a small free program on this ${COMPUTER}. Set it up once in ${TERMINAL}, then press Retry:`, command: installCmd() };
   return { text: `Tests cannot run: the local runner is off. Start it once in ${TERMINAL}:`, command: installCmd() };
 }
@@ -187,7 +191,9 @@ export class SideEditorPanel {
     this.snippetPacks = snippetPacks;
     this.compilers = problem.sidebarCompilers || [];
     this.toolchains = null;
+    /** Whether the local runner answers, and whether the extension has its own compiler. See `runsOn`. */
     this.hostReady = false;
+    this.builtin = false;
     this.isOpen = this.hosted || Boolean(settings.autoOpen);
     this.minimized = false;
     this.focusMode = false;
@@ -459,7 +465,7 @@ export class SideEditorPanel {
       this.applyDimensions();
       this.paint();
       this.appearance.render();
-      this.renderRunner();
+      this.showHost();
       this.renderStatus(this.editor.status());
       saveSettings(patch);
       this.features.emit('onSettings', patch);
@@ -690,8 +696,15 @@ export class SideEditorPanel {
     this.toast({ title, undo: () => this.editor.run('undo') });
   }
 
+  /** What runs code in a language: 'runner', 'builtin' (the compiler inside the extension), or null when nothing here can. */
+  runsOn(language = this.settings.language) {
+    if (this.hostReady && this.toolchains?.[language]?.available !== false) return 'runner';
+    if (this.builtin && BUILTIN_LANGUAGES.includes(language)) return 'builtin';
+    return this.hostReady ? 'runner' : null; // the runner says what is missing
+  }
+
   checksWhileTyping() {
-    return this.hostReady && this.settings.liveDiagnostics !== false && ['cpp', 'c'].includes(this.settings.language);
+    return this.runsOn() && this.settings.liveDiagnostics !== false && ['cpp', 'c'].includes(this.settings.language);
   }
 
   lintSoon(delay = LINT_DELAY_MS) {
@@ -701,7 +714,7 @@ export class SideEditorPanel {
     this.lintTimer = setTimeout(async () => {
       const seq = this.lintSeq;
       const { language, cppStd } = this.settings;
-      const res = await this.send({ type: 'cfse:lint', code: this.editor.getValue(), language, cppStd: cppStd || 'c++23' });
+      const res = await this.send({ type: 'cfse:lint', builtin: this.runsOn() === 'builtin', code: this.editor.getValue(), language, cppStd: cppStd || 'c++23' });
       if (seq !== this.lintSeq) return;
       this.checkerMissing = res?.available === false;
       // Another tab was checked in between, or the computer was too busy.
@@ -762,7 +775,8 @@ export class SideEditorPanel {
     const chosen = { cpp: cppCompiler, c: cCompiler }[language] || tools?.default;
     const compiler = (tools?.options?.find((o) => o.path === chosen) || tools?.options?.[0])?.path?.split(/[\\/]/).pop().replace(/\.exe$/i, '');
     const label = language === 'cpp' ? (cppStd || 'c++23').toUpperCase() : LANGUAGES[language].label;
-    this.$('host').lastElementChild.textContent = this.hostReady && compiler ? `${label}, ${compiler}` : label;
+    const on = this.runsOn();
+    this.$('host').lastElementChild.textContent = on === 'builtin' ? `${label}, built-in` : on && compiler ? `${label}, ${compiler}` : label;
   }
 
   renderLimits() {
@@ -791,20 +805,32 @@ export class SideEditorPanel {
   /** `ok` is null while the first answer is awaited. */
   setHost(ok, error = '') {
     this.hostReady = Boolean(ok);
+    this.hostError = error;
+    this.hostAsked = ok !== null;
+    this.showHost();
+  }
+
+  /** Also after the language changed, as each can run somewhere else. */
+  showHost() {
+    const [ok, error] = [this.hostAsked ? this.hostReady : null, this.hostError || ''];
+    const on = this.runsOn();
     const button = this.$('host');
-    button.firstElementChild.className = `cfse-dot ${ok === null ? '' : ok ? 'ok' : 'err'}`;
-    button.dataset.tip = ok === null ? 'Looking for the local runner…' : ok ? 'Local runner connected' : HAS_RUNNER ? `Local runner offline. ${error.split('\n')[0]}` : NO_RUNNER;
+    button.firstElementChild.className = `cfse-dot ${ok === null ? '' : on ? 'ok' : 'err'}`;
+    button.dataset.tip = ok === null ? 'Getting ready to run code…'
+      : on === 'builtin' ? 'Runs with the built-in compiler, inside your browser'
+        : on ? 'Local runner connected' : HAS_RUNNER ? `Local runner offline. ${error.split('\n')[0]}` : NO_RUNNER;
     const banner = this.$('banner');
-    const { text, command, expected } = runnerTrouble(error, this.runnerUsed);
+    const { text, command, expected } = runnerTrouble(error, this.runnerUsed, this.builtin && LANGUAGES[this.settings.language].label);
     banner.querySelector('p').innerHTML = html`${text} ${command && html`<code>${command}</code>`}`;
     banner.querySelector('[data-action="copyInstall"]').hidden = !command;
     // Writing and submitting works without the runner, so nobody hears about it before they want to run something
-    banner.hidden = ok !== false || Boolean(expected) || !(this.runnerUsed || this.runnerWanted);
+    banner.hidden = ok === null || Boolean(on) || Boolean(expected) || !(this.runnerUsed || this.runnerWanted);
     this.renderRunner();
   }
 
   async pingHost(refresh = false) {
     const res = await this.send({ type: 'cfse:native-ping', refresh });
+    this.builtin = Boolean(res?.builtin);
     if (!res?.ok) {
       this.setHost(false, res?.error || '');
       return;
@@ -880,9 +906,10 @@ export class SideEditorPanel {
   /**
    * Asks the local runner. `body` makes it a POST. Resolves to its answer, `{ ok: false, error }` when that fails.
    * With `stream` the answer comes as events with the `runId` of the body, through the features' `onNativeEvent`.
+   * With `builtin` the compiler inside the extension is asked instead. It knows what runs code: /run, /stress, /lint and /cancel.
    */
-  daemon(path, body = null, { stream = false } = {}) {
-    return this.send({ type: stream ? 'cfse:daemon-stream' : 'cfse:daemon', path, body });
+  daemon(path, body = null, { stream = false, builtin = false } = {}) {
+    return this.send({ type: stream ? 'cfse:daemon-stream' : 'cfse:daemon', path, body, builtin });
   }
 
   /**

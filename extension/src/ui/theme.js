@@ -1,6 +1,6 @@
 import { THEMES, EASINGS } from './themes.js';
 
-const DEFAULT_THEME_IDS = { dark: 'tokyo-night', light: 'github-light-default' };
+const DEFAULT_THEME_IDS = { dark: 'github-dark-default', light: 'github-light-default' };
 
 /**
  * The four ways the page and the editor can be combined. `theme` is the editor's mode and

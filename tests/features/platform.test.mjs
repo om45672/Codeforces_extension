@@ -11,7 +11,7 @@ const { describeCompiler, findToolchains, installHint, stackFlags, standardFor }
 const { endedByTimeLimit, measureHelper, withLimits } = await import('../../native-host/measure.js');
 const { compileFlags, compileProgram, createController, detectToolchains, endOf, failureOf, keepAwake, mathLibrary, parseDiagnostics, runProgram, splitFlags } = await import('../../native-host/runner.js');
 const { withoutFolder } = await import('../../native-host/routes/stress.js');
-const { readVerdict } = await import('../../native-host/testlib/tool.js');
+const { readVerdict } = await import('../../native-host/shared/judging.js');
 
 const ON_WINDOWS = process.platform === 'win32';
 const MEASURE_C = fileURLToPath(new URL('../../native-host/measure.c', import.meta.url));

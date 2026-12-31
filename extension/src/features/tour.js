@@ -1,3 +1,4 @@
+import { LANGUAGES } from '../state/defaults.js';
 import { SYSTEM, keyLabel } from '../state/platform.js';
 import { finishTour, isTourDue, onTourFinished } from '../state/storage.js';
 import { html } from '../ui/dom.js';
@@ -7,12 +8,13 @@ import { TOUR_CSS, showTour } from '../ui/tour.js';
 const SETTLE_MS = 350;
 const LOOK_AGAIN_MS = 400;
 
-const canRun = (system) => system !== 'other';
+const canRun = ({ system, hostReady }) => hostReady || system !== 'other';
 
 /** What running tests takes, as far as the panel knows it at this moment. */
-function aboutRunning(what, { system, hostReady }) {
-  if (!canRun(system)) return `Running ${what} needs a computer with macOS, Windows or Linux, so here you check your code by submitting it.`;
-  return hostReady ? '' : `Running ${what} needs the local runner, which is not connected yet: Settings has the command.`;
+function aboutRunning(what, { system, hostReady, language = 'This language' }) {
+  if (hostReady) return '';
+  if (!canRun({ system, hostReady })) return `Running ${what} needs a computer with macOS, Windows or Linux, so here you check your code by submitting it.`;
+  return `C++ and C run right here. ${language} needs the local runner, which is not connected yet: Settings has the command.`;
 }
 
 function aboutTests({ interactive, tests, ...state }) {
@@ -26,7 +28,8 @@ function aboutTests({ interactive, tests, ...state }) {
  * `state` is asked when a step is shown, as the local runner may answer in the meantime.
  */
 export function tourSteps(state) {
-  const { system, siteName, interactive } = state();
+  const { system, hostReady, siteName, interactive } = state();
+  const runs = canRun({ system, hostReady });
   const key = (keys) => html`<kbd class="kbd">${keyLabel(keys, system)}</kbd>`;
   const verdict = `the verdict appears ${interactive ? 'in the panel' : 'above the tests'}`;
   return [
@@ -34,9 +37,9 @@ export function tourSteps(state) {
     { id: 'tests', parts: ['.cfse-tests', '.cfse-tests-title'], side: 'top', about: () => aboutTests(state()) },
     {
       id: 'submit',
-      parts: [canRun(system) ? '.cfse-main' : '#cfse-submit'],
+      parts: [runs ? '.cfse-main' : '#cfse-submit'],
       side: 'bottom',
-      about: () => (canRun(system)
+      about: () => (runs
         ? { title: 'Run it, then submit', text: html`Run ${key("⌘'")} ${interactive ? 'starts your program' : 'tries your code on the tests'}. Submit ${key('⌘↵')} sends it to ${siteName} with your login, and ${verdict}.` }
         : { title: 'Submit from here', text: html`Submit ${key('⌘↵')} sends your code to ${siteName} with your login, and ${verdict}.` }),
     },
@@ -56,7 +59,8 @@ export function tour(panel, show = showTour) {
 
   const state = () => ({
     system: SYSTEM,
-    hostReady: panel.hostReady,
+    hostReady: Boolean(panel.runsOn()),
+    language: LANGUAGES[panel.settings.language].label,
     siteName: panel.site.name,
     interactive: panel.tests.console.on,
     tests: panel.tests.tests.length,
