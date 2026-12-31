@@ -70,7 +70,7 @@ let site;
 
 before(async () => {
   if (skip) return;
-  execFileSync(process.execPath, [path.join(ROOT, 'package.mjs'), '--out', packed], { stdio: 'pipe' });
+  execFileSync(process.execPath, [path.join(ROOT, 'package.mjs'), '--without-compiler', '--out', packed], { stdio: 'pipe' });
   adapt(unzip(path.join(packed, 'cf-side-editor.zip'), path.join(packed, 'open')));
   const zip = path.join(packed, 'adapted.zip');
   execFileSync('zip', ['-q', '-r', slashes(zip), 'cf-side-editor'], { cwd: path.join(packed, 'open') });

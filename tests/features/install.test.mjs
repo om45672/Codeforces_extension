@@ -21,7 +21,7 @@ const notHere = !WAYS.length && 'install.sh is for Mac and Linux, Windows has in
 const pids = new Set();
 process.on('exit', () => { for (const pid of pids) try { process.kill(pid); } catch { /* gone */ } });
 
-if (!notHere) execFileSync(process.execPath, [path.join(ROOT, 'package.mjs'), '--out', dataDir], { stdio: 'pipe' });
+if (!notHere) execFileSync(process.execPath, [path.join(ROOT, 'package.mjs'), '--without-compiler', '--out', dataDir], { stdio: 'pipe' });
 const ZIP = path.join(dataDir, 'cf-side-editor.zip');
 
 /** What is in the home folder afterwards. */
