@@ -10,7 +10,8 @@
  *   binaryen (npm)            wasm-opt, which slim.mjs uses. It does not end up in the extension
  *
  * The result is about 15 MB, so it is not in git: this script pins every download by its checksum. Without it the extension
- * still works, and runs code with the local runner only.
+ * still works, and runs code with the local runner only. Headers compiled ahead, 20 MB each, are not part of it: the extension
+ * makes them on the user's computer, see headers.js.
  */
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -18,6 +19,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { HEADERS } from './extension/engine/compile.js';
 import { deepenStack } from './extension/engine/deepStack.js';
 import { pack, slimDown } from './slim.mjs';
 
@@ -140,6 +142,8 @@ function improve(gen) {
   fs.writeFileSync(bundle, `import { connectStacks } from '../deepStack.js';\nimport { fetchUnpacked } from '../unpack.js';\n${text}`);
   patch('await fetch3(new URL("./llvm.core.wasm", import.meta.url))', 'await fetchUnpacked("llvm.core.wasm", fetch3)');
   patch('await fetch3(new URL("./llvm-resources.tar", import.meta.url))', 'await fetchUnpacked("llvm-resources.tar", fetch3)');
+  // The page keeps the compiled modules, see programs.js
+  patch('var modules = async (fetch3) => ({', 'var given = null;\nexport const useModules = (modules2) => { given = modules2; };\nvar modules = async (fetch3) => given ?? ({');
   patch('    run023Run = exports2["wasi:cli/run@0.2.3#run"];\n', '    connectStacks(exports1);\n    run023Run = WebAssembly.promising(exports2["wasi:cli/run@0.2.3#run"]);\n');
   patch('    function run() {\n', '    async function run() {\n');
   patch('const ret = run023Run();', 'const ret = await run023Run();');
@@ -241,7 +245,7 @@ function tar(dir) {
 
 /** What the compiler is made of. A build with something else is made again. */
 export function recipe() {
-  const hash = crypto.createHash('sha256').update(JSON.stringify(DOWNLOADS)).update(fs.readFileSync(fileURLToPath(import.meta.url))).update(fs.readFileSync(path.join(ROOT, 'slim.mjs')));
+  const hash = crypto.createHash('sha256').update(JSON.stringify([DOWNLOADS, HEADERS])).update(fs.readFileSync(fileURLToPath(import.meta.url))).update(fs.readFileSync(path.join(ROOT, 'slim.mjs')));
   for (const dir of ['vendor/gcc/ext', 'vendor/compiler']) for (const file of filesUnder(path.join(ROOT, dir)).filter((f) => !f.endsWith('.md'))) hash.update(file).update(fs.readFileSync(path.join(ROOT, dir, file)));
   return hash.update(fs.readFileSync(path.join(ROOT, 'extension/engine/deepStack.js'))).update(fs.readFileSync(path.join(ROOT, 'native-host/testlib/testlib.h'))).digest('hex');
 }
@@ -272,6 +276,7 @@ export async function makeCompiler() {
       fs.writeFileSync(path.join(usr, 'lib', 'cfse', file.replace(/\.\w+$/, '.o')), out['out.o']);
     }
 
+    for (const [name, header] of Object.entries(HEADERS)) fs.writeFileSync(path.join(usr, 'lib', 'cfse', `ahead-${name}.h`), `#include ${header}\n`);
     await stripLibraries(usr, runLLVM);
     const decoder = await makeDecoder(runClang);
 

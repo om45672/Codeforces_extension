@@ -60,13 +60,16 @@ export function problemUrl({ platform, contestId, problem }) {
     : `https://codeforces.com/problemset/problem/${contestId}/${problem}`;
 }
 
+/** A problem of a contest that is not in the problemset, or not yet, is only at the contest. Everything else has one address. */
+export const otherAddress = (url) => url.replace(/\/problemset\/problem\/(\d+)\//, '/contest/$1/problem/');
+
 /** What the site calls a problem of the panel: "1800A" or "abc300/abc300_a". Null for groups and courses, which it does not have. */
 export function siteProblem(site, { kind, contestId, index, taskId }) {
   if (site.id === 'atcoder') return { platform: 'AtCoder', problemId: `${contestId}/${taskId}`.toLowerCase() };
   return ['contest', 'problemset', 'gym'].includes(kind) && PROBLEMS.Codeforces.problem.test(index) ? { platform: 'Codeforces', problemId: `${contestId}${index}` } : null;
 }
 
-/** The pages of the site with a problem on them, where solve.js is. */
+/** The pages of the site with a problem on them, where solve.js is when they were loaded. */
 export const hasProblem = (path) => /^\/(?:solve|rounds\/\d+\/solve)\//.test(path);
 
 export function tellPage(message) {

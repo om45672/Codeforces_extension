@@ -127,6 +127,7 @@ class SubmitGuard {
       hostReady: Boolean(panel.runsOn()),
     });
     if (!reason) return true;
+    if (panel.away) return false; // they went to another problem at the same moment, so nobody can be asked
     const choice = await this.ask(reason);
     if (choice === 'run') this.runFirst(job);
     return choice === 'submit';

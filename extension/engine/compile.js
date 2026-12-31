@@ -34,15 +34,21 @@ const common = (language, settings) => {
 };
 
 const ownFlags = (settings) => splitFlags(settings.compileFlags).filter((flag) => !NOT_HERE.test(flag));
+const isDebugged = ({ settings = {}, tool = false }) => Boolean(settings.debugMode) && !tool;
 
-/** Arguments that make `program.wasm`. With `tool` it is a checker. */
+/** What decides how code is read and what becomes of it. */
+const flagsOf = ({ language, settings = {}, tool = false }) => [
+  ...common(language, settings),
+  ...(isDebugged({ settings, tool }) ? [...CHECKS, ...(language === 'cpp' ? LIBRARY_CHECKS : [])] : []),
+  ...(tool ? ['-O1', '-w'] : ownFlags(settings)),
+];
+
+/** Arguments that make `program.wasm`. With `tool` it is a checker or a generator. */
 export function programArgs({ language, settings = {}, tool = false }) {
   const cpp = language === 'cpp';
-  const debug = Boolean(settings.debugMode) && !tool;
+  const debug = isDebugged({ settings, tool });
   return [
-    ...common(language, settings),
-    ...(debug ? [...CHECKS, ...(cpp ? LIBRARY_CHECKS : [])] : []),
-    ...(tool ? ['-O1', '-w'] : ownFlags(settings)),
+    ...flagsOf({ language, settings, tool }),
     SOURCE[language],
     ...(cpp ? [`${LIB}/uncaught.o`, '-Wl,--wrap=__main_void', '-lunwind'] : []), ...(debug ? [`${LIB}/undefined.o`] : []),
     '-lm', '-lc-printscan-long-double', ...['signal', 'process-clocks', 'mman', 'getpid'].map((name) => `-l${WASI}-${name}`),
@@ -54,6 +60,49 @@ export function programArgs({ language, settings = {}, tool = false }) {
 
 /** Arguments that only look for mistakes. */
 export const checkArgs = ({ language, settings = {} }) => [...common(language, settings), ...ownFlags(settings), '-fsyntax-only', SOURCE[language]];
+
+// ---- Headers compiled ahead ----
+
+/** Reading these takes most of the time of a compilation, so the compiler gets them already read. See headers.js. */
+export const HEADERS = { std: '<bits/stdc++.h>', testlib: '"testlib.h"', iostream: '<iostream>' };
+/** What may come before such a header without changing what is in it. */
+const BEFORE_HEADER = /\s+|\/\/.*|\/\*[^]*?\*\/|#[ \t]*pragma[ \t]+GCC\b.*|#[ \t]*include[ \t]*(<[^>\n]+>|"[^"\n]+")/gy;
+/** The file with the header that was read already. */
+export const PRECOMPILED = 'header.pch';
+
+/**
+ * The header that code begins with, as `{ key, args }`, or null. `args` make PRECOMPILED from it. That only fits code compiled
+ * with the very same flags, so the flags are in `key`. Code only gets a header that it includes itself, or it would know names
+ * here that it does not know on a judge.
+ */
+export function headerFor({ language, code, settings, tool }) {
+  if (language !== 'cpp') return null;
+  const included = new Set([...code.matchAll(BEFORE_HEADER)].map(([, header]) => header));
+  const name = Object.keys(HEADERS).find((n) => included.has(HEADERS[n]));
+  if (!name) return null;
+  const flags = flagsOf({ language, settings, tool });
+  return { key: [name, ...flags].join(' '), args: [...flags, '-fpch-instantiate-templates', '-x', 'c++-header', `${LIB}/ahead-${name}.h`, '-o', PRECOMPILED] };
+}
+
+/** Arguments for a clang that has read PRECOMPILED before it starts with the code. */
+export const withHeader = (args) => [...args, '-include-pch', PRECOMPILED];
+
+/** Some flags make Clang refuse a header, whatever the code. */
+export const refusesHeader = (said) => /^(?:fatal )?error: .*(?:precompiled|PCH|AST file)/m.test(said);
+
+/** Uses what most solutions use, so that the compiler has been through all of it once. See warmUp in programs.js. */
+export const USUAL_CODE = `#include <bits/stdc++.h>
+using namespace std;
+int main() {
+  int n; cin >> n;
+  vector<long long> a(n); for (auto &x : a) cin >> x;
+  sort(a.begin(), a.end());
+  map<string, int> m; set<pair<int, int>> s; queue<int> q; priority_queue<long long> p;
+  for (auto x : a) m[to_string(x)]++, s.insert({x, 1}), q.push(x), p.push(x);
+  function<int(int)> f = [&](int k) { return k ? f(k - 1) + 1 : 0; };
+  cout << m.size() + s.size() + q.size() + p.top() + f(n) << endl;
+}
+`;
 
 export const diagnosticsIn = (said, language) => parseDiagnostics(said, language, SOURCE[language]);
 

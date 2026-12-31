@@ -30,17 +30,23 @@ export async function loadValue(key, fallback = null) {
 
 export const saveValue = (key, value) => setLocal({ [`cfse:${key}`]: value });
 
-export async function loadSettings() {
+async function readSettings() {
   const res = await getLocal([KEY_SETTINGS]);
   return { ...DEFAULT_SETTINGS, ...(res[KEY_SETTINGS] || {}) };
 }
 
 let settingsQueue = Promise.resolve();
 
+/** Also what is just being saved here. */
+export async function loadSettings() {
+  await settingsQueue.catch(() => {});
+  return readSettings();
+}
+
 /** Merges a change into the stored settings. Saves run one after another, so none can undo another. */
 export function saveSettings(partial) {
   settingsQueue = settingsQueue.then(async () => {
-    const next = { ...(await loadSettings()), ...partial };
+    const next = { ...(await readSettings()), ...partial };
     await setLocal({ [KEY_SETTINGS]: next });
     return next;
   });

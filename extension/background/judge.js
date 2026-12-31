@@ -27,8 +27,9 @@ self.cfseHandlers ??= {};
     };
   }
 
-  /** Cloudflare's page in place of the real one, or the small page with which Codeforces sets a cookie. */
-  const isCheck = ({ status, text, checked }) => checked || [403, 503].includes(status) || /_cf_chl_opt|<title>\s*Just a moment/i.test(text) || (text.length < 20000 && /\bRCPC\s*=/.test(text));
+  /** Cloudflare's page in place of the real one, or the small page with which Codeforces sets a cookie: "Your browser is being checked". */
+  const looksLikeCheck = ({ text, checked }) => checked || /_cf_chl_opt|<title>\s*Just a moment/i.test(text) || (text.length < 20000 && /\bRCPC\s*=|browser is being checked/i.test(text));
+  const isCheck = (page) => looksLikeCheck(page) || [403, 503].includes(page.status);
 
   // ---- The tab. One for all requests, which take turns. ----
 
@@ -66,7 +67,8 @@ self.cfseHandlers ??= {};
         origin: location.origin,
         ready: document.readyState !== 'loading',
         check: /^Just a moment/i.test(document.title) || Boolean(document.querySelector('#challenge-form, #challenge-running, #cf-challenge-running'))
-          || [...document.scripts].some((s) => /_cf_chl_opt|\bRCPC\s*=/.test(s.textContent)),
+          || [...document.scripts].some((s) => /_cf_chl_opt|\bRCPC\s*=/.test(s.textContent))
+          || (document.body?.textContent.length < 20000 && /browser is being checked/i.test(document.body.textContent)),
       })).catch(() => null); // between two pages
       if (seen?.ready && !seen.check && seen.origin === origin) return true;
       await wait(LOOK_EVERY_MS);
@@ -74,25 +76,30 @@ self.cfseHandlers ??= {};
     return false;
   }
 
+  /** Always throws: what comes next is up to the user. */
+  async function leaveToUser(tab, url, change = {}) {
+    await self.cfseLock.allow(tab.id, url);
+    const shown = await chrome.tabs.update(tab.id, { active: true, ...change }).catch(() => null);
+    if (!shown) throw new Error('The tab was closed');
+    await chrome.windows.update(shown.windowId, { focused: true }).catch(() => {});
+    await chrome.storage.session.set({ [TAB]: { ...tab, theirs: true } });
+    throw Object.assign(new Error(`${/atcoder\.jp$/.test(originOf(url)) ? 'AtCoder' : 'Codeforces'} wants to check your browser. Finish that in the tab that just opened, then try again here.`), { code: 'verification_required' });
+  }
+
   async function readInTab(url) {
     const tab = await openTab(url);
-    if (!(await hasPassed(tab.id, originOf(url)))) {
-      await self.cfseLock.allow(tab.id, url);
-      const shown = await chrome.tabs.update(tab.id, { active: true }).catch(() => null);
-      if (!shown) throw new Error('The tab was closed');
-      await chrome.windows.update(shown.windowId, { focused: true }).catch(() => {});
-      await chrome.storage.session.set({ [TAB]: { ...tab, theirs: true } });
-      throw Object.assign(new Error(`${/atcoder\.jp$/.test(originOf(url)) ? 'AtCoder' : 'Codeforces'} wants to check your browser. Finish that in the tab that just opened, then try again here.`), { code: 'verification_required' });
-    }
+    if (!(await hasPassed(tab.id, originOf(url)))) await leaveToUser(tab, url);
     const page = await look(tab.id, async (address) => {
       try {
         const res = await fetch(address, { credentials: 'include', cache: 'no-store', signal: AbortSignal.timeout(15000) });
-        return { status: res.status, url: res.url, redirected: res.redirected, date: res.headers.get('date') || '', text: await res.text() };
+        return { status: res.status, url: res.url, redirected: res.redirected, date: res.headers.get('date') || '', text: await res.text(), checked: res.headers.get('cf-mitigated') === 'challenge' };
       } catch {
         return null;
       }
     }, [url]);
     if (!page || !isJudge(page.url)) throw new Error('The page could not be read');
+    // The tab shows a page that needed no check, and this one does.
+    if (looksLikeCheck(page)) await leaveToUser(tab, url, tab.theirs ? {} : { url });
     return page;
   }
 

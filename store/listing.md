@@ -92,7 +92,7 @@ Shows the verdict of a submission when the user is in another tab or program, an
 **offscreen**
 
 ```
-The built-in C++ compiler and the programs it makes run in web workers, so that a long computation does not block a page and can be stopped. A service worker cannot start workers, so an offscreen document does. It is opened when the user runs code and closes itself after some minutes without use.
+The built-in C++ compiler and the programs it makes run in web workers, so that a long computation does not block a page and can be stopped. A service worker cannot start workers, so an offscreen document does. It is opened when the user writes or runs code, and once after an installation or update to prepare the compiler. It closes itself after some minutes without use.
 ```
 
 **alarms**
@@ -141,6 +141,6 @@ No user name or password. Additional instructions:
 ```
 1. Open https://codeforces.com/problemset/problem/4/A. The editor opens on the right. No account is needed to write code and use templates, themes and notes.
 2. Submitting uses the reviewer's own Codeforces login. Without one, the submit page asks to sign in.
-3. Paste a C++ solution and press Run. The built-in compiler checks it on the samples. The first run takes some seconds. Python and Java need the optional local runner, and Run then shows how to set it up. That is expected.
+3. Paste a C++ solution and press Run. The built-in compiler checks it on the samples. Right after the installation the compiler is still being prepared, so the first run can take some seconds. Python and Java need the optional local runner, and Run then shows how to set it up. That is expected.
 4. OCD (ocd-repo.vercel.app) is a practice site for members of one college and needs an approved account. Keeping people in a contest's tab only happens there, after they press "Enter contest" and agree to the rules shown, and ends when the contest does, when they press "Finish early" or when they close the tab. The code is in background/lock.js.
 ```

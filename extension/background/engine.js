@@ -32,22 +32,33 @@ self.cfseEngine = (() => {
   /** Answers like the local runner does. Events of a run go to the tab `tabId`. */
   async function request(path, body = null, tabId = 0) {
     const message = { target: 'cfse-engine', path, body, tabId };
-    for (let attempt = 0; ; attempt += 1) {
+    let problem;
+    for (let attempt = 0; attempt < 50; attempt += 1) {
+      if (attempt) await new Promise((resolve) => { setTimeout(resolve, 100); });
       try {
         await open();
-        return await chrome.runtime.sendMessage(message);
+        const answer = await chrome.runtime.sendMessage(message);
+        // Its script is still loading, and only the popup heard this
+        if (answer !== undefined) return answer;
       } catch (error) {
-        // It may have closed itself in this very moment, or its script is still loading
-        if (attempt >= 20) return { ok: false, error: `The built-in compiler does not answer: ${error?.message || error}` };
-        await new Promise((resolve) => { setTimeout(resolve, 100); });
+        // The same without a popup, or it has closed itself in this very moment
+        problem = error;
       }
     }
+    return { ok: false, error: `The built-in compiler does not answer: ${problem?.message || 'it did not start'}` };
   }
 
   /** Stops a run, without opening the page for it. */
   async function cancel() {
     if (canRun() && (await chrome.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'] })).length) await request('/cancel');
   }
+
+  /** The compiler gets ready while nobody waits for it. Whoever has the local runner does not need that. */
+  chrome.runtime.onInstalled.addListener(async ({ reason }) => {
+    if (!['install', 'update'].includes(reason) || !await isAvailable() || (await daemonJson('/ping')).ok) return;
+    const { 'cfse:settings': settings = {} } = await chrome.storage.local.get('cfse:settings');
+    await request('/prepare', { settings });
+  });
 
   return { isAvailable, request, cancel };
 })();

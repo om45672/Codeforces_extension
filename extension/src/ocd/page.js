@@ -10,16 +10,30 @@ export class OcdPage {
   constructor() {
     this.root = document.documentElement;
     this.style = Object.assign(document.createElement('style'), { textContent: OVERLAY_CSS });
-    document.head.append(this.style);
     this.hints = new VariableHints();
     this.open = false;
-    this.away = false; // taken off the page
     this.width = 0;
     this.watcher = new MutationObserver(() => {
       this.showWidth();
       this.onMode?.(this.mode());
     });
+    this.back();
+  }
+
+  /** The panel of another problem is on the page now, or none. Two of them would fight over the width. */
+  leave() {
+    this.watcher.disconnect();
+    this.hints.toggle(false);
+    this.style.remove();
+    this.root.style.setProperty(WIDTH, '0px');
+    this.away = true;
+  }
+
+  back() {
+    this.away = false;
+    document.head.append(this.style);
     this.watcher.observe(this.root, { attributeFilter: ['class', 'style'] });
+    this.onMode?.(this.mode());
   }
 
   mode() {
@@ -39,7 +53,8 @@ export class OcdPage {
   }
 
   showWidth() {
-    const width = this.open && !this.away ? `${this.width}px` : '0px';
+    if (this.away) return;
+    const width = this.open ? `${this.width}px` : '0px';
     if (this.root.style.getPropertyValue(WIDTH) !== width) this.root.style.setProperty(WIDTH, width);
   }
 

@@ -349,20 +349,21 @@ async function waitForTurnstile(tabId, timeoutMs = 12000) {
 /** Leaves the tab to the user, and still picks up the submission once they send it. */
 async function handOver(tabId, originTabId, job) {
   await chrome.tabs.update(tabId, { active: true });
-  if (job.site === 'atcoder') await chrome.storage.session.set({ [handedOverKey(tabId)]: originTabId });
+  if (job.site === 'atcoder') await chrome.storage.session.set({ [handedOverKey(tabId)]: { originTabId, key: job.key } });
 }
 
 chrome.tabs.onRemoved.addListener((tabId) => { void chrome.storage.session.remove(handedOverKey(tabId)); });
 chrome.tabs.onUpdated.addListener(async (tabId, change, tab) => {
   if (change.status !== 'complete' || !/^https:\/\/atcoder\.jp\/contests\/[^/]+\/submissions\/me/.test(tab.url || '')) return;
   const key = handedOverKey(tabId);
-  const originTabId = (await chrome.storage.session.get(key))[key];
-  if (!originTabId) return;
+  const from = (await chrome.storage.session.get(key))[key];
+  if (!from) return;
   await chrome.storage.session.remove(key);
   const step = await sendSubmitStep(tabId, { phase: 'after_submit' }).catch(() => null);
   if (step?.status !== 'submitted') return;
-  sendToTab(originTabId, {
+  sendToTab(from.originTabId, {
     type: 'cfse:submit-event',
+    key: from.key,
     event: { status: 'submitted', submissionId: step.submissionId || null, message: 'Submitted! Waiting for verdict…' },
   });
 });
@@ -392,6 +393,7 @@ async function handleAutoSubmit(originTabId, job) {
   try {
     sendToTab(originTabId, {
       type: 'cfse:submit-event',
+      key: job.key,
       event: { status: 'opening', message: 'Opening the submit form…' },
     });
 
@@ -424,6 +426,7 @@ async function handleAutoSubmit(originTabId, job) {
       pendingSubmits.delete(tabId);
       sendToTab(originTabId, {
         type: 'cfse:submit-event',
+        key: job.key,
         event: { status: 'login_required', message: `Please log in to ${siteName} in the opened tab.` },
       });
       return;
@@ -439,6 +442,7 @@ async function handleAutoSubmit(originTabId, job) {
       pendingSubmits.delete(tabId);
       sendToTab(originTabId, {
         type: 'cfse:submit-event',
+        key: job.key,
         event: {
           status: 'verification_required',
           compilers: step1.compilers || [],
@@ -454,6 +458,7 @@ async function handleAutoSubmit(originTabId, job) {
       pendingSubmits.delete(tabId);
       sendToTab(originTabId, {
         type: 'cfse:submit-event',
+        key: job.key,
         event: {
           status: 'prefilled',
           compilers: step1.compilers || [],
@@ -469,6 +474,7 @@ async function handleAutoSubmit(originTabId, job) {
       pendingSubmits.delete(tabId);
       sendToTab(originTabId, {
         type: 'cfse:submit-event',
+        key: job.key,
         event: { status: 'error', message: step1.error || 'Could not prepare submission.' },
       });
       return;
@@ -476,6 +482,7 @@ async function handleAutoSubmit(originTabId, job) {
 
     sendToTab(originTabId, {
       type: 'cfse:submit-event',
+      key: job.key,
       event: {
         status: 'submitting',
         compilers: step1.compilers || [],
@@ -504,6 +511,7 @@ async function handleAutoSubmit(originTabId, job) {
             : 'Could not click Submit automatically — please check the opened tab.';
       sendToTab(originTabId, {
         type: 'cfse:submit-event',
+        key: job.key,
         event: { status: clickRes?.reason === 'verification_required' ? 'verification_required' : 'error', message: reasonMsg },
       });
       return;
@@ -522,6 +530,7 @@ async function handleAutoSubmit(originTabId, job) {
         await chrome.tabs.remove(tabId).catch(() => {});
         sendToTab(originTabId, {
           type: 'cfse:submit-event',
+          key: job.key,
           event: {
             status: 'submitted',
             submissionId: check.submissionId || null,
@@ -538,6 +547,7 @@ async function handleAutoSubmit(originTabId, job) {
         await chrome.tabs.update(tabId, { active: true });
         sendToTab(originTabId, {
           type: 'cfse:submit-event',
+          key: job.key,
           event: {
             status: 'verification_required',
             message: `${SiteName} verification required — complete it & click Submit in the opened tab.`,
@@ -550,6 +560,7 @@ async function handleAutoSubmit(originTabId, job) {
         await chrome.tabs.remove(tabId).catch(() => {});
         sendToTab(originTabId, {
           type: 'cfse:submit-event',
+          key: job.key,
           event: { status: 'error', message: check.error || `${SiteName} rejected the submission.` },
         });
         return;
@@ -579,6 +590,7 @@ async function handleAutoSubmit(originTabId, job) {
       }
       sendToTab(originTabId, {
         type: 'cfse:submit-event',
+        key: job.key,
         event: {
           status: 'submitted',
           submissionId: subId,
@@ -595,6 +607,7 @@ async function handleAutoSubmit(originTabId, job) {
       await chrome.tabs.update(tabId, { active: true });
       sendToTab(originTabId, {
         type: 'cfse:submit-event',
+        key: job.key,
         event: {
           status: 'verification_required',
           message: 'Verification required — please finish in the opened tab.',
@@ -607,6 +620,7 @@ async function handleAutoSubmit(originTabId, job) {
       await chrome.tabs.remove(tabId).catch(() => {});
       sendToTab(originTabId, {
         type: 'cfse:submit-event',
+        key: job.key,
         event: {
           status: 'error',
           message: step2.error || `${SiteName} rejected the submission.`,
@@ -618,6 +632,7 @@ async function handleAutoSubmit(originTabId, job) {
     await chrome.tabs.update(tabId, { active: true });
     sendToTab(originTabId, {
       type: 'cfse:submit-event',
+      key: job.key,
       event: {
         status: 'error',
         message: 'Unexpected response after submit — please check the opened tab.',
@@ -630,6 +645,7 @@ async function handleAutoSubmit(originTabId, job) {
     }
     sendToTab(originTabId, {
       type: 'cfse:submit-event',
+      key: job.key,
       event: { status: 'error', message: err?.message || String(err) },
     });
   }
@@ -776,7 +792,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
   if (msg.type === 'cfse:lint') {
     if (msg.builtin) {
-      self.cfseEngine.request('/lint', { language: msg.language, code: msg.code, cppStd: msg.cppStd }).then(sendResponse);
+      self.cfseEngine.request('/lint', { language: msg.language, code: msg.code, settings: { cppStd: msg.cppStd, ...msg.settings } }).then(sendResponse);
       return true;
     }
     daemonJson('/lint', {

@@ -50,14 +50,15 @@ self.cfseLock = (() => {
     return NEEDED.test(pathname) || pathname === new URL(openedWith).pathname;
   }
 
-  async function bringBack(lock, windowId) {
+  /** `quiet`: they were allowed to be there, so nobody hears of it. */
+  async function bringBack(lock, windowId, { quiet = false } = {}) {
     for (let i = 0; i < TRIES; i += 1) {
       try {
         const tab = await chrome.tabs.update(lock.tabId, { active: true });
         // Not when Chrome is behind another program: that would pull them out of it.
         const from = await chrome.windows.get(windowId).catch(() => null);
         if (from?.focused && tab.windowId !== windowId) await chrome.windows.update(tab.windowId, { focused: true });
-        await tell(lock, 'blocked');
+        if (!quiet) await tell(lock, 'blocked');
         return;
       } catch {
         await wait(100);
@@ -98,7 +99,7 @@ self.cfseLock = (() => {
       return;
     }
     // They are done in it, or went on to look around.
-    if (lock.allowed[tabId] && tab.active && !isNeeded(tab.url, lock.allowed[tabId])) await bringBack(lock, tab.windowId);
+    if (lock.allowed[tabId] && tab.active && !isNeeded(tab.url, lock.allowed[tabId])) await bringBack(lock, tab.windowId, { quiet: true });
   });
   chrome.tabs.onRemoved.addListener((tabId) => { void release(tabId); });
 

@@ -65,13 +65,16 @@ function problemUrl({ platform, contestId, problem }) {
     : `https://codeforces.com/problemset/problem/${contestId}/${problem}`;
 }
 
+/** A problem of a contest that is not in the problemset, or not yet, is only at the contest. Everything else has one address. */
+const otherAddress = (url) => url.replace(/\/problemset\/problem\/(\d+)\//, '/contest/$1/problem/');
+
 /** What the site calls a problem of the panel: "1800A" or "abc300/abc300_a". Null for groups and courses, which it does not have. */
 function siteProblem(site, { kind, contestId, index, taskId }) {
   if (site.id === 'atcoder') return { platform: 'AtCoder', problemId: `${contestId}/${taskId}`.toLowerCase() };
   return ['contest', 'problemset', 'gym'].includes(kind) && PROBLEMS.Codeforces.problem.test(index) ? { platform: 'Codeforces', problemId: `${contestId}${index}` } : null;
 }
 
-/** The pages of the site with a problem on them, where solve.js is. */
+/** The pages of the site with a problem on them, where solve.js is when they were loaded. */
 const hasProblem = (path) => /^\/(?:solve|rounds\/\d+\/solve)\//.test(path);
 
 function tellPage(message) {
@@ -86,7 +89,7 @@ function onPageMessage(callback) {
     if (message) callback(message);
   });
 }
-return { readMessage, problemUrl, siteProblem, tellPage, onPageMessage, VERSION, PRESENT, WIDTH, hasProblem };
+return { readMessage, problemUrl, siteProblem, tellPage, onPageMessage, VERSION, PRESENT, WIDTH, otherAddress, hasProblem };
 })();
 
 // --- extension/src/ocd/bridge.js ---
@@ -95,7 +98,8 @@ const { PRESENT, WIDTH, hasProblem, onPageMessage, tellPage } = __mod_0;
 /**
  * Runs on every page of the OCD site, before anything of the page: says that the extension is there, and hands over the
  * solutions that were accepted on the judges' own pages. Also passes on what keeps somebody in a contest (background/lock.js).
- * What opens a problem is in solve.js, which comes with the panel in dist/content.js and only to pages with a problem.
+ * What opens a problem is in solve.js, which comes with the panel in dist/content.js and only to pages with a problem. When the
+ * site goes to one without loading it, the worker brings it.
  */
 const QUEUE = 'cfse:ocdQueue';
 const ANSWER_TIMEOUT_MS = 20000;
@@ -150,6 +154,15 @@ async function lock({ id, endsAt }) {
   tellPage({ type: 'lock', locked: ok, reason });
 }
 
+let bringing = null;
+/** Loading the page would bring solve.js as well, but it ends full screen, so it is only the way out. */
+const bring = () => {
+  bringing ??= chrome.runtime.sendMessage({ type: 'cfse:ocd-solve' }).catch(() => {}).then(() => {
+    bringing = null;
+    if (!window.__cfseSolve && hasProblem(location.pathname)) location.reload();
+  });
+};
+
 onPageMessage((message) => {
   const { type } = message;
   if (type === 'lock') quietly(lock(message));
@@ -160,8 +173,10 @@ onPageMessage((message) => {
     tellPage({ type: 'ready', version });
     quietly(chrome.runtime.sendMessage({ type: 'cfse:ocd-hello' }));
   }
-  // The site went to a /solve page without loading it, so solve.js is not here. Once loaded, the address brings it.
-  if (type === 'open' && !window.__cfseSolve && hasProblem(location.pathname)) location.reload();
+  if (window.__cfseSolve) return;
+  // What solve.js begins with, once it is here
+  if (type === 'open' || type === 'close') window.__cfseWaiting = type === 'open' ? message : null;
+  if (type === 'open') bring();
 });
 chrome.runtime.onMessage.addListener((msg) => {
   if (msg?.type === 'cfse:ocd-synced') tellSynced(Number(msg.completed) || 0);

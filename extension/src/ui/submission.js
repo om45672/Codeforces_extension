@@ -20,6 +20,11 @@ function verdictOf(text) {
   return found ? found[1] : '';
 }
 
+/** Who submitted last. For events that do not say which problem they are about. */
+let lastToSubmit = null;
+/** The same for each problem: one can have two panels on the OCD site, in a contest and after it. */
+const lastToSubmitTo = new Map();
+
 const section = (title, content) => html`<div class="cfse-io"><header><span>${title}</span></header>${content}</div>`;
 /** Some judges only tell how a test went. */
 /** Codeforces cuts long tests off and ends them with "...". */
@@ -102,6 +107,9 @@ export class Submission {
     }
     const sentCode = await panel.features.pipe('transformSubmit', code, { language });
     this.job = { id: null, code, sentCode, language, url: '' };
+    this.sentAt = Date.now();
+    lastToSubmit = this;
+    lastToSubmitTo.set(problem.key, this);
     this.stopFollowing();
     panel.setMinimized(false);
     this.set({ running: true, title: 'Submitting…', detail: `Using your login on ${panel.site.name}` });
@@ -110,6 +118,7 @@ export class Submission {
     const res = await panel.send({
       type: 'cfse:submit',
       job: {
+        key: problem.key,
         site: site.id,
         siteName: site.name,
         taskId: problem.taskId,
@@ -130,6 +139,11 @@ export class Submission {
   fail(message) {
     this.setSending(false);
     this.set({ verdict: 'WA', title: 'Could not submit', detail: message || 'Please try again.', url: this.panel.problem.submitUrl });
+  }
+
+  /** Whether an event is about what was submitted here, as several problems can be open on the OCD site. `key` is the one of the job. */
+  isMine(key) {
+    return Boolean(this.job) && (key ? key === this.panel.problem.key && lastToSubmitTo.get(key) === this : lastToSubmit === this);
   }
 
   /** Progress reported by the background worker while it fills in and sends the form. */
@@ -155,24 +169,27 @@ export class Submission {
   }
 
   /** Tells the features which submission the code became, once. */
-  reportSubmitted(id) {
-    if (this.job.id) return;
-    this.job = { ...this.job, id: String(id), url: `${this.panel.problem.submissionBaseUrl}/${id}` };
-    this.panel.features.emit('onSubmitted', this.job);
+  reportSubmitted(job, id) {
+    if (job.id) return;
+    Object.assign(job, { id: String(id), url: `${this.panel.problem.submissionBaseUrl}/${id}` });
+    this.panel.features.emit('onSubmitted', { ...job });
   }
 
+  /** An earlier submission is followed on until its verdict, only the card is for the new one. Without an id it cannot be told from that. */
   stopFollowing() {
-    this.polling?.abort();
+    if (this.followed === this.job || !this.followed?.id) this.polling?.abort();
     clearTimeout(this.slowTimer);
   }
 
   follow(id) {
     const { panel } = this;
     const { problem, site } = panel;
+    const { job } = this;
     this.stopFollowing();
+    this.followed = job;
     const url = id ? `${problem.submissionBaseUrl}/${id}` : problem.mySubmissionsUrl;
-    this.job.url = url;
-    if (id) this.reportSubmitted(id);
+    job.url = url;
+    if (id) this.reportSubmitted(job, id);
     this.set({ running: true, title: 'In queue', detail: id ? `Submission ${id}` : 'Waiting for the judge', url });
     this.polling = new AbortController();
     if (site.openIfUnjudgedAfterMs && !panel.covered && panel.settings.submitMode !== 'background_open') {
@@ -185,15 +202,17 @@ export class Submission {
       minDelay: site.pollDelayMs,
       problem,
       submissionId: id,
+      sentAt: this.sentAt,
       signal: this.polling.signal,
       onUpdate: (status) => {
-        if (status.terminal) clearTimeout(this.slowTimer);
+        const isLatest = this.job === job;
+        if (status.terminal && isLatest) clearTimeout(this.slowTimer);
         const verdict = status.terminal && !['idle', 'running'].includes(status.cls) ? status.cls.toUpperCase() : '';
         const cost = [status.timeMs !== null && status.timeMs !== undefined && `${status.timeMs} ms`, formatBytes(status.memoryBytes)];
-        if (status.submissionId) this.reportSubmitted(status.submissionId);
+        if (status.submissionId) this.reportSubmitted(job, status.submissionId);
         const accepted = verdict === 'AC';
         const solvedIn = accepted ? panel.stopwatch.solve() : 0;
-        this.set({
+        if (isLatest) this.set({
           running: !status.terminal,
           verdict,
           title: status.label,
@@ -201,9 +220,9 @@ export class Submission {
           url: status.url || url,
           id: status.submissionId || id,
         });
-        if (verdict) panel.features.emit('onVerdict', { ...this.job, verdict, label: status.label, timeMs: status.timeMs ?? null, memoryBytes: status.memoryBytes ?? null, accepted, solvedIn });
+        if (verdict) panel.features.emit('onVerdict', { ...job, verdict, label: status.label, timeMs: status.timeMs ?? null, memoryBytes: status.memoryBytes ?? null, accepted, solvedIn });
         if (accepted) panel.celebrate();
-        else if (verdict && panel.settings.openSubmissionOnFail && !panel.covered) panel.send({ type: 'cfse:open-url', url: status.url || url });
+        else if (verdict && isLatest && panel.settings.openSubmissionOnFail && !panel.covered) panel.send({ type: 'cfse:open-url', url: status.url || url });
       },
     });
   }

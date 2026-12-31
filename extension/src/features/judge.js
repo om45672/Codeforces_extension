@@ -375,6 +375,7 @@ export function judge(panel) {
     },
 
     onNativeEvent(ev) {
+      if (ev?.runId && ev.runId !== panel.tests.lastRunId) return; // of another problem on this page
       if (ev?.type === 'compile_error' && ev.part) {
         feature.broken = { part: ev.part, code: feature.checkerFor()?.code, diagnostics: ev.diagnostics || [] };
         panel.toast({ title: 'The checker does not compile', category: 'warning', action: { label: 'Open the checker', run: feature.openChecker } });

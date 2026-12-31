@@ -39,7 +39,7 @@ Not affiliated with Codeforces or AtCoder.
   - Clang 22, compiled to WebAssembly, is part of the extension. Your code is compiled and run in the browser, and is sent nowhere.
   - `<bits/stdc++.h>`, the ordered set and the rest of **pb_ds** (the original files of GCC), `__gcd`, `_Find_first` and testlib work.
   - Recursion as deep as on the judges: a DFS over a path of 10^6 nodes runs in milliseconds. Endless recursion is reported.
-  - The first run takes three or four seconds, later ones about two. Programs usually take up to twice as long as outside a browser.
+  - After an installation or update the compiler is prepared once in the background, which takes some seconds. From then on C++ usually compiles in under a second, and the same code again starts at once. Programs usually take up to twice as long as outside a browser.
   - `long` and `size_t` have 32 bits here, so use `long long`. AVX instructions and your own headers need the local runner.
 - **Local test runner** for macOS, Windows and Linux, which takes over once you install it:
   - Automatically scrapes all sample tests from the page (on Codeforces both the multi-line `<div class="test-example-line">` and classic `<br>` formats, on AtCoder both current and old contests).

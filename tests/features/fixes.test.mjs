@@ -105,3 +105,50 @@ test('a new user sees a light page with a dark editor in GitHub Dark', async () 
   assert.equal(themeFor(DEFAULT_SETTINGS).name, 'GitHub Dark');
   assert.equal(themeFor({ ...DEFAULT_SETTINGS, darkTheme: 'gone' }).name, 'GitHub Dark');
 });
+
+test('a new submission never gets the verdict of an older one to the same problem', async () => {
+  const { pollCodeforces } = await import('../../extension/src/cf/submitter.js');
+  const now = Date.now();
+  const before = { id: 700, contestId: 4, problem: { index: 'A' }, verdict: 'OK', creationTimeSeconds: now / 1000 - 86400 };
+  const mine = { ...before, id: 778, verdict: 'WRONG_ANSWER', creationTimeSeconds: now / 1000 };
+  let listed = [before];
+  const real = { fetch: globalThis.fetch, DOMParser: globalThis.DOMParser, CSS: globalThis.CSS };
+  globalThis.fetch = async (url) => new Response(String(url).includes('/api/') ? JSON.stringify({ status: 'OK', result: listed }) : '');
+  globalThis.DOMParser = class { parseFromString() { return { querySelector: () => null }; } };
+  globalThis.CSS = { escape: String };
+  try {
+    const problem = { handle: 'me', contestId: 4, index: 'A', submissionBaseUrl: 'x' };
+    assert.ok(!await pollCodeforces(problem, '778', 1, now), 'it is not in the list yet');
+    assert.ok(!await pollCodeforces(problem, null, 1, now));
+    listed = [mine, before];
+    for (const id of ['778', null]) assert.deepEqual((({ submissionId, cls }) => [submissionId, cls])(await pollCodeforces(problem, id, 1, now)), ['778', 'wa']);
+  } finally {
+    Object.assign(globalThis, real);
+  }
+});
+
+test('submitting again keeps the verdict of the first one', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const told = [];
+  const state = { 777: 'running', 778: 'running' };
+  const panel = {
+    problem: { key: 'k', submissionBaseUrl: 'x' }, settings: {}, covered: true, stopwatch: { solve: () => 0 }, celebrate() {}, send() {},
+    site: { poll: async (_p, id) => ({ submissionId: id, cls: state[id], terminal: state[id] !== 'running', label: state[id] }) },
+    features: { emit: (name, job) => name === 'onVerdict' && told.push([job.id, job.verdict]) },
+  };
+  const submission = new Submission(panel, { addEventListener() {} }, { addEventListener() {} });
+  submission.set = (shown) => { submission.state = shown; };
+  for (const id of ['777', '778']) {
+    submission.job = { id: null, url: '' };
+    submission.stopFollowing();
+    submission.follow(id);
+  }
+  const look = async () => { for (let i = 0; i < 4; i += 1) { t.mock.timers.tick(2000); await new Promise(setImmediate); } };
+  await look();
+  state[777] = 'ac';
+  await look();
+  assert.deepEqual([told, submission.state.id, submission.state.running], [[['777', 'AC']], '778', true], 'the card stays with the new one');
+  state[778] = 'wa';
+  await look();
+  assert.deepEqual(told, [['777', 'AC'], ['778', 'WA']]);
+});

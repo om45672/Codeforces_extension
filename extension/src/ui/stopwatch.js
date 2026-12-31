@@ -9,6 +9,8 @@ export class Stopwatch {
     this.onChange = onChange;
     this.elapsed = 0;
     this.startedAt = null;
+    this.away = false; // another problem is on the page
+    this.waits = false; // it runs again once this one is back
     window.addEventListener('pagehide', () => { if (this.running) this.save(); });
   }
 
@@ -32,8 +34,21 @@ export class Stopwatch {
     else this.start();
   }
 
+  leave() {
+    this.away = true;
+    this.waits = this.running;
+    if (this.running) this.stop();
+  }
+
+  back() {
+    this.away = false;
+    if (this.waits) this.start();
+    this.waits = false;
+  }
+
   start() {
-    if (this.running) return;
+    if (this.away) this.waits = true;
+    if (this.running || this.away) return;
     this.startedAt = Date.now();
     let ticks = 0;
     this.interval = setInterval(() => {
@@ -62,6 +77,7 @@ export class Stopwatch {
   /** The problem is solved: stops the clock and returns the time it took (0 when it never ran). */
   solve() {
     this.stop();
+    this.waits = false;
     this.save({ solved: true });
     return this.ms;
   }

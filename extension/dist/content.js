@@ -32,2097 +32,8 @@ async function judgeFetch(url, { timeoutMs = 10000, cache = 'no-store', tab = fa
 return { judgeFetch, onJudge };
 })();
 
-// --- extension/src/cf/parser.js ---
-const __mod_1 = (() => {
-const PROBLEM_PATTERNS = [
-  {
-    kind: 'problemset',
-    regex: /^\/problemset\/problem\/(\d+)\/([A-Za-z0-9]+)\/?$/,
-    parse: (m, origin) => ({
-      kind: 'problemset',
-      contestId: m[1],
-      index: m[2].toUpperCase(),
-      key: `contest:${m[1]}:${m[2].toUpperCase()}`,
-      submitUrl: `${origin}/problemset/submit`,
-      mySubmissionsUrl: `${origin}/problemset/status?my=on`,
-      statusUrl: `${origin}/contest/${m[1]}/my`,
-      submissionBaseUrl: `${origin}/contest/${m[1]}/submission`,
-    }),
-  },
-  {
-    kind: 'contest',
-    regex: /^\/contest\/(\d+)\/problem\/([A-Za-z0-9]+)\/?$/,
-    parse: (m, origin) => ({
-      kind: 'contest',
-      contestId: m[1],
-      index: m[2].toUpperCase(),
-      key: `contest:${m[1]}:${m[2].toUpperCase()}`,
-      submitUrl: `${origin}/contest/${m[1]}/submit`,
-      mySubmissionsUrl: `${origin}/contest/${m[1]}/my`,
-      statusUrl: `${origin}/contest/${m[1]}/my`,
-      submissionBaseUrl: `${origin}/contest/${m[1]}/submission`,
-    }),
-  },
-  {
-    kind: 'gym',
-    regex: /^\/gym\/(\d+)\/problem\/([A-Za-z0-9]+)\/?$/,
-    parse: (m, origin) => ({
-      kind: 'gym',
-      contestId: m[1],
-      index: m[2].toUpperCase(),
-      key: `gym:${m[1]}:${m[2].toUpperCase()}`,
-      submitUrl: `${origin}/gym/${m[1]}/submit`,
-      mySubmissionsUrl: `${origin}/gym/${m[1]}/my`,
-      statusUrl: `${origin}/gym/${m[1]}/my`,
-      submissionBaseUrl: `${origin}/gym/${m[1]}/submission`,
-    }),
-  },
-  {
-    kind: 'group',
-    regex: /^\/group\/([^/]+)\/contest\/(\d+)\/problem\/([A-Za-z0-9]+)\/?$/,
-    parse: (m, origin) => ({
-      kind: 'group',
-      groupId: m[1],
-      contestId: m[2],
-      index: m[3].toUpperCase(),
-      key: `group:${m[1]}:${m[2]}:${m[3].toUpperCase()}`,
-      submitUrl: `${origin}/group/${m[1]}/contest/${m[2]}/submit`,
-      mySubmissionsUrl: `${origin}/group/${m[1]}/contest/${m[2]}/my`,
-      statusUrl: `${origin}/group/${m[1]}/contest/${m[2]}/my`,
-      submissionBaseUrl: `${origin}/group/${m[1]}/contest/${m[2]}/submission`,
-    }),
-  },
-  {
-    kind: 'edu',
-    regex: /^\/edu\/course\/(\d+)\/lesson\/(\d+)\/(\d+)\/practice\/contest\/(\d+)\/problem\/([A-Za-z0-9]+)\/?$/,
-    parse: (m, origin) => ({
-      kind: 'edu',
-      courseId: m[1],
-      lessonId: m[2],
-      sectionId: m[3],
-      contestId: m[4],
-      index: m[5].toUpperCase(),
-      key: `edu:${m[4]}:${m[5].toUpperCase()}`,
-      submitUrl: `${origin}/edu/course/${m[1]}/lesson/${m[2]}/${m[3]}/practice/contest/${m[4]}/submit`,
-      mySubmissionsUrl: `${origin}/edu/course/${m[1]}/lesson/${m[2]}/${m[3]}/practice/contest/${m[4]}/my`,
-      statusUrl: `${origin}/edu/course/${m[1]}/lesson/${m[2]}/${m[3]}/practice/contest/${m[4]}/my`,
-      submissionBaseUrl: `${origin}/edu/course/${m[1]}/lesson/${m[2]}/${m[3]}/practice/contest/${m[4]}/submission`,
-    }),
-  },
-];
-
-function matchProblemUrl(urlString) {
-  let u;
-  try {
-    u = new URL(urlString);
-  } catch {
-    return null;
-  }
-  if (!/^([a-z0-9-]+\.)?codeforces\.com$/i.test(u.hostname)) return null;
-  for (const p of PROBLEM_PATTERNS) {
-    const m = u.pathname.match(p.regex);
-    if (m) {
-      return {
-        ...p.parse(m, u.origin),
-        origin: u.origin,
-        problemUrl: `${u.origin}${u.pathname}`,
-      };
-    }
-  }
-  return null;
-}
-
-function extractPreText(preEl) {
-  if (!preEl) return '';
-
-  // Newer Codeforces multi-line sample format: <div class="test-example-line ...">
-  const lineDivs = preEl.querySelectorAll('.test-example-line');
-  if (lineDivs && lineDivs.length > 0) {
-    const lines = [];
-    for (const div of lineDivs) {
-      lines.push((div.textContent || '').replace(/\u00a0/g, ' ').replace(/\r/g, ''));
-    }
-    const text = lines.join('\n');
-    return text.endsWith('\n') ? text : text + '\n';
-  }
-
-  // Fallback: clone and convert <br> tags into literal newlines
-  const clone = preEl.cloneNode(true);
-  clone.querySelectorAll('br').forEach((br) => br.replaceWith('\n'));
-  clone.querySelectorAll('div, p').forEach((block) => {
-    block.appendChild(clone.ownerDocument.createTextNode('\n'));
-  });
-  let text = (clone.textContent || '').replace(/\u00a0/g, ' ').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
-  // Strip single leading newline sometimes introduced by formatting inside <pre>
-  text = text.replace(/^\n/, '');
-  text = text.replace(/\n{2,}$/, '\n');
-  if (text && !text.endsWith('\n')) text += '\n';
-  return text;
-}
-
-function parseTimeLimitMs(text) {
-  if (!text) return 2000;
-  const s = String(text).toLowerCase();
-  const msMatch = s.match(/(\d+(?:\.\d+)?)\s*(?:milliseconds?|msec|ms)\b/);
-  if (msMatch) return Math.round(Number(msMatch[1]));
-  const secMatch = s.match(/(\d+(?:\.\d+)?)\s*(?:seconds?|secs?|s)\b/);
-  if (secMatch) return Math.round(Number(secMatch[1]) * 1000);
-  return 2000;
-}
-
-function parseMemoryLimitMb(text) {
-  if (!text) return 256;
-  const s = String(text).toLowerCase();
-  const gbMatch = s.match(/(\d+(?:\.\d+)?)\s*(?:gigabytes?|gi?b)\b/);
-  if (gbMatch) return Math.round(Number(gbMatch[1]) * 1024);
-  const mbMatch = s.match(/(\d+(?:\.\d+)?)\s*(?:megabytes?|mi?b)\b/);
-  if (mbMatch) return Math.round(Number(mbMatch[1]));
-  const kbMatch = s.match(/(\d+(?:\.\d+)?)\s*(?:kilobytes?|ki?b)\b/);
-  if (kbMatch) return Math.max(1, Math.round(Number(kbMatch[1]) / 1024));
-  return 256;
-}
-
-function getHeaderLimitText(headerEl, selector) {
-  const el = headerEl?.querySelector(selector);
-  if (!el) return '';
-  const clone = el.cloneNode(true);
-  clone.querySelectorAll('.property-title').forEach((t) => t.remove());
-  return (clone.textContent || '').trim();
-}
-
-function extractSamples(doc = document) {
-  const samples = [];
-  const sampleBlocks = doc.querySelectorAll('.sample-tests .sample-test');
-  let sampleIdx = 1;
-
-  for (const block of sampleBlocks) {
-    const inputs = block.querySelectorAll('.input pre');
-    const outputs = block.querySelectorAll('.output pre');
-    const count = Math.max(inputs.length, outputs.length);
-    for (let i = 0; i < count; i++) {
-      samples.push({
-        id: `sample-${sampleIdx}`,
-        name: `Sample ${sampleIdx}`,
-        input: extractPreText(inputs[i]),
-        expected: extractPreText(outputs[i]),
-        isSample: true,
-      });
-      sampleIdx++;
-    }
-  }
-  return samples;
-}
-
-function extractHandle(doc = document) {
-  // Check top header user link (not random profile links inside blog/statement)
-  const headerLinks = doc.querySelectorAll('#header .lang-chooser a[href^="/profile/"]');
-  for (const a of headerLinks) {
-    const href = a.getAttribute('href') || '';
-    const m = href.match(/^\/profile\/([^/?#]+)/);
-    if (m) return decodeURIComponent(m[1]);
-  }
-  return null;
-}
-
-function extractSidebarCompilers(doc = document) {
-  const select = doc.querySelector('#sidebar select[name="programTypeId"]');
-  if (!select) return [];
-  return Array.from(select.options)
-    .map((opt) => ({
-      value: String(opt.value),
-      label: (opt.textContent || '').trim(),
-    }))
-    .filter((o) => o.value && o.label);
-}
-
-function parseProblemPage(doc = document, urlString = location.href) {
-  const urlInfo = matchProblemUrl(urlString);
-  if (!urlInfo) return null;
-
-  const statementEl = doc.querySelector('.problem-statement');
-  if (!statementEl) return null;
-
-  const headerEl = statementEl.querySelector('.header');
-  const title = (headerEl?.querySelector('.title')?.textContent || '').trim() || `${urlInfo.contestId}${urlInfo.index}`;
-  const timeText = getHeaderLimitText(headerEl, '.time-limit');
-  const memText = getHeaderLimitText(headerEl, '.memory-limit');
-  const timeLimitMs = parseTimeLimitMs(timeText);
-  const memoryLimitMb = parseMemoryLimitMb(memText);
-  const samples = extractSamples(doc);
-  const handle = extractHandle(doc);
-  const sidebarCompilers = extractSidebarCompilers(doc);
-
-  return {
-    ...urlInfo,
-    title,
-    timeLimitText: timeText || `${timeLimitMs / 1000} seconds`,
-    memoryLimitText: memText || `${memoryLimitMb} megabytes`,
-    timeLimitMs,
-    memoryLimitMb,
-    samples,
-    handle,
-    sidebarCompilers,
-  };
-}
-return { matchProblemUrl, extractPreText, parseTimeLimitMs, parseMemoryLimitMb, extractSamples, extractHandle, extractSidebarCompilers, parseProblemPage };
-})();
-
-// --- extension/src/ac/parser.js ---
-const __mod_2 = (() => {
-const { extractPreText, parseMemoryLimitMb, parseTimeLimitMs } = __mod_1;
-const TASK_PATH = /^\/contests\/([\w-]+)\/tasks\/([\w-]+)\/?$/;
-const SAMPLE_INPUT = /^(?:Sample Input(?! and)|入力例(?!.*出力例))/i;
-const SAMPLE_OUTPUT = /^(?:Sample Output|出力例|入力例.*に対する出力例)/i;
-
-function matchTaskUrl(urlString) {
-  let u;
-  try {
-    u = new URL(urlString);
-  } catch {
-    return null;
-  }
-  const m = u.hostname === 'atcoder.jp' && u.pathname.match(TASK_PATH);
-  if (!m) return null;
-  const [, contestId, taskId] = m;
-  const contestUrl = `${u.origin}/contests/${contestId}`;
-  return {
-    kind: 'atcoder',
-    contestId,
-    taskId,
-    key: `atcoder:${contestId}:${taskId}`,
-    origin: u.origin,
-    problemUrl: `${contestUrl}/tasks/${taskId}`,
-    submitUrl: `${contestUrl}/submit?taskScreenName=${taskId}`,
-    mySubmissionsUrl: `${contestUrl}/submissions/me?f.Task=${taskId}`,
-    submissionBaseUrl: `${contestUrl}/submissions`,
-  };
-}
-
-/** "Ex - Constrained Sums" gives the index "Ex" and the name "Constrained Sums". */
-function splitTaskTitle(text) {
-  const title = String(text || '').replace(/\s+/g, ' ').trim();
-  const m = title.match(/^(\S{1,5}) - (.+)$/);
-  return m ? { index: m[1], name: m[2] } : { index: '', name: title };
-}
-
-/** The text of an element without that of the elements inside it, such as buttons. */
-const ownText = (el) => [...(el?.childNodes || [])].filter((n) => n.nodeType === 3).map((n) => n.nodeValue).join('');
-
-/** The heading of a sample: right before the <pre>, or before the <section> around it in old contests. The oldest use a <p>. */
-function headingOf(pre) {
-  const heading = (el) => {
-    let prev = el.previousElementSibling;
-    if (prev?.matches('.div-btn-copy')) prev = prev.previousElementSibling; // the site's own copy button
-    return prev;
-  };
-  const own = heading(pre);
-  if (own) return own.localName === 'h3' || (own.localName === 'p' && pre.matches('.literal-block')) ? own : null;
-  const above = pre.parentElement.localName === 'section' ? heading(pre.parentElement) : null;
-  return above?.localName === 'h3' ? above : null;
-}
-
-/** Old contests have their samples numbered by a prettifier, which may already have made each line a list item. */
-function sampleText(pre) {
-  const lines = [...pre.querySelectorAll('ol.linenums > li')].map((li) => li.textContent.replace(/\u00a0/g, ' '));
-  return lines.length ? `${lines.join('\n').trimEnd()}\n` : extractPreText(pre);
-}
-
-function extractTaskSamples(statement) {
-  // Both translations are on the page, with the same samples.
-  const scope = statement.querySelector('.lang-en') || statement.querySelector('.lang-ja') || statement;
-  const inputs = [];
-  const outputs = [];
-  for (const pre of scope.querySelectorAll('pre:not(.source-code-for-copy)')) {
-    const title = ownText(headingOf(pre)).trim();
-    if (SAMPLE_INPUT.test(title)) inputs.push(sampleText(pre));
-    else if (SAMPLE_OUTPUT.test(title)) outputs.push(sampleText(pre));
-  }
-  return inputs.map((input, i) => ({ id: `sample-${i + 1}`, name: `Sample ${i + 1}`, input, expected: outputs[i] || '', isSample: true }));
-}
-
-/** The languages a page with a submit form offers. Each task can have its own list. */
-function readTaskLanguages(doc, taskId) {
-  const select = doc.querySelector(`#select-lang-${CSS.escape(taskId)} select`) || doc.querySelector('#select-lang select');
-  return [...(select?.options || [])].map((o) => ({ value: String(o.value), label: o.textContent.trim() })).filter((o) => o.value && o.label);
-}
-
-/** AtCoder names the user in a script of every page, and leaves the name empty for guests. */
-function extractUser(doc) {
-  const named = [...doc.scripts].map((s) => /userScreenName\s*=\s*"([^"]*)"/.exec(s.textContent)).find(Boolean);
-  return named?.[1] || null;
-}
-
-function parseTaskPage(doc = document, urlString = location.href) {
-  const urlInfo = matchTaskUrl(urlString);
-  const statement = urlInfo && doc.querySelector('#task-statement');
-  if (!statement) return null;
-
-  const heading = doc.querySelector('#main-container .h2');
-  const { index, name } = splitTaskTitle(ownText(heading) || doc.title);
-  const limits = [...doc.querySelectorAll('#main-container p')].find((p) => /\/\s*(?:Memory Limit|メモリ制限)/.test(p.textContent));
-  const [timeText = '', memoryText = ''] = (limits?.textContent || '').split('/').map((s) => s.replace(/^[^:]*:/, '').replace(/\s+/g, ' ').trim());
-
-  return {
-    ...urlInfo,
-    index,
-    title: index ? `${index}. ${name}` : name,
-    name,
-    label: `${urlInfo.contestId.toUpperCase()} ${index}`.trim(),
-    timeLimitText: timeText,
-    memoryLimitText: memoryText,
-    timeLimitMs: parseTimeLimitMs(timeText),
-    memoryLimitMb: parseMemoryLimitMb(memoryText),
-    samples: extractTaskSamples(statement),
-    handle: extractUser(doc),
-    sidebarCompilers: readTaskLanguages(doc, urlInfo.taskId),
-  };
-}
-return { matchTaskUrl, splitTaskTitle, extractTaskSamples, readTaskLanguages, extractUser, parseTaskPage };
-})();
-
-// --- extension/src/cf/submitter.js ---
-const __mod_3 = (() => {
-const { judgeFetch } = __mod_0;
-/**
- * Fetches live compiler options from the Codeforces submit page (read-only GET).
- */
-async function fetchCfCompilers(submitUrl) {
-  try {
-    const res = await judgeFetch(submitUrl, { cache: 'default' });
-    if (!res.ok) return [];
-    const html = await res.text();
-    const doc = new DOMParser().parseFromString(html, 'text/html');
-    const select = doc.querySelector('select[name="programTypeId"]');
-    if (!select) return [];
-    return Array.from(select.options)
-      .map((opt) => ({
-        value: String(opt.value),
-        label: (opt.textContent || '').trim(),
-      }))
-      .filter((o) => o.value && o.label);
-  } catch {
-    return [];
-  }
-}
-
-function formatVerdictLabel(verdict, passedTestCount) {
-  const testNum = Number.isFinite(passedTestCount) ? passedTestCount + 1 : null;
-  switch (verdict) {
-    case 'OK':
-      return { short: 'AC', label: 'Accepted', cls: 'ac', terminal: true };
-    case 'WRONG_ANSWER':
-      return { short: 'WA', label: testNum ? `Wrong answer on test ${testNum}` : 'Wrong answer', cls: 'wa', terminal: true };
-    case 'TIME_LIMIT_EXCEEDED':
-      return { short: 'TLE', label: testNum ? `Time limit exceeded on test ${testNum}` : 'Time limit exceeded', cls: 'tle', terminal: true };
-    case 'MEMORY_LIMIT_EXCEEDED':
-      return { short: 'MLE', label: testNum ? `Memory limit exceeded on test ${testNum}` : 'Memory limit exceeded', cls: 'mle', terminal: true };
-    case 'RUNTIME_ERROR':
-      return { short: 'RE', label: testNum ? `Runtime error on test ${testNum}` : 'Runtime error', cls: 're', terminal: true };
-    case 'COMPILATION_ERROR':
-      return { short: 'CE', label: 'Compilation error', cls: 'ce', terminal: true };
-    case 'IDLENESS_LIMIT_EXCEEDED':
-      return { short: 'ILE', label: testNum ? `Idleness limit exceeded on test ${testNum}` : 'Idleness limit exceeded', cls: 'tle', terminal: true };
-    case 'PRESENTATION_ERROR':
-      return { short: 'PE', label: testNum ? `Presentation error on test ${testNum}` : 'Presentation error', cls: 'wa', terminal: true };
-    case 'CHALLENGED':
-      return { short: 'HACK', label: 'Hacked', cls: 'wa', terminal: true };
-    case 'PARTIAL':
-      return { short: 'PT', label: 'Partial', cls: 'mle', terminal: true };
-    case 'TESTING':
-      return { short: '...', label: testNum ? `Running on test ${testNum}` : 'Running…', cls: 'running', terminal: false };
-    case 'FAILED':
-      return { short: 'FAIL', label: 'Judgement failed', cls: 're', terminal: true };
-    case 'SKIPPED':
-      return { short: 'SKIP', label: 'Skipped', cls: 'idle', terminal: true };
-    default:
-      return { short: '…', label: verdict || 'In queue…', cls: 'running', terminal: false };
-  }
-}
-
-async function pollViaApi(problem, submissionId) {
-  if (!problem.handle || problem.kind === 'gym' || problem.kind === 'group' || problem.kind === 'edu') {
-    return null;
-  }
-  try {
-    const url = `https://codeforces.com/api/user.status?handle=${encodeURIComponent(problem.handle)}&from=1&count=15`;
-    const res = await judgeFetch(url);
-    if (!res.ok) return null;
-    const data = await res.json();
-    if (data?.status !== 'OK' || !Array.isArray(data.result)) return null;
-
-    let sub = null;
-    if (submissionId) {
-      sub = data.result.find((s) => String(s.id) === String(submissionId));
-    }
-    if (!sub) {
-      sub = data.result.find(
-        (s) => String(s.contestId) === String(problem.contestId) &&
-               String(s.problem?.index || '').toUpperCase() === String(problem.index).toUpperCase()
-      );
-    }
-    if (!sub) return null;
-
-    const info = formatVerdictLabel(sub.verdict, sub.passedTestCount);
-    return {
-      submissionId: String(sub.id),
-      verdict: sub.verdict || 'TESTING',
-      label: info.label,
-      short: info.short,
-      cls: info.cls,
-      terminal: info.terminal,
-      timeMs: sub.timeConsumedMillis ?? null,
-      memoryBytes: sub.memoryConsumedBytes ?? null,
-      url: `${problem.submissionBaseUrl}/${sub.id}`,
-      language: sub.programmingLanguage || '',
-    };
-  } catch {
-    return null;
-  }
-}
-
-/** Around New Year, Codeforces writes "Happy New Year!" in place of "Accepted". */
-const saysAccepted = (text) => /accepted|pretests passed|happy new year|полное решение|претесты пройдены|с новым годом/i.test(text || '');
-
-const CODES = ['OK', 'WRONG_ANSWER', 'TIME_LIMIT_EXCEEDED', 'MEMORY_LIMIT_EXCEEDED', 'RUNTIME_ERROR', 'COMPILATION_ERROR', 'IDLENESS_LIMIT_EXCEEDED', 'PRESENTATION_ERROR', 'CHALLENGED', 'SKIPPED'];
-
-/**
- * What a cell of the status table says. `code` and `className` are what the page marks the verdict with. They count for
- * more than its words, which depend on the language and the season.
- */
-function classifyHtmlVerdict({ text = '', code = '', className = '' }) {
-  if (CODES.includes(code)) {
-    const { cls, short, terminal } = formatVerdictLabel(code);
-    return { cls, short, terminal };
-  }
-  const lower = text.toLowerCase();
-  if (/\bverdict-accepted\b/.test(className) && !/partial|частичн/.test(lower)) return { cls: 'ac', short: 'AC', terminal: true };
-  if (/\bverdict-waiting\b/.test(className)) return { cls: 'running', short: '…', terminal: false };
-  if (!lower || lower.includes('in queue') || lower.includes('running') || lower.includes('judging') || lower.includes('pending')) {
-    return { cls: 'running', short: '…', terminal: false };
-  }
-  if (saysAccepted(text)) {
-    return { cls: 'ac', short: 'AC', terminal: true };
-  }
-  if (lower.includes('wrong answer')) return { cls: 'wa', short: 'WA', terminal: true };
-  if (lower.includes('time limit')) return { cls: 'tle', short: 'TLE', terminal: true };
-  if (lower.includes('memory limit')) return { cls: 'mle', short: 'MLE', terminal: true };
-  if (lower.includes('runtime error')) return { cls: 're', short: 'RE', terminal: true };
-  if (lower.includes('compilation error')) return { cls: 'ce', short: 'CE', terminal: true };
-  if (lower.includes('idleness limit')) return { cls: 'tle', short: 'ILE', terminal: true };
-  if (lower.includes('hacked')) return { cls: 'wa', short: 'HACK', terminal: true };
-  if (lower.includes('skipped')) return { cls: 'idle', short: 'SKIP', terminal: true };
-  return { cls: 'idle', short: 'CF', terminal: true };
-}
-
-async function pollViaHtml(problem, submissionId) {
-  try {
-    const res = await judgeFetch(problem.mySubmissionsUrl);
-    if (!res.ok) return null;
-    const html = await res.text();
-    const doc = new DOMParser().parseFromString(html, 'text/html');
-    const row = submissionId
-      ? doc.querySelector(`tr[data-submission-id="${CSS.escape(String(submissionId))}"]`)
-      : doc.querySelector('table.status-frame-datatable tr[data-submission-id]');
-    if (!row) return null;
-
-    const id = row.getAttribute('data-submission-id') || submissionId;
-    const verdictEl = row.querySelector('td.status-verdict-cell');
-    const timeEl = row.querySelector('td.time-consumed-cell');
-    const memEl = row.querySelector('td.memory-consumed-cell');
-    const langEl = row.querySelector('td:nth-child(5)');
-    const verdictText = (verdictEl?.textContent || '').replace(/\s+/g, ' ').trim();
-    const timeMatch = (timeEl?.textContent || '').match(/(\d+)\s*ms/i);
-    const memMatch = (memEl?.textContent || '').match(/(\d+)\s*kb/i);
-    const info = classifyHtmlVerdict({
-      text: verdictText,
-      code: verdictEl?.querySelector('[submissionverdict]')?.getAttribute('submissionverdict') || '',
-      className: verdictEl?.querySelector('[class*="verdict-"]')?.getAttribute('class') || '',
-    });
-
-    return {
-      submissionId: id ? String(id) : null,
-      verdict: verdictText,
-      label: verdictText || 'In queue…',
-      short: info.short,
-      cls: info.cls,
-      terminal: info.terminal,
-      timeMs: timeMatch ? Number(timeMatch[1]) : null,
-      memoryBytes: memMatch ? Number(memMatch[1]) * 1024 : null,
-      url: id ? `${problem.submissionBaseUrl}/${id}` : problem.mySubmissionsUrl,
-      language: (langEl?.textContent || '').trim(),
-    };
-  } catch {
-    return null;
-  }
-}
-
-async function pollCodeforces(problem, submissionId) {
-  return (await pollViaApi(problem, submissionId)) || pollViaHtml(problem, submissionId);
-}
-
-/** Asks `poll` for the state of a submission until it is judged, waiting `minDelay` ms or more in between. */
-function startVerdictPolling({ poll, minDelay = 0, problem, submissionId, onUpdate, signal }) {
-  let attempt = 0;
-  let stopped = false;
-
-  const stop = () => {
-    stopped = true;
-  };
-  if (signal) {
-    signal.addEventListener('abort', stop, { once: true });
-  }
-
-  const tick = async () => {
-    if (stopped) return;
-    attempt++;
-    const status = await poll(problem, submissionId, attempt);
-    if (stopped) return;
-
-    if (status) {
-      onUpdate(status);
-      if (status.terminal) return;
-    }
-
-    if (attempt >= 70) {
-      onUpdate({
-        submissionId,
-        cls: 'idle',
-        short: '…',
-        label: 'Still judging — check status page',
-        terminal: true,
-        url: submissionId ? `${problem.submissionBaseUrl}/${submissionId}` : problem.mySubmissionsUrl,
-      });
-      return;
-    }
-
-    const delay = attempt <= 12 ? 1800 : attempt <= 30 ? 2800 : 4200;
-    setTimeout(tick, Math.max(delay, minDelay));
-  };
-
-  // Start quickly so "Running on test X" appears almost immediately
-  setTimeout(tick, 900);
-  return stop;
-}
-
-function readBlockText(el) {
-  if (!el) return '';
-  return (el.textContent || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
-}
-
-/**
- * Fetches and parses a Codeforces submission page (with the user's login).
- * Returns submitted source code, summary verdict, and any exposed judge test cases.
- */
-async function fetchSubmissionDetails(submissionUrl) {
-  const res = await judgeFetch(submissionUrl, { timeoutMs: 20000, tab: true });
-  if (!res.ok) {
-    throw new Error(`HTTP ${res.status} loading submission`);
-  }
-  const html = await res.text();
-  const doc = new DOMParser().parseFromString(html, 'text/html');
-
-  // Extract metadata table row if present
-  const tableRow = doc.querySelector('table.status-frame-datatable tr[data-submission-id], table.table-form tr');
-  let verdict = '';
-  let time = '';
-  let memory = '';
-  let language = '';
-  if (tableRow) {
-    const vEl = doc.querySelector('.verdict-accepted, .verdict-rejected, .verdict-waiting, td.status-verdict-cell');
-    if (vEl) verdict = vEl.textContent.replace(/\s+/g, ' ').trim();
-    const cells = doc.querySelectorAll('table tr td');
-    for (const c of cells) {
-      const txt = c.textContent.replace(/\s+/g, ' ').trim();
-      if (!time && /^\d+\s*ms$/i.test(txt)) time = txt;
-      if (!memory && /^\d+\s*KB$/i.test(txt)) memory = txt;
-    }
-  }
-  const sourceEl = doc.querySelector('#program-source-text, pre.program-source');
-  const source = sourceEl ? readBlockText(sourceEl) : '';
-
-  // Extract compiler message (if Compilation Error)
-  // The boxes of the tests look the same, apart from the class that names what they show.
-  const ceEl = doc.querySelector('.roundbox .file:not(.input-view, .output-view, .answer-view, .checker-comment-view) .text pre, div.compile-error pre, .compiler-output');
-  const compilerMessage = ceEl ? readBlockText(ceEl).trim() : '';
-
-  // Extract exposed judge test cases (available for practice/past contests)
-  const tests = [];
-  const boxes = doc.querySelectorAll('.roundbox');
-  for (const box of boxes) {
-    const captionEl = box.querySelector(':scope > .caption');
-    const caption = captionEl ? captionEl.textContent.replace(/\s+/g, ' ').trim() : '';
-    const inPre = box.querySelector('.file.input-view .text pre');
-    const outPre = box.querySelector('.file.output-view .text pre');
-    const ansPre = box.querySelector('.file.answer-view .text pre');
-    const chkPre = box.querySelector('.file.checker-comment-view .text pre');
-    if (!inPre && !outPre && !ansPre && !chkPre) continue;
-
-    const testNumMatch = caption.match(/Test:\s*#?(\d+)/i);
-    const verdictMatch = caption.match(/verdict:\s*([A-Z_]+)/i);
-    tests.push({
-      index: testNumMatch ? Number(testNumMatch[1]) : tests.length + 1,
-      caption,
-      verdict: verdictMatch ? verdictMatch[1] : '',
-      input: readBlockText(inPre),
-      output: readBlockText(outPre),
-      answer: readBlockText(ansPre),
-      checker: readBlockText(chkPre),
-    });
-  }
-
-  return {
-    url: submissionUrl,
-    verdict,
-    time,
-    memory,
-    language,
-    source,
-    compilerMessage,
-    tests,
-    hasTestDetails: tests.length > 0,
-  };
-}
-return { fetchCfCompilers, formatVerdictLabel, classifyHtmlVerdict, pollCodeforces, startVerdictPolling, fetchSubmissionDetails, saysAccepted };
-})();
-
-// --- extension/src/ac/submitter.js ---
-const __mod_4 = (() => {
-const { judgeFetch } = __mod_0;
-const { readTaskLanguages } = __mod_2;
-const STATUSES = {
-  AC: ['ac', 'Accepted'],
-  WA: ['wa', 'Wrong answer'],
-  TLE: ['tle', 'Time limit exceeded'],
-  MLE: ['mle', 'Memory limit exceeded'],
-  OLE: ['ole', 'Output limit exceeded'],
-  RE: ['re', 'Runtime error'],
-  CE: ['ce', 'Compilation error'],
-  QLE: ['wa', 'Query limit exceeded'],
-  IE: ['re', 'Internal error of the judge'],
-};
-
-async function fetchPage(url, options) {
-  const res = await judgeFetch(url, options);
-  if (!res.ok) throw new Error(`HTTP ${res.status} loading ${new URL(url).pathname}`);
-  if (new URL(res.url || url).pathname === '/login') throw new Error('You are not logged in to AtCoder');
-  return new DOMParser().parseFromString(await res.text(), 'text/html');
-}
-
-async function fetchTaskLanguages(problem) {
-  try {
-    return readTaskLanguages(await fetchPage(problem.submitUrl), problem.taskId);
-  } catch {
-    return [];
-  }
-}
-
-/** Reads what a status cell says: "AC", "WJ" while waiting, "3/20" or "3/20 WA" while judging. */
-function readStatus(text) {
-  const status = String(text || '').replace(/\s+/g, ' ').trim();
-  const progress = status.match(/^(\d+)\s*\/\s*(\d+)\s*([A-Z]*)/);
-  if (progress) {
-    const [, done, total, soFar] = progress;
-    return { verdict: 'TESTING', short: '…', cls: 'running', terminal: false, label: `Judged ${done} of ${total}${STATUSES[soFar] ? `, ${STATUSES[soFar][1].toLowerCase()} so far` : ''}` };
-  }
-  const known = STATUSES[status];
-  if (known) return { verdict: status, short: status, cls: known[0], terminal: true, label: known[1] };
-  return { verdict: status, short: '…', cls: 'running', terminal: false, label: status === 'WR' ? 'Waiting to be judged again' : 'In queue' };
-}
-
-const numberIn = (text, unit) => {
-  const m = String(text || '').match(new RegExp(`([\\d.]+)\\s*${unit}`, 'i'));
-  return m ? Number(m[1]) : null;
-};
-
-/** Takes the status, time and memory cells of a submission. */
-function describeSubmission(cells, id, problem) {
-  const texts = cells.map((c) => c.textContent);
-  const memoryKb = numberIn(texts.find((t) => /\d\s*Ki?B\s*$/i.test(t)), 'Ki?B');
-  return {
-    ...readStatus(texts[0]),
-    submissionId: id ? String(id) : null,
-    timeMs: numberIn(texts.find((t) => /\d\s*ms\s*$/i.test(t)), 'ms'),
-    memoryBytes: memoryKb === null ? null : memoryKb * 1024,
-    url: id ? `${problem.submissionBaseUrl}/${id}` : problem.mySubmissionsUrl,
-  };
-}
-
-/** The language of a row can link to "/submissions/me?…" as well, so only a link with a number counts. */
-const idIn = (row) => [...row.querySelectorAll('a[href*="/submissions/"]')].map((a) => a.getAttribute('href').match(/\/submissions\/(\d+)/)?.[1]).find(Boolean);
-
-/** Reads the user's own list of submissions. Without an id it takes the latest one. */
-async function pollList(problem, id) {
-  const doc = await fetchPage(problem.mySubmissionsUrl);
-  const row = [...doc.querySelectorAll('table tbody tr')].find((r) => (id ? idIn(r) === String(id) : idIn(r)));
-  const status = row?.querySelector('.label')?.closest('td');
-  if (!status) throw new Error('The submission is not in your list yet');
-  return describeSubmission([...row.cells].slice(status.cellIndex), idIn(row), problem);
-}
-
-async function pollPage(problem, id) {
-  const url = `${problem.submissionBaseUrl}/${id}`;
-  const { status, time, memory } = readSubmissionPage(await fetchPage(url), url);
-  if (!status) throw new Error('The submission page shows no status');
-  return describeSubmission([status, time, memory].map((textContent) => ({ textContent })), id, problem);
-}
-
-/**
- * Follows the submission in the user's own list. When that fails, and on every third look while it shows
- * no verdict, the page of the submission is read too. `note` says why neither could be read.
- */
-async function pollAtCoder(problem, id, attempt = 1) {
-  let listed = null;
-  let problemFound = '';
-  try {
-    listed = await pollList(problem, id);
-  } catch (err) {
-    problemFound = err.message;
-  }
-  if (id && !listed?.terminal && (!listed || attempt % 3 === 0)) {
-    const own = await pollPage(problem, id).catch(() => null);
-    if (own && (own.terminal || !listed)) return own;
-  }
-  return listed || { ...readStatus(''), submissionId: id, note: problemFound };
-}
-
-/** What a submission page shows. AtCoder names its test cases there but keeps their contents to itself. */
-function readSubmissionPage(doc, url) {
-  const facts = new Map();
-  for (const row of doc.querySelectorAll('table tr')) {
-    const [name, value] = row.children;
-    if (row.children.length === 2 && name.localName === 'th' && !facts.has(name.textContent.trim())) facts.set(name.textContent.trim(), value.textContent.replace(/\s+/g, ' ').trim());
-  }
-  const fact = (...names) => names.map((n) => facts.get(n)).find(Boolean) || '';
-  const tests = [];
-  for (const row of doc.querySelectorAll('table tbody tr')) {
-    const cells = [...row.children].map((c) => c.textContent.replace(/\s+/g, ' ').trim());
-    if (cells.length < 2 || row.querySelector('th') || !/^[A-Z]{2,3}$/.test(cells[1]) || !row.children[1].querySelector('.label')) continue;
-    tests.push({ index: tests.length + 1, name: cells[0], verdict: cells[1] === 'AC' ? 'OK' : cells[1], cost: cells.slice(2).join(' · ') });
-  }
-  const compiler = [...doc.querySelectorAll('h4')].find((h) => /Compile Error|コンパイルエラー/i.test(h.textContent));
-  const status = readStatus(fact('Status', '結果'));
-  return {
-    url,
-    status: fact('Status', '結果'),
-    verdict: status.terminal ? status.label : '',
-    time: fact('Exec Time', '実行時間'),
-    memory: fact('Memory', 'メモリ'),
-    language: fact('Language', '言語'),
-    source: (doc.querySelector('#submission-code')?.textContent || '').replace(/\r\n?/g, '\n'),
-    compilerMessage: compiler?.parentElement.querySelector('h4 ~ pre')?.textContent.trim() || '',
-    tests,
-    hasTestDetails: false,
-  };
-}
-
-async function fetchTaskSubmission(url) {
-  return readSubmissionPage(await fetchPage(url, { tab: true }), url);
-}
-return { fetchTaskLanguages, readStatus, describeSubmission, pollAtCoder, readSubmissionPage, fetchTaskSubmission };
-})();
-
-// --- extension/src/ui/icons.js ---
-const __mod_5 = (() => {
-// Generated by vendor.mjs from lucide-static 1.95.0 (ISC License, https://lucide.dev). Do not edit.
-const ICONS = {
-  play: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></svg>`,
-  stop: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" /></svg>`,
-  send: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12H6" /> <path d="M3.1 5.43a1 1 0 0 1 1.28-1.35l17 7a1 1 0 0 1 0 1.84l-17 7a1 1 0 0 1-1.28-1.35l2.5-5.28a3 3 0 0 0 0-2.58z" /></svg>`,
-  template: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="7" x="3" y="3" rx="1" /> <rect width="9" height="7" x="3" y="14" rx="1" /> <rect width="5" height="7" x="16" y="14" rx="1" /></svg>`,
-  save: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v6" /> <path d="M15 10H9" /> <path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z" /></svg>`,
-  settings: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 17H5" /> <path d="M19 7h-9" /> <circle cx="17" cy="17" r="3" /> <circle cx="7" cy="7" r="3" /></svg>`,
-  plus: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="M12 5v14" /></svg>`,
-  trash: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 11v6" /> <path d="M14 11v6" /> <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /> <path d="M3 6h18" /> <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>`,
-  reset: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /> <path d="M3 3v5h5" /></svg>`,
-  copy: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg>`,
-  close: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></svg>`,
-  chevronRight: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>`,
-  chevronLeft: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>`,
-  chevronDown: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>`,
-  chevronUp: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6" /></svg>`,
-  collapse: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" /> <path d="M15 3v18" /> <path d="m8 9 3 3-3 3" /></svg>`,
-  check: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>`,
-  star: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z" /></svg>`,
-  starOutline: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z" /></svg>`,
-  external: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6" /> <path d="M10 14 21 3" /> <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></svg>`,
-  code: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 16 4-4-4-4" /> <path d="m6 8-4 4 4 4" /> <path d="m14.5 4-5 16" /></svg>`,
-  download: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3" /> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /> <path d="m7 10 5 5 5-5" /></svg>`,
-  upload: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12" /> <path d="m17 8-5-5-5 5" /> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /></svg>`,
-  layoutSide: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" /> <path d="M9 3v18" /></svg>`,
-  layoutBottom: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" /> <path d="M3 15h18" /></svg>`,
-  palette: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z" /> <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" /> <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" /> <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" /> <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" /></svg>`,
-  search: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>`,
-  timer: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="10" x2="14" y1="2" y2="2" /> <line x1="12" x2="15" y1="14" y2="11" /> <circle cx="12" cy="14" r="8" /></svg>`,
-  focus: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2" /> <path d="M17 3h2a2 2 0 0 1 2 2v2" /> <path d="M21 17v2a2 2 0 0 1-2 2h-2" /> <path d="M7 21H5a2 2 0 0 1-2-2v-2" /> <path d="M7 8h8" /> <path d="M7 12h10" /> <path d="M7 16h6" /></svg>`,
-  terminal: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19h8" /> <path d="m4 17 6-6-6-6" /></svg>`,
-  flask: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg>`,
-  clock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M12 6v6l4 2" /></svg>`,
-  memory: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12v-2" /> <path d="M12 18v-2" /> <path d="M16 12v-2" /> <path d="M16 18v-2" /> <path d="M2 11h1.5" /> <path d="M20 18v-2" /> <path d="M20.5 11H22" /> <path d="M4 18v-2" /> <path d="M8 12v-2" /> <path d="M8 18v-2" /> <rect x="2" y="6" width="20" height="10" rx="2" /></svg>`,
-  circleCheck: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="m16 9-5.5 5.5L8 12" /></svg>`,
-  circleX: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="m15 9-6 6" /> <path d="m9 9 6 6" /></svg>`,
-  warning: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></svg>`,
-  info: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M12 16v-4" /> <path d="M12 8h.01" /></svg>`,
-  keyboard: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 8h.01" /> <path d="M12 12h.01" /> <path d="M14 8h.01" /> <path d="M16 12h.01" /> <path d="M18 8h.01" /> <path d="M6 8h.01" /> <path d="M7 16h10" /> <path d="M8 12h.01" /> <rect width="20" height="16" x="2" y="4" rx="2" /></svg>`,
-  fileCode: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.15V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2h-3.35" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="m5 16-3 3 3 3" /> <path d="m9 22 3-3-3-3" /></svg>`,
-  hash: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="9" y2="9" /> <line x1="4" x2="20" y1="15" y2="15" /> <line x1="10" x2="8" y1="3" y2="21" /> <line x1="16" x2="14" y1="3" y2="21" /></svg>`,
-  bug: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20v-9" /> <path d="M14 7a4 4 0 0 1 4 4v3a6 6 0 0 1-12 0v-3a4 4 0 0 1 4-4z" /> <path d="M14.12 3.88 16 2" /> <path d="M21 21a4 4 0 0 0-3.81-4" /> <path d="M21 5a4 4 0 0 1-3.55 3.97" /> <path d="M22 13h-4" /> <path d="M3 21a4 4 0 0 1 3.81-4" /> <path d="M3 5a4 4 0 0 0 3.55 3.97" /> <path d="M6 13H2" /> <path d="m8 2 1.88 1.88" /> <path d="M9 7.13V6a3 3 0 1 1 6 0v1.13" /></svg>`,
-  arrowRight: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg>`,
-  fold: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 12H8" /> <path d="M12 22v-6" /> <path d="M12 8V2" /> <path d="m15 19-3-3-3 3" /> <path d="m15 5-3 3-3-3" /> <path d="M16 12h-2" /> <path d="M22 12h-2" /> <path d="M4 12H2" /></svg>`,
-  unfold: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 12H8" /> <path d="M12 16v6" /> <path d="M12 2v6" /> <path d="M16 12h-2" /> <path d="M22 12h-2" /> <path d="M4 12H2" /> <path d="m9 19 3 3 3-3" /> <path d="m9 5 3-3 3 3" /></svg>`,
-  replace: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4a1 1 0 0 1 1-1" /> <path d="M15 10a1 1 0 0 1-1-1" /> <path d="M21 4a1 1 0 0 0-1-1" /> <path d="M21 9a1 1 0 0 1-1 1" /> <path d="m3 7 3 3 3-3" /> <path d="M6 10V5a2 2 0 0 1 2-2h2" /> <rect x="3" y="14" width="7" height="7" rx="1" /></svg>`,
-  caseSensitive: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 16 4.039-9.69a.5.5 0 0 1 .923 0L11 16" /> <path d="M22 9v7" /> <path d="M3.304 13h6.392" /> <circle cx="18.5" cy="12.5" r="3.5" /></svg>`,
-  wholeWord: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="12" r="3" /> <path d="M10 9v6" /> <circle cx="17" cy="12" r="3" /> <path d="M14 7v8" /> <path d="M22 17v1c0 .5-.5 1-1 1H3c-.5 0-1-.5-1-1v-1" /></svg>`,
-  history: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /> <path d="M3 3v5h5" /> <path d="M12 7v5l4 2" /></svg>`,
-  eye: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /> <circle cx="12" cy="12" r="3" /></svg>`,
-  cloud: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 13v8" /> <path d="M5 16.75A7 7 0 1 1 15.71 9h1.79a4.5 4.5 0 0 1 1.5 8.742" /> <path d="m9 16 3-3 3 3" /></svg>`,
-  command: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3" /></svg>`,
-  loader: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56" /></svg>`,
-  circleDashed: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.1 2.182a10 10 0 0 1 3.8 0" /> <path d="M13.9 21.818a10 10 0 0 1-3.8 0" /> <path d="M17.609 3.721a10 10 0 0 1 2.69 2.7" /> <path d="M2.182 13.9a10 10 0 0 1 0-3.8" /> <path d="M20.279 17.609a10 10 0 0 1-2.7 2.69" /> <path d="M21.818 10.1a10 10 0 0 1 0 3.8" /> <path d="M3.721 6.391a10 10 0 0 1 2.7-2.69" /> <path d="M6.391 20.279a10 10 0 0 1-2.69-2.7" /></svg>`,
-  puzzle: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z" /></svg>`,
-  library: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 6 4 14" /> <path d="M12 6v14" /> <path d="M8 8v12" /> <path d="M4 4v16" /></svg>`,
-  sliders: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5H3" /> <path d="M12 19H3" /> <path d="M14 3v4" /> <path d="M16 17v4" /> <path d="M21 12h-9" /> <path d="M21 19h-5" /> <path d="M21 5h-7" /> <path d="M8 10v4" /> <path d="M8 12H3" /></svg>`,
-  zoomIn: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8" /> <line x1="21" x2="16.65" y1="21" y2="16.65" /> <line x1="11" x2="11" y1="8" y2="14" /> <line x1="8" x2="14" y1="11" y2="11" /></svg>`,
-  zoomOut: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8" /> <line x1="21" x2="16.65" y1="21" y2="16.65" /> <line x1="8" x2="14" y1="11" y2="11" /></svg>`,
-  filePlus: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.35 22H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v5.35" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M14 19h6" /> <path d="M17 16v6" /></svg>`,
-  eraser: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21" /> <path d="m5.082 11.09 8.828 8.828" /></svg>`,
-  pencil: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /> <path d="m15 5 4 4" /></svg>`,
-  more: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1" /> <circle cx="19" cy="12" r="1" /> <circle cx="5" cy="12" r="1" /></svg>`,
-  lightbulb: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" /> <path d="M9 18h6" /> <path d="M10 22h4" /></svg>`,
-  notebook: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4" /> <path d="M2 6h4" /> <path d="M2 10h4" /> <path d="M2 14h4" /> <path d="M2 18h4" /> <path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z" /></svg>`,
-  branch: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6a9 9 0 0 0-9 9V3" /> <circle cx="18" cy="6" r="3" /> <circle cx="6" cy="18" r="3" /></svg>`,
-  repo: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 19a5 5 0 0 1-5-5v8" /> <path d="M9 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v5" /> <circle cx="13" cy="12" r="2" /> <circle cx="20" cy="19" r="2" /></svg>`,
-  checklist: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h8" /> <path d="M13 12h8" /> <path d="M13 19h8" /> <path d="m3 17 2 2 4-4" /> <path d="m3 7 2 2 4-4" /></svg>`,
-  split: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5" /> <path d="M8 3H3v5" /> <path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3" /> <path d="m15 9 6-6" /></svg>`,
-  bell: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0" /> <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" /></svg>`,
-  shield: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /> <path d="m9 12 2 2 4-4" /></svg>`,
-  swords: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m13 19 6-6" /> <path d="M14.5 17.5 3.586 6.586A2 2 0 0 1 3 5.172V3h2.172a2 2 0 0 1 1.414.586L17.5 14.5" /> <path d="m14.828 6.172 2.586-2.586A2 2 0 0 1 18.828 3H21v2.172a2 2 0 0 1-.586 1.414l-2.586 2.586" /> <path d="m16 16 4 4" /> <path d="m19 21 2-2" /> <path d="m5 14 4 4" /> <path d="m5 21-2-2" /> <path d="M7.5 16.5 4 20" /></svg>`,
-  messages: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" /> <path d="M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1" /></svg>`,
-  book: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v16" /> <path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z" /></svg>`,
-  tag: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" /> <circle cx="7.5" cy="7.5" r=".5" fill="currentColor" /></svg>`,
-  calendar: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 2v3" /> <path d="M17 15.5v1.7l1 .625" /> <path d="M21 8.936V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.935" /> <path d="M3 9h9.873" /> <path d="M8 2v3" /> <circle cx="17" cy="17" r="5" /></svg>`,
-  openFile: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h7" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="m10 18 3-3-3-3" /></svg>`,
-  package: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" /> <path d="M12 22V12" /> <polyline points="3.29 7 12 12 20.71 7" /> <path d="m7.5 4.27 9 5.15" /></svg>`,
-  bookmark: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z" /></svg>`,
-  gavel: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 13-8.381 8.38a1 1 0 0 1-3.001-3l8.384-8.381" /> <path d="m16 16 6-6" /> <path d="m21.5 10.5-8-8" /> <path d="m8 8 6-6" /> <path d="m8.5 7.5 8 8" /></svg>`,
-  zap: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z" /></svg>`,
-  trophy: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2" /> <path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2" /> <path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3" /> <path d="M4 22h16" /> <path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z" /> <path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3" /></svg>`,
-  chart: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21v-6" /> <path d="M12 21V3" /> <path d="M19 21V9" /></svg>`,
-  dice: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="12" height="12" x="2" y="10" rx="2" ry="2" /> <path d="m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6" /> <path d="M6 18h.01" /> <path d="M10 14h.01" /> <path d="M15 6h.01" /> <path d="M18 9h.01" /></svg>`,
-  lock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /> <path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>`,
-  unlock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /> <path d="M7 11V7a5 5 0 0 1 9.9-1" /></svg>`,
-};
-return { ICONS };
-})();
-
-// --- extension/src/ui/diffView.js ---
-const __mod_6 = (() => {
-function escapeHtml(str) {
-  return String(str ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-function normLines(str) {
-  return String(str ?? '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
-}
-
-/**
- * Renders a compact side-by-side or stacked line comparison highlighting mismatched lines.
- */
-function renderDiffHtml(expectedRaw, actualRaw) {
-  const expLines = normLines(expectedRaw);
-  const actLines = normLines(actualRaw);
-
-  // Drop single trailing empty element produced by trailing newline for cleaner visual rows
-  if (expLines.length > 0 && expLines[expLines.length - 1] === '') expLines.pop();
-  if (actLines.length > 0 && actLines[actLines.length - 1] === '') actLines.pop();
-
-  const maxLines = Math.min(Math.max(expLines.length, actLines.length), 200);
-  const rows = [];
-  let allMatch = expLines.length === actLines.length;
-
-  for (let i = 0; i < maxLines; i++) {
-    const e = expLines[i];
-    const a = actLines[i];
-    const same = (e ?? null) === (a ?? null);
-    if (!same) allMatch = false;
-    rows.push(
-      `<tr class="${same ? 'diff-eq' : 'diff-neq'}">` +
-      `<td class="diff-ln">${i + 1}</td>` +
-      `<td class="diff-cell diff-exp">${e === undefined ? '<span class="diff-empty">—</span>' : highlightInlineDiff(e, a)}</td>` +
-      `<td class="diff-cell diff-act">${a === undefined ? '<span class="diff-empty">—</span>' : highlightInlineDiff(a, e)}</td>` +
-      `</tr>`
-    );
-  }
-
-  const extra = Math.max(expLines.length, actLines.length) - maxLines;
-  const extraNote = extra > 0
-    ? `<div class="diff-more">… ${extra} more line(s) hidden</div>`
-    : '';
-
-  return (
-    `<div class="diff-wrap${allMatch ? ' diff-all-match' : ''}">` +
-    `<table class="diff-table">` +
-    `<thead><tr><th class="diff-ln">#</th><th>Expected</th><th>Actual</th></tr></thead>` +
-    `<tbody>${rows.join('')}</tbody>` +
-    `</table>${extraNote}</div>`
-  );
-}
-
-function highlightInlineDiff(line, other) {
-  if (other === undefined || line === other) {
-    return escapeHtml(line) || '&nbsp;';
-  }
-  // Find common prefix and suffix to spotlight the changed slice
-  let prefix = 0;
-  const minLen = Math.min(line.length, other.length);
-  while (prefix < minLen && line[prefix] === other[prefix]) prefix++;
-
-  let suffix = 0;
-  while (
-    suffix < minLen - prefix &&
-    line[line.length - 1 - suffix] === other[other.length - 1 - suffix]
-  ) {
-    suffix++;
-  }
-
-  const before = escapeHtml(line.slice(0, prefix));
-  const mid = escapeHtml(line.slice(prefix, line.length - suffix));
-  const after = escapeHtml(line.slice(line.length - suffix));
-  if (!mid) {
-    return `${before}<mark class="diff-mark diff-mark-gap">&nbsp;</mark>${after}` || '&nbsp;';
-  }
-  return `${before}<mark class="diff-mark">${mid}</mark>${after}`;
-}
-return { escapeHtml, renderDiffHtml };
-})();
-
-// --- extension/src/ui/dom.js ---
-const __mod_7 = (() => {
-const { ICONS } = __mod_5;
-const { escapeHtml } = __mod_6;
-/** Markup that is already safe to insert. */
-class Markup {
-  constructor(text) {
-    this.text = text;
-  }
-
-  toString() {
-    return this.text;
-  }
-}
-
-const raw = (text) => new Markup(String(text));
-const icon = (name) => raw(ICONS[name]);
-
-function render(value) {
-  if (value instanceof Markup) return value.text;
-  if (Array.isArray(value)) return value.map(render).join('');
-  return value === false || value === null || value === undefined ? '' : escapeHtml(value);
-}
-
-/** Attributes that need the word "false": left empty, a screen reader does not say that the button is a switch. */
-const STATE_ATTRIBUTE = /\saria-(?:pressed|selected|current|expanded|checked|hidden|disabled)="$/;
-
-/** Tagged template that escapes everything put into it, except other `html` results and `raw` markup. */
-const html = (strings, ...values) => raw(strings.reduce((out, text, i) => {
-  const value = values[i - 1];
-  return out + (value === false && STATE_ATTRIBUTE.test(strings[i - 1]) ? 'false' : render(value)) + text;
-}));
-
-const drawn = new WeakMap();
-
-/**
- * Like setting innerHTML, but leaves the elements alone when they would come out the same. A button that is
- * replaced between press and release loses the click. Returns whether it drew.
- */
-function redraw(el, markup) {
-  const text = String(markup);
-  if (drawn.get(el) === text) return false;
-  drawn.set(el, text);
-  el.innerHTML = text;
-  return true;
-}
-
-/** An outline icon as a CSS url(), for masks and backgrounds. */
-const svgUrl = (paths, stroke = '#000') =>
-  `url("data:image/svg+xml,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`
-  )}")`;
-
-const prefersReducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-/** For a name that starts a sentence. */
-const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
-
-function formatBytes(bytes) {
-  if (!Number.isFinite(bytes) || bytes <= 0) return '';
-  if (bytes < 1024) return `${bytes} bytes`;
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-function formatDuration(ms) {
-  const s = Math.floor(ms / 1000);
-  const two = (n) => String(n).padStart(2, '0');
-  const h = Math.floor(s / 3600);
-  return `${h ? `${h}:${two(Math.floor(s / 60) % 60)}` : Math.floor(s / 60)}:${two(s % 60)}`;
-}
-
-const formatLimit = (ms) => (ms >= 1000 ? `${ms / 1000} s` : `${ms} ms`);
-
-/** Makes a CSS class restart its animation. */
-function replay(el, className) {
-  el.classList.remove(className);
-  void el.offsetWidth;
-  el.classList.add(className);
-}
-
-/** An icon-only button. `attributes` is markup; `key` is the shortcut its tooltip mentions. */
-const iconButton = (name, label, attributes = '', key = '') =>
-  html`<button type="button" class="btn" data-variant="ghost" data-size="icon-sm" aria-label="${label}" data-tip="${label}" ${key && html`data-key="${key}"`} ${raw(attributes)}>${icon(name)}</button>`;
-
-/** The OCD site refuses to paste into a contest what was copied elsewhere, so it is told about copies made here. */
-async function copyText(text) {
-  await navigator.clipboard.writeText(text);
-  document.dispatchEvent(new Event('cfse:copied'));
-}
-
-/** Shows a tick on a copy button for a moment, which says enough without a message. */
-async function copyFrom(button, text) {
-  await copyText(text);
-  const label = button.querySelector('svg');
-  const before = label.outerHTML;
-  if (button.classList.contains('done')) return;
-  label.outerHTML = ICONS.check;
-  button.classList.add('done');
-  setTimeout(() => {
-    button.querySelector('svg').outerHTML = before;
-    button.classList.remove('done');
-  }, 1200);
-}
-return { redraw, formatBytes, formatDuration, replay, copyText, copyFrom, raw, icon, html, svgUrl, prefersReducedMotion, capital, formatLimit, iconButton };
-})();
-
-// --- extension/src/ui/hostStyles.js ---
-const __mod_8 = (() => {
-const { svgUrl } = __mod_7;
-// Lucide "clock" and "memory-stick" (ISC License).
-const CLOCK = svgUrl('<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>');
-const MEMORY = svgUrl('<path d="M12 12v-2"/><path d="M12 18v-2"/><path d="M16 12v-2"/><path d="M16 18v-2"/><path d="M2 11h1.5"/><path d="M20 18v-2"/><path d="M20.5 11H22"/><path d="M4 18v-2"/><path d="M8 12v-2"/><path d="M8 18v-2"/><rect x="2" y="6" width="20" height="10" rx="2"/>');
-
-/** Every element MathJax can produce, across its output modes. */
-const MATH = ':is(.MathJax, .MathJax_Display, .MathJax_SVG, .MathJax_SVG_Display, .MathJax_CHTML, .MathJax_Preview, mjx-container)';
-
-/**
- * Turns black ink white but leaves strong colours alone (each pixel gains 1 - max(r, g, b)), so the
- * logo keeps its yellow, blue and red. Inverting, the usual trick, would turn them brown and pink.
- */
-const PAGE_FILTERS = `<svg id="cfse-filters" aria-hidden="true" width="0" height="0" style="position:absolute;pointer-events:none"><filter id="cfse-lift-dark" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
-<feColorMatrix in="SourceGraphic" result="r" values="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 1 0"/>
-<feColorMatrix in="SourceGraphic" result="g" values="0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 1 0"/>
-<feColorMatrix in="SourceGraphic" result="b" values="0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 1 0"/>
-<feBlend in="r" in2="g" mode="lighten" result="rg"/>
-<feBlend in="rg" in2="b" mode="lighten"/>
-<feColorMatrix result="lift" values="-1 0 0 0 1 0 -1 0 0 1 0 0 -1 0 1 0 0 0 1 0"/>
-<feComposite in="SourceGraphic" in2="lift" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="sum"/>
-<feComposite in="sum" in2="SourceAlpha" operator="in"/>
-</filter></svg>`;
-
-/** Makes room for the panel, on every judge and in every appearance. */
-const ROOM_CSS = `
-html.cfse-split-open {
-  overflow-x: hidden !important;
-}
-html.cfse-split-open body {
-  margin-right: var(--cfse-panel-width, 48vw) !important;
-  width: auto !important;
-  min-width: 0 !important;
-  max-width: none !important;
-  box-sizing: border-box !important;
-}
-`;
-
-/** What the extension draws over a page, its panel included. Touches nothing of the page itself. */
-const OVERLAY_CSS = `
-/* Hovering a variable lights up every place it is used and shows its limits. The marks are drawn over
-   the page, as MathJax clips what is inside a formula. */
-#cfse-var-layer {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 2147482000;
-  width: 0;
-  height: 0;
-}
-#cfse-var-layer .cfse-var {
-  position: absolute;
-  box-sizing: content-box;
-  margin: -1px -2px;
-  padding: 1px 2px;
-  border-radius: 3px;
-  background: rgba(245, 190, 60, 0.34);
-  pointer-events: none;
-}
-@keyframes cfse-var-in { from { opacity: 0; } }
-#cfse-var-card {
-  position: absolute;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  width: max-content;
-  max-width: 420px;
-  padding: 7px 11px;
-  border-radius: 8px;
-  background: #1c1f2b;
-  color: #f3f4f8;
-  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 8px 24px rgba(0, 0, 0, 0.35);
-  user-select: text;
-  animation: cfse-var-in 0.12s;
-}
-#cfse-var-card :is(.MathJax, .MathJax *, .tex-span, .tex-span *):not([style*="color"]) {
-  color: inherit !important;
-}
-
-/* Circular reveal when the appearance changes */
-html.cfse-reveal::view-transition-old(root),
-html.cfse-reveal::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
-}
-
-#cfse-shadow-host {
-  all: initial;
-  position: fixed !important;
-  top: 0 !important;
-  right: 0 !important;
-  height: 100vh !important;
-  z-index: 2147483000 !important;
-  pointer-events: none !important;
-}
-`;
-
-const SHARED_PAGE_CSS = ROOM_CSS + OVERLAY_CSS;
-
-/** Keeps Codeforces usable next to the panel. Applies in every appearance. */
-const REFLOW_CSS = `
-html.cfse-split-open :is(#body, #header, #footer, .second-level-menu, .menu-box, #pageContent) {
-  min-width: 0 !important;
-  max-width: 100% !important;
-  box-sizing: border-box !important;
-}
-html.cfse-split-open #body {
-  margin: 0 auto !important;
-  padding: 0 16px !important;
-}
-html.cfse-split-open.cfse-hide-sidebar #sidebar {
-  display: none !important;
-}
-html.cfse-split-open.cfse-hide-sidebar #pageContent.content-with-sidebar {
-  margin-right: 0 !important;
-  width: 100% !important;
-}
-html.cfse-split-open .problem-statement {
-  max-width: 100% !important;
-  overflow-wrap: break-word !important;
-  zoom: var(--cfse-statement-zoom, 1);
-}
-html.cfse-split-open .problem-statement img {
-  box-sizing: border-box !important;
-  max-width: 100% !important;
-  height: auto !important;
-}
-html.cfse-split-open .problem-statement pre {
-  overflow-x: auto !important;
-  max-width: 100% !important;
-}
-html.cfse-split-open .problem-statement :is(.MathJax_Display, .MJXc-display) {
-  max-width: 100%;
-  overflow: auto hidden;
-}
-/* Both menus stay on one line and scroll sideways, fading out where there is more. */
-@property --cfse-fade-start { syntax: "<length>"; inherits: false; initial-value: 0px; }
-@property --cfse-fade-end { syntax: "<length>"; inherits: false; initial-value: 0px; }
-@keyframes cfse-menu-fade {
-  0% { --cfse-fade-start: 0px; --cfse-fade-end: 40px; }
-  10% { --cfse-fade-start: 40px; }
-  90% { --cfse-fade-end: 40px; }
-  100% { --cfse-fade-start: 40px; --cfse-fade-end: 0px; }
-}
-html.cfse-split-open :is(.menu-list-container, .second-level-menu) {
-  height: auto !important;
-  overflow: auto hidden !important;
-  scrollbar-width: none;
-  mask-image: linear-gradient(to right, transparent, #000 var(--cfse-fade-start), #000 calc(100% - var(--cfse-fade-end)), transparent);
-  animation: cfse-menu-fade linear both;
-  animation-timeline: scroll(self inline);
-}
-html.cfse-split-open :is(.menu-list, .second-level-menu-list) {
-  display: flex !important;
-  float: none !important;
-  width: max-content !important;
-}
-html.cfse-split-open :is(.menu-list, .second-level-menu-list) > li {
-  flex: none !important;
-  white-space: nowrap !important;
-}
-html.cfse-split-open .menu-box form,
-html.cfse-split-open .menu-list-container > br {
-  display: none !important;
-}
-
-/* Focus mode: only the statement is left */
-html.cfse-split-open.cfse-focus :is(#header, .menu-box, .second-level-menu, #sidebar, #footer, .button-up, #body > br) {
-  display: none !important;
-}
-html.cfse-split-open.cfse-focus #pageContent {
-  margin-right: 0 !important;
-  width: 100% !important;
-  padding-top: 16px !important;
-}
-`;
-
-/**
- * The matched look: Codeforces in the editor's theme. Colours come from pageThemeCss().
- * Active only while the panel is open, so closing it always gives back the untouched site.
- */
-const RESTYLE_CSS = `
-html.cfse-restyle {
-  background: var(--cfse-background) !important;
-}
-html.cfse-restyle body {
-  background: transparent !important;
-  color: var(--cfse-foreground) !important;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif !important;
-  -webkit-font-smoothing: antialiased;
-}
-html.cfse-restyle ::selection {
-  background: color-mix(in srgb, var(--cfse-primary) 38%, transparent) !important;
-}
-html.cfse-restyle #body {
-  padding: 0 20px !important;
-}
-html.cfse-restyle #body > br {
-  display: none !important;
-}
-html.cfse-restyle #body a:not([class*="user-"], .rated-user) {
-  color: var(--cfse-primary-text) !important;
-  text-decoration: none !important;
-}
-html.cfse-restyle #body a:not([class*="user-"], .rated-user):hover {
-  text-decoration: underline !important;
-  text-underline-offset: 3px;
-}
-
-/*
- * Maths. The site pins it to black, so it has to be told to follow the text around it.
- * Parts coloured on purpose (\\color) have an inline colour: they keep it, and so do their children.
- * #cfse-never matches nothing; it only lifts these rules above anything the site declares by class.
- */
-html.cfse-restyle :is(${MATH}, .tex-span, #cfse-never),
-html.cfse-restyle :is(${MATH}, .tex-span, #cfse-never) :not([style*="color" i]) {
-  color: inherit !important;
-}
-html.cfse-restyle ${MATH} svg {
-  fill: currentColor !important;
-  stroke: currentColor !important;
-}
-
-/* Header and menus */
-html.cfse-restyle #header {
-  display: flex !important;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px 0 6px !important;
-}
-html.cfse-restyle #header > br {
-  display: none !important;
-}
-html.cfse-restyle #header img[alt="Codeforces" i] {
-  width: auto !important;
-  height: 34px !important;
-}
-html.cfse-restyle[data-cfse-theme="dark"] :is(#header img[alt="Codeforces" i], .problem-statement img.tex-formula) {
-  filter: url(#cfse-lift-dark);
-}
-html.cfse-restyle .lang-chooser {
-  float: none !important;
-  color: var(--cfse-faint) !important;
-  font-size: 12px !important;
-  line-height: 1.6 !important;
-}
-html.cfse-restyle #body .lang-chooser a:not([class*="user-"], .rated-user) {
-  color: var(--cfse-muted-foreground) !important;
-}
-html.cfse-restyle .menu-box {
-  height: auto !important;
-  padding: 0 !important;
-  background: none !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-}
-html.cfse-restyle :is(.menu-list, .second-level-menu-list) {
-  gap: 2px;
-  height: auto !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  background: none !important;
-  border: 0 !important;
-}
-html.cfse-restyle :is(.menu-list, .second-level-menu-list) > li {
-  float: none !important;
-  height: auto !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  background: none !important;
-  border: 0 !important;
-}
-html.cfse-restyle :is(.menu-list, .second-level-menu-list) > li.backLava {
-  display: none !important;
-}
-html.cfse-restyle #body :is(.menu-list, .second-level-menu-list) > li > a {
-  display: block !important;
-  padding: 5px 9px !important;
-  border: 0 !important;
-  border-radius: 7px;
-  background: none !important;
-  color: var(--cfse-muted-foreground) !important;
-  font-size: 13px !important;
-  font-weight: 500 !important;
-  letter-spacing: 0 !important;
-  line-height: 18px !important;
-  text-decoration: none !important;
-  text-transform: none !important;
-  transition: background 0.12s, color 0.12s;
-}
-html.cfse-restyle #body :is(.menu-list, .second-level-menu-list) > li > a:hover {
-  background: var(--cfse-muted) !important;
-  color: var(--cfse-foreground) !important;
-}
-html.cfse-restyle #body .menu-list > li:is(.current, .selectedLava) > a {
-  color: var(--cfse-foreground) !important;
-  font-weight: 600 !important;
-}
-html.cfse-restyle #body .second-level-menu-list > li:is(.current, .selectedLava) > a {
-  background: var(--cfse-accent) !important;
-  color: var(--cfse-foreground) !important;
-}
-html.cfse-restyle .menu-list {
-  margin-left: -9px !important;
-}
-html.cfse-restyle .second-level-menu {
-  margin: 8px 0 12px !important;
-}
-
-/* Statement card */
-html.cfse-restyle #pageContent {
-  container: cfse-page / inline-size;
-}
-html.cfse-restyle .problem-statement {
-  margin: 0 0 20px !important;
-  padding: clamp(14px, 4.6cqi, 30px) !important;
-  border: 1px solid var(--cfse-border) !important;
-  border-radius: 14px;
-  background: var(--cfse-card) !important;
-  color: var(--cfse-foreground) !important;
-  font-family: inherit !important;
-  font-size: 15px !important;
-  line-height: 1.7 !important;
-  text-align: left !important;
-}
-html.cfse-restyle .problem-statement .header {
-  margin: 0 0 22px !important;
-  padding: 0 !important;
-  color: var(--cfse-muted-foreground) !important;
-  text-align: left !important;
-}
-html.cfse-restyle .problem-statement .header .title {
-  margin: 0 0 12px !important;
-  color: var(--cfse-foreground) !important;
-  font-family: inherit !important;
-  font-size: clamp(20px, 5cqi, 27px) !important;
-  font-weight: 700 !important;
-  letter-spacing: -0.02em;
-  line-height: 1.2 !important;
-  text-wrap: balance;
-}
-html.cfse-restyle .problem-statement .header > :is(.time-limit, .memory-limit, .input-file, .output-file) {
-  display: inline-flex !important;
-  align-items: center;
-  gap: 6px;
-  margin: 0 6px 6px 0 !important;
-  padding: 3px 10px 3px 8px !important;
-  border-radius: 999px;
-  background: var(--cfse-muted) !important;
-  color: var(--cfse-muted-foreground) !important;
-  font-size: 12.5px !important;
-  font-weight: 500;
-  line-height: 18px !important;
-}
-html.cfse-restyle .problem-statement .header > :is(.time-limit, .memory-limit)::before {
-  content: "";
-  width: 14px;
-  height: 14px;
-  background: currentColor;
-  mask: var(--cfse-icon) center / contain no-repeat;
-}
-html.cfse-restyle .problem-statement .header > .time-limit { --cfse-icon: ${CLOCK}; }
-html.cfse-restyle .problem-statement .header > .memory-limit { --cfse-icon: ${MEMORY}; }
-html.cfse-restyle .problem-statement .header > :is(.time-limit, .memory-limit) .property-title {
-  position: absolute !important;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-html.cfse-restyle .problem-statement .header > :is(.input-standard, .output-standard) {
-  display: none !important;
-}
-html.cfse-restyle .problem-statement .section-title {
-  margin: 28px 0 8px !important;
-  color: var(--cfse-foreground) !important;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif !important;
-  font-size: 17px !important;
-  font-weight: 650 !important;
-  letter-spacing: -0.01em;
-  line-height: 1.35 !important;
-}
-html.cfse-restyle .problem-statement p {
-  margin: 0 0 13px !important;
-  text-wrap: pretty;
-}
-html.cfse-restyle .problem-statement :is(ul, ol) {
-  margin: 0 0 13px !important;
-  padding-left: 22px !important;
-}
-html.cfse-restyle .problem-statement ul {
-  list-style: disc !important;
-}
-html.cfse-restyle .problem-statement li {
-  margin: 0 0 5px !important;
-}
-html.cfse-restyle .problem-statement li::marker {
-  color: var(--cfse-faint);
-}
-html.cfse-restyle .problem-statement :is(.input-specification, .output-specification, .sample-tests, .note) {
-  margin: 0 !important;
-}
-html.cfse-restyle .problem-statement :is(.tex-font-style-tt, code, tt) {
-  padding: 1px 5px;
-  border-radius: 5px;
-  background: var(--cfse-muted) !important;
-  color: inherit !important;
-  font-family: "JetBrains Mono", "SF Mono", Menlo, "Cascadia Mono", Consolas, "Ubuntu Mono", "DejaVu Sans Mono", monospace !important;
-  font-size: 0.9em !important;
-}
-html.cfse-restyle .problem-statement pre {
-  border: 0 !important;
-  border-radius: 8px;
-  background: var(--cfse-well) !important;
-  color: var(--cfse-foreground) !important;
-  font-family: "JetBrains Mono", "SF Mono", Menlo, "Cascadia Mono", Consolas, "Ubuntu Mono", "DejaVu Sans Mono", monospace !important;
-  font-size: 13px !important;
-  line-height: 1.65 !important;
-}
-html.cfse-restyle .problem-statement > div > pre {
-  margin: 0 0 13px !important;
-  padding: 10px 14px !important;
-}
-html.cfse-restyle .problem-statement img:not(.tex-formula) {
-  border-radius: 10px;
-}
-/* Diagrams are drawn for white paper, so give them some in dark themes. */
-html.cfse-restyle[data-cfse-theme="dark"] .problem-statement img:not(.tex-formula) {
-  padding: 10px;
-  background: #fff;
-}
-html.cfse-restyle .problem-statement center {
-  margin: 0 0 16px;
-}
-
-/* Samples: side by side when both fit on one row, stacked when they do not */
-html.cfse-restyle .problem-statement .sample-test {
-  display: flex !important;
-  flex-wrap: wrap;
-  gap: 1px;
-  overflow: hidden;
-  margin: 0 0 14px !important;
-  border: 1px solid var(--cfse-border);
-  border-radius: 10px;
-  background: var(--cfse-border) !important;
-}
-html.cfse-restyle .problem-statement .sample-test :is(.input, .output) {
-  box-sizing: border-box;
-  flex: 1 1 auto;
-  min-width: min(100%, 190px);
-  max-width: 100%;
-  margin: 0 !important;
-  border: 0 !important;
-  background: var(--cfse-well) !important;
-}
-html.cfse-restyle .problem-statement .sample-test .title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 7px 8px 3px 14px !important;
-  border: 0 !important;
-  background: none !important;
-  color: var(--cfse-muted-foreground) !important;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif !important;
-  font-size: 12px !important;
-  font-weight: 600 !important;
-  line-height: 20px !important;
-  text-transform: capitalize !important;
-}
-html.cfse-restyle .problem-statement .sample-test pre {
-  margin: 0 !important;
-  padding: 2px 14px 12px !important;
-  border-radius: 0;
-  background: none !important;
-}
-html.cfse-restyle .test-example-line {
-  margin: 0 -14px;
-  padding: 0 14px;
-  color: inherit !important;
-}
-html.cfse-restyle .test-example-line-odd {
-  background-color: transparent !important;
-}
-html.cfse-restyle .test-example-line-even {
-  background-color: color-mix(in srgb, var(--cfse-foreground) 5%, transparent) !important;
-}
-html.cfse-restyle .input-output-copier {
-  float: none !important;
-  margin: 0 !important;
-  padding: 1px 8px !important;
-  border: 0 !important;
-  border-radius: 6px;
-  color: var(--cfse-muted-foreground) !important;
-  font-size: 12px !important;
-  font-weight: 500 !important;
-  line-height: 20px !important;
-}
-html.cfse-restyle .input-output-copier:hover {
-  background: var(--cfse-accent) !important;
-  color: var(--cfse-foreground) !important;
-}
-
-/* Tables, sidebar boxes, notices and form controls */
-html.cfse-restyle .problem-statement table {
-  border-collapse: collapse !important;
-}
-html.cfse-restyle .problem-statement :is(th, td) {
-  border-color: var(--cfse-border) !important;
-  color: inherit !important;
-}
-html.cfse-restyle #sidebar .roundbox:not(.roundbox .roundbox) {
-  overflow: hidden;
-  margin-bottom: 14px !important;
-  border: 1px solid var(--cfse-border) !important;
-  border-radius: 12px !important;
-  box-shadow: none !important;
-}
-html.cfse-restyle :is(#sidebar, #pageContent) :is(.roundbox, .rtable, .datatable, .datatable > div),
-html.cfse-restyle #sidebar :is(th, td),
-html.cfse-restyle :is(#facebox .content, .ac_results, .diff-popup) {
-  border-color: var(--cfse-border) !important;
-  background: var(--cfse-card) !important;
-  color: var(--cfse-foreground) !important;
-}
-html.cfse-restyle #sidebar .roundbox .roundbox {
-  border: 0 !important;
-  background: none !important;
-}
-html.cfse-restyle #sidebar .caption {
-  border-color: var(--cfse-border) !important;
-  background: none !important;
-  color: var(--cfse-foreground) !important;
-  font-weight: 600 !important;
-}
-html.cfse-restyle .tag-box {
-  border: 0 !important;
-  border-radius: 6px !important;
-  background: var(--cfse-muted) !important;
-  color: var(--cfse-muted-foreground) !important;
-}
-html.cfse-restyle #pageContent .alert {
-  border: 1px solid var(--cfse-border) !important;
-  border-radius: 10px;
-  background: var(--cfse-muted) !important;
-  color: var(--cfse-foreground) !important;
-  text-shadow: none !important;
-}
-html.cfse-restyle #body :is(input:not([type="submit"], [type="button"], [type="image"]), textarea, select) {
-  border: 1px solid var(--cfse-input) !important;
-  border-radius: 6px;
-  background-color: var(--cfse-well) !important;
-  color: var(--cfse-foreground) !important;
-}
-html.cfse-restyle #body :is(input[type="submit"], input[type="button"], button) {
-  padding: 4px 12px;
-  border: 0 !important;
-  border-radius: 6px;
-  background: var(--cfse-primary) !important;
-  color: var(--cfse-primary-foreground) !important;
-}
-html.cfse-restyle #footer {
-  clear: both;
-  padding: 8px 0 24px !important;
-  color: var(--cfse-faint) !important;
-  font-size: 12px !important;
-}
-`;
-
-const CODEFORCES_PAGE_CSS = SHARED_PAGE_CSS + REFLOW_CSS + RESTYLE_CSS;
-return { PAGE_FILTERS, OVERLAY_CSS, SHARED_PAGE_CSS, CODEFORCES_PAGE_CSS };
-})();
-
-// --- extension/src/ui/atcoderStyles.js ---
-const __mod_9 = (() => {
-const { svgUrl } = __mod_7;
-const { SHARED_PAGE_CSS } = __mod_8;
-// Lucide "chevron-down" (ISC License).
-const CHEVRON = svgUrl('<path d="m6 9 6 6 6-6"/>');
-
-/** Keeps AtCoder usable next to the panel. Bootstrap sizes its columns by the window, which is wider than what is left. */
-const REFLOW_CSS = `
-html.cfse-split-open :is(#main-div, .container, #main-container) {
-  width: auto !important;
-  min-width: 0 !important;
-  max-width: 100% !important;
-  box-sizing: border-box !important;
-}
-html.cfse-split-open #main-container {
-  padding: 60px 24px 20px !important;
-}
-html.cfse-split-open .navbar-fixed-top {
-  right: var(--cfse-panel-width, 48vw) !important;
-}
-html.cfse-split-open .navbar-fixed-top > .container-fluid {
-  container: cfse-bar / inline-size;
-  display: flex;
-  align-items: center;
-}
-html.cfse-split-open .navbar-fixed-top > .container-fluid::before,
-html.cfse-split-open .navbar-fixed-top > .container-fluid::after {
-  display: none;
-}
-html.cfse-split-open :is(.navbar-header, .navbar-right) {
-  flex: none;
-}
-html.cfse-split-open #navbar-collapse {
-  display: flex !important;
-  flex: 1;
-  min-width: 0;
-}
-html.cfse-split-open #navbar-collapse::before,
-html.cfse-split-open #navbar-collapse::after {
-  display: none;
-}
-html.cfse-split-open #navbar-collapse > .navbar-nav:first-child {
-  flex: 1;
-  min-width: 0;
-}
-html.cfse-split-open #navbar-collapse > .navbar-nav:first-child > li {
-  float: none;
-}
-html.cfse-split-open #navbar-collapse > .navbar-right {
-  display: flex;
-  margin-right: -10px;
-  white-space: nowrap;
-}
-html.cfse-split-open .contest-title {
-  display: block;
-  overflow: hidden;
-  width: auto !important;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-html.cfse-split-open #fixed-server-timer {
-  right: calc(var(--cfse-panel-width, 48vw) + 10px) !important;
-}
-/* A narrow page has no room for the contest name, nor for the clock beside a wide "Page Top". */
-@container cfse-bar (width < 420px) {
-  html.cfse-split-open #navbar-collapse > .navbar-nav:first-child { display: none; }
-  html.cfse-split-open #navbar-collapse { justify-content: flex-end; }
-  html.cfse-split-open #navbar-collapse > .navbar-right > li > a { padding-right: 6px; padding-left: 6px; font-size: 13px; }
-}
-html.cfse-split-open #scroll-page-top {
-  box-sizing: border-box;
-  width: 32px;
-  height: 32px;
-  overflow: hidden;
-  color: transparent;
-  line-height: 20px;
-  text-align: center;
-  white-space: nowrap;
-}
-html.cfse-split-open #scroll-page-top .glyphicon {
-  width: 20px;
-  color: #fff;
-}
-html.cfse-split-open #task-statement {
-  max-width: 100% !important;
-  overflow: auto hidden; /* for a formula too long to break */
-  overflow-wrap: break-word;
-  zoom: var(--cfse-statement-zoom, 1);
-}
-html.cfse-split-open #task-statement img {
-  max-width: 100% !important;
-  height: auto !important;
-}
-html.cfse-split-open #task-statement pre {
-  overflow-x: auto;
-  max-width: 100%;
-}
-html.cfse-split-open #task-statement :is(.katex-display, table) {
-  max-width: 100%;
-  overflow: auto hidden;
-}
-html.cfse-split-open .form-code-submit [class*="col-sm-"] {
-  float: none;
-  width: 100%;
-  text-align: left;
-}
-html.cfse-split-open .form-code-submit .select2-container {
-  max-width: 100% !important;
-}
-html.cfse-split-open .form-code-submit .editor-buttons p {
-  display: inline-block;
-  margin: 0 6px 0 0;
-}
-
-/* Focus mode: only the statement is left */
-html.cfse-split-open.cfse-focus :is(.navbar-fixed-top, #contest-nav-tabs, .footer, .a2a_kit, #fixed-server-timer, #scroll-page-top, .form-code-submit, #main-container ~ hr, #main-container > hr) {
-  display: none !important;
-}
-html.cfse-split-open.cfse-focus #main-container {
-  padding-top: 16px !important;
-}
-`;
-
-/** The matched look: AtCoder in the editor's theme. Colours come from pageThemeCss(). */
-const RESTYLE_CSS = `
-html.cfse-restyle {
-  background: var(--cfse-background) !important;
-}
-html.cfse-restyle body {
-  background: transparent !important;
-  color: var(--cfse-foreground) !important;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif !important;
-  -webkit-font-smoothing: antialiased;
-}
-html.cfse-restyle ::selection {
-  background: color-mix(in srgb, var(--cfse-primary) 38%, transparent) !important;
-}
-html.cfse-restyle :is(#main-div, #main-container) {
-  background: none !important;
-  box-shadow: none !important;
-}
-html.cfse-restyle :is(#main-container, .footer) a:not(.btn, [class*="user-"]) {
-  color: var(--cfse-primary-text) !important;
-}
-html.cfse-restyle hr {
-  border-color: var(--cfse-border) !important;
-}
-
-/* Bar and tabs */
-html.cfse-restyle .navbar-fixed-top {
-  border-color: var(--cfse-border) !important;
-  background: var(--cfse-card) !important;
-}
-html.cfse-restyle .navbar-fixed-top .navbar-nav > li > a {
-  background: none !important;
-  color: var(--cfse-muted-foreground) !important;
-}
-html.cfse-restyle .navbar-fixed-top .navbar-nav > li > a:hover {
-  color: var(--cfse-foreground) !important;
-}
-html.cfse-restyle .navbar-fixed-top .contest-title {
-  color: var(--cfse-foreground) !important;
-  font-weight: 600;
-}
-/* The logo is white, for the site's black bar. */
-html.cfse-restyle[data-cfse-theme="light"] .navbar-brand {
-  filter: invert(1) hue-rotate(180deg);
-}
-html.cfse-restyle #contest-nav-tabs {
-  background: var(--cfse-background) !important;
-}
-html.cfse-restyle #contest-nav-tabs small,
-html.cfse-restyle #main-container #contest-nav-tabs small a {
-  color: var(--cfse-muted-foreground) !important;
-}
-html.cfse-restyle #contest-nav-tabs .nav-tabs {
-  border-color: var(--cfse-border) !important;
-}
-html.cfse-restyle #main-container .nav-tabs > li > a {
-  margin: 0 !important;
-  padding: 7px 9px !important;
-  border: 0 !important;
-  border-bottom: 2px solid transparent !important;
-  border-radius: 6px 6px 0 0;
-  background: none !important;
-  color: var(--cfse-muted-foreground) !important;
-  font-size: 13px;
-}
-html.cfse-restyle #main-container .nav-tabs > li > a:hover {
-  background: var(--cfse-muted) !important;
-  color: var(--cfse-foreground) !important;
-}
-html.cfse-restyle #main-container .nav-tabs > li.active > a {
-  border-bottom-color: var(--cfse-primary) !important;
-  color: var(--cfse-foreground) !important;
-  font-weight: 600;
-}
-html.cfse-restyle .dropdown-menu {
-  border-color: var(--cfse-border) !important;
-  background: var(--cfse-popover) !important;
-}
-html.cfse-restyle .dropdown-menu > li > a {
-  color: var(--cfse-foreground) !important;
-}
-html.cfse-restyle .dropdown-menu > li > a:hover {
-  background: var(--cfse-accent) !important;
-}
-
-/* Title and limits */
-html.cfse-restyle #main-container .h2 {
-  color: var(--cfse-foreground) !important;
-  font-family: inherit !important;
-  font-size: 25px !important;
-  letter-spacing: -0.02em;
-  line-height: 1.3 !important;
-}
-html.cfse-restyle #main-container :is(.gray, .grey, .dark-grey, .black) {
-  color: var(--cfse-muted-foreground) !important;
-}
-html.cfse-restyle #main-container p {
-  color: inherit;
-}
-html.cfse-restyle #scroll-page-top {
-  background: var(--cfse-accent) !important;
-  opacity: 1;
-}
-html.cfse-restyle #scroll-page-top .glyphicon {
-  color: var(--cfse-foreground);
-}
-html.cfse-restyle #main-container .btn {
-  border-radius: 7px;
-}
-html.cfse-restyle .btn-default {
-  border-color: var(--cfse-border) !important;
-  background: var(--cfse-muted) !important;
-  color: var(--cfse-muted-foreground) !important;
-  text-shadow: none !important;
-}
-html.cfse-restyle .btn-default:hover {
-  background: var(--cfse-accent) !important;
-  color: var(--cfse-foreground) !important;
-}
-html.cfse-restyle .btn-primary {
-  border-color: transparent !important;
-  background: var(--cfse-primary) !important;
-  color: var(--cfse-primary-foreground) !important;
-}
-
-/* Statement card */
-html.cfse-restyle #task-statement {
-  margin: 14px 0 20px !important;
-  padding: 24px 26px !important;
-  border: 1px solid var(--cfse-border) !important;
-  border-radius: 14px;
-  background: var(--cfse-card) !important;
-  color: var(--cfse-foreground) !important;
-  font-size: 15px !important;
-  line-height: 1.7 !important;
-}
-html.cfse-restyle #task-statement :is(h2, h3) {
-  margin: 24px 0 8px !important;
-  color: var(--cfse-foreground) !important;
-  font-family: inherit !important;
-  font-size: 17px !important;
-  font-weight: 650 !important;
-  line-height: 1.5 !important;
-}
-html.cfse-restyle #task-statement hr {
-  margin: 18px 0 !important;
-}
-html.cfse-restyle #task-statement pre {
-  padding: 10px 14px !important;
-  border: 0 !important;
-  border-radius: 8px;
-  background: var(--cfse-well) !important;
-  color: var(--cfse-foreground) !important;
-  font-family: "JetBrains Mono", "SF Mono", Menlo, "Cascadia Mono", Consolas, "Ubuntu Mono", "DejaVu Sans Mono", monospace !important;
-  font-size: 13px !important;
-  line-height: 1.65 !important;
-}
-html.cfse-restyle #task-statement pre :is(span, li, ol):not(.katex, .katex *) {
-  background: none !important;
-  color: inherit !important;
-}
-html.cfse-restyle #task-statement :not(pre) > code {
-  padding: 1px 5px;
-  border-radius: 5px;
-  background: var(--cfse-muted) !important;
-  color: inherit !important;
-  font-family: "JetBrains Mono", "SF Mono", Menlo, "Cascadia Mono", Consolas, "Ubuntu Mono", "DejaVu Sans Mono", monospace !important;
-  font-size: 0.9em !important;
-}
-html.cfse-restyle #main-container .btn-pre {
-  border: 0;
-  border-radius: 6px;
-  background: var(--cfse-muted) !important;
-  color: var(--cfse-muted-foreground) !important;
-}
-html.cfse-restyle #main-container .btn-pre:hover {
-  background: var(--cfse-accent) !important;
-  color: var(--cfse-foreground) !important;
-}
-html.cfse-restyle #task-statement :is(blockquote, details, .panel) {
-  border-color: var(--cfse-border) !important;
-  background: none !important;
-}
-html.cfse-restyle #task-statement summary {
-  list-style: none;
-}
-html.cfse-restyle #task-statement summary::before {
-  content: "";
-  display: inline-block;
-  width: 14px;
-  height: 14px;
-  margin-right: 6px;
-  vertical-align: -2px;
-  background: currentColor;
-  mask: ${CHEVRON} center / contain no-repeat;
-  rotate: -90deg;
-}
-html.cfse-restyle #task-statement details[open] > summary::before {
-  rotate: none;
-}
-html.cfse-restyle #main-container :is(.table, .table-bordered) :is(th, td) {
-  border-color: var(--cfse-border) !important;
-}
-html.cfse-restyle #main-container .table-striped > tbody > tr:nth-of-type(odd) {
-  background: color-mix(in srgb, var(--cfse-foreground) 4%, transparent) !important;
-}
-/* Diagrams are drawn for white paper, so give them some in dark themes. */
-html.cfse-restyle[data-cfse-theme="dark"] #task-statement img {
-  padding: 10px;
-  border-radius: 10px;
-  background: #fff;
-}
-
-/* The site's own form, notices and footer */
-html.cfse-restyle #main-container :is(.form-control, .select2-selection) {
-  border-color: var(--cfse-input) !important;
-  background-color: var(--cfse-well) !important;
-  color: var(--cfse-foreground) !important;
-}
-html.cfse-restyle #main-container .select2-selection__rendered {
-  color: inherit !important;
-}
-/* The site's own editor keeps its theme, so a light one is turned around in dark mode. */
-html.cfse-restyle[data-cfse-theme="dark"] #editor:not(.ace_dark) {
-  filter: invert(0.91) hue-rotate(180deg);
-}
-html.cfse-restyle .select2-dropdown {
-  border-color: var(--cfse-border) !important;
-  background: var(--cfse-popover) !important;
-}
-html.cfse-restyle #main-container .alert {
-  border: 1px solid var(--cfse-border) !important;
-  background: var(--cfse-muted) !important;
-  color: var(--cfse-foreground) !important;
-}
-html.cfse-restyle .modal-content {
-  background: var(--cfse-popover) !important;
-}
-html.cfse-restyle .footer,
-html.cfse-restyle .footer a:not(.btn) {
-  color: var(--cfse-faint) !important;
-  font-weight: 400;
-}
-html.cfse-restyle #fixed-server-timer {
-  height: auto;
-  padding: 7px 0 !important;
-  border: 1px solid var(--cfse-border);
-  border-radius: 10px;
-  bottom: 10px;
-  background: var(--cfse-popover) !important;
-  color: var(--cfse-muted-foreground);
-  font-size: 12.5px;
-}
-`;
-
-const ATCODER_PAGE_CSS = SHARED_PAGE_CSS + REFLOW_CSS + RESTYLE_CSS;
-return { ATCODER_PAGE_CSS };
-})();
-
-// --- extension/src/sites.js ---
-const __mod_10 = (() => {
-const { parseProblemPage } = __mod_1;
-const { fetchCfCompilers, fetchSubmissionDetails, pollCodeforces } = __mod_3;
-const { parseTaskPage } = __mod_2;
-const { fetchTaskLanguages, fetchTaskSubmission, pollAtCoder } = __mod_4;
-const { ATCODER_PAGE_CSS } = __mod_9;
-const { CODEFORCES_PAGE_CSS } = __mod_8;
-/**
- * Everything that differs between the judges. The panel only talks to these.
- * `languagePatterns` names the list in LANGUAGES that finds a compiler on the site, and
- * `languageSetting` the setting that remembers the one the user picked. A submission without a verdict
- * after `openIfUnjudgedAfterMs` is opened in a tab, where the site itself keeps it up to date.
- */
-const SITES = [
-  {
-    id: 'codeforces',
-    name: 'Codeforces',
-    parse: parseProblemPage,
-    fetchCompilers: (problem) => fetchCfCompilers(problem.submitUrl),
-    poll: pollCodeforces,
-    fetchSubmission: fetchSubmissionDetails,
-    languagePatterns: 'cfMatchPatterns',
-    languageSetting: 'programTypeByLang',
-    pageCss: CODEFORCES_PAGE_CSS,
-    readableScope: '#body',
-    hiddenTestsNote: 'Codeforces hides the tests of this submission, which it does during contests and in some gyms.',
-  },
-  {
-    id: 'atcoder',
-    name: 'AtCoder',
-    parse: parseTaskPage,
-    fetchCompilers: fetchTaskLanguages,
-    poll: pollAtCoder,
-    pollDelayMs: 2500,
-    openIfUnjudgedAfterMs: 30000,
-    fetchSubmission: fetchTaskSubmission,
-    languagePatterns: 'acMatchPatterns',
-    languageSetting: 'atcoderLanguageByLang',
-    pageCss: ATCODER_PAGE_CSS,
-    readableScope: '#task-statement',
-    hiddenTestsNote: 'AtCoder shows the result of each test case, but not its input or output.',
-  },
-];
-
-/** The site and the problem of a page, or null when it is not a problem page. */
-function readPage(doc, url) {
-  for (const site of SITES) {
-    const problem = site.parse(doc, url);
-    if (problem) return { site, problem };
-  }
-  return null;
-}
-return { readPage, SITES };
-})();
-
 // --- extension/src/state/platform.js ---
-const __mod_11 = (() => {
+const __mod_1 = (() => {
 /** The system the browser runs on: 'mac', 'windows', 'linux', or 'other', such as ChromeOS and Android, where the local runner cannot be installed. */
 function systemOf(nav = globalThis.navigator) {
   if (!nav) return 'mac'; // Node 18, for the tests
@@ -2191,8 +102,8 @@ return { systemOf, freeAltGr, SYSTEM, ON_MAC, HAS_RUNNER, NO_RUNNER, installComm
 })();
 
 // --- extension/src/state/defaults.js ---
-const __mod_12 = (() => {
-const { SYSTEM, installCommand } = __mod_11;
+const __mod_2 = (() => {
+const { SYSTEM, installCommand } = __mod_1;
 let runnerPair = '';
 /** The command that sets up the local runner and connects this install to it. */
 const installCmd = () => installCommand(SYSTEM, runnerPair);
@@ -2523,8 +434,8 @@ return { prepareInstallCommand, expandTemplatePlaceholders, pickBestCfProgramTyp
 })();
 
 // --- extension/src/state/storage.js ---
-const __mod_13 = (() => {
-const { DEFAULT_SETTINGS, DEFAULT_TEMPLATES } = __mod_12;
+const __mod_3 = (() => {
+const { DEFAULT_SETTINGS, DEFAULT_TEMPLATES } = __mod_2;
 const KEY_SETTINGS = 'cfse:settings';
 const KEY_TEMPLATES = 'cfse:templates';
 const KEY_SNIPPETS = 'cfse:snippetPacks';
@@ -2555,17 +466,23 @@ async function loadValue(key, fallback = null) {
 
 const saveValue = (key, value) => setLocal({ [`cfse:${key}`]: value });
 
-async function loadSettings() {
+async function readSettings() {
   const res = await getLocal([KEY_SETTINGS]);
   return { ...DEFAULT_SETTINGS, ...(res[KEY_SETTINGS] || {}) };
 }
 
 let settingsQueue = Promise.resolve();
 
+/** Also what is just being saved here. */
+async function loadSettings() {
+  await settingsQueue.catch(() => {});
+  return readSettings();
+}
+
 /** Merges a change into the stored settings. Saves run one after another, so none can undo another. */
 function saveSettings(partial) {
   settingsQueue = settingsQueue.then(async () => {
-    const next = { ...(await loadSettings()), ...partial };
+    const next = { ...(await readSettings()), ...partial };
     await setLocal({ [KEY_SETTINGS]: next });
     return next;
   });
@@ -2681,8 +598,8 @@ return { loadValue, loadSettings, saveSettings, onSettingsChanged, loadTemplates
 })();
 
 // --- extension/src/state/rounds.js ---
-const __mod_14 = (() => {
-const { loadValue, saveValue } = __mod_13;
+const __mod_4 = (() => {
+const { loadValue, saveValue } = __mod_3;
 /**
  * Contests of the OCD site are made of old problems, which the judges know nothing about. So the extension remembers which
  * problems are in one and until when: { "<problem key>#<contest id>": end in milliseconds }. It counts on the judge's own
@@ -2700,7 +617,13 @@ function withRound(rounds, key, { id, endsAt }, now = Date.now()) {
 
 const latestEnd = (rounds, key, now = Date.now()) => Math.max(0, ...Object.entries(rounds).filter(([id, end]) => id.startsWith(`${key}#`) && end > now).map(([, end]) => end));
 
-const rememberRound = async (key, round) => saveValue(STORE, withRound(await loadValue(STORE, {}), key, round));
+let line = Promise.resolve();
+/** One after the other: two problems opened in a row would undo each other. */
+function rememberRound(key, round) {
+  const mine = line.then(async () => saveValue(STORE, withRound(await loadValue(STORE, {}), key, round)));
+  line = mine.catch(() => {});
+  return mine;
+}
 
 /** When the contest with this problem ends, or 0 when there is none now. */
 const roundEnd = async (key) => latestEnd(await loadValue(STORE, {}).catch(() => ({})), key); // it fails when the extension was reloaded
@@ -2710,11 +633,11 @@ const roundEnd = async (key) => latestEnd(await loadValue(STORE, {}).catch(() =>
  * tests, history, notes, time) is kept for the contest alone, during it and after it, and neither side changes the other.
  */
 const forRound = (problem, round) => (round ? { ...problem, key: `${problem.key}:r${round.id}`, judgeKey: problem.key } : problem);
-return { withRound, latestEnd, rememberRound, roundEnd, forRound };
+return { withRound, rememberRound, latestEnd, roundEnd, forRound };
 })();
 
 // --- extension/src/vendor/codemirror.js ---
-const __mod_15 = (() => {
+const __mod_5 = (() => {
 // Generated by vendor.mjs from vendor/codemirror-entry.mjs. Licences: THIRD_PARTY_NOTICES.md. Do not edit.
 const CM = (()=>{var to=Object.defineProperty;var fp=Object.getOwnPropertyDescriptor;var up=Object.getOwnPropertyNames;var dp=Object.prototype.hasOwnProperty;var pp=(s,e)=>{for(var t in e)to(s,t,{get:e[t],enumerable:!0})},mp=(s,e,t,i)=>{if(e&&typeof e=="object"||typeof e=="function")for(let n of up(e))!dp.call(s,n)&&n!==t&&to(s,n,{get:()=>e[n],enumerable:!(i=fp(e,n))||i.enumerable});return s};var gp=s=>mp(to({},"__esModule",{value:!0}),s);var BS={};pp(BS,{Compartment:()=>Ui,Decoration:()=>U,EditorSelection:()=>P,EditorState:()=>B,EditorView:()=>w,GutterMarker:()=>xe,HighlightStyle:()=>Ji,Prec:()=>we,RangeSetBuilder:()=>le,SearchCursor:()=>ft,SearchQuery:()=>os,StateEffect:()=>R,StateField:()=>L,ViewPlugin:()=>A,acceptCompletion:()=>sO,autocompletion:()=>dd,bracketMatching:()=>Hf,closeBrackets:()=>Od,closeBracketsKeymap:()=>fd,closeHoverTooltips:()=>af,closeSearchPanel:()=>Vr,codeFolding:()=>dr,completionKeymap:()=>lO,completionStatus:()=>pd,cpp:()=>jd,crosshairCursor:()=>sf,cursorMatchingBracket:()=>ya,defaultKeymap:()=>ju,deleteLine:()=>wa,drawSelection:()=>Bc,dropCursor:()=>Hc,findNext:()=>ls,findPrevious:()=>as,foldAll:()=>ua,foldGutter:()=>Mf,foldKeymap:()=>Ef,forEachDiagnostic:()=>Dr,getIndentation:()=>ts,getSearchQuery:()=>Du,gutterLineClass:()=>Ai,highlightActiveLine:()=>Jc,highlightActiveLineGutter:()=>mf,highlightSelectionMatches:()=>Gu,highlightSpecialChars:()=>Kc,highlightTree:()=>ui,history:()=>Ou,historyKeymap:()=>fu,hoverTooltip:()=>tr,indentLess:()=>ka,indentMore:()=>Ta,indentOnInput:()=>zf,indentService:()=>fa,indentUnit:()=>Mt,indentationMarkers:()=>ap,java:()=>np,json:()=>op,keymap:()=>Fi,lineNumbers:()=>pf,linter:()=>xd,nextDiagnostic:()=>Sd,openSearchPanel:()=>qr,pickedCompletion:()=>on,placeholder:()=>ef,python:()=>ip,rectangularSelection:()=>tf,redo:()=>Hs,replaceAll:()=>Ca,replaceNext:()=>Rr,search:()=>Mu,searchKeymap:()=>Bu,selectMatches:()=>ja,selectNextOccurrence:()=>za,setDiagnostics:()=>OO,setSearchQuery:()=>gi,showMinimap:()=>cs,snippet:()=>rO,startCompletion:()=>tn,syntaxHighlighting:()=>If,syntaxTree:()=>J,tags:()=>m,toggleBlockComment:()=>xa,toggleBlockCommentByLine:()=>Xa,toggleComment:()=>Pa,undo:()=>Qr,unfoldAll:()=>da});var so=[],_O=[];(()=>{let s="lc,34,7n,7,7b,19,,,,2,,2,,,20,b,1c,l,g,,2t,7,2,6,2,2,,4,z,,u,r,2j,b,1m,9,9,,o,4,,9,,3,,5,17,3,1n,9,16,o,,x,1i,3,,i,,7,a,2,t,3,1k,,,7,2,2,2,3,9,,a,2,q,,2,3,1k,,,5,4,2,2,3,3,,u,2,3,,b,3,1k,,,8,,3,,3,k,2,m,6,,3,1k,,,7,2,2,2,3,7,3,a,2,u,,1n,5,3,3,,4,9,,14,5,1j,,,7,,3,,4,7,2,b,2,t,3,1k,,,7,,3,,4,7,2,b,2,f,,c,4,1j,2,,7,,3,,4,9,,a,2,t,3,1y,,4,6,,,,8,i,2,1p,,,8,c,8,2q,,,a,b,7,21,2,r,,,,,,4,2,1d,k,,2,5,b,,10,9,,2u,b,,6,n,4,4,3,g,4,d,,,3,6,,f,,jj,3,qa,4,s,3,t,2,u,2,1s,w,9,,19,3,,,39,2,y,,3a,c,4,c,63,5,1l,a,,,,,2,o,2,,1c,1a,2,c,k,5,1b,h,12,9,c,3,u,d,1k,e,1c,k,48,3,,l,4,,6,,2,3,5i,1s,ek,,5f,x,2da,3,3x,,2o,w,fe,6,2x,2,n9w,4,,a,w,2,28,2,7k,,3,,4,,n,5,4,,2b,2,1e,i,q,i,d,,12,8,p,d,18,4,1b,e,10,,1v,e,c,,8,2,1a,,1f,,,3,2,2,5,2,,,15,5,5,2,6k,8,,2,fn4,,kh,g,g,g,a6,2,gt,,6a,,45,5,1ae,3,,2,5,4,14,3,4,,4l,2,fx,4,1t,5,8t,2,25,6,1y,b,1d,4,3e,3,1h,f,15,,2,2,a,4,19,b,7,,1p,3,10,e,g,2,18,,c,3,1c,e,8,4,,2,2k,c,6,,2,,4d,c,l,4,1j,2,,7,2,2,2,3,9,,a,2,2,7,3,5,1v,9,,,2,,,4,,5,,,e,2,2a,i,n,,29,k,6j,7,2,9,r,2,2a,h,2y,d,2t,3,2,a,74,f,6t,6,,2,2,4,,,,2,3x,7,2,7,3,,s,a,14,7,,4,8,,9,b,1a,g,5i,8,5j,8,,8,2a,m,,e,3e,6,3,,,2,,7,,,1u,5,,2,,5,9n,4,9,2,,,1c,7,3,5,n,,44l,,6,f,8ug,i,1xc,5,1n,7,t4,,,1j,7,4,29,,b,2,f57,2,3mp,1a,2,n,f2,5,3,6,8,8,2,7,u,4,44,3,1iz,1j,4,1e,8,,e,,m,5,,f,11s,7,,h,2,7,,2,,5,2s,,4g,7,af,,1p,4,e4,4,72,2,6r,,2,,7,2,5,,d6,7,31,7,240,5".split(",").map(e=>e?parseInt(e,36):1);for(let e=0,t=0;e<s.length;e++)(e%2?_O:so).push(t=t+s[e])})();function Qp(s){if(s<768)return!1;for(let e=0,t=so.length;;){let i=e+t>>1;if(s<so[i])t=i;else if(s>=_O[i])e=i+1;else return!0;if(e==t)return!1}}function WO(s){return s>=127462&&s<=127487}var jO=8205;function AO(s,e,t=!0,i=!0){return(t?EO:$p)(s,e,i)}function EO(s,e,t){if(e==s.length)return e;e&&GO(s.charCodeAt(e))&&MO(s.charCodeAt(e-1))&&e--;let i=io(s,e);for(e+=CO(i);e<s.length;){let n=io(s,e);if(i==jO||n==jO||t&&Qp(n))e+=CO(n),i=n;else if(WO(n)){let r=0,o=e-2;for(;o>=0&&WO(io(s,o));)r++,o-=2;if(r%2==0)break;e+=2}else break}return e}function $p(s,e,t){for(;e>1;){let i=EO(s,e-2,t);if(i<e)return i;e--}return 0}function io(s,e){let t=s.charCodeAt(e);if(!MO(t)||e+1==s.length)return t;let i=s.charCodeAt(e+1);return GO(i)?(t-55296<<10)+(i-56320)+65536:t}function GO(s){return s>=56320&&s<57344}function MO(s){return s>=55296&&s<56320}function CO(s){return s<65536?1:2}var j=class s{lineAt(e){if(e<0||e>this.length)throw new RangeError(`Invalid position ${e} in document of length ${this.length}`);return this.lineInner(e,!1,1,0)}line(e){if(e<1||e>this.lines)throw new RangeError(`Invalid line number ${e} in ${this.lines}-line document`);return this.lineInner(e,!0,1,0)}replace(e,t,i){[e,t]=ki(this,e,t);let n=[];return this.decompose(0,e,n,2),i.length&&i.decompose(0,i.length,n,3),this.decompose(t,this.length,n,1),wi.from(n,this.length-(t-e)+i.length)}append(e){return this.replace(this.length,this.length,e)}slice(e,t=this.length){[e,t]=ki(this,e,t);let i=[];return this.decompose(e,t,i,0),wi.from(i,t-e)}eq(e){if(e==this)return!0;if(e.length!=this.length||e.lines!=this.lines)return!1;let t=this.scanIdentical(e,1),i=this.length-this.scanIdentical(e,-1),n=new ti(this),r=new ti(e);for(let o=t,l=t;;){if(n.next(o),r.next(o),o=0,n.lineBreak!=r.lineBreak||n.done!=r.done||n.value!=r.value)return!1;if(l+=n.value.length,n.done||l>=i)return!0}}iter(e=1){return new ti(this,e)}iterRange(e,t=this.length){return new gn(this,e,t)}iterLines(e,t){let i;if(e==null)i=this.iter();else{t==null&&(t=this.lines+1);let n=this.line(e).from;i=this.iterRange(n,Math.max(n,t==this.lines+1?this.length:t<=1?0:this.line(t-1).to))}return new Qn(i)}toString(){return this.sliceString(0)}toJSON(){let e=[];return this.flatten(e),e}constructor(){}static of(e){if(e.length==0)throw new RangeError("A document must have at least one line");return e.length==1&&!e[0]?s.empty:e.length<=32?new Re(e):wi.from(Re.split(e,[]))}},Re=class s extends j{constructor(e,t=Pp(e)){super(),this.text=e,this.length=t}get lines(){return this.text.length}get children(){return null}lineInner(e,t,i,n){for(let r=0;;r++){let o=this.text[r],l=n+o.length;if((t?i:l)>=e)return new ro(n,l,i,o);n=l+1,i++}}decompose(e,t,i,n){let r=e<=0&&t>=this.length?this:new s(DO(this.text,e,t),Math.min(t,this.length)-Math.max(0,e));if(n&1){let o=i.pop(),l=mn(r.text,o.text.slice(),0,r.length);if(l.length<=32)i.push(new s(l,o.length+r.length));else{let a=l.length>>1;i.push(new s(l.slice(0,a)),new s(l.slice(a)))}}else i.push(r)}replace(e,t,i){if(!(i instanceof s))return super.replace(e,t,i);[e,t]=ki(this,e,t);let n=mn(this.text,mn(i.text,DO(this.text,0,e)),t),r=this.length+i.length-(t-e);return n.length<=32?new s(n,r):wi.from(s.split(n,[]),r)}sliceString(e,t=this.length,i=`
 `){[e,t]=ki(this,e,t);let n="";for(let r=0,o=0;r<=t&&o<this.text.length;o++){let l=this.text[o],a=r+l.length;r>e&&o&&(n+=i),e<a&&t>r&&(n+=l.slice(Math.max(0,e-r),t-r)),r=a+1}return n}flatten(e){for(let t of this.text)e.push(t)}scanIdentical(){return 0}static split(e,t){let i=[],n=-1;for(let r of e)i.push(r),n+=r.length+1,i.length==32&&(t.push(new s(i,n)),i=[],n=-1);return n>-1&&t.push(new s(i,n)),t}},wi=class s extends j{constructor(e,t){super(),this.children=e,this.length=t,this.lines=0;for(let i of e)this.lines+=i.lines}lineInner(e,t,i,n){for(let r=0;;r++){let o=this.children[r],l=n+o.length,a=i+o.lines-1;if((t?a:l)>=e)return o.lineInner(e,t,i,n);n=l+1,i=a+1}}decompose(e,t,i,n){for(let r=0,o=0;o<=t&&r<this.children.length;r++){let l=this.children[r],a=o+l.length;if(e<=a&&t>=o){let O=n&((o<=e?1:0)|(a>=t?2:0));o>=e&&a<=t&&!O?i.push(l):l.decompose(e-o,t-o,i,O)}o=a+1}}replace(e,t,i){if([e,t]=ki(this,e,t),i.lines<this.lines)for(let n=0,r=0;n<this.children.length;n++){let o=this.children[n],l=r+o.length;if(e>=r&&t<=l){let a=o.replace(e-r,t-r,i),O=this.lines-o.lines+a.lines;if(a.lines<O>>4&&a.lines>O>>6){let h=this.children.slice();return h[n]=a,new s(h,this.length-(t-e)+i.length)}return super.replace(r,l,a)}r=l+1}return super.replace(e,t,i)}sliceString(e,t=this.length,i=`
@@ -2733,8 +656,101 @@ const CM = (()=>{var to=Object.defineProperty;var fp=Object.getOwnPropertyDescri
 return { CM };
 })();
 
+// --- extension/src/ui/icons.js ---
+const __mod_6 = (() => {
+// Generated by vendor.mjs from lucide-static 1.95.0 (ISC License, https://lucide.dev). Do not edit.
+const ICONS = {
+  play: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></svg>`,
+  stop: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" /></svg>`,
+  send: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12H6" /> <path d="M3.1 5.43a1 1 0 0 1 1.28-1.35l17 7a1 1 0 0 1 0 1.84l-17 7a1 1 0 0 1-1.28-1.35l2.5-5.28a3 3 0 0 0 0-2.58z" /></svg>`,
+  template: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="7" x="3" y="3" rx="1" /> <rect width="9" height="7" x="3" y="14" rx="1" /> <rect width="5" height="7" x="16" y="14" rx="1" /></svg>`,
+  save: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v6" /> <path d="M15 10H9" /> <path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z" /></svg>`,
+  settings: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 17H5" /> <path d="M19 7h-9" /> <circle cx="17" cy="17" r="3" /> <circle cx="7" cy="7" r="3" /></svg>`,
+  plus: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="M12 5v14" /></svg>`,
+  trash: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 11v6" /> <path d="M14 11v6" /> <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /> <path d="M3 6h18" /> <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>`,
+  reset: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /> <path d="M3 3v5h5" /></svg>`,
+  copy: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg>`,
+  close: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></svg>`,
+  chevronRight: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>`,
+  chevronLeft: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>`,
+  chevronDown: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>`,
+  chevronUp: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6" /></svg>`,
+  collapse: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" /> <path d="M15 3v18" /> <path d="m8 9 3 3-3 3" /></svg>`,
+  check: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>`,
+  star: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z" /></svg>`,
+  starOutline: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z" /></svg>`,
+  external: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6" /> <path d="M10 14 21 3" /> <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></svg>`,
+  code: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 16 4-4-4-4" /> <path d="m6 8-4 4 4 4" /> <path d="m14.5 4-5 16" /></svg>`,
+  download: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3" /> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /> <path d="m7 10 5 5 5-5" /></svg>`,
+  upload: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12" /> <path d="m17 8-5-5-5 5" /> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /></svg>`,
+  layoutSide: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" /> <path d="M9 3v18" /></svg>`,
+  layoutBottom: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" /> <path d="M3 15h18" /></svg>`,
+  palette: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z" /> <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" /> <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" /> <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" /> <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" /></svg>`,
+  search: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></svg>`,
+  timer: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="10" x2="14" y1="2" y2="2" /> <line x1="12" x2="15" y1="14" y2="11" /> <circle cx="12" cy="14" r="8" /></svg>`,
+  focus: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2" /> <path d="M17 3h2a2 2 0 0 1 2 2v2" /> <path d="M21 17v2a2 2 0 0 1-2 2h-2" /> <path d="M7 21H5a2 2 0 0 1-2-2v-2" /> <path d="M7 8h8" /> <path d="M7 12h10" /> <path d="M7 16h6" /></svg>`,
+  terminal: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19h8" /> <path d="m4 17 6-6-6-6" /></svg>`,
+  flask: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2" /> <path d="M6.453 15h11.094" /> <path d="M8.5 2h7" /></svg>`,
+  clock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M12 6v6l4 2" /></svg>`,
+  memory: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12v-2" /> <path d="M12 18v-2" /> <path d="M16 12v-2" /> <path d="M16 18v-2" /> <path d="M2 11h1.5" /> <path d="M20 18v-2" /> <path d="M20.5 11H22" /> <path d="M4 18v-2" /> <path d="M8 12v-2" /> <path d="M8 18v-2" /> <rect x="2" y="6" width="20" height="10" rx="2" /></svg>`,
+  circleCheck: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="m16 9-5.5 5.5L8 12" /></svg>`,
+  circleX: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="m15 9-6 6" /> <path d="m9 9 6 6" /></svg>`,
+  warning: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></svg>`,
+  info: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M12 16v-4" /> <path d="M12 8h.01" /></svg>`,
+  keyboard: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 8h.01" /> <path d="M12 12h.01" /> <path d="M14 8h.01" /> <path d="M16 12h.01" /> <path d="M18 8h.01" /> <path d="M6 8h.01" /> <path d="M7 16h10" /> <path d="M8 12h.01" /> <rect width="20" height="16" x="2" y="4" rx="2" /></svg>`,
+  fileCode: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.15V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2h-3.35" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="m5 16-3 3 3 3" /> <path d="m9 22 3-3-3-3" /></svg>`,
+  hash: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="9" y2="9" /> <line x1="4" x2="20" y1="15" y2="15" /> <line x1="10" x2="8" y1="3" y2="21" /> <line x1="16" x2="14" y1="3" y2="21" /></svg>`,
+  bug: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20v-9" /> <path d="M14 7a4 4 0 0 1 4 4v3a6 6 0 0 1-12 0v-3a4 4 0 0 1 4-4z" /> <path d="M14.12 3.88 16 2" /> <path d="M21 21a4 4 0 0 0-3.81-4" /> <path d="M21 5a4 4 0 0 1-3.55 3.97" /> <path d="M22 13h-4" /> <path d="M3 21a4 4 0 0 1 3.81-4" /> <path d="M3 5a4 4 0 0 0 3.55 3.97" /> <path d="M6 13H2" /> <path d="m8 2 1.88 1.88" /> <path d="M9 7.13V6a3 3 0 1 1 6 0v1.13" /></svg>`,
+  arrowRight: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg>`,
+  fold: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 12H8" /> <path d="M12 22v-6" /> <path d="M12 8V2" /> <path d="m15 19-3-3-3 3" /> <path d="m15 5-3 3-3-3" /> <path d="M16 12h-2" /> <path d="M22 12h-2" /> <path d="M4 12H2" /></svg>`,
+  unfold: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 12H8" /> <path d="M12 16v6" /> <path d="M12 2v6" /> <path d="M16 12h-2" /> <path d="M22 12h-2" /> <path d="M4 12H2" /> <path d="m9 19 3 3 3-3" /> <path d="m9 5 3-3 3 3" /></svg>`,
+  replace: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4a1 1 0 0 1 1-1" /> <path d="M15 10a1 1 0 0 1-1-1" /> <path d="M21 4a1 1 0 0 0-1-1" /> <path d="M21 9a1 1 0 0 1-1 1" /> <path d="m3 7 3 3 3-3" /> <path d="M6 10V5a2 2 0 0 1 2-2h2" /> <rect x="3" y="14" width="7" height="7" rx="1" /></svg>`,
+  caseSensitive: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 16 4.039-9.69a.5.5 0 0 1 .923 0L11 16" /> <path d="M22 9v7" /> <path d="M3.304 13h6.392" /> <circle cx="18.5" cy="12.5" r="3.5" /></svg>`,
+  wholeWord: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="12" r="3" /> <path d="M10 9v6" /> <circle cx="17" cy="12" r="3" /> <path d="M14 7v8" /> <path d="M22 17v1c0 .5-.5 1-1 1H3c-.5 0-1-.5-1-1v-1" /></svg>`,
+  history: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /> <path d="M3 3v5h5" /> <path d="M12 7v5l4 2" /></svg>`,
+  eye: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /> <circle cx="12" cy="12" r="3" /></svg>`,
+  cloud: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 13v8" /> <path d="M5 16.75A7 7 0 1 1 15.71 9h1.79a4.5 4.5 0 0 1 1.5 8.742" /> <path d="m9 16 3-3 3 3" /></svg>`,
+  command: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3" /></svg>`,
+  loader: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56" /></svg>`,
+  circleDashed: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.1 2.182a10 10 0 0 1 3.8 0" /> <path d="M13.9 21.818a10 10 0 0 1-3.8 0" /> <path d="M17.609 3.721a10 10 0 0 1 2.69 2.7" /> <path d="M2.182 13.9a10 10 0 0 1 0-3.8" /> <path d="M20.279 17.609a10 10 0 0 1-2.7 2.69" /> <path d="M21.818 10.1a10 10 0 0 1 0 3.8" /> <path d="M3.721 6.391a10 10 0 0 1 2.7-2.69" /> <path d="M6.391 20.279a10 10 0 0 1-2.69-2.7" /></svg>`,
+  puzzle: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z" /></svg>`,
+  library: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 6 4 14" /> <path d="M12 6v14" /> <path d="M8 8v12" /> <path d="M4 4v16" /></svg>`,
+  sliders: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5H3" /> <path d="M12 19H3" /> <path d="M14 3v4" /> <path d="M16 17v4" /> <path d="M21 12h-9" /> <path d="M21 19h-5" /> <path d="M21 5h-7" /> <path d="M8 10v4" /> <path d="M8 12H3" /></svg>`,
+  zoomIn: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8" /> <line x1="21" x2="16.65" y1="21" y2="16.65" /> <line x1="11" x2="11" y1="8" y2="14" /> <line x1="8" x2="14" y1="11" y2="11" /></svg>`,
+  zoomOut: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8" /> <line x1="21" x2="16.65" y1="21" y2="16.65" /> <line x1="8" x2="14" y1="11" y2="11" /></svg>`,
+  filePlus: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.35 22H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v5.35" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M14 19h6" /> <path d="M17 16v6" /></svg>`,
+  eraser: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21" /> <path d="m5.082 11.09 8.828 8.828" /></svg>`,
+  pencil: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /> <path d="m15 5 4 4" /></svg>`,
+  more: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1" /> <circle cx="19" cy="12" r="1" /> <circle cx="5" cy="12" r="1" /></svg>`,
+  lightbulb: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" /> <path d="M9 18h6" /> <path d="M10 22h4" /></svg>`,
+  notebook: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4" /> <path d="M2 6h4" /> <path d="M2 10h4" /> <path d="M2 14h4" /> <path d="M2 18h4" /> <path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z" /></svg>`,
+  branch: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6a9 9 0 0 0-9 9V3" /> <circle cx="18" cy="6" r="3" /> <circle cx="6" cy="18" r="3" /></svg>`,
+  repo: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 19a5 5 0 0 1-5-5v8" /> <path d="M9 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v5" /> <circle cx="13" cy="12" r="2" /> <circle cx="20" cy="19" r="2" /></svg>`,
+  checklist: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h8" /> <path d="M13 12h8" /> <path d="M13 19h8" /> <path d="m3 17 2 2 4-4" /> <path d="m3 7 2 2 4-4" /></svg>`,
+  split: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5" /> <path d="M8 3H3v5" /> <path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3" /> <path d="m15 9 6-6" /></svg>`,
+  bell: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0" /> <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" /></svg>`,
+  shield: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /> <path d="m9 12 2 2 4-4" /></svg>`,
+  swords: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m13 19 6-6" /> <path d="M14.5 17.5 3.586 6.586A2 2 0 0 1 3 5.172V3h2.172a2 2 0 0 1 1.414.586L17.5 14.5" /> <path d="m14.828 6.172 2.586-2.586A2 2 0 0 1 18.828 3H21v2.172a2 2 0 0 1-.586 1.414l-2.586 2.586" /> <path d="m16 16 4 4" /> <path d="m19 21 2-2" /> <path d="m5 14 4 4" /> <path d="m5 21-2-2" /> <path d="M7.5 16.5 4 20" /></svg>`,
+  messages: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" /> <path d="M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1" /></svg>`,
+  book: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v16" /> <path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z" /></svg>`,
+  tag: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" /> <circle cx="7.5" cy="7.5" r=".5" fill="currentColor" /></svg>`,
+  calendar: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 2v3" /> <path d="M17 15.5v1.7l1 .625" /> <path d="M21 8.936V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.935" /> <path d="M3 9h9.873" /> <path d="M8 2v3" /> <circle cx="17" cy="17" r="5" /></svg>`,
+  openFile: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h7" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="m10 18 3-3-3-3" /></svg>`,
+  package: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" /> <path d="M12 22V12" /> <polyline points="3.29 7 12 12 20.71 7" /> <path d="m7.5 4.27 9 5.15" /></svg>`,
+  bookmark: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z" /></svg>`,
+  gavel: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 13-8.381 8.38a1 1 0 0 1-3.001-3l8.384-8.381" /> <path d="m16 16 6-6" /> <path d="m21.5 10.5-8-8" /> <path d="m8 8 6-6" /> <path d="m8.5 7.5 8 8" /></svg>`,
+  zap: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z" /></svg>`,
+  trophy: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2" /> <path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2" /> <path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3" /> <path d="M4 22h16" /> <path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z" /> <path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3" /></svg>`,
+  chart: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21v-6" /> <path d="M12 21V3" /> <path d="M19 21V9" /></svg>`,
+  dice: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="12" height="12" x="2" y="10" rx="2" ry="2" /> <path d="m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6" /> <path d="M6 18h.01" /> <path d="M10 14h.01" /> <path d="M15 6h.01" /> <path d="M18 9h.01" /></svg>`,
+  lock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /> <path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>`,
+  unlock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /> <path d="M7 11V7a5 5 0 0 1 9.9-1" /></svg>`,
+};
+return { ICONS };
+})();
+
 // --- extension/src/editor/autocomplete.js ---
-const __mod_16 = (() => {
+const __mod_7 = (() => {
 const MAX_SUGGESTIONS = 8;
 
 const CPP_STATIC_ITEMS = [
@@ -3068,7 +1084,7 @@ return { getCompletionContext, getLocalSuggestions, mergeSuggestions };
 })();
 
 // --- extension/src/editor/snippets.js ---
-const __mod_17 = (() => {
+const __mod_8 = (() => {
 /**
  * Parses VS Code JSONC (.json / .code-snippets) safely:
  * strips line/block comments outside string literals and trailing commas.
@@ -3289,8 +1305,8 @@ return { parseJsonc, parseVscodeSnippets, toSnippetTemplate, getActiveSnippetIte
 })();
 
 // --- extension/src/editor/editorTheme.js ---
-const __mod_18 = (() => {
-const { CM } = __mod_15;
+const __mod_9 = (() => {
+const { CM } = __mod_5;
 const { EditorView, tags: t } = CM;
 
 /**
@@ -3495,10 +1511,10 @@ return { languageSupport, renderCode, HIGHLIGHT, EDITOR_THEME };
 })();
 
 // --- extension/src/editor/findPanel.js ---
-const __mod_19 = (() => {
-const { CM } = __mod_15;
-const { hasMainKey } = __mod_11;
-const { ICONS } = __mod_5;
+const __mod_10 = (() => {
+const { CM } = __mod_5;
+const { hasMainKey } = __mod_1;
+const { ICONS } = __mod_6;
 const MAX_COUNTED = 999;
 
 /** Find and replace bar for CodeMirror's search, built from Basecoat inputs and buttons. */
@@ -3631,8 +1647,8 @@ return { createFindPanel, openReplace };
 })();
 
 // --- extension/src/editor/indent.js ---
-const __mod_20 = (() => {
-const { CM } = __mod_15;
+const __mod_11 = (() => {
+const { CM } = __mod_5;
 /**
  * Where a line begins in C++, C and Java. CodeMirror goes by the syntax tree of the whole file, and while code is being
  * written that tree is often broken: one brace too many or a quote that is not closed yet, and every new line further down
@@ -3761,8 +1777,8 @@ return { codeOnly, indentAt, indentation };
 })();
 
 // --- extension/src/editor/ownInput.js ---
-const __mod_21 = (() => {
-const { CM } = __mod_15;
+const __mod_12 = (() => {
+const { CM } = __mod_5;
 const { EditorView } = CM;
 
 /** How many characters the browser said it is about to insert. It does not know for a replacement, as of a spelling. */
@@ -3793,16 +1809,16 @@ return { ownInput };
 })();
 
 // --- extension/src/editor/codeEditor.js ---
-const __mod_22 = (() => {
-const { CM } = __mod_15;
-const { ON_MAC } = __mod_11;
-const { ICONS } = __mod_5;
-const { getCompletionContext, getLocalSuggestions, mergeSuggestions } = __mod_16;
-const { toSnippetTemplate } = __mod_17;
-const { EDITOR_THEME, HIGHLIGHT, languageSupport, renderCode } = __mod_18;
-const { createFindPanel, openReplace } = __mod_19;
-const { indentation } = __mod_20;
-const { ownInput } = __mod_21;
+const __mod_13 = (() => {
+const { CM } = __mod_5;
+const { ON_MAC } = __mod_1;
+const { ICONS } = __mod_6;
+const { getCompletionContext, getLocalSuggestions, mergeSuggestions } = __mod_7;
+const { toSnippetTemplate } = __mod_8;
+const { EDITOR_THEME, HIGHLIGHT, languageSupport, renderCode } = __mod_9;
+const { createFindPanel, openReplace } = __mod_10;
+const { indentation } = __mod_11;
+const { ownInput } = __mod_12;
 const { EditorState, EditorSelection, EditorView, Decoration } = CM;
 
 const SURROUNDING_LINES = 4;
@@ -4373,9 +2389,202 @@ function kindBadge(completion) {
 return { CodeEditor };
 })();
 
+// --- extension/src/ui/diffView.js ---
+const __mod_14 = (() => {
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function normLines(str) {
+  return String(str ?? '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+}
+
+/**
+ * Renders a compact side-by-side or stacked line comparison highlighting mismatched lines.
+ */
+function renderDiffHtml(expectedRaw, actualRaw) {
+  const expLines = normLines(expectedRaw);
+  const actLines = normLines(actualRaw);
+
+  // Drop single trailing empty element produced by trailing newline for cleaner visual rows
+  if (expLines.length > 0 && expLines[expLines.length - 1] === '') expLines.pop();
+  if (actLines.length > 0 && actLines[actLines.length - 1] === '') actLines.pop();
+
+  const maxLines = Math.min(Math.max(expLines.length, actLines.length), 200);
+  const rows = [];
+  let allMatch = expLines.length === actLines.length;
+
+  for (let i = 0; i < maxLines; i++) {
+    const e = expLines[i];
+    const a = actLines[i];
+    const same = (e ?? null) === (a ?? null);
+    if (!same) allMatch = false;
+    rows.push(
+      `<tr class="${same ? 'diff-eq' : 'diff-neq'}">` +
+      `<td class="diff-ln">${i + 1}</td>` +
+      `<td class="diff-cell diff-exp">${e === undefined ? '<span class="diff-empty">—</span>' : highlightInlineDiff(e, a)}</td>` +
+      `<td class="diff-cell diff-act">${a === undefined ? '<span class="diff-empty">—</span>' : highlightInlineDiff(a, e)}</td>` +
+      `</tr>`
+    );
+  }
+
+  const extra = Math.max(expLines.length, actLines.length) - maxLines;
+  const extraNote = extra > 0
+    ? `<div class="diff-more">… ${extra} more line(s) hidden</div>`
+    : '';
+
+  return (
+    `<div class="diff-wrap${allMatch ? ' diff-all-match' : ''}">` +
+    `<table class="diff-table">` +
+    `<thead><tr><th class="diff-ln">#</th><th>Expected</th><th>Actual</th></tr></thead>` +
+    `<tbody>${rows.join('')}</tbody>` +
+    `</table>${extraNote}</div>`
+  );
+}
+
+function highlightInlineDiff(line, other) {
+  if (other === undefined || line === other) {
+    return escapeHtml(line) || '&nbsp;';
+  }
+  // Find common prefix and suffix to spotlight the changed slice
+  let prefix = 0;
+  const minLen = Math.min(line.length, other.length);
+  while (prefix < minLen && line[prefix] === other[prefix]) prefix++;
+
+  let suffix = 0;
+  while (
+    suffix < minLen - prefix &&
+    line[line.length - 1 - suffix] === other[other.length - 1 - suffix]
+  ) {
+    suffix++;
+  }
+
+  const before = escapeHtml(line.slice(0, prefix));
+  const mid = escapeHtml(line.slice(prefix, line.length - suffix));
+  const after = escapeHtml(line.slice(line.length - suffix));
+  if (!mid) {
+    return `${before}<mark class="diff-mark diff-mark-gap">&nbsp;</mark>${after}` || '&nbsp;';
+  }
+  return `${before}<mark class="diff-mark">${mid}</mark>${after}`;
+}
+return { escapeHtml, renderDiffHtml };
+})();
+
+// --- extension/src/ui/dom.js ---
+const __mod_15 = (() => {
+const { ICONS } = __mod_6;
+const { escapeHtml } = __mod_14;
+/** Markup that is already safe to insert. */
+class Markup {
+  constructor(text) {
+    this.text = text;
+  }
+
+  toString() {
+    return this.text;
+  }
+}
+
+const raw = (text) => new Markup(String(text));
+const icon = (name) => raw(ICONS[name]);
+
+function render(value) {
+  if (value instanceof Markup) return value.text;
+  if (Array.isArray(value)) return value.map(render).join('');
+  return value === false || value === null || value === undefined ? '' : escapeHtml(value);
+}
+
+/** Attributes that need the word "false": left empty, a screen reader does not say that the button is a switch. */
+const STATE_ATTRIBUTE = /\saria-(?:pressed|selected|current|expanded|checked|hidden|disabled)="$/;
+
+/** Tagged template that escapes everything put into it, except other `html` results and `raw` markup. */
+const html = (strings, ...values) => raw(strings.reduce((out, text, i) => {
+  const value = values[i - 1];
+  return out + (value === false && STATE_ATTRIBUTE.test(strings[i - 1]) ? 'false' : render(value)) + text;
+}));
+
+const drawn = new WeakMap();
+
+/**
+ * Like setting innerHTML, but leaves the elements alone when they would come out the same. A button that is
+ * replaced between press and release loses the click. Returns whether it drew.
+ */
+function redraw(el, markup) {
+  const text = String(markup);
+  if (drawn.get(el) === text) return false;
+  drawn.set(el, text);
+  el.innerHTML = text;
+  return true;
+}
+
+/** An outline icon as a CSS url(), for masks and backgrounds. */
+const svgUrl = (paths, stroke = '#000') =>
+  `url("data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`
+  )}")`;
+
+const prefersReducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** For a name that starts a sentence. */
+const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+
+function formatBytes(bytes) {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '';
+  if (bytes < 1024) return `${bytes} bytes`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function formatDuration(ms) {
+  const s = Math.floor(ms / 1000);
+  const two = (n) => String(n).padStart(2, '0');
+  const h = Math.floor(s / 3600);
+  return `${h ? `${h}:${two(Math.floor(s / 60) % 60)}` : Math.floor(s / 60)}:${two(s % 60)}`;
+}
+
+const formatLimit = (ms) => (ms >= 1000 ? `${ms / 1000} s` : `${ms} ms`);
+
+/** Makes a CSS class restart its animation. */
+function replay(el, className) {
+  el.classList.remove(className);
+  void el.offsetWidth;
+  el.classList.add(className);
+}
+
+/** An icon-only button. `attributes` is markup; `key` is the shortcut its tooltip mentions. */
+const iconButton = (name, label, attributes = '', key = '') =>
+  html`<button type="button" class="btn" data-variant="ghost" data-size="icon-sm" aria-label="${label}" data-tip="${label}" ${key && html`data-key="${key}"`} ${raw(attributes)}>${icon(name)}</button>`;
+
+/** The OCD site refuses to paste into a contest what was copied elsewhere, so it is told about copies made here. */
+async function copyText(text) {
+  await navigator.clipboard.writeText(text);
+  document.dispatchEvent(new Event('cfse:copied'));
+}
+
+/** Shows a tick on a copy button for a moment, which says enough without a message. */
+async function copyFrom(button, text) {
+  await copyText(text);
+  const label = button.querySelector('svg');
+  const before = label.outerHTML;
+  if (button.classList.contains('done')) return;
+  label.outerHTML = ICONS.check;
+  button.classList.add('done');
+  setTimeout(() => {
+    button.querySelector('svg').outerHTML = before;
+    button.classList.remove('done');
+  }, 1200);
+}
+return { redraw, formatBytes, formatDuration, replay, copyText, copyFrom, raw, icon, html, svgUrl, prefersReducedMotion, capital, formatLimit, iconButton };
+})();
+
 // --- extension/src/ui/consolePane.js ---
-const __mod_23 = (() => {
-const { copyFrom, html, icon, iconButton } = __mod_7;
+const __mod_16 = (() => {
+const { copyFrom, html, icon, iconButton } = __mod_15;
 /** Silence after an input before the status line says what may be the matter. */
 const SILENCE_MS = 2500;
 const FLUSH_HINTS = {
@@ -4518,13 +2727,13 @@ return { ConsolePane };
 })();
 
 // --- extension/src/ui/testsPane.js ---
-const __mod_24 = (() => {
-const { installCmd } = __mod_12;
-const { HAS_RUNNER, TERMINAL, keyLabel } = __mod_11;
-const { saveCustomTests } = __mod_13;
-const { ConsolePane } = __mod_23;
-const { renderDiffHtml } = __mod_6;
-const { copyFrom, formatBytes, html, icon, iconButton, raw, replay } = __mod_7;
+const __mod_17 = (() => {
+const { installCmd } = __mod_2;
+const { HAS_RUNNER, TERMINAL, keyLabel } = __mod_1;
+const { saveCustomTests } = __mod_3;
+const { ConsolePane } = __mod_16;
+const { renderDiffHtml } = __mod_14;
+const { copyFrom, formatBytes, html, icon, iconButton, raw, replay } = __mod_15;
 const VERDICTS = {
   AC: { label: 'Passed', icon: 'circleCheck' },
   WA: { label: 'Wrong answer', icon: 'circleX' },
@@ -4545,6 +2754,8 @@ const CONSOLE_IDLE = `${keyLabel("⌘'")} runs your code, and you type its input
 /** Test data ends with a newline. The fields hide it, because it looks like an empty line there. */
 const forField = (text) => text.replace(/\n$/, '');
 const fromField = (text) => (text && !text.endsWith('\n') ? `${text}\n` : text);
+/** The pane that ran something last. Only its long outputs are still there. */
+let lastToRun = null;
 const isFailure = (verdict) => Boolean(verdict) && !['AC', 'RAN', 'RUNNING'].includes(verdict);
 
 const mark = (verdict) => {
@@ -4811,7 +3022,9 @@ class TestsPane {
   async fullOutput(id) {
     const { actual, actualTruncated } = this.results.get(id);
     if (!actualTruncated) return actual;
-    const res = await this.panel.daemon(`/run/output?testId=${encodeURIComponent(id)}`, null, { builtin: this.current?.builtin });
+    const res = lastToRun === this
+      ? await this.panel.daemon(`/run/output?testId=${encodeURIComponent(id)}`, null, { builtin: this.current?.builtin })
+      : { ok: false, error: 'The full output is gone. Run the test again.' };
     if (res?.ok && res.output.length <= MAX_EXPECTED_CHARS) return res.output;
     this.panel.toast({
       title: 'This output is too long to keep',
@@ -4894,6 +3107,8 @@ class TestsPane {
     const code = panel.editor.getValue();
     const runId = `run_${Date.now()}`;
     this.runId = runId;
+    this.lastRunId = runId;
+    lastToRun = this;
     this.targets = targets;
     panel.setMinimized(false);
     panel.editor.clearDiagnostics();
@@ -5055,15 +3270,15 @@ return { TestsPane, mark };
 })();
 
 // --- extension/src/features/stress.js ---
-const __mod_25 = (() => {
-const { CodeEditor } = __mod_22;
-const { getActiveSnippetItems } = __mod_17;
-const { installCmd, LANGUAGES, LANGUAGE_ORDER, expandTemplatePlaceholders } = __mod_12;
-const { HAS_RUNNER, NO_RUNNER, TERMINAL, keyLabel } = __mod_11;
-const { getDefaultTemplateForLang, loadValue, saveValue } = __mod_13;
-const { renderDiffHtml } = __mod_6;
-const { copyFrom, html, icon, iconButton, raw, replay } = __mod_7;
-const { mark } = __mod_24;
+const __mod_18 = (() => {
+const { CodeEditor } = __mod_13;
+const { getActiveSnippetItems } = __mod_8;
+const { installCmd, LANGUAGES, LANGUAGE_ORDER, expandTemplatePlaceholders } = __mod_2;
+const { HAS_RUNNER, NO_RUNNER, TERMINAL, keyLabel } = __mod_1;
+const { getDefaultTemplateForLang, loadValue, saveValue } = __mod_3;
+const { renderDiffHtml } = __mod_14;
+const { copyFrom, html, icon, iconButton, raw, replay } = __mod_15;
+const { mark } = __mod_17;
 const SAVE_DELAY_MS = 400;
 /** Longer texts are cut on screen only. */
 const MAX_SHOWN_CHARS = 40_000;
@@ -5745,11 +3960,11 @@ return { starterCode, statusText, varietyNote, errorOutcome, stress, progressOf,
 })();
 
 // --- extension/src/ui/settingsDialog.js ---
-const __mod_26 = (() => {
-const { HEADERS_DIR, installCmd, LANGUAGES, pickBestCfProgramType } = __mod_12;
-const { COMPUTER, HAS_RUNNER, NO_RUNNER, ON_MAC, SYSTEM, TERMINAL, keyLabel } = __mod_11;
-const { saveCachedCompilers, saveProblemMeta } = __mod_13;
-const { capital, copyFrom, html, icon, iconButton } = __mod_7;
+const __mod_19 = (() => {
+const { HEADERS_DIR, installCmd, LANGUAGES, pickBestCfProgramType } = __mod_2;
+const { COMPUTER, HAS_RUNNER, NO_RUNNER, ON_MAC, SYSTEM, TERMINAL, keyLabel } = __mod_1;
+const { saveCachedCompilers, saveProblemMeta } = __mod_3;
+const { capital, copyFrom, html, icon, iconButton } = __mod_15;
 const SECTIONS = [
   ['appearance', 'Appearance', 'palette'],
   ['editor', 'Editor', 'code'],
@@ -5876,6 +4091,13 @@ class SettingsDialog {
         hostReady ? `Connected. ${toolchains?.python?.options?.[0]?.version || 'Python not found'}, Java ${toolchains?.java?.available ? 'found' : 'not installed'}.` : HAS_RUNNER ? html`${builtin ? 'For Python and Java, and to use the compilers of this computer. It is started once in' : 'Not running. Start it once in'} ${TERMINAL}:<br /><code>${installCmd()}</code>` : NO_RUNNER,
         html`<div class="cfse-pair">${!hostReady && HAS_RUNNER && html`<button type="button" class="btn" data-variant="outline" data-copy-install>${icon('copy')}Copy command</button>`}<button type="button" class="btn" data-variant="outline" data-ping>${icon('reset')}${hostReady ? 'Check again' : 'Retry'}</button></div>`
       )}
+      ${hostReady && ['python', 'java'].map((language) => {
+        const { command, page, packages } = toolchains?.install?.[language] || {}; // older runners do not say it
+        if (!command && !page && !packages) return '';
+        const name = language === 'java' ? 'Java' : 'Python';
+        return row(`${name} is not installed`, command ? html`Paste this in ${TERMINAL}, then press Check again:<br /><code>${command}</code>` : page ? html`Get it from <a href="${page}" target="_blank" rel="noopener">${new URL(page).host}</a>, then press Check again.` : `Install ${packages} with the package manager of your system, then press Check again.`,
+          command ? html`<button type="button" class="btn" data-variant="outline" data-copy-command="${command}">${icon('copy')}Copy command</button>` : '');
+      })}
       ${row('Limits for this problem', 'Milliseconds and megabytes. Taken from the page unless you change them.', html`<div class="cfse-pair">
         <input type="number" class="input" data-limit="timeLimitMs" aria-label="Time limit in milliseconds" min="100" max="30000" step="100" value="${problem.timeLimitMsOverride || problem.timeLimitMs}" />
         <input type="number" class="input" data-limit="memoryLimitMb" aria-label="Memory limit in megabytes" min="16" max="2048" value="${problem.memoryLimitMbOverride || problem.memoryLimitMb}" /></div>`)}
@@ -5931,6 +4153,8 @@ class SettingsDialog {
       panel.library.open(button.dataset.library);
     } else if ('copyInstall' in button.dataset) {
       copyFrom(button, installCmd());
+    } else if (button.dataset.copyCommand) {
+      copyFrom(button, button.dataset.copyCommand);
     } else if ('ping' in button.dataset) {
       button.disabled = true;
       await panel.pingHost(true);
@@ -5951,11 +4175,11 @@ return { SettingsDialog, toggle, choice, row };
 })();
 
 // --- extension/src/features/judge.js ---
-const __mod_27 = (() => {
-const { CodeEditor } = __mod_22;
-const { loadValue, saveValue } = __mod_13;
-const { html, icon } = __mod_7;
-const { row } = __mod_26;
+const __mod_20 = (() => {
+const { CodeEditor } = __mod_13;
+const { loadValue, saveValue } = __mod_3;
+const { html, icon } = __mod_15;
+const { row } = __mod_19;
 const AUTOSAVE_MS = 400;
 const LANGUAGES_HERE = [['cpp', 'C++'], ['python', 'Python']];
 
@@ -6328,6 +4552,7 @@ function judge(panel) {
     },
 
     onNativeEvent(ev) {
+      if (ev?.runId && ev.runId !== panel.tests.lastRunId) return; // of another problem on this page
       if (ev?.type === 'compile_error' && ev.part) {
         feature.broken = { part: ev.part, code: feature.checkerFor()?.code, diagnostics: ev.diagnostics || [] };
         panel.toast({ title: 'The checker does not compile', category: 'warning', action: { label: 'Open the checker', run: feature.openChecker } });
@@ -6354,9 +4579,9 @@ return { acceptsSeveralAnswers, isInteractive, judge, STARTERS };
 })();
 
 // --- extension/src/features/debug.js ---
-const __mod_28 = (() => {
-const { loadValue, saveValue } = __mod_13;
-const { toggle } = __mod_26;
+const __mod_21 = (() => {
+const { loadValue, saveValue } = __mod_3;
+const { toggle } = __mod_19;
 const COMPILED = ['cpp', 'c'];
 const EXPLAINED = 'debug:explained';
 
@@ -6426,9 +4651,9 @@ return { wantsDebugRun, debugMode };
 })();
 
 // --- extension/src/features/split.js ---
-const __mod_29 = (() => {
-const { toggle } = __mod_26;
-const { wantsDebugRun } = __mod_28;
+const __mod_22 = (() => {
+const { toggle } = __mod_19;
+const { wantsDebugRun } = __mod_21;
 /** More tests than this make the list hard to read and the run slow. */
 const MAX_CASES = 60;
 
@@ -6687,12 +4912,496 @@ function splitSamples(panel) {
 return { groupInput, groupOutput, splitTest, withCases, splitSamples, MAX_CASES, isSplit };
 })();
 
-// --- extension/src/contest.js ---
-const __mod_30 = (() => {
-const { readStatus } = __mod_4;
+// --- extension/src/cf/parser.js ---
+const __mod_23 = (() => {
+const PROBLEM_PATTERNS = [
+  {
+    kind: 'problemset',
+    regex: /^\/problemset\/problem\/(\d+)\/([A-Za-z0-9]+)\/?$/,
+    parse: (m, origin) => ({
+      kind: 'problemset',
+      contestId: m[1],
+      index: m[2].toUpperCase(),
+      key: `contest:${m[1]}:${m[2].toUpperCase()}`,
+      submitUrl: `${origin}/problemset/submit`,
+      mySubmissionsUrl: `${origin}/problemset/status?my=on`,
+      statusUrl: `${origin}/contest/${m[1]}/my`,
+      submissionBaseUrl: `${origin}/contest/${m[1]}/submission`,
+    }),
+  },
+  {
+    kind: 'contest',
+    regex: /^\/contest\/(\d+)\/problem\/([A-Za-z0-9]+)\/?$/,
+    parse: (m, origin) => ({
+      kind: 'contest',
+      contestId: m[1],
+      index: m[2].toUpperCase(),
+      key: `contest:${m[1]}:${m[2].toUpperCase()}`,
+      submitUrl: `${origin}/contest/${m[1]}/submit`,
+      mySubmissionsUrl: `${origin}/contest/${m[1]}/my`,
+      statusUrl: `${origin}/contest/${m[1]}/my`,
+      submissionBaseUrl: `${origin}/contest/${m[1]}/submission`,
+    }),
+  },
+  {
+    kind: 'gym',
+    regex: /^\/gym\/(\d+)\/problem\/([A-Za-z0-9]+)\/?$/,
+    parse: (m, origin) => ({
+      kind: 'gym',
+      contestId: m[1],
+      index: m[2].toUpperCase(),
+      key: `gym:${m[1]}:${m[2].toUpperCase()}`,
+      submitUrl: `${origin}/gym/${m[1]}/submit`,
+      mySubmissionsUrl: `${origin}/gym/${m[1]}/my`,
+      statusUrl: `${origin}/gym/${m[1]}/my`,
+      submissionBaseUrl: `${origin}/gym/${m[1]}/submission`,
+    }),
+  },
+  {
+    kind: 'group',
+    regex: /^\/group\/([^/]+)\/contest\/(\d+)\/problem\/([A-Za-z0-9]+)\/?$/,
+    parse: (m, origin) => ({
+      kind: 'group',
+      groupId: m[1],
+      contestId: m[2],
+      index: m[3].toUpperCase(),
+      key: `group:${m[1]}:${m[2]}:${m[3].toUpperCase()}`,
+      submitUrl: `${origin}/group/${m[1]}/contest/${m[2]}/submit`,
+      mySubmissionsUrl: `${origin}/group/${m[1]}/contest/${m[2]}/my`,
+      statusUrl: `${origin}/group/${m[1]}/contest/${m[2]}/my`,
+      submissionBaseUrl: `${origin}/group/${m[1]}/contest/${m[2]}/submission`,
+    }),
+  },
+  {
+    kind: 'edu',
+    regex: /^\/edu\/course\/(\d+)\/lesson\/(\d+)\/(\d+)\/practice\/contest\/(\d+)\/problem\/([A-Za-z0-9]+)\/?$/,
+    parse: (m, origin) => ({
+      kind: 'edu',
+      courseId: m[1],
+      lessonId: m[2],
+      sectionId: m[3],
+      contestId: m[4],
+      index: m[5].toUpperCase(),
+      key: `edu:${m[4]}:${m[5].toUpperCase()}`,
+      submitUrl: `${origin}/edu/course/${m[1]}/lesson/${m[2]}/${m[3]}/practice/contest/${m[4]}/submit`,
+      mySubmissionsUrl: `${origin}/edu/course/${m[1]}/lesson/${m[2]}/${m[3]}/practice/contest/${m[4]}/my`,
+      statusUrl: `${origin}/edu/course/${m[1]}/lesson/${m[2]}/${m[3]}/practice/contest/${m[4]}/my`,
+      submissionBaseUrl: `${origin}/edu/course/${m[1]}/lesson/${m[2]}/${m[3]}/practice/contest/${m[4]}/submission`,
+    }),
+  },
+];
+
+function matchProblemUrl(urlString) {
+  let u;
+  try {
+    u = new URL(urlString);
+  } catch {
+    return null;
+  }
+  if (!/^([a-z0-9-]+\.)?codeforces\.com$/i.test(u.hostname)) return null;
+  for (const p of PROBLEM_PATTERNS) {
+    const m = u.pathname.match(p.regex);
+    if (m) {
+      return {
+        ...p.parse(m, u.origin),
+        origin: u.origin,
+        problemUrl: `${u.origin}${u.pathname}`,
+      };
+    }
+  }
+  return null;
+}
+
+function extractPreText(preEl) {
+  if (!preEl) return '';
+
+  // Newer Codeforces multi-line sample format: <div class="test-example-line ...">
+  const lineDivs = preEl.querySelectorAll('.test-example-line');
+  if (lineDivs && lineDivs.length > 0) {
+    const lines = [];
+    for (const div of lineDivs) {
+      lines.push((div.textContent || '').replace(/\u00a0/g, ' ').replace(/\r/g, ''));
+    }
+    const text = lines.join('\n');
+    return text.endsWith('\n') ? text : text + '\n';
+  }
+
+  // Fallback: clone and convert <br> tags into literal newlines
+  const clone = preEl.cloneNode(true);
+  clone.querySelectorAll('br').forEach((br) => br.replaceWith('\n'));
+  clone.querySelectorAll('div, p').forEach((block) => {
+    block.appendChild(clone.ownerDocument.createTextNode('\n'));
+  });
+  let text = (clone.textContent || '').replace(/\u00a0/g, ' ').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  // Strip single leading newline sometimes introduced by formatting inside <pre>
+  text = text.replace(/^\n/, '');
+  text = text.replace(/\n{2,}$/, '\n');
+  if (text && !text.endsWith('\n')) text += '\n';
+  return text;
+}
+
+function parseTimeLimitMs(text) {
+  if (!text) return 2000;
+  const s = String(text).toLowerCase();
+  const msMatch = s.match(/(\d+(?:\.\d+)?)\s*(?:milliseconds?|msec|ms)\b/);
+  if (msMatch) return Math.round(Number(msMatch[1]));
+  const secMatch = s.match(/(\d+(?:\.\d+)?)\s*(?:seconds?|secs?|s)\b/);
+  if (secMatch) return Math.round(Number(secMatch[1]) * 1000);
+  return 2000;
+}
+
+function parseMemoryLimitMb(text) {
+  if (!text) return 256;
+  const s = String(text).toLowerCase();
+  const gbMatch = s.match(/(\d+(?:\.\d+)?)\s*(?:gigabytes?|gi?b)\b/);
+  if (gbMatch) return Math.round(Number(gbMatch[1]) * 1024);
+  const mbMatch = s.match(/(\d+(?:\.\d+)?)\s*(?:megabytes?|mi?b)\b/);
+  if (mbMatch) return Math.round(Number(mbMatch[1]));
+  const kbMatch = s.match(/(\d+(?:\.\d+)?)\s*(?:kilobytes?|ki?b)\b/);
+  if (kbMatch) return Math.max(1, Math.round(Number(kbMatch[1]) / 1024));
+  return 256;
+}
+
+function getHeaderLimitText(headerEl, selector) {
+  const el = headerEl?.querySelector(selector);
+  if (!el) return '';
+  const clone = el.cloneNode(true);
+  clone.querySelectorAll('.property-title').forEach((t) => t.remove());
+  return (clone.textContent || '').trim();
+}
+
+function extractSamples(doc = document) {
+  const samples = [];
+  const sampleBlocks = doc.querySelectorAll('.sample-tests .sample-test');
+  let sampleIdx = 1;
+
+  for (const block of sampleBlocks) {
+    const inputs = block.querySelectorAll('.input pre');
+    const outputs = block.querySelectorAll('.output pre');
+    const count = Math.max(inputs.length, outputs.length);
+    for (let i = 0; i < count; i++) {
+      samples.push({
+        id: `sample-${sampleIdx}`,
+        name: `Sample ${sampleIdx}`,
+        input: extractPreText(inputs[i]),
+        expected: extractPreText(outputs[i]),
+        isSample: true,
+      });
+      sampleIdx++;
+    }
+  }
+  return samples;
+}
+
+function extractHandle(doc = document) {
+  // Check top header user link (not random profile links inside blog/statement)
+  const headerLinks = doc.querySelectorAll('#header .lang-chooser a[href^="/profile/"]');
+  for (const a of headerLinks) {
+    const href = a.getAttribute('href') || '';
+    const m = href.match(/^\/profile\/([^/?#]+)/);
+    if (m) return decodeURIComponent(m[1]);
+  }
+  return null;
+}
+
+function extractSidebarCompilers(doc = document) {
+  const select = doc.querySelector('#sidebar select[name="programTypeId"]');
+  if (!select) return [];
+  return Array.from(select.options)
+    .map((opt) => ({
+      value: String(opt.value),
+      label: (opt.textContent || '').trim(),
+    }))
+    .filter((o) => o.value && o.label);
+}
+
+function parseProblemPage(doc = document, urlString = location.href) {
+  const urlInfo = matchProblemUrl(urlString);
+  if (!urlInfo) return null;
+
+  const statementEl = doc.querySelector('.problem-statement');
+  if (!statementEl) return null;
+
+  const headerEl = statementEl.querySelector('.header');
+  const title = (headerEl?.querySelector('.title')?.textContent || '').trim() || `${urlInfo.contestId}${urlInfo.index}`;
+  const timeText = getHeaderLimitText(headerEl, '.time-limit');
+  const memText = getHeaderLimitText(headerEl, '.memory-limit');
+  const timeLimitMs = parseTimeLimitMs(timeText);
+  const memoryLimitMb = parseMemoryLimitMb(memText);
+  const samples = extractSamples(doc);
+  const handle = extractHandle(doc);
+  const sidebarCompilers = extractSidebarCompilers(doc);
+
+  return {
+    ...urlInfo,
+    title,
+    timeLimitText: timeText || `${timeLimitMs / 1000} seconds`,
+    memoryLimitText: memText || `${memoryLimitMb} megabytes`,
+    timeLimitMs,
+    memoryLimitMb,
+    samples,
+    handle,
+    sidebarCompilers,
+  };
+}
+return { matchProblemUrl, extractPreText, parseTimeLimitMs, parseMemoryLimitMb, extractSamples, extractHandle, extractSidebarCompilers, parseProblemPage };
+})();
+
+// --- extension/src/ac/parser.js ---
+const __mod_24 = (() => {
+const { extractPreText, parseMemoryLimitMb, parseTimeLimitMs } = __mod_23;
+const TASK_PATH = /^\/contests\/([\w-]+)\/tasks\/([\w-]+)\/?$/;
+const SAMPLE_INPUT = /^(?:Sample Input(?! and)|入力例(?!.*出力例))/i;
+const SAMPLE_OUTPUT = /^(?:Sample Output|出力例|入力例.*に対する出力例)/i;
+
+function matchTaskUrl(urlString) {
+  let u;
+  try {
+    u = new URL(urlString);
+  } catch {
+    return null;
+  }
+  const m = u.hostname === 'atcoder.jp' && u.pathname.match(TASK_PATH);
+  if (!m) return null;
+  const [, contestId, taskId] = m;
+  const contestUrl = `${u.origin}/contests/${contestId}`;
+  return {
+    kind: 'atcoder',
+    contestId,
+    taskId,
+    key: `atcoder:${contestId}:${taskId}`,
+    origin: u.origin,
+    problemUrl: `${contestUrl}/tasks/${taskId}`,
+    submitUrl: `${contestUrl}/submit?taskScreenName=${taskId}`,
+    mySubmissionsUrl: `${contestUrl}/submissions/me?f.Task=${taskId}`,
+    submissionBaseUrl: `${contestUrl}/submissions`,
+  };
+}
+
+/** "Ex - Constrained Sums" gives the index "Ex" and the name "Constrained Sums". */
+function splitTaskTitle(text) {
+  const title = String(text || '').replace(/\s+/g, ' ').trim();
+  const m = title.match(/^(\S{1,5}) - (.+)$/);
+  return m ? { index: m[1], name: m[2] } : { index: '', name: title };
+}
+
+/** The text of an element without that of the elements inside it, such as buttons. */
+const ownText = (el) => [...(el?.childNodes || [])].filter((n) => n.nodeType === 3).map((n) => n.nodeValue).join('');
+
+/** The heading of a sample: right before the <pre>, or before the <section> around it in old contests. The oldest use a <p>. */
+function headingOf(pre) {
+  const heading = (el) => {
+    let prev = el.previousElementSibling;
+    if (prev?.matches('.div-btn-copy')) prev = prev.previousElementSibling; // the site's own copy button
+    return prev;
+  };
+  const own = heading(pre);
+  if (own) return own.localName === 'h3' || (own.localName === 'p' && pre.matches('.literal-block')) ? own : null;
+  const above = pre.parentElement.localName === 'section' ? heading(pre.parentElement) : null;
+  return above?.localName === 'h3' ? above : null;
+}
+
+/** Old contests have their samples numbered by a prettifier, which may already have made each line a list item. */
+function sampleText(pre) {
+  const lines = [...pre.querySelectorAll('ol.linenums > li')].map((li) => li.textContent.replace(/\u00a0/g, ' '));
+  return lines.length ? `${lines.join('\n').trimEnd()}\n` : extractPreText(pre);
+}
+
+function extractTaskSamples(statement) {
+  // Both translations are on the page, with the same samples.
+  const scope = statement.querySelector('.lang-en') || statement.querySelector('.lang-ja') || statement;
+  const inputs = [];
+  const outputs = [];
+  for (const pre of scope.querySelectorAll('pre:not(.source-code-for-copy)')) {
+    const title = ownText(headingOf(pre)).trim();
+    if (SAMPLE_INPUT.test(title)) inputs.push(sampleText(pre));
+    else if (SAMPLE_OUTPUT.test(title)) outputs.push(sampleText(pre));
+  }
+  return inputs.map((input, i) => ({ id: `sample-${i + 1}`, name: `Sample ${i + 1}`, input, expected: outputs[i] || '', isSample: true }));
+}
+
+/** The languages a page with a submit form offers. Each task can have its own list. */
+function readTaskLanguages(doc, taskId) {
+  const select = doc.querySelector(`#select-lang-${CSS.escape(taskId)} select`) || doc.querySelector('#select-lang select');
+  return [...(select?.options || [])].map((o) => ({ value: String(o.value), label: o.textContent.trim() })).filter((o) => o.value && o.label);
+}
+
+/** AtCoder names the user in a script of every page, and leaves the name empty for guests. */
+function extractUser(doc) {
+  const named = [...doc.scripts].map((s) => /userScreenName\s*=\s*"([^"]*)"/.exec(s.textContent)).find(Boolean);
+  return named?.[1] || null;
+}
+
+function parseTaskPage(doc = document, urlString = location.href) {
+  const urlInfo = matchTaskUrl(urlString);
+  const statement = urlInfo && doc.querySelector('#task-statement');
+  if (!statement) return null;
+
+  const heading = doc.querySelector('#main-container .h2');
+  const { index, name } = splitTaskTitle(ownText(heading) || doc.title);
+  const limits = [...doc.querySelectorAll('#main-container p')].find((p) => /\/\s*(?:Memory Limit|メモリ制限)/.test(p.textContent));
+  const [timeText = '', memoryText = ''] = (limits?.textContent || '').split('/').map((s) => s.replace(/^[^:]*:/, '').replace(/\s+/g, ' ').trim());
+
+  return {
+    ...urlInfo,
+    index,
+    title: index ? `${index}. ${name}` : name,
+    name,
+    label: `${urlInfo.contestId.toUpperCase()} ${index}`.trim(),
+    timeLimitText: timeText,
+    memoryLimitText: memoryText,
+    timeLimitMs: parseTimeLimitMs(timeText),
+    memoryLimitMb: parseMemoryLimitMb(memoryText),
+    samples: extractTaskSamples(statement),
+    handle: extractUser(doc),
+    sidebarCompilers: readTaskLanguages(doc, urlInfo.taskId),
+  };
+}
+return { matchTaskUrl, splitTaskTitle, extractTaskSamples, readTaskLanguages, extractUser, parseTaskPage };
+})();
+
+// --- extension/src/ac/submitter.js ---
+const __mod_25 = (() => {
 const { judgeFetch } = __mod_0;
-const { roundEnd } = __mod_14;
-const { loadValue, saveValue } = __mod_13;
+const { readTaskLanguages } = __mod_24;
+const STATUSES = {
+  AC: ['ac', 'Accepted'],
+  WA: ['wa', 'Wrong answer'],
+  TLE: ['tle', 'Time limit exceeded'],
+  MLE: ['mle', 'Memory limit exceeded'],
+  OLE: ['ole', 'Output limit exceeded'],
+  RE: ['re', 'Runtime error'],
+  CE: ['ce', 'Compilation error'],
+  QLE: ['wa', 'Query limit exceeded'],
+  IE: ['re', 'Internal error of the judge'],
+};
+
+async function fetchPage(url, options) {
+  const res = await judgeFetch(url, options);
+  if (!res.ok) throw new Error(`HTTP ${res.status} loading ${new URL(url).pathname}`);
+  if (new URL(res.url || url).pathname === '/login') throw new Error('You are not logged in to AtCoder');
+  return new DOMParser().parseFromString(await res.text(), 'text/html');
+}
+
+async function fetchTaskLanguages(problem) {
+  try {
+    return readTaskLanguages(await fetchPage(problem.submitUrl), problem.taskId);
+  } catch {
+    return [];
+  }
+}
+
+/** Reads what a status cell says: "AC", "WJ" while waiting, "3/20" or "3/20 WA" while judging. */
+function readStatus(text) {
+  const status = String(text || '').replace(/\s+/g, ' ').trim();
+  const progress = status.match(/^(\d+)\s*\/\s*(\d+)\s*([A-Z]*)/);
+  if (progress) {
+    const [, done, total, soFar] = progress;
+    return { verdict: 'TESTING', short: '…', cls: 'running', terminal: false, label: `Judged ${done} of ${total}${STATUSES[soFar] ? `, ${STATUSES[soFar][1].toLowerCase()} so far` : ''}` };
+  }
+  const known = STATUSES[status];
+  if (known) return { verdict: status, short: status, cls: known[0], terminal: true, label: known[1] };
+  return { verdict: status, short: '…', cls: 'running', terminal: false, label: status === 'WR' ? 'Waiting to be judged again' : 'In queue' };
+}
+
+const numberIn = (text, unit) => {
+  const m = String(text || '').match(new RegExp(`([\\d.]+)\\s*${unit}`, 'i'));
+  return m ? Number(m[1]) : null;
+};
+
+/** Takes the status, time and memory cells of a submission. */
+function describeSubmission(cells, id, problem) {
+  const texts = cells.map((c) => c.textContent);
+  const memoryKb = numberIn(texts.find((t) => /\d\s*Ki?B\s*$/i.test(t)), 'Ki?B');
+  return {
+    ...readStatus(texts[0]),
+    submissionId: id ? String(id) : null,
+    timeMs: numberIn(texts.find((t) => /\d\s*ms\s*$/i.test(t)), 'ms'),
+    memoryBytes: memoryKb === null ? null : memoryKb * 1024,
+    url: id ? `${problem.submissionBaseUrl}/${id}` : problem.mySubmissionsUrl,
+  };
+}
+
+/** The language of a row can link to "/submissions/me?…" as well, so only a link with a number counts. */
+const idIn = (row) => [...row.querySelectorAll('a[href*="/submissions/"]')].map((a) => a.getAttribute('href').match(/\/submissions\/(\d+)/)?.[1]).find(Boolean);
+
+/** Reads the user's own list of submissions. Without an id it takes the latest one. */
+async function pollList(problem, id) {
+  const doc = await fetchPage(problem.mySubmissionsUrl);
+  const row = [...doc.querySelectorAll('table tbody tr')].find((r) => (id ? idIn(r) === String(id) : idIn(r)));
+  const status = row?.querySelector('.label')?.closest('td');
+  if (!status) throw new Error('The submission is not in your list yet');
+  return describeSubmission([...row.cells].slice(status.cellIndex), idIn(row), problem);
+}
+
+async function pollPage(problem, id) {
+  const url = `${problem.submissionBaseUrl}/${id}`;
+  const { status, time, memory } = readSubmissionPage(await fetchPage(url), url);
+  if (!status) throw new Error('The submission page shows no status');
+  return describeSubmission([status, time, memory].map((textContent) => ({ textContent })), id, problem);
+}
+
+/**
+ * Follows the submission in the user's own list. When that fails, and on every third look while it shows
+ * no verdict, the page of the submission is read too. `note` says why neither could be read.
+ */
+async function pollAtCoder(problem, id, attempt = 1) {
+  let listed = null;
+  let problemFound = '';
+  try {
+    listed = await pollList(problem, id);
+  } catch (err) {
+    problemFound = err.message;
+  }
+  if (id && !listed?.terminal && (!listed || attempt % 3 === 0)) {
+    const own = await pollPage(problem, id).catch(() => null);
+    if (own && (own.terminal || !listed)) return own;
+  }
+  return listed || { ...readStatus(''), submissionId: id, note: problemFound };
+}
+
+/** What a submission page shows. AtCoder names its test cases there but keeps their contents to itself. */
+function readSubmissionPage(doc, url) {
+  const facts = new Map();
+  for (const row of doc.querySelectorAll('table tr')) {
+    const [name, value] = row.children;
+    if (row.children.length === 2 && name.localName === 'th' && !facts.has(name.textContent.trim())) facts.set(name.textContent.trim(), value.textContent.replace(/\s+/g, ' ').trim());
+  }
+  const fact = (...names) => names.map((n) => facts.get(n)).find(Boolean) || '';
+  const tests = [];
+  for (const row of doc.querySelectorAll('table tbody tr')) {
+    const cells = [...row.children].map((c) => c.textContent.replace(/\s+/g, ' ').trim());
+    if (cells.length < 2 || row.querySelector('th') || !/^[A-Z]{2,3}$/.test(cells[1]) || !row.children[1].querySelector('.label')) continue;
+    tests.push({ index: tests.length + 1, name: cells[0], verdict: cells[1] === 'AC' ? 'OK' : cells[1], cost: cells.slice(2).join(' · ') });
+  }
+  const compiler = [...doc.querySelectorAll('h4')].find((h) => /Compile Error|コンパイルエラー/i.test(h.textContent));
+  const status = readStatus(fact('Status', '結果'));
+  return {
+    url,
+    status: fact('Status', '結果'),
+    verdict: status.terminal ? status.label : '',
+    time: fact('Exec Time', '実行時間'),
+    memory: fact('Memory', 'メモリ'),
+    language: fact('Language', '言語'),
+    source: (doc.querySelector('#submission-code')?.textContent || '').replace(/\r\n?/g, '\n'),
+    compilerMessage: compiler?.parentElement.querySelector('h4 ~ pre')?.textContent.trim() || '',
+    tests,
+    hasTestDetails: false,
+  };
+}
+
+async function fetchTaskSubmission(url) {
+  return readSubmissionPage(await fetchPage(url, { tab: true }), url);
+}
+return { fetchTaskLanguages, readStatus, describeSubmission, pollAtCoder, readSubmissionPage, fetchTaskSubmission };
+})();
+
+// --- extension/src/contest.js ---
+const __mod_26 = (() => {
+const { readStatus } = __mod_25;
+const { judgeFetch } = __mod_0;
+const { roundEnd } = __mod_4;
+const { loadValue, saveValue } = __mod_3;
 const STORE = 'contests';
 const FRESH_MS = 3 * 60 * 1000;
 /** An old list of problems is still better than none when the site is too busy to answer. */
@@ -6935,8 +5644,8 @@ async function loadContest(site, problem, { again = false, doc = document } = {}
   return (site.id === 'atcoder' ? loadAtCoder : loadCodeforces)(storeId(site, problem), problem, again, doc);
 }
 
-let cached = null;
-let known = null; // { info, at }, once `cached` has settled
+/** Problem key -> { cached, known }. `known` is { info, at }, once `cached` has settled. The OCD site has several problems on one page. */
+const answers = new Map();
 
 /** A problem of a contest on the OCD site counts as one of a running contest, however long ago the judge's own was. */
 async function contestOf(panel) {
@@ -6945,19 +5654,21 @@ async function contestOf(panel) {
 }
 
 function judgeContestOf(panel) {
-  const last = known;
+  const { key } = panel.problem;
+  const { cached = null, known: last = null } = answers.get(key) || {};
   const again = Boolean(last) && isDue(last.info, last.at);
   if (cached && !again) return cached;
-  known = null;
-  cached = loadContest(panel.site, panel.problem, { again, doc: panel.doc })
+  const entry = { known: null };
+  answers.set(key, entry);
+  entry.cached = loadContest(panel.site, panel.problem, { again, doc: panel.doc })
     .catch(() => ({ ...UNKNOWN, problems: [] }))
     .then((info) => {
       // A contest that was on is not suddenly a mystery because the site did not answer.
       const kept = last && info.phase === 'unknown' ? last.info : info;
-      known = { info: kept, at: Date.now() };
+      entry.known = { info: kept, at: Date.now() };
       return kept;
     });
-  return cached;
+  return entry.cached;
 }
 
 /** Marks the current problem after a verdict, here and in the other tabs of the contest. */
@@ -6991,10 +5702,10 @@ return { phaseOf, parseClock, readStandings, settle, readAtCoderTimes, phaseByTi
 })();
 
 // --- extension/src/features/contestBar.js ---
-const __mod_31 = (() => {
-const { contestOf, noteVerdict, onContestChanged } = __mod_30;
-const { SYSTEM } = __mod_11;
-const { formatDuration, html, icon } = __mod_7;
+const __mod_27 = (() => {
+const { contestOf, noteVerdict, onContestChanged } = __mod_26;
+const { SYSTEM } = __mod_1;
+const { formatDuration, html, icon } = __mod_15;
 const LAST_MINUTES_MS = 10 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
 const STATUS_WORDS = { solved: 'solved', tried: 'tried, not solved yet' };
@@ -7171,14 +5882,14 @@ return { clockOf, neighbour, stepOf, contestBar };
 })();
 
 // --- extension/src/features/history.js ---
-const __mod_32 = (() => {
-const { CodeEditor } = __mod_22;
-const { LANGUAGES, expandTemplatePlaceholders } = __mod_12;
-const { COMPUTER } = __mod_11;
-const { loadValue, saveValue } = __mod_13;
-const { copyFrom, html, icon } = __mod_7;
-const { toggle } = __mod_26;
-const { mark } = __mod_24;
+const __mod_28 = (() => {
+const { CodeEditor } = __mod_13;
+const { LANGUAGES, expandTemplatePlaceholders } = __mod_2;
+const { COMPUTER } = __mod_1;
+const { loadValue, saveValue } = __mod_3;
+const { copyFrom, html, icon } = __mod_15;
+const { toggle } = __mod_19;
+const { mark } = __mod_17;
 const MAX_VERSIONS = 60;
 const MAX_PROBLEM_SIZE = 4_000_000;
 /** A version costs a little more than its code. */
@@ -7528,11 +6239,11 @@ return { recordSubmission, recordVerdict, trimVersions, templateOf, diffLines, f
 })();
 
 // --- extension/src/features/submitGuard.js ---
-const __mod_33 = (() => {
-const { keyLabel } = __mod_11;
-const { html, icon } = __mod_7;
-const { toggle } = __mod_26;
-const { didNotCompile, formatAgo, lowerFirst, templateOf } = __mod_32;
+const __mod_29 = (() => {
+const { keyLabel } = __mod_1;
+const { html, icon } = __mod_15;
+const { toggle } = __mod_19;
+const { didNotCompile, formatAgo, lowerFirst, templateOf } = __mod_28;
 const FAILURES = { WA: 'wrong answer', TLE: 'too slow', MLE: 'too much memory', OLE: 'too much output', RE: 'it crashed' };
 const PASSABLE = ['', 'AC', 'RAN'];
 /** The judge's own trouble says nothing about the code, so sending it again is right. */
@@ -7657,6 +6368,7 @@ class SubmitGuard {
       hostReady: Boolean(panel.runsOn()),
     });
     if (!reason) return true;
+    if (panel.away) return false; // they went to another problem at the same moment, so nobody can be asked
     const choice = await this.ask(reason);
     if (choice === 'run') this.runFirst(job);
     return choice === 'submit';
@@ -7723,9 +6435,9 @@ return { reasonsToAsk, submitGuard, stillCounts };
 })();
 
 // --- extension/src/features/notify.js ---
-const __mod_34 = (() => {
-const { formatBytes, formatDuration } = __mod_7;
-const { toggle } = __mod_26;
+const __mod_30 = (() => {
+const { formatBytes, formatDuration } = __mod_15;
+const { toggle } = __mod_19;
 /** "Wrong answer on test 2" becomes a title and the test it failed on. */
 function describeVerdict({ label, timeMs, memoryBytes, solvedIn }, problem) {
   const [, verdict, where] = /^(.*?)(?:\s+on\s+((?:pre)?test\s+\d+))?$/i.exec(label);
@@ -7765,7 +6477,7 @@ return { describeVerdict, verdictNotifications };
 })();
 
 // --- extension/src/ocd/protocol.js ---
-const __mod_35 = (() => {
+const __mod_31 = (() => {
 /**
  * Messages between a page of the OCD site and this extension. The site's half, with the full description, is
  * src/lib/bridge/protocol.ts in its repository. Change both together.
@@ -7828,13 +6540,16 @@ function problemUrl({ platform, contestId, problem }) {
     : `https://codeforces.com/problemset/problem/${contestId}/${problem}`;
 }
 
+/** A problem of a contest that is not in the problemset, or not yet, is only at the contest. Everything else has one address. */
+const otherAddress = (url) => url.replace(/\/problemset\/problem\/(\d+)\//, '/contest/$1/problem/');
+
 /** What the site calls a problem of the panel: "1800A" or "abc300/abc300_a". Null for groups and courses, which it does not have. */
 function siteProblem(site, { kind, contestId, index, taskId }) {
   if (site.id === 'atcoder') return { platform: 'AtCoder', problemId: `${contestId}/${taskId}`.toLowerCase() };
   return ['contest', 'problemset', 'gym'].includes(kind) && PROBLEMS.Codeforces.problem.test(index) ? { platform: 'Codeforces', problemId: `${contestId}${index}` } : null;
 }
 
-/** The pages of the site with a problem on them, where solve.js is. */
+/** The pages of the site with a problem on them, where solve.js is when they were loaded. */
 const hasProblem = (path) => /^\/(?:solve|rounds\/\d+\/solve)\//.test(path);
 
 function tellPage(message) {
@@ -7849,14 +6564,14 @@ function onPageMessage(callback) {
     if (message) callback(message);
   });
 }
-return { readMessage, problemUrl, siteProblem, tellPage, onPageMessage, VERSION, PRESENT, WIDTH, hasProblem };
+return { readMessage, problemUrl, siteProblem, tellPage, onPageMessage, VERSION, PRESENT, WIDTH, otherAddress, hasProblem };
 })();
 
 // --- extension/src/features/ocd.js ---
-const __mod_36 = (() => {
-const { siteProblem } = __mod_35;
-const { loadValue } = __mod_13;
-const { toggle } = __mod_26;
+const __mod_32 = (() => {
+const { siteProblem } = __mod_31;
+const { loadValue } = __mod_3;
+const { toggle } = __mod_19;
 /** Tells the OCD site about submissions: its own page directly, and from the judges' pages through background/ocd.js. */
 function ocdReports(panel) {
   const known = siteProblem(panel.site, panel.problem);
@@ -7890,10 +6605,10 @@ return { ocdReports };
 })();
 
 // --- extension/src/features/vscode.js ---
-const __mod_37 = (() => {
-const { LANGUAGES } = __mod_12;
-const { loadDraft, loadValue, saveValue, slugifyFilename } = __mod_13;
-const { html } = __mod_7;
+const __mod_33 = (() => {
+const { LANGUAGES } = __mod_2;
+const { loadDraft, loadValue, saveValue, slugifyFilename } = __mod_3;
+const { html } = __mod_15;
 const POLL_MS = 1000;
 const OFFLINE_POLL_MS = 5000;
 /** Typing rests this long before the file is written. */
@@ -8240,13 +6955,13 @@ return { caretAfter, vscode, SharedFile };
 })();
 
 // --- extension/src/features/github.js ---
-const __mod_38 = (() => {
-const { contestOf } = __mod_30;
-const { LANGUAGES } = __mod_12;
-const { COMPUTER, SYSTEM, TERMINAL } = __mod_11;
-const { loadValue, saveValue } = __mod_13;
-const { html, icon } = __mod_7;
-const { row, toggle } = __mod_26;
+const __mod_34 = (() => {
+const { contestOf } = __mod_26;
+const { LANGUAGES } = __mod_2;
+const { COMPUTER, SYSTEM, TERMINAL } = __mod_1;
+const { loadValue, saveValue } = __mod_3;
+const { html, icon } = __mod_15;
+const { row, toggle } = __mod_19;
 const HOLDS = 'github:holds';
 const UNPUSHED = 'github:unpushed';
 const GET_GIT = { mac: 'xcode-select --install', windows: 'winget install --id Git.Git -e', linux: 'sudo apt install git' }[SYSTEM];
@@ -8512,9 +7227,9 @@ return { quoteFolder, mayPublish, stillHeld, describe, githubSync, Repository };
 })();
 
 // --- extension/src/features/bundle.js ---
-const __mod_39 = (() => {
-const { copyText } = __mod_7;
-const { toggle } = __mod_26;
+const __mod_35 = (() => {
+const { copyText } = __mod_15;
+const { toggle } = __mod_19;
 /** The most source code each judge takes, in bytes. */
 const SOURCE_LIMITS = { codeforces: 64 * 1024, atcoder: 512 * 1024 };
 /** Headers every compiler brings along, which people also write in quotes. */
@@ -8842,10 +7557,10 @@ return { directives, evaluate, includesOf, bundle, bundleWith, headerBundling, S
 })();
 
 // --- extension/src/features/insight.js ---
-const __mod_40 = (() => {
-const { contestOf, loadContest } = __mod_30;
-const { loadValue, saveValue } = __mod_13;
-const { html, icon } = __mod_7;
+const __mod_36 = (() => {
+const { contestOf, loadContest } = __mod_26;
+const { loadValue, saveValue } = __mod_3;
+const { html, icon } = __mod_15;
 const EXPERIMENTAL_NOTE = 'It is marked as experimental, so take it as a rough guess.';
 /** The rating from which on a name and colour applies. The colours are theme variables, so they are readable in every theme. */
 const LEVELS = {
@@ -9211,12 +7926,12 @@ return { levelOf, closedBecause, gateOf, readTagBoxes, insight, LEVEL_COLORS, cl
 })();
 
 // --- extension/src/features/editorial.js ---
-const __mod_41 = (() => {
-const { CodeEditor } = __mod_22;
+const __mod_37 = (() => {
+const { CodeEditor } = __mod_13;
 const { judgeFetch } = __mod_0;
-const { loadValue, saveValue } = __mod_13;
-const { copyFrom, html, icon } = __mod_7;
-const { gateOf } = __mod_40;
+const { loadValue, saveValue } = __mod_3;
+const { copyFrom, html, icon } = __mod_15;
+const { gateOf } = __mod_36;
 /**
  * The editorial of the problem, one paragraph at a time.
  *
@@ -10153,8 +8868,8 @@ return { findAll, webAddress, texToHtml, renderText, listingText, rewrite, flatt
 })();
 
 // --- extension/src/state/practice.js ---
-const __mod_42 = (() => {
-const { loadValue, saveValue } = __mod_13;
+const __mod_38 = (() => {
+const { loadValue, saveValue } = __mod_3;
 /**
  * Notes and revisits, one record per problem under `cfse:practice:<problem key>`:
  * { key, site, name, label, url, notes, reasons, verdicts, tries, due, interval, ease, history, updatedAt }.
@@ -10448,10 +9163,10 @@ return { addDays, formatDay, relativeDay, nextInterval, review, withVerdict, why
 })();
 
 // --- extension/src/features/notes.js ---
-const __mod_43 = (() => {
-const { contestOf } = __mod_30;
-const { REASONS, changeRecord, describeProblem, hasNotes, inContest, loadRecord, onRecordsChanged } = __mod_42;
-const { html, icon, redraw } = __mod_7;
+const __mod_39 = (() => {
+const { contestOf } = __mod_26;
+const { REASONS, changeRecord, describeProblem, hasNotes, inContest, loadRecord, onRecordsChanged } = __mod_38;
+const { html, icon, redraw } = __mod_15;
 const SAVE_DELAY_MS = 350;
 /** Whatever was clicked must be over first: a click outside closes the popover, and ⌘K gives the focus back to the code. */
 const OPEN_DELAY_MS = 80;
@@ -10598,13 +9313,13 @@ return { openPractice, notes };
 })();
 
 // --- extension/src/features/revisit.js ---
-const __mod_44 = (() => {
-const { contestOf } = __mod_30;
-const { CHOICES, GRADES, addDays, changeRecord, commonReasons, dayOf, daysBetween, deleteRecord, describeProblem, exportText, formatDay, groupRecords, hasNotes, importRecords, inContest, isDue, loadRecord, loadRecords, nextInterval, onRecordsChanged, parseExport, plan, relativeDay, review, undoChanges, whyRevisit, withVerdict } = __mod_42;
-const { loadProblemMeta, saveProblemMeta } = __mod_13;
-const { formatDuration, html, icon, iconButton, redraw } = __mod_7;
-const { toggle } = __mod_26;
-const { openPractice } = __mod_43;
+const __mod_40 = (() => {
+const { contestOf } = __mod_26;
+const { CHOICES, GRADES, addDays, changeRecord, commonReasons, dayOf, daysBetween, deleteRecord, describeProblem, exportText, formatDay, groupRecords, hasNotes, importRecords, inContest, isDue, loadRecord, loadRecords, nextInterval, onRecordsChanged, parseExport, plan, relativeDay, review, undoChanges, whyRevisit, withVerdict } = __mod_38;
+const { loadProblemMeta, saveProblemMeta } = __mod_3;
+const { formatDuration, html, icon, iconButton, redraw } = __mod_15;
+const { toggle } = __mod_19;
+const { openPractice } = __mod_39;
 /** The reminder opens a problem with this at the end of its address (see background/revisit.js). */
 const LIST_HASH = '#cfse-my-practice';
 const OFFERED_DAYS = 7;
@@ -10926,7 +9641,7 @@ return { revisit };
 })();
 
 // --- extension/src/vendor/driver.js ---
-const __mod_45 = (() => {
+const __mod_41 = (() => {
 // Generated by vendor.mjs from driver.js 1.14.0 (MIT, https://driverjs.com). Do not edit.
 const DRIVER_CSS = ".driver-layer{width:auto!important;max-width:none!important;height:auto!important;max-height:none!important;color:inherit!important;pointer-events:none!important;background:0 0!important;border:0!important;margin:0!important;padding:0!important;position:fixed!important;inset:0!important;overflow:visible!important}.driver-layer::backdrop{display:none}.driver-layer .driver-popover{pointer-events:auto}.driver-popover{all:unset;font-family:var(--driver-popover-font-family,\"Helvetica Neue\", Inter, ui-sans-serif, \"Apple Color Emoji\", Helvetica, Arial, sans-serif);box-sizing:border-box;pointer-events:auto;color:#2d2d2d;z-index:1000000000;background-color:#fff;border-radius:5px;min-width:250px;max-width:300px;margin:0;padding:15px;position:fixed;top:0;right:0;box-shadow:0 1px 10px #0006}.driver-popover-title{zoom:1;margin:0;font-size:19px;font-weight:700;line-height:1.5;display:block;position:relative}.driver-popover-close-btn{all:unset;cursor:pointer;color:#d2d2d2;z-index:1;text-align:center;width:32px;height:28px;font-size:18px;font-weight:500;transition:color .2s;position:absolute;top:0;right:0}.driver-popover-close-btn:hover,.driver-popover-close-btn:focus-visible{color:#2d2d2d}.driver-popover-title:not([style*=none])+.driver-popover-description{margin-top:5px}.driver-popover-description{zoom:1;margin-bottom:0;font-size:14px;font-weight:400;line-height:1.5}.driver-popover-footer{text-align:right;zoom:1;justify-content:space-between;align-items:center;margin-top:15px;display:flex}.driver-popover-progress-text{color:#727272;zoom:1;font-size:13px;font-weight:400}.driver-popover-footer-btn{all:unset;box-sizing:border-box;color:#2d2d2d;cursor:pointer;zoom:1;background-color:#fff;border:1px solid #ccc;border-radius:3px;outline:0;padding:3px 7px;font-size:12px;line-height:1.3;text-decoration:none;display:inline-block}.driver-popover-footer .driver-popover-btn-disabled{opacity:.5;pointer-events:none}.driver-popover-footer-btn:hover,.driver-popover-footer-btn:focus-visible{background-color:#f7f7f7}.driver-popover-navigation-btns{flex-grow:1;justify-content:flex-end;display:flex}.driver-popover-navigation-btns button+button{margin-inline-start:4px}.driver-popover-arrow{content:\"\";border:5px solid #fff;position:absolute}.driver-popover-arrow-side-over{display:none}.driver-popover-arrow-side-left{border-top-color:#0000;border-bottom-color:#0000;border-right-color:#0000;left:100%}.driver-popover-arrow-side-right{border-top-color:#0000;border-bottom-color:#0000;border-left-color:#0000;right:100%}.driver-popover-arrow-side-top{border-bottom-color:#0000;border-left-color:#0000;border-right-color:#0000;top:100%}.driver-popover-arrow-side-bottom{border-top-color:#0000;border-left-color:#0000;border-right-color:#0000;bottom:100%}.driver-popover-arrow-side-center,.driver-popover-arrow-none{display:none}.driver-active .driver-overlay{pointer-events:none}.driver-active.driver-no-scroll{overflow:hidden}.driver-active :where(:not(.driver-page-interactive *,.driver-active-element,.driver-active-element *,.driver-allowed-element,.driver-allowed-element *,.driver-popover,.driver-popover *)){pointer-events:none}.driver-page-interactive .driver-overlay path{pointer-events:none!important}.driver-active .driver-active-element,.driver-popover{pointer-events:auto}.driver-active .driver-allowed-element{pointer-events:auto;z-index:var(--driver-allowed-z-index,10001)}.driver-active .driver-active-element-raised{outline:var(--driver-raised-highlight-width,2px) solid var(--driver-raised-highlight-color,#2563eb);outline-offset:var(--driver-raised-highlight-offset,-2px);box-shadow:inset 0 0 0 100vmax var(--driver-raised-highlight-background,#2563eb1a)}@keyframes animate-fade-in{0%{opacity:0}to{opacity:1}}.driver-fade .driver-overlay{animation:animate-fade-in var(--driver-animation-duration,.4s) ease-in-out}.driver-fade .driver-popover{animation:animate-fade-in var(--driver-animation-duration,.4s)}.driver-active-element-parent-no-scroll{overflow:hidden!important}.driver-no-interaction,.driver-no-interaction *{pointer-events:none!important}.driver-popover.driver-popover-waiting .driver-popover-title,.driver-popover.driver-popover-waiting .driver-popover-description,.driver-popover.driver-popover-waiting .driver-popover-footer{opacity:.55;transition:opacity .15s ease-in-out}@keyframes driver-nudge-shake{0%,to{transform:translate(0)}20%{transform:translate(calc(-1 * var(--driver-nudge-distance,6px)))}40%{transform:translate(var(--driver-nudge-distance,6px))}60%{transform:translate(calc(-.5 * var(--driver-nudge-distance,6px)))}80%{transform:translate(calc(.5 * var(--driver-nudge-distance,6px)))}}@keyframes driver-nudge-flash{0%{box-shadow:0 0 0 3px var(--driver-nudge-color,#f59e0b)}to{box-shadow:0 0 0 3px #0000}}.driver-popover.driver-popover-nudge{animation:driver-nudge-shake var(--driver-nudge-duration,.5s) ease-in-out}.driver-fade .driver-popover.driver-popover-nudge{animation:animate-fade-in var(--driver-animation-duration,.4s),driver-nudge-shake var(--driver-nudge-duration,.5s) ease-in-out}@media(prefers-reduced-motion:reduce){.driver-popover.driver-popover-nudge{animation:driver-nudge-flash var(--driver-nudge-duration,.5s) ease-out}.driver-fade .driver-popover.driver-popover-nudge{animation:animate-fade-in var(--driver-animation-duration,.4s),driver-nudge-flash var(--driver-nudge-duration,.5s) ease-out}}.driver-popover-instruction{padding:var(--driver-instruction-padding,8px 10px);border-radius:var(--driver-instruction-radius,4px);background-color:var(--driver-instruction-background,#f2f2f2);color:var(--driver-instruction-color,inherit);align-items:flex-start;gap:10px;margin-top:12px;font-size:14px;line-height:1.5;display:flex}.driver-popover-instruction-text{overflow-wrap:break-word;flex:1;min-width:0}.driver-popover-instruction-indicator{--size:var(--driver-instruction-indicator-size,8px);box-sizing:border-box;width:var(--size);height:var(--size);margin:calc((1.5em - var(--size)) / 2) 2px 0;background-color:var(--driver-instruction-indicator-color,#f59e0b);border-radius:50%;flex:none;animation:1.6s ease-in-out infinite driver-instruction-pulse}:where(.driver-popover:not(.driver-popover-has-instruction)) .driver-popover-instruction-indicator{display:none}@keyframes driver-instruction-pulse{50%{opacity:.35;transform:scale(.7)}}.driver-popover-instruction-done .driver-popover-instruction{background-color:var(--driver-instruction-done-background,#dcfce7);color:var(--driver-instruction-done-color,#15803d)}.driver-popover-instruction-done .driver-popover-instruction-indicator{width:calc(var(--size) * .7);height:calc(var(--size) * 1.3);margin-top:calc((1.5em - var(--size) * 1.3) / 2 - 1px);background:0 0;border:2px solid;border-width:0 2px 2px 0;border-radius:0;animation:none;transform:rotate(45deg)}.driver-popover-footer .driver-popover-btn-disabled[aria-disabled]{pointer-events:auto;cursor:default;opacity:1;color:var(--driver-instruction-next-color,#a3a3a3);background-color:#fff}.driver-popover-instruction-done .driver-popover-footer .driver-popover-next-btn{border-color:var(--driver-instruction-done-color,#15803d);background-color:var(--driver-instruction-done-color,#15803d);color:#fff}.driver-popover-nudge .driver-popover-instruction{box-shadow:0 0 0 2px var(--driver-instruction-indicator-color,#f59e0b)}@media(prefers-reduced-motion:reduce){.driver-popover-instruction-indicator{animation:none}}.driver-popover-feedback{color:var(--driver-feedback-color,#b45309);overflow-wrap:break-word;margin-top:8px;font-size:13px;line-height:1.4}";
 function createDriver(document, window) {
@@ -10938,17 +9653,17 @@ return { createDriver, DRIVER_CSS };
 })();
 
 // --- extension/src/ui/squiggle.js ---
-const __mod_46 = (() => {
+const __mod_42 = (() => {
 /** A small hand-drawn arrow that points right, after the bouncy Squiggle Arrow of Cult UI (MIT, https://cult-ui.com). Its style is up to who uses it. */
 const SQUIGGLE = `<svg class="cfse-squiggle" viewBox="11 28 151 44" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M15 50Q45 32 65 50Q85 68 105 50Q125 32 145 50Q152 54 158 50"/><path pathLength="1" d="M143 38Q149 45 158 50Q150 56 145 63"/></svg>`;
 return { SQUIGGLE };
 })();
 
 // --- extension/src/ui/tour.js ---
-const __mod_47 = (() => {
-const { DRIVER_CSS, createDriver } = __mod_45;
-const { html, prefersReducedMotion } = __mod_7;
-const { SQUIGGLE } = __mod_46;
+const __mod_43 = (() => {
+const { DRIVER_CSS, createDriver } = __mod_41;
+const { html, prefersReducedMotion } = __mod_15;
+const { SQUIGGLE } = __mod_42;
 const CARD_WIDTH = 300;
 const CARD_HEIGHT = 200; // more than any step needs
 const CARD_GAP = 60; // room for the arrow
@@ -11150,13 +9865,13 @@ return { hasRoom, showTour, TOUR_CSS };
 })();
 
 // --- extension/src/features/tour.js ---
-const __mod_48 = (() => {
-const { LANGUAGES } = __mod_12;
-const { SYSTEM, keyLabel } = __mod_11;
-const { finishTour, isTourDue, onTourFinished } = __mod_13;
-const { html } = __mod_7;
-const { row } = __mod_26;
-const { TOUR_CSS, showTour } = __mod_47;
+const __mod_44 = (() => {
+const { LANGUAGES } = __mod_2;
+const { SYSTEM, keyLabel } = __mod_1;
+const { finishTour, isTourDue, onTourFinished } = __mod_3;
+const { html } = __mod_15;
+const { row } = __mod_19;
+const { TOUR_CSS, showTour } = __mod_43;
 const SETTLE_MS = 350;
 const LOOK_AGAIN_MS = 400;
 
@@ -11206,7 +9921,7 @@ function tour(panel, show = showTour) {
   let beginning = false;
 
   const isSubmitting = () => Boolean(panel.submission.sending || panel.submission.state?.running);
-  const isCalm = () => !document.hidden && !panel.root.querySelector('dialog[open]') && !isSubmitting();
+  const isCalm = () => !document.hidden && !panel.away && !panel.root.querySelector('dialog[open]') && !isSubmitting();
   const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
   const state = () => ({
@@ -11271,24 +9986,24 @@ return { tourSteps, tour };
 })();
 
 // --- extension/src/features/index.js ---
-const __mod_49 = (() => {
-const { stress } = __mod_25;
-const { judge } = __mod_27;
-const { debugMode } = __mod_28;
-const { splitSamples } = __mod_29;
-const { contestBar } = __mod_31;
-const { submitGuard } = __mod_33;
-const { codeHistory } = __mod_32;
-const { verdictNotifications } = __mod_34;
-const { ocdReports } = __mod_36;
-const { vscode } = __mod_37;
-const { githubSync } = __mod_38;
-const { headerBundling } = __mod_39;
-const { insight } = __mod_40;
-const { editorial } = __mod_41;
-const { notes } = __mod_43;
-const { revisit } = __mod_44;
-const { tour } = __mod_48;
+const __mod_45 = (() => {
+const { stress } = __mod_18;
+const { judge } = __mod_20;
+const { debugMode } = __mod_21;
+const { splitSamples } = __mod_22;
+const { contestBar } = __mod_27;
+const { submitGuard } = __mod_29;
+const { codeHistory } = __mod_28;
+const { verdictNotifications } = __mod_30;
+const { ocdReports } = __mod_32;
+const { vscode } = __mod_33;
+const { githubSync } = __mod_34;
+const { headerBundling } = __mod_35;
+const { insight } = __mod_36;
+const { editorial } = __mod_37;
+const { notes } = __mod_39;
+const { revisit } = __mod_40;
+const { tour } = __mod_44;
 /** The order is the order of menu entries, and of `beforeSubmit` and `transformSubmit`. What the hooks mean is in registry.js. */
 const FEATURES = [
   stress,
@@ -11313,8 +10028,8 @@ return { FEATURES };
 })();
 
 // --- extension/src/features/registry.js ---
-const __mod_50 = (() => {
-const { html, icon } = __mod_7;
+const __mod_46 = (() => {
+const { html, icon } = __mod_15;
 /**
  * Runs the features listed in index.js. A feature is `(panel) => ({ id, ...hooks })`, all hooks optional:
  *
@@ -11455,7 +10170,7 @@ return { Features };
 })();
 
 // --- extension/src/vendor/basecoat.js ---
-const __mod_51 = (() => {
+const __mod_47 = (() => {
 // Generated by vendor.mjs from basecoat-css 1.5.0 (MIT, https://basecoatui.com). Do not edit.
 const BASECOAT_CSS = "@layer properties;@layer theme,base,components,utilities;@layer theme{:host{--font-sans: \"Geist\", \"Geist Sans\", ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\";--font-mono: \"Geist Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace;--color-black: #000;--color-white: #fff;--spacing: 4px;--container-xs: 320px;--container-sm: 384px;--text-xs: 12px;--text-xs--line-height: calc(1 / .75);--text-sm: 14px;--text-sm--line-height: calc(1.25 / .875);--font-weight-normal: 400;--font-weight-medium: 500;--font-weight-semibold: 600;--tracking-tight: -.025em;--tracking-widest: .1em;--leading-tight: 1.25;--leading-snug: 1.375;--leading-normal: 1.5;--leading-relaxed: 1.625;--radius-xs: 2px;--radius-sm: calc(var(--radius) - 4px);--radius-md: calc(var(--radius) - 2px);--radius-lg: var(--radius);--radius-xl: min(calc(var(--radius) * 100), calc(var(--radius) + 4px));--ease-out: cubic-bezier(0, 0, .2, 1);--ease-in-out: cubic-bezier(.4, 0, .2, 1);--animate-spin: spin 1s linear infinite;--animate-pulse: pulse 2s cubic-bezier(.4, 0, .6, 1) infinite;--blur-xs: 4px;--aspect-video: 16 / 9;--default-transition-duration: .15s;--default-transition-timing-function: cubic-bezier(.4, 0, .2, 1);--default-font-family: var(--font-sans);--default-mono-font-family: var(--font-mono);--color-background: var(--background);--color-foreground: var(--foreground);--color-card: var(--card);--color-card-foreground: var(--card-foreground);--color-popover: var(--popover);--color-popover-foreground: var(--popover-foreground);--color-primary: var(--primary);--color-primary-foreground: var(--primary-foreground);--color-secondary: var(--secondary);--color-secondary-foreground: var(--secondary-foreground);--color-muted: var(--muted);--color-muted-foreground: var(--muted-foreground);--color-accent: var(--accent);--color-accent-foreground: var(--accent-foreground);--color-destructive: var(--destructive);--color-border: var(--border);--color-input: var(--input);--color-ring: var(--ring);--color-sidebar: var(--sidebar);--color-sidebar-foreground: var(--sidebar-foreground);--color-sidebar-accent: var(--sidebar-accent);--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);--color-sidebar-border: var(--sidebar-border);--color-sidebar-ring: var(--sidebar-ring)}}@layer base{*,:after,:before,::backdrop,::file-selector-button{box-sizing:border-box;margin:0;padding:0;border:0 solid}:host{line-height:1.5;-webkit-text-size-adjust:100%;tab-size:4;font-family:var(--default-font-family, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", \"Noto Sans\", Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\");font-feature-settings:var(--default-font-feature-settings, normal);font-variation-settings:var(--default-font-variation-settings, normal);-webkit-tap-highlight-color:transparent}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;-webkit-text-decoration:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,samp,pre{font-family:var(--default-mono-font-family, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace);font-feature-settings:var(--default-mono-font-feature-settings, normal);font-variation-settings:var(--default-mono-font-variation-settings, normal);font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}:-moz-focusring:where(:not(iframe)){outline:auto}progress{vertical-align:baseline}summary{display:list-item}ol,ul,menu{list-style:none}img,svg,video,canvas,audio,iframe,embed,object{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}button,input,select,optgroup,textarea,::file-selector-button{font:inherit;font-feature-settings:inherit;font-variation-settings:inherit;letter-spacing:inherit;color:inherit;border-radius:0;background-color:transparent;opacity:1}:where(select:is([multiple],[size])) optgroup{font-weight:bolder}:where(select:is([multiple],[size])) optgroup option{padding-inline-start:20px}::file-selector-button{margin-inline-end:4px}::placeholder{opacity:1}@supports (not (-webkit-appearance: -apple-pay-button)) or (contain-intrinsic-size: 1px){::placeholder{color:currentcolor;@supports (color: color-mix(in lab,red,red)){color:color-mix(in oklab,currentcolor 50%,transparent)}}}textarea{resize:vertical}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-date-and-time-value{min-height:1lh;text-align:inherit}::-webkit-datetime-edit{display:inline-flex}::-webkit-datetime-edit-fields-wrapper{padding:0}::-webkit-datetime-edit,::-webkit-datetime-edit-year-field,::-webkit-datetime-edit-month-field,::-webkit-datetime-edit-day-field,::-webkit-datetime-edit-hour-field,::-webkit-datetime-edit-minute-field,::-webkit-datetime-edit-second-field,::-webkit-datetime-edit-millisecond-field,::-webkit-datetime-edit-meridiem-field{padding-block:0}::-webkit-calendar-picker-indicator{line-height:1}:-moz-ui-invalid{box-shadow:none}button,input:where([type=button],[type=reset],[type=submit]),::file-selector-button{appearance:button}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[hidden]:where(:not([hidden=until-found])){display:none!important}}@layer base{*{border-color:var(--color-border);outline-color:var(--color-ring);@supports (color: color-mix(in lab,red,red)){outline-color:color-mix(in oklab,var(--color-ring) 50%,transparent)}}hr:where([aria-orientation=vertical]){flex-shrink:0;align-self:stretch;inline-size:1px;block-size:auto;margin:0;border-block-start-width:0;border-inline-start-width:1px}}@layer components{.alert{position:relative;width:100%}.alert:has(>footer){padding-inline-end:72px}.alert>:is(h2,h3,h4,h5,h6,strong,[data-title]){min-height:calc(var(--spacing) * 4)}.alert>:is(h2,h3,h4,h5,h6,strong,[data-title],section,div,p) :where(a[href]:not(.btn)){text-decoration-line:underline;text-underline-offset:3px;&:hover{@media(hover:hover){color:var(--color-foreground)}}}.alert>:is(section,div):not([data-title]){display:grid;justify-items:start;gap:var(--spacing);:where(p,ul,ol){margin:0}:where(p,ul,ol):not(:last-child){margin-bottom:calc(var(--spacing) * 4)}ul{list-style-position:inside;list-style-type:disc}ol{list-style-position:inside;list-style-type:decimal}}.alert>footer{position:absolute}.badge{display:inline-flex;width:fit-content;flex-shrink:0;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;&:focus-visible{border-color:var(--color-ring)}&:focus-visible{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(3px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&:focus-visible{--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 50%, transparent)}}&[aria-invalid=true]{border-color:var(--color-destructive)}&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 20%, transparent)}}&:is(.dark *){&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 40%, transparent)}}}>svg{pointer-events:none}}.btn{display:inline-flex;flex-shrink:0;align-items:center;justify-content:center;white-space:nowrap;transition-property:all;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));--tw-outline-style: none;outline-style:none;-webkit-user-select:none;user-select:none;&:disabled{pointer-events:none}&:disabled{opacity:50%}& svg{pointer-events:none}& svg{flex-shrink:0}}.btn:has(>input:is([type=checkbox],[type=radio])){position:relative}.btn>input:is([type=checkbox],[type=radio]){position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border-width:0}@media(forced-colors:active){.btn:has(>input:checked):after{content:\"\";position:absolute;inset:4px;border:2px solid Highlight;pointer-events:none}.btn:focus-visible,.btn:has(>input:focus-visible){outline:2px solid Highlight;outline-offset:2px}}.btn:has(>input:disabled){pointer-events:none;opacity:50%}.button-group{isolation:isolate;display:inline-flex;width:fit-content;align-items:stretch;&:has(>:is(.dropdown-menu,.popover,.select)>[data-popover][aria-hidden=false]){position:relative;z-index:50}>.input{flex:1}>*:focus-visible,>.btn:has(>input:focus-visible),>:is(.dropdown-menu,.popover,.select)>button:focus-visible{position:relative;z-index:10}>hr[role=separator]{position:relative;margin-inline:0px;margin-block:1px;height:auto;width:1px;flex-shrink:0;align-self:stretch;border-style:var(--tw-border-style);border-width:0px}&:not([data-orientation=vertical]){>*:not(:first-child),>:is(.dropdown-menu,.popover,.select):not(:first-child)>button{border-start-start-radius:0;border-end-start-radius:0;border-inline-start-style:var(--tw-border-style);border-inline-start-width:0px}>*:not(:last-child),>:is(.dropdown-menu,.popover,.select):not(:last-child)>button{border-start-end-radius:0;border-end-end-radius:0}}&[data-orientation=vertical]{flex-direction:column;>hr[role=separator]{margin-inline:1px;margin-block:0px;height:1px;width:auto}>*:not(:first-child),>:is(.dropdown-menu,.popover,.select):not(:first-child)>button{border-top-left-radius:0;border-top-right-radius:0;border-top-style:var(--tw-border-style);border-top-width:0px}>*:not(:last-child),>:is(.dropdown-menu,.popover,.select):not(:last-child)>button{border-bottom-right-radius:0;border-bottom-left-radius:0}}}.button-group>:is(span,label,output):not(.btn){display:flex;align-items:center;& svg{pointer-events:none}}.card{display:flex;flex-direction:column;>header{container-type:inline-size;container-name:card-header;display:grid;grid-auto-rows:min-content;align-items:flex-start;&:has(>.card-action){grid-template-columns:1fr auto}&:has(>p){grid-template-rows:auto auto}}>header>:is(h2,h3,[data-title],.card-title){--tw-leading: 1;line-height:1}>header>.card-action{grid-column-start:2;grid-row:span 2 / span 2;grid-row-start:1;align-self:flex-start;justify-self:flex-end}>header>menu.card-action{margin:0;list-style-type:none;padding:0}>footer{display:flex;align-items:center}}}@layer components{.command-dialog{inset-block:0px;background-color:transparent;padding:0;color:inherit;opacity:0%;transition-property:all;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));transition-behavior:allow-discrete;@media(prefers-reduced-motion:reduce){transition-property:none}max-width:none;max-height:none;&:is([open],:popover-open){opacity:100%;&::backdrop{opacity:100%}>.command{--tw-scale-x: 100%;--tw-scale-y: 100%;--tw-scale-z: 100%;scale:var(--tw-scale-x) var(--tw-scale-y)}@starting-style{opacity:0%;&::backdrop{opacity:0%}>.command{--tw-scale-x: 95%;--tw-scale-y: 95%;--tw-scale-z: 95%;scale:var(--tw-scale-x) var(--tw-scale-y)}}}&::backdrop{opacity:0%;transition-property:all;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));transition-behavior:allow-discrete;@media(prefers-reduced-motion:reduce){transition-property:none}}>.command{position:fixed;top:calc(1 / 3 * 100%);left:50%;z-index:50;display:flex;max-height:min(640px,calc(100% - 32px));width:100%;max-width:calc(100% - 32px);--tw-translate-x: -50% ;--tw-translate-y: 0px;translate:var(--tw-translate-x) var(--tw-translate-y);--tw-scale-x: 95%;--tw-scale-y: 95%;--tw-scale-z: 95%;scale:var(--tw-scale-x) var(--tw-scale-y);flex-direction:column;overflow:hidden;transition-property:all;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));@media(prefers-reduced-motion:reduce){transition-property:none}@media(width>=640px){max-width:var(--container-sm)}}>.command>:is(button,form[method=dialog]){position:absolute}>.command>:is(button,form[method=dialog]>button){display:inline-flex;align-items:center;justify-content:center;opacity:70%;transition-property:opacity;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));&:hover{@media(hover:hover){opacity:100%}}&:focus-visible{--tw-outline-style: none;outline-style:none;@media(forced-colors:active){outline:2px solid transparent;outline-offset:2px}}&:disabled{pointer-events:none}& svg{pointer-events:none}& svg{flex-shrink:0}}>.command>:is(button,form[method=dialog]>button)>svg:not([class*=size-]){width:calc(var(--spacing) * 4);height:calc(var(--spacing) * 4)}}.command{display:flex;width:100%;flex-direction:column;overflow:hidden}.command>header{display:flex;align-items:center}.command>header svg{flex-shrink:0}.command>header input{width:100%;background-color:transparent;--tw-outline-style: none;outline-style:none;@media(forced-colors:active){outline:2px solid transparent;outline-offset:2px}&:disabled{cursor:not-allowed}&:disabled{opacity:50%}}.command :is([role=listbox],[role=menu]){overflow-x:hidden;overflow-y:auto;--tw-outline-style: none;outline-style:none;@media(forced-colors:active){outline:2px solid transparent;outline-offset:2px}scrollbar-width:none;&::-webkit-scrollbar{display:none}}.command :is([role=option],[role=menuitem]){position:relative;display:flex;width:100%;cursor:default;align-items:center;--tw-outline-style: none;outline-style:none;@media(forced-colors:active){outline:2px solid transparent;outline-offset:2px}-webkit-user-select:none;user-select:none;&:disabled{pointer-events:none}&:disabled{opacity:50%}&[aria-disabled=true]{pointer-events:none}&[aria-disabled=true]{opacity:50%}&[aria-hidden=true]{display:none}&[data-disabled=true]{pointer-events:none}&[data-disabled=true]{opacity:50%}& svg{pointer-events:none}& svg{flex-shrink:0}}.command :is([role=option],[role=menuitem]).active,.command :is([role=option],[role=menuitem])[data-selected=true]{background-color:var(--color-muted);color:var(--color-foreground)}.command [role=group]{overflow:hidden}.command [role=group]:not(:has(:is([role=option],[role=menuitem]):not([aria-hidden=true],[hidden],[hidden] *))){display:none}.command :is([data-group-label],[role=heading]){display:flex}.command [role=separator]{border-style:var(--tw-border-style);border-width:0px}.command [data-shortcut]{margin-inline-start:auto}.command [data-indicator]{margin-inline-start:auto;opacity:0%}.command :is([role=option],[role=menuitem])[data-checked=true] [data-indicator],.command :is([role=option],[role=menuitem])[aria-selected=true] [data-indicator],.command :is([role=option],[role=menuitem])[data-selected=true] [data-indicator]{opacity:100%}.command :is([role=option],[role=menuitem]):has([data-shortcut]) [data-indicator]{display:none}.command :is([role=listbox],[role=menu]):not(:has(:is([role=option],[role=menuitem]):not([aria-hidden=true],[hidden],[hidden] *))):before{display:flex;align-items:center;justify-content:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.command :is([role=listbox],[role=menu])[data-empty]:not(:has(:is([role=option],[role=menuitem]):not([aria-hidden=true],[hidden],[hidden] *))):before{--tw-content: attr(data-empty);content:var(--tw-content)}.command :is([role=listbox],[role=menu]):not([data-empty]):not(:has(:is([role=option],[role=menuitem]):not([aria-hidden=true],[hidden],[hidden] *))):before{--tw-content: \"No results found\";content:var(--tw-content)}.command:not([data-command-initialized]) :is([role=option],[role=menuitem]):not([aria-disabled=true]):not(:disabled):hover{background-color:var(--color-muted);color:var(--color-foreground)}.command:has(>header input:not(:placeholder-shown)){--_command-filtering: 1}@container style(--_command-filtering: 1){.command [role=separator]{display:none}}@supports not at-rule(@container){.command:has(>header input:not(:placeholder-shown)) [role=separator]{display:none}}}@layer components{.dialog{background-color:transparent;padding:0;color:inherit;opacity:0%;transition-property:all;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));transition-behavior:allow-discrete;&::backdrop{opacity:0%}&::backdrop{transition-property:all;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration))}&::backdrop{transition-behavior:allow-discrete}@media(prefers-reduced-motion:reduce){transition-property:none}@media(prefers-reduced-motion:reduce){&::backdrop{transition-property:none}}max-width:none;max-height:none;&:is([open],:popover-open){opacity:100%;&::backdrop{opacity:100%}>*{--tw-scale-x: 100%;--tw-scale-y: 100%;--tw-scale-z: 100%;scale:var(--tw-scale-x) var(--tw-scale-y)}@starting-style{opacity:0%;&::backdrop{opacity:0%}>*{--tw-scale-x: 95%;--tw-scale-y: 95%;--tw-scale-z: 95%;scale:var(--tw-scale-x) var(--tw-scale-y)}}}>*{position:fixed;top:50%;left:50%;z-index:50;display:flex;max-height:calc(100% - 32px);width:100%;--tw-translate-x: -50% ;--tw-translate-y: -50% ;translate:var(--tw-translate-x) var(--tw-translate-y);--tw-scale-x: 95%;--tw-scale-y: 95%;--tw-scale-z: 95%;scale:var(--tw-scale-x) var(--tw-scale-y);flex-direction:column;--tw-outline-style: none;outline-style:none;@media(forced-colors:active){outline:2px solid transparent;outline-offset:2px}transition-property:all;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));@media(prefers-reduced-motion:reduce){transition-property:none}}}.dialog>*>header{display:flex;flex-direction:column}.dialog>*>section{flex:1}.dialog>*>footer{display:flex;flex-direction:column-reverse;@media(width>=640px){flex-direction:row}@media(width>=640px){justify-content:flex-end}}.dialog>*>:is(button,form[method=dialog]){position:absolute}.dialog>*>:is(button,form[method=dialog]>button){display:inline-flex;align-items:center;justify-content:center;opacity:70%;transition-property:opacity;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));&:hover{@media(hover:hover){opacity:100%}}&:focus-visible{--tw-outline-style: none;outline-style:none;@media(forced-colors:active){outline:2px solid transparent;outline-offset:2px}}&:disabled{pointer-events:none}& svg{pointer-events:none}& svg{flex-shrink:0}}.dialog>*>:is(button,form[method=dialog]>button)>svg:not([class*=size-]){width:calc(var(--spacing) * 4);height:calc(var(--spacing) * 4)}}@layer components{.dropdown-menu{position:relative;display:inline-flex}.dropdown-menu>[data-popover]{min-width:anchor-size(width)}.dropdown-menu [role=menu]{--tw-outline-style: none;outline-style:none;@media(forced-colors:active){outline:2px solid transparent;outline-offset:2px}}:is(.dropdown-menu,.context-menu,.menubar) [role=menu] :is([data-group-label],[role=heading]){display:flex}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) :is([role=menuitem],[role=menuitemcheckbox],[role=menuitemradio]){position:relative;display:flex;width:100%;cursor:default;align-items:center;--tw-outline-style: none;outline-style:none;@media(forced-colors:active){outline:2px solid transparent;outline-offset:2px}-webkit-user-select:none;user-select:none;&:disabled{pointer-events:none}&:disabled{opacity:50%}&[aria-disabled=true]{pointer-events:none}&[aria-disabled=true]{opacity:50%}&[aria-hidden=true]{display:none}& svg{pointer-events:none}& svg{flex-shrink:0}}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) [role=separator]{border-style:var(--tw-border-style);border-width:0px}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) :is([data-shortcut],kbd:last-child,.kbd:last-child){margin-inline-start:auto;flex-shrink:0;text-align:end}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) [data-indicator]{pointer-events:none;visibility:hidden}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) :is([role=menuitemcheckbox],[role=menuitemradio])[aria-checked=true] [data-indicator]{visibility:visible}:is(.dropdown-menu,.context-menu>:where([role=menu])) :is([role=menuitem],[role=menuitemcheckbox],[role=menuitemradio]){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}:is(.dropdown-menu,.context-menu>:where([role=menu])) :is([data-shortcut],kbd:last-child,.kbd:last-child){padding-inline-start:calc(var(--spacing) * 8)}.dropdown-menu:not([data-dropdown-menu-initialized]) :is([role=menuitem],[role=menuitemcheckbox],[role=menuitemradio]):not([aria-disabled=true]):not(:disabled):hover{background-color:var(--color-accent);color:var(--color-accent-foreground)}.empty{display:flex;width:100%;min-width:0px;flex:1;flex-direction:column;align-items:center;justify-content:center;text-align:center;text-wrap:balance}.empty>header{display:flex;max-width:var(--container-sm);flex-direction:column;align-items:center}.empty figure{display:flex;flex-shrink:0;align-items:center;justify-content:center;& svg{pointer-events:none}& svg{flex-shrink:0}}.empty figure:has(img){overflow:hidden;& img{width:100%;height:100%}& img{object-fit:cover}}.empty>:is(section,div,footer){display:flex;width:100%;max-width:var(--container-sm);min-width:0px;flex-direction:column;align-items:center;text-wrap:balance}.empty>header>p>a{text-decoration-line:underline;text-underline-offset:4px}.empty>header>p>a:hover{color:var(--color-primary)}.fieldset{display:flex;flex-direction:column}.fieldset>:is([role=group],[role=radiogroup]):not(.field),.field>:is(fieldset,[role=group],[role=radiogroup]):not(.field){container-type:inline-size;container-name:field-group;display:flex;width:100%;flex-direction:column}.field{display:flex;width:100%;flex-direction:column;&[data-invalid]{color:var(--color-destructive)}&[data-invalid=true]{color:var(--color-destructive)}>*{width:100%}>.sr-only{width:auto}&[data-orientation=horizontal]{flex-direction:row;align-items:center;&:has(>section,>span>strong){align-items:flex-start}& p{text-wrap:balance}>*{width:auto}>label{flex:auto}}&[data-orientation=responsive]{flex-direction:column;@container field-group (width >= 448px){flex-direction:row}@container field-group (width >= 448px){align-items:center}@container field-group (width >= 448px){&:has(>section,>span>strong){align-items:flex-start}}@container field-group (width >= 448px){>*{width:auto}}@container field-group (width >= 448px){>label{flex:auto}}}--_field-checkbox-offset: initial;&[data-orientation=horizontal]:has(>section,>span>strong){--_field-checkbox-offset: 1px;--_field-radio-offset: 1px}&[data-orientation=responsive]:has(>section,>span>strong){@container field-group (width >= 448px){--_field-checkbox-offset: 1px}@container field-group (width >= 448px){--_field-radio-offset: 1px}}@supports (margin-top: revert-rule){>[type=checkbox]{margin-top:var(--_field-checkbox-offset, revert-rule)}[type=radio]{margin-top:var(--_field-radio-offset, revert-rule)}}@supports not (margin-top: revert-rule){&[data-orientation=horizontal]:has(>section,>span>strong){>[type=checkbox],[type=radio]{margin-top:1px}}&[data-orientation=responsive]:has(>section,>span>strong){>[type=checkbox],[type=radio]{@container field-group (width >= 448px){margin-top:1px}}}}section,>span:has(>strong){display:flex;flex:1;flex-direction:column;--tw-leading: var(--leading-snug);line-height:var(--leading-snug)}h2,h3{display:flex;width:fit-content;align-items:center}[role=alert]{--tw-font-weight: var(--font-weight-normal);font-weight:var(--font-weight-normal);ul{margin-inline-start:calc(var(--spacing) * 4);display:flex;list-style-type:disc;flex-direction:column;gap:var(--spacing)}}}.field>label,.field>section>label,label:has(>.field){width:fit-content}.field>label:has(>.field),label:has(>.field){width:100%;flex-direction:column}.fieldset legend+p,.field>p,.field section>p,label>.field strong+span{--tw-leading: var(--leading-normal);line-height:var(--leading-normal);--tw-font-weight: var(--font-weight-normal);font-weight:var(--font-weight-normal);>a{text-decoration-line:underline}>a{text-underline-offset:4px}>a:hover{color:var(--color-primary)}}:is(.field>p,.field section>p,label>.field strong+span):last-child{margin-top:0}:is(.field>p,.field section>p,label>.field strong+span):nth-last-child(2){margin-top:calc(var(--spacing) * -1)}.hover-card>[data-popover]{visibility:hidden;display:block;--tw-scale-x: 95%;--tw-scale-y: 95%;--tw-scale-z: 95%;scale:var(--tw-scale-x) var(--tw-scale-y);overflow:visible;opacity:0%;transition-delay:.15s;@media(prefers-reduced-motion:reduce){transition-property:visibility;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration))}&:before{position:absolute;inset:calc(var(--spacing) * -1);z-index:-1;--tw-content: \"\";content:var(--tw-content)}&:not([data-side]),&[data-side=bottom]{--tw-translate-y: calc(var(--spacing) * -2);translate:var(--tw-translate-x) var(--tw-translate-y)}&[data-side=top]{--tw-translate-y: calc(var(--spacing) * 2);translate:var(--tw-translate-x) var(--tw-translate-y)}&:not([data-align]):is(:not([data-side]),[data-side=top],[data-side=bottom]){inset-inline-start:50%;--tw-translate-x: -50% ;translate:var(--tw-translate-x) var(--tw-translate-y)}&:not([data-align]):is([data-side=left],[data-side=right],[data-side=inline-start],[data-side=inline-end]){top:50%;--tw-translate-y: -50% ;translate:var(--tw-translate-x) var(--tw-translate-y)}}.hover-card>:first-child:not(:disabled,[aria-disabled=true]):focus-visible~[data-popover],.hover-card>[data-popover]:focus-within{visibility:visible;--tw-scale-x: 100%;--tw-scale-y: 100%;--tw-scale-z: 100%;scale:var(--tw-scale-x) var(--tw-scale-y);opacity:100%;transition-delay:0ms;&:is(:not([data-side]),[data-side=top],[data-side=bottom]){--tw-translate-y: 0px;translate:var(--tw-translate-x) var(--tw-translate-y)}&:is([data-side=left],[data-side=right],[data-side=inline-start],[data-side=inline-end]){--tw-translate-x: 0px;translate:var(--tw-translate-x) var(--tw-translate-y)}}@media(hover:hover){.hover-card>:first-child:not(:disabled,[aria-disabled=true]):hover~[data-popover]{visibility:visible;--tw-scale-x: 100%;--tw-scale-y: 100%;--tw-scale-z: 100%;scale:var(--tw-scale-x) var(--tw-scale-y);opacity:100%;transition-delay:.2s;&:is(:not([data-side]),[data-side=top],[data-side=bottom]){--tw-translate-y: 0px;translate:var(--tw-translate-x) var(--tw-translate-y)}&:is([data-side=left],[data-side=right],[data-side=inline-start],[data-side=inline-end]){--tw-translate-x: 0px;translate:var(--tw-translate-x) var(--tw-translate-y)}}.hover-card>[data-popover]:hover{visibility:visible;--tw-scale-x: 100%;--tw-scale-y: 100%;--tw-scale-z: 100%;scale:var(--tw-scale-x) var(--tw-scale-y);opacity:100%;transition-delay:0ms;&:is(:not([data-side]),[data-side=top],[data-side=bottom]){--tw-translate-y: 0px;translate:var(--tw-translate-x) var(--tw-translate-y)}&:is([data-side=left],[data-side=right],[data-side=inline-start],[data-side=inline-end]){--tw-translate-x: 0px;translate:var(--tw-translate-x) var(--tw-translate-y)}}}.field>input[type=checkbox]:not([role=switch]),.input[type=checkbox]:not([role=switch]){position:relative;flex-shrink:0;appearance:none;--tw-outline-style: none;outline-style:none;&:disabled{cursor:not-allowed}&:disabled{opacity:50%}&:indeterminate:after{display:block;height:calc(var(--spacing) * .5);width:calc(var(--spacing) * 2.5);background-color:currentcolor;--tw-content: \"\";content:var(--tw-content)}&:checked:not(:indeterminate):after{display:block;background-color:currentcolor;--tw-content: \"\";content:var(--tw-content);mask-image:var(--check-icon);mask-size:14px;mask-position:center;mask-repeat:no-repeat}}.field>input:is([type=text],[type=search]):not(:is(.command>header input,.dialog>*>header input)),.field>input:is([type=email],[type=password],[type=number],[type=file],[type=tel],[type=url],[type=date],[type=datetime-local],[type=month],[type=week],[type=time]),.input:is([type=text],[type=email],[type=password],[type=number],[type=file],[type=tel],[type=url],[type=search],[type=date],[type=datetime-local],[type=month],[type=week],[type=time],:not([type])){width:100%;min-width:0px;--tw-outline-style: none;outline-style:none;&::file-selector-button{display:inline-flex}&::file-selector-button{border-style:var(--tw-border-style);border-width:0px}&::file-selector-button{background-color:transparent}&::file-selector-button{color:var(--color-foreground)}&::placeholder{color:var(--color-muted-foreground)}&:disabled{pointer-events:none}&:disabled{cursor:not-allowed}&:disabled{opacity:50%}}.item-group{display:flex;width:100%;flex-direction:column}.item-group>hr{width:100%;flex-shrink:0;border-style:var(--tw-border-style);border-width:0px;border-top-style:var(--tw-border-style);border-top-width:1px}.item{display:flex;width:100%;flex-wrap:wrap;align-items:center;border-style:var(--tw-border-style);border-width:1px;transition-property:color,background-color,border-color,outline-color,text-decoration-color,fill,stroke,--tw-gradient-from,--tw-gradient-via,--tw-gradient-to;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));--tw-duration: .1s;transition-duration:.1s;--tw-outline-style: none;outline-style:none;&:focus-visible{border-color:var(--color-ring)}&:focus-visible{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(3px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&:focus-visible{--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 50%, transparent)}}}@media(hover:hover){a.item:hover{background-color:var(--color-muted)}}.item>figure{display:flex;flex-shrink:0;align-items:center;justify-content:center;& svg{pointer-events:none}}.item>figure:has(>img){overflow:hidden}.item>figure>img{width:100%;height:100%;object-fit:cover}.item>section{display:flex;flex:1;flex-direction:column}.item>section+section{flex:none}.item>:is(aside,div){display:flex;align-items:center}.item>:is(header,footer){display:flex;flex-basis:100%;align-items:center;justify-content:space-between}.item>section>:is(h2,h3,h4){overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;display:flex;width:fit-content;align-items:center}.item>section>p{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;text-align:start;--tw-font-weight: var(--font-weight-normal);font-weight:var(--font-weight-normal);color:var(--color-muted-foreground);>a{text-decoration-line:underline}>a{text-underline-offset:4px}>a:hover{color:var(--color-primary)}}@media(forced-colors:active){a.item:focus-visible{outline:2px solid Highlight;outline-offset:2px}}.kbd{pointer-events:none;display:inline-flex;align-items:center;justify-content:center;-webkit-user-select:none;user-select:none}.field>label,.field>section>label,.label{display:flex;align-items:center;-webkit-user-select:none;user-select:none;:is(:where(.peer):disabled~&){pointer-events:none}&:has(>*:disabled),&:has(+*:disabled){pointer-events:none}}.field>select,select.select{min-width:0px;appearance:none;--tw-outline-style: none;outline-style:none;-webkit-user-select:none;user-select:none;&:disabled{cursor:not-allowed}&:disabled{opacity:50%}option,optgroup{background-color:Canvas;color:CanvasText}}.menubar>[role=none]>[role=menu][data-popover]{top:100%;margin-top:calc(var(--spacing) * 2);max-width:calc(100vw - 8px);min-width:min(var(--_menubar-min-width, 144px),calc(100vw - 8px));&:not([data-align]),&[data-align=start]{inset-inline-start:calc(var(--spacing) * -1)}}.navigation-menu>ul>li>[data-popover]{max-width:calc(100vw - 32px);min-width:0px;transform-origin:0 0;--tw-duration: .35s;transition-duration:.35s;--tw-ease: cubic-bezier(.22,1,.36,1);transition-timing-function:cubic-bezier(.22,1,.36,1)}.navigation-menu>ul>li>[data-popover][data-align=center]{transform-origin:top}.navigation-menu>ul>li>[data-popover][data-align=end]{transform-origin:100% 0}.navigation-menu>ul>li>[data-popover][aria-hidden=true]{--tw-translate-y: 0px;translate:var(--tw-translate-x) var(--tw-translate-y);--tw-scale-x: 90%;--tw-scale-y: 90%;--tw-scale-z: 90%;scale:var(--tw-scale-x) var(--tw-scale-y);--tw-duration: .15s;transition-duration:.15s}.navigation-menu>ul>li>[data-popover]:not([data-side]){margin-top:calc(var(--spacing) * 2)}.navigation-menu>ul>li>[data-popover][data-instant]{transition-property:none}[data-popover]{visibility:visible;position:absolute;z-index:50;width:max-content;min-width:100%;--tw-scale-x: 100%;--tw-scale-y: 100%;--tw-scale-z: 100%;scale:var(--tw-scale-x) var(--tw-scale-y);overflow-x:hidden;overflow-y:auto;opacity:100%;--tw-outline-style: none;outline-style:none;@media(forced-colors:active){outline:2px solid transparent;outline-offset:2px}transition-property:all;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));@media(prefers-reduced-motion:reduce){transition-property:none}&:where([aria-hidden=false]){transition-property:opacity,scale,translate;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));@media(prefers-reduced-motion:reduce){transition-property:none}}&[aria-hidden=true]{visibility:hidden;--tw-scale-x: 95%;--tw-scale-y: 95%;--tw-scale-z: 95%;scale:var(--tw-scale-x) var(--tw-scale-y);opacity:0%;&:not([data-side]),&[data-side=bottom]{--tw-translate-y: calc(var(--spacing) * -2);translate:var(--tw-translate-x) var(--tw-translate-y)}&[data-side=top]{--tw-translate-y: calc(var(--spacing) * 2);translate:var(--tw-translate-x) var(--tw-translate-y)}&[data-side=left]{--tw-translate-x: calc(var(--spacing) * 2);translate:var(--tw-translate-x) var(--tw-translate-y)}&[data-side=right]{--tw-translate-x: calc(var(--spacing) * -2);translate:var(--tw-translate-x) var(--tw-translate-y)}&[data-side=inline-start]{--tw-translate-x: calc(var(--spacing) * 2);translate:var(--tw-translate-x) var(--tw-translate-y)}&[data-side=inline-end]{--tw-translate-x: calc(var(--spacing) * -2);translate:var(--tw-translate-x) var(--tw-translate-y)}}&:not([data-side]),&[data-side=bottom]{top:100%;margin-top:var(--spacing)}&[data-side=top]{bottom:100%;margin-bottom:var(--spacing)}&[data-side=left]{inset-inline-end:100%;margin-inline-end:var(--spacing)}&[data-side=right]{inset-inline-start:100%;margin-inline-start:var(--spacing)}&[data-side=inline-start]{inset-inline-end:100%;margin-inline-end:var(--spacing)}&[data-side=inline-end]{inset-inline-start:100%;margin-inline-start:var(--spacing)}&:not([data-side]),&[data-side=bottom],&[data-side=top]{&:not([data-align]),&[data-align=start]{inset-inline-start:calc(var(--spacing) * 0)}&[data-align=end]{inset-inline-end:calc(var(--spacing) * 0)}&[data-align=center]{left:50%;--tw-translate-x: -50% ;translate:var(--tw-translate-x) var(--tw-translate-y)}}&[data-side=left],&[data-side=right],&[data-side=inline-start],&[data-side=inline-end]{&:not([data-align]),&[data-align=start]{top:0}&[data-align=end]{bottom:0}&[data-align=center]{top:50%;--tw-translate-y: -50% ;translate:var(--tw-translate-x) var(--tw-translate-y)}}}.popover{position:relative;display:inline-flex}.progress{display:flex;width:100%;align-items:center;overflow:hidden}.progress>span{height:100%;transition-property:all;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration))}.field>input[type=radio],.input[type=radio]{position:relative;flex-shrink:0;appearance:none;border-style:var(--tw-border-style);border-width:1px;--tw-outline-style: none;outline-style:none;&:disabled{cursor:not-allowed}&:disabled{opacity:50%}&:checked:before{position:absolute;top:50%;left:50%;--tw-translate-x: -50% ;--tw-translate-y: -50% ;translate:var(--tw-translate-x) var(--tw-translate-y);border-radius:calc(infinity * 1px);--tw-content: \"\";content:var(--tw-content)}}.field>input[type=range],.input[type=range]{display:flex;appearance:none;align-items:center;padding:0;--tw-outline-style: none;outline-style:none;&:disabled{pointer-events:none}&:disabled{opacity:50%}--slider-value: 20%;&::-webkit-slider-thumb{display:block;flex-shrink:0;appearance:none}&::-webkit-slider-runnable-track{width:100%;appearance:none;background:linear-gradient(to right,var(--primary) var(--slider-value),var(--muted) var(--slider-value))}&::-moz-range-thumb{display:block;flex-shrink:0;appearance:none}&::-moz-range-track{width:100%;appearance:none;background:linear-gradient(to right,var(--primary) var(--slider-value),var(--muted) var(--slider-value))}&::-ms-thumb{display:block;flex-shrink:0;appearance:none}&::-ms-track{width:100%;appearance:none}&::-ms-fill-lower{background-color:var(--color-primary)}&::-ms-fill-upper{background-color:var(--color-muted)}}@media(forced-colors:active){.field>input[type=range]:focus-visible,.input[type=range]:focus-visible{outline:2px solid Highlight;outline-offset:2px}}}@layer components{.skeleton{animation:var(--animate-pulse);@media(prefers-reduced-motion:reduce){animation:none}}.field>input[type=checkbox][role=switch],.input[type=checkbox][role=switch]{display:inline-flex;flex-shrink:0;appearance:none;align-items:center;transition-property:all;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));--tw-outline-style: none;outline-style:none;&:disabled{cursor:not-allowed}&:disabled{opacity:50%}&:before{content:var(--tw-content);pointer-events:none}&:before{content:var(--tw-content);display:block}&:before{content:var(--tw-content);--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(0px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&:before{content:var(--tw-content);transition-property:transform,translate,scale,rotate;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration))}&:before{--tw-content: \"\";content:var(--tw-content)}}.tabs:has([role=tablist]){display:flex;&:not(:has(>[role=tablist][aria-orientation=vertical])){flex-direction:column}&:has(>[role=tablist][aria-orientation=vertical]){flex-direction:row}>[role=tabpanel]{flex:1;--tw-outline-style: none;outline-style:none}}.tabs>[role=tablist],nav.tabs{display:inline-flex;width:fit-content;align-items:center;justify-content:center;color:var(--color-muted-foreground)}.tabs>[role=tablist][aria-orientation=vertical]{height:fit-content;flex-direction:column}.tabs>[role=tablist]>[role=tab],nav.tabs>a{position:relative;display:inline-flex;flex:1;align-items:center;justify-content:center;white-space:nowrap;transition-property:all;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));--tw-outline-style: none;outline-style:none;&:disabled{pointer-events:none}&:disabled{opacity:50%}&[aria-disabled=true]{pointer-events:none}&[aria-disabled=true]{opacity:50%}& svg{pointer-events:none}& svg{flex-shrink:0}}.field>textarea,.textarea{display:flex;field-sizing:content;min-height:calc(var(--spacing) * 16);width:100%;--tw-outline-style: none;outline-style:none;&::placeholder{color:var(--color-muted-foreground)}&:disabled{cursor:not-allowed}&:disabled{opacity:50%}}.input-group{position:relative;display:flex;width:100%;min-width:0px;align-items:center;--tw-outline-style: none;outline-style:none;&[data-orientation=vertical],&:has(>[data-align=block-start]),&:has(>[data-align=block-end]){height:auto;flex-direction:column;align-items:stretch}}.input-group>:is(input,textarea,select,[data-control]){display:block;min-width:0px;flex:1;appearance:none;border-radius:0;border-style:var(--tw-border-style);border-width:0px;background-color:transparent;color:var(--color-foreground);--tw-shadow: 0 0 #0000;--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(0px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);--tw-outline-style: none;outline-style:none;&::placeholder{color:var(--color-muted-foreground)}&:focus-visible{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(0px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&[aria-invalid=true]{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(0px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}}.input-group>:is(input,select,[data-control]){height:100%}.input-group>[data-control]{width:100%}.input-group[data-orientation=vertical]>:is(input,select,[data-control]),.input-group>:is([data-align=block-start],[data-align=block-end])~:is(input,select,[data-control]),.input-group>:is(input,select,[data-control]):has(~:is([data-align=block-start],[data-align=block-end])){height:auto;flex:none}.input-group[data-orientation=vertical]>footer[data-align=end]~:is(input,select,[data-control]),.input-group[data-orientation=vertical]>:is(input,select,[data-control]):has(~footer[data-align=end]),.input-group>[data-align=block-end]~:is(input,select,[data-control]),.input-group>:is(input,select,[data-control]):has(~[data-align=block-end]){padding-top:calc(var(--spacing) * 3)}.input-group[data-orientation=vertical]>header[data-align=start]~:is(input,select,[data-control]),.input-group[data-orientation=vertical]>:is(input,select,[data-control]):has(~header[data-align=start]),.input-group>[data-align=block-start]~:is(input,select,[data-control]),.input-group>:is(input,select,[data-control]):has(~[data-align=block-start]){padding-bottom:calc(var(--spacing) * 3)}.input-group>textarea{field-sizing:content;min-height:calc(var(--spacing) * 20);width:100%;resize:none}.input-group>:is(span,kbd,svg,[role=group],.popover,.dropdown-menu,button,footer,header,hr[role=separator]){flex-shrink:0}.input-group>:is(span,[role=group],footer,header){display:inline-flex;align-items:center}.input-group>svg{pointer-events:none}.input-group>:is([data-align=start],[data-align=inline-start],[data-align=block-start]){order:-9999}.input-group>:is([data-align=end],[data-align=inline-end],[data-align=block-end]){order:9999}.input-group>:is([data-align=block-start],[data-align=block-end]){width:100%;justify-content:flex-start}.input-group>button:is([data-align=start],[data-align=inline-start]){margin-inline-start:var(--spacing)}.input-group>button:is([data-align=end],[data-align=inline-end]){margin-inline-end:var(--spacing)}.toaster{pointer-events:none;position:fixed;inset-inline:calc(var(--spacing) * 4);bottom:calc(var(--spacing) * 4);z-index:50;margin:0;margin-inline:auto;height:0px;width:auto;max-width:var(--container-sm);list-style-type:none;padding:0;--tw-outline-style: none;outline-style:none;@media(width>=640px){margin-inline:0px}@media(width>=640px){width:100%}&:not([data-align]),&[data-align=end]{@media(width>=640px){inset-inline-start:auto}@media(width>=640px){inset-inline-end:calc(var(--spacing) * 4)}}&[data-align=start]{@media(width>=640px){inset-inline-start:calc(var(--spacing) * 4)}@media(width>=640px){inset-inline-end:auto}}&[data-align=center]{@media(width>=640px){inset-inline-start:50%}@media(width>=640px){inset-inline-end:auto}@media(width>=640px){--tw-translate-x: -50% ;translate:var(--tw-translate-x) var(--tw-translate-y)}}.toast{--toast-scale: max(0, calc(1 - var(--toast-index, 0) * .1));--toast-lift: calc(var(--toast-index, 0) * -12px - (1 - var(--toast-scale)) * var(--toast-front-height, 0px));--toast-swipe-x: 0px;--toast-swipe-y: 0px;pointer-events:auto;position:absolute;inset-inline:0px;bottom:0;width:100%;list-style-type:none;--tw-outline-style: none;outline-style:none;-webkit-user-select:none;user-select:none;height:var(--toast-front-height, auto);z-index:calc(1000 - var(--toast-index, 0));transform-origin:bottom center;transform:translate(var(--toast-swipe-x)) translateY(calc(var(--toast-lift) + var(--toast-swipe-y))) scale(var(--toast-scale));transition:transform .5s cubic-bezier(.22,1,.36,1),opacity .5s,height .15s;touch-action:none;@starting-style{transform:translateY(calc(var(--toast-swipe-y) + 150%))}&:after{content:\"\";position:absolute;inset-inline:0px;top:100%;height:13px}>.toast-content{display:flex;align-items:center;overflow:hidden;transition:opacity .25s cubic-bezier(.22,1,.36,1);>svg{pointer-events:none;flex-shrink:0}>section{display:flex;min-width:0px;flex:1;flex-direction:column;overflow-wrap:break-word}>footer{margin-inline-start:auto;display:flex;flex-shrink:0;align-items:center}>footer>.btn[data-size=icon-sm]{position:relative;&:after{content:var(--tw-content);position:absolute}&:after{content:var(--tw-content);inset:calc(var(--spacing) * -2)}&:after{--tw-content: \"\";content:var(--tw-content)}}}&:where(:has(~.toast:not([aria-hidden=true])))>.toast-content{opacity:0%}&[data-toast-stack-overflow]{pointer-events:none;opacity:0%}&[aria-hidden=true]{pointer-events:none}}&:where(:hover,:focus-within,:has([data-toast-swiping])) .toast:not([aria-hidden=true]){height:var(--toast-height);transform:translate(var(--toast-swipe-x)) translateY(calc(var(--toast-offset, 0px) * -1 + var(--toast-swipe-y)));>.toast-content{opacity:100%}}.toast[data-toast-expanded][aria-hidden=true]{height:var(--toast-height);>.toast-content{opacity:1}}.toast>.toast-content>footer>:is([data-toast-action],[data-toast-cancel]):not([data-size]){height:calc(var(--spacing) * 6);padding-inline:calc(var(--spacing) * 2.5);font-size:var(--text-xs);line-height:var(--tw-leading, var(--text-xs--line-height))}.toast[aria-hidden=true]:not([data-toast-stack-overflow]){transform:translateY(calc(var(--toast-swipe-y) + 150%))}.toast[aria-hidden=true][data-toast-swipe=x]{transform:translate(calc(var(--toast-swipe-x) + var(--toast-swipe-end))) translateY(calc(var(--toast-offset, 0px) * -1))}.toast[data-toast-swiping]{transition:none}.toast[data-category=loading]>.toast-content>svg{animation:var(--animate-spin)}@media(prefers-reduced-motion:reduce){.toast,.toast>.toast-content{transition:none}.toast[data-category=loading]>.toast-content>svg{animation:none}}}}@layer components{.date-picker [data-popover]{min-width:0px}}@layer components{:is(.card,[data-popover]) .calendar{background-color:transparent}.btn{border-radius:var(--radius-md);border-style:var(--tw-border-style);border-width:1px;border-color:transparent;background-clip:padding-box;font-size:var(--text-xs);line-height:var(--leading-relaxed);--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium);&:focus-visible{border-color:var(--color-ring)}&:focus-visible{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&:focus-visible{--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 30%, transparent)}}&:active{&:not(*[aria-haspopup]){--tw-translate-y: 1px;translate:var(--tw-translate-x) var(--tw-translate-y)}}&[aria-invalid=true]{border-color:var(--color-destructive)}&[aria-invalid=true]{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 20%, transparent)}}&:is(.dark *){&[aria-invalid=true]{border-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){border-color:color-mix(in oklab,var(--color-destructive) 50%,transparent)}}}&:is(.dark *){&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 40%, transparent)}}}& svg:not([class*=size-]){width:calc(var(--spacing) * 4);height:calc(var(--spacing) * 4)}}.btn:not([data-size]),.btn[data-size=default]{height:calc(var(--spacing) * 7);gap:var(--spacing);padding-inline:calc(var(--spacing) * 2);font-size:var(--text-xs);line-height:var(--leading-relaxed);&:has(*:is([data-icon=inline-end])){padding-inline-end:calc(var(--spacing) * 1.5)}&:has(*:is([data-icon=inline-start])){padding-inline-start:calc(var(--spacing) * 1.5)}}.btn[data-size=xs]{height:calc(var(--spacing) * 5);gap:var(--spacing);border-radius:var(--radius-sm);padding-inline:calc(var(--spacing) * 2);font-size:10px;&:has(*:is([data-icon=inline-end])){padding-inline-end:calc(var(--spacing) * 1.5)}&:has(*:is([data-icon=inline-start])){padding-inline-start:calc(var(--spacing) * 1.5)}& svg:not([class*=size-]){width:calc(var(--spacing) * 2.5);height:calc(var(--spacing) * 2.5)}}.btn[data-size=sm]{height:calc(var(--spacing) * 6);gap:var(--spacing);padding-inline:calc(var(--spacing) * 2);font-size:var(--text-xs);line-height:var(--leading-relaxed);&:has(*:is([data-icon=inline-end])){padding-inline-end:calc(var(--spacing) * 1.5)}&:has(*:is([data-icon=inline-start])){padding-inline-start:calc(var(--spacing) * 1.5)}& svg:not([class*=size-]){width:calc(var(--spacing) * 3);height:calc(var(--spacing) * 3)}}.btn[data-size=lg]{height:calc(var(--spacing) * 8);gap:var(--spacing);padding-inline:calc(var(--spacing) * 2.5);font-size:var(--text-xs);line-height:var(--leading-relaxed);&:has(*:is([data-icon=inline-end])){padding-inline-end:calc(var(--spacing) * 2)}&:has(*:is([data-icon=inline-start])){padding-inline-start:calc(var(--spacing) * 2)}}.btn[data-size=icon]{width:calc(var(--spacing) * 7);height:calc(var(--spacing) * 7);& svg:not([class*=size-]){width:calc(var(--spacing) * 3.5);height:calc(var(--spacing) * 3.5)}}.btn[data-size=icon-xs]{width:calc(var(--spacing) * 5);height:calc(var(--spacing) * 5);border-radius:var(--radius-sm);& svg:not([class*=size-]){width:calc(var(--spacing) * 2.5);height:calc(var(--spacing) * 2.5)}}.btn[data-size=icon-sm]{width:calc(var(--spacing) * 6);height:calc(var(--spacing) * 6);& svg:not([class*=size-]){width:calc(var(--spacing) * 3);height:calc(var(--spacing) * 3)}}.btn[data-size=icon-lg]{width:calc(var(--spacing) * 8);height:calc(var(--spacing) * 8);& svg:not([class*=size-]){width:calc(var(--spacing) * 4);height:calc(var(--spacing) * 4)}}.btn:not([data-variant]),.btn[data-variant=primary]{background-color:var(--color-primary);color:var(--color-primary-foreground);&:hover{@media(hover:hover){background-color:var(--color-primary);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-primary) 80%,transparent)}}}}.btn[data-variant=secondary]{background-color:var(--color-secondary);color:var(--color-secondary-foreground);&:hover{@media(hover:hover){background-color:var(--secondary);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklch,var(--secondary),var(--foreground) 5%)}}}&[aria-expanded=true]{background-color:var(--color-secondary)}&[aria-expanded=true]{color:var(--color-secondary-foreground)}}.btn[data-variant=outline]{border-color:var(--color-border);&:hover{@media(hover:hover){background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 50%,transparent)}}}&:hover{@media(hover:hover){color:var(--color-foreground)}}&[aria-expanded=true]{background-color:var(--color-muted)}&[aria-expanded=true]{color:var(--color-foreground)}&:is(.dark *){border-color:var(--color-input)}&:is(.dark *){background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 30%,transparent)}}}@media(hover:hover){.btn[data-variant=ghost]:hover{background-color:var(--color-muted);color:var(--color-foreground)}}.btn[data-variant=ghost][aria-expanded=true]{background-color:var(--color-muted);color:var(--color-foreground)}@media(hover:hover){.btn[data-variant=ghost]:is(.dark *):hover{background-color:var(--color-muted)}@supports (color: color-mix(in lab,red,red)){.btn[data-variant=ghost]:is(.dark *):hover{background-color:color-mix(in oklab,var(--color-muted) 50%,transparent)}}}.btn[data-variant=link]{color:var(--color-primary);text-underline-offset:4px;&:hover{@media(hover:hover){text-decoration-line:underline}}}.btn[data-variant=destructive]{background-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-destructive) 10%,transparent)}color:var(--color-destructive);&:hover{@media(hover:hover){background-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-destructive) 20%,transparent)}}}&:focus-visible{border-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){border-color:color-mix(in oklab,var(--color-destructive) 40%,transparent)}}&:focus-visible{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 20%, transparent)}}&:is(.dark *){background-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-destructive) 20%,transparent)}}&:is(.dark *){&:hover{@media(hover:hover){background-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-destructive) 30%,transparent)}}}}&:is(.dark *){&:focus-visible{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 40%, transparent)}}}}.btn:has(>input:checked){background-color:var(--color-muted);color:var(--color-foreground);&:hover{@media(hover:hover){background-color:var(--color-muted)}}&:is(.dark *){background-color:var(--color-muted)}&:is(.dark *){&:hover{@media(hover:hover){background-color:var(--color-muted)}}}}.btn:has(>input:focus-visible){border-color:var(--color-ring);--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 30%, transparent)}&:is(.dark *){border-color:var(--color-ring)}}.button-group:has(>.button-group){gap:calc(var(--spacing) * 2)}.button-group:not([data-orientation=vertical])>:last-child,.button-group:not([data-orientation=vertical])>:is(.dropdown-menu,.popover,.select):last-child>button{border-start-end-radius:var(--radius-md)!important;border-end-end-radius:var(--radius-md)!important}.button-group[data-orientation=vertical]>:last-child,.button-group[data-orientation=vertical]>:is(.dropdown-menu,.popover,.select):last-child>button{border-bottom-right-radius:var(--radius-md)!important;border-bottom-left-radius:var(--radius-md)!important}.button-group>:is(span,label,output):not(.btn){gap:calc(var(--spacing) * 2);border-radius:var(--radius-md);border-style:var(--tw-border-style);border-width:1px;background-color:var(--color-muted);padding-inline:calc(var(--spacing) * 2.5);font-size:var(--text-xs);line-height:var(--leading-relaxed);--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium);& svg:not([class*=size-]){width:calc(var(--spacing) * 4);height:calc(var(--spacing) * 4)}}.button-group>hr[role=separator]{background-color:var(--color-input)}.tabs:has([role=tablist]){gap:calc(var(--spacing) * 2)}.tabs>[role=tablist],nav.tabs{height:calc(var(--spacing) * 8);border-radius:var(--radius-lg);padding:3px}.tabs>[role=tablist]:not([data-variant=line]),nav.tabs:not([data-variant=line]){background-color:var(--color-muted)}.tabs>[role=tablist][data-variant=line],nav.tabs[data-variant=line]{gap:var(--spacing);border-radius:0;background-color:transparent}.tabs>[role=tablist][aria-orientation=vertical]{height:fit-content}.tabs>[role=tablist]>[role=tab],nav.tabs>a{gap:calc(var(--spacing) * 1.5);border-radius:var(--radius-md);border-style:var(--tw-border-style);border-width:1px;border-color:transparent;padding-inline:calc(var(--spacing) * 1.5);padding-block:calc(var(--spacing) * .5);font-size:var(--text-xs);line-height:var(--tw-leading, var(--text-xs--line-height));--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium);color:var(--color-foreground);@supports (color: color-mix(in lab,red,red)){color:color-mix(in oklab,var(--color-foreground) 60%,transparent)}&:hover{@media(hover:hover){color:var(--color-foreground)}}&:focus-visible{border-color:var(--color-ring)}&:focus-visible{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(3px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&:focus-visible{--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 50%, transparent)}}&:focus-visible{outline-style:var(--tw-outline-style);outline-width:1px}&:focus-visible{outline-color:var(--color-ring)}&:is(.dark *){color:var(--color-muted-foreground)}&:is(.dark *){&:hover{@media(hover:hover){color:var(--color-foreground)}}}& svg:not([class*=size-]){width:calc(var(--spacing) * 3.5);height:calc(var(--spacing) * 3.5)}&:after{content:var(--tw-content);position:absolute}&:after{content:var(--tw-content);background-color:var(--color-foreground)}&:after{content:var(--tw-content);opacity:0%}&:after{content:var(--tw-content);transition-property:opacity;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration))}}.tabs>[role=tablist][aria-orientation=vertical]>[role=tab]{width:100%;justify-content:flex-start;padding-block:calc(calc(var(--spacing) * 1.25))}.tabs>[role=tablist][data-variant=line][aria-orientation=horizontal]>[role=tab],nav.tabs[data-variant=line]>a{background-color:transparent;--tw-shadow: 0 0 #0000;box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);&:after{content:var(--tw-content);inset-inline:0px}&:after{content:var(--tw-content);bottom:-5px}&:after{content:var(--tw-content);height:calc(var(--spacing) * .5)}}.tabs>[role=tablist][data-variant=line][aria-orientation=vertical]>[role=tab]{background-color:transparent;--tw-shadow: 0 0 #0000;box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);&:after{content:var(--tw-content);inset-block:0px}&:after{content:var(--tw-content);inset-inline-end:-4px}&:after{content:var(--tw-content);width:calc(var(--spacing) * .5)}}.tabs>[role=tablist]:not([data-variant=line])>[role=tab][aria-selected=true],nav.tabs:not([data-variant=line])>a[aria-current]:not([aria-current=\"\"],[aria-current=false i]){background-color:var(--color-background);color:var(--color-foreground);--tw-shadow: 0 1px 3px 0 var(--tw-shadow-color, rgb(0 0 0 / .1)), 0 1px 2px -1px var(--tw-shadow-color, rgb(0 0 0 / .1));box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);&:is(.dark *){border-color:var(--color-input)}&:is(.dark *){background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 30%,transparent)}}&:is(.dark *){color:var(--color-foreground)}}.tabs>[role=tablist][data-variant=line]>[role=tab][aria-selected=true],nav.tabs[data-variant=line]>a[aria-current]:not([aria-current=\"\"],[aria-current=false i]){background-color:transparent;color:var(--color-foreground);--tw-shadow: 0 0 #0000;box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);&:after{content:var(--tw-content);opacity:100%}&:is(.dark *){border-color:transparent}&:is(.dark *){background-color:transparent}&:is(.dark *){color:var(--color-foreground)}}.tabs>[role=tablist]>[role=tab]:has(>svg:first-child),nav.tabs>a:has(>svg:first-child){padding-inline-start:var(--spacing)}.tabs>[role=tablist]>[role=tab]:has(>svg:last-child),nav.tabs>a:has(>svg:last-child){padding-inline-end:var(--spacing)}.tabs>[role=tabpanel]{font-size:var(--text-xs);line-height:var(--leading-relaxed)}.field>textarea,.textarea{resize:none;border-radius:var(--radius-md);border-style:var(--tw-border-style);border-width:1px;border-color:var(--color-input);background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 20%,transparent)}padding-inline:calc(var(--spacing) * 2);padding-block:calc(var(--spacing) * 2);font-size:var(--text-sm);line-height:var(--tw-leading, var(--text-sm--line-height));transition-property:color,background-color,border-color,outline-color,text-decoration-color,fill,stroke,--tw-gradient-from,--tw-gradient-via,--tw-gradient-to;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));&:focus-visible{border-color:var(--color-ring)}&:focus-visible{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&:focus-visible{--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 30%, transparent)}}&[aria-invalid=true]{border-color:var(--color-destructive)}&[aria-invalid=true]{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 20%, transparent)}}@media(width>=768px){font-size:var(--text-xs);line-height:var(--leading-relaxed)}&:is(.dark *){background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 30%,transparent)}}&:is(.dark *){&[aria-invalid=true]{border-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){border-color:color-mix(in oklab,var(--color-destructive) 50%,transparent)}}}&:is(.dark *){&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 40%, transparent)}}}}.field>input:is([type=text],[type=search]):not(:is(.command>header input,.dialog>*>header input)),.field>input:is([type=email],[type=password],[type=number],[type=file],[type=tel],[type=url],[type=date],[type=datetime-local],[type=month],[type=week],[type=time],:not([type])),.input:is([type=text],[type=email],[type=password],[type=number],[type=file],[type=tel],[type=url],[type=search],[type=date],[type=datetime-local],[type=month],[type=week],[type=time],:not([type])){height:calc(var(--spacing) * 7);border-radius:var(--radius-md);border-style:var(--tw-border-style);border-width:1px;border-color:var(--color-input);background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 20%,transparent)}padding-inline:calc(var(--spacing) * 2);padding-block:calc(var(--spacing) * .5);font-size:var(--text-sm);line-height:var(--tw-leading, var(--text-sm--line-height));transition-property:color,background-color,border-color,outline-color,text-decoration-color,fill,stroke,--tw-gradient-from,--tw-gradient-via,--tw-gradient-to;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));&::file-selector-button{height:calc(var(--spacing) * 6)}&::file-selector-button{font-size:var(--text-xs);line-height:var(--leading-relaxed)}&::file-selector-button{--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium)}&:focus-visible{border-color:var(--color-ring)}&:focus-visible{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&:focus-visible{--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 30%, transparent)}}&[aria-invalid=true]{border-color:var(--color-destructive)}&[aria-invalid=true]{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 20%, transparent)}}@media(width>=768px){font-size:var(--text-xs);line-height:var(--leading-relaxed)}&:is(.dark *){background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 30%,transparent)}}&:is(.dark *){&[aria-invalid=true]{border-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){border-color:color-mix(in oklab,var(--color-destructive) 50%,transparent)}}}&:is(.dark *){&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 40%, transparent)}}}}.field>select,select.select{height:calc(var(--spacing) * 7);width:fit-content;border-radius:var(--radius-md);border-style:var(--tw-border-style);border-width:1px;border-color:var(--color-input);background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 20%,transparent)}padding-block:calc(var(--spacing) * .5);padding-inline-start:calc(var(--spacing) * 2);padding-inline-end:calc(var(--spacing) * 6);font-size:var(--text-xs);line-height:var(--leading-relaxed);transition-property:color,background-color,border-color,outline-color,text-decoration-color,fill,stroke,--tw-gradient-from,--tw-gradient-via,--tw-gradient-to;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));& *::selection{background-color:var(--color-primary)}&::selection{background-color:var(--color-primary)}& *::selection{color:var(--color-primary-foreground)}&::selection{color:var(--color-primary-foreground)}&::placeholder{color:var(--color-muted-foreground)}&:focus-visible{border-color:var(--color-ring)}&:focus-visible{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&:focus-visible{--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 30%, transparent)}}&[aria-invalid=true]{border-color:var(--color-destructive)}&[aria-invalid=true]{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 20%, transparent)}}&[data-size=sm]{height:calc(var(--spacing) * 6)}&[data-size=sm]{font-size:10px}&:is(.dark *){background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 30%,transparent)}}&:is(.dark *){&:hover{@media(hover:hover){background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 50%,transparent)}}}}&:is(.dark *){&[aria-invalid=true]{border-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){border-color:color-mix(in oklab,var(--color-destructive) 50%,transparent)}}}&:is(.dark *){&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 40%, transparent)}}}background-image:var(--chevron-down-icon-50);background-size:14px;background-position:center right 6px;background-repeat:no-repeat;&[data-size=sm]{background-size:12px}}.alert{display:grid;gap:calc(var(--spacing) * .5);border-radius:var(--radius-lg);border-style:var(--tw-border-style);border-width:1px;padding-inline:calc(var(--spacing) * 2);padding-block:calc(var(--spacing) * 1.5);text-align:start;font-size:var(--text-xs);line-height:var(--leading-relaxed);&:has(>svg){grid-template-columns:auto 1fr}&:has(>svg){column-gap:calc(var(--spacing) * 1.5)}>svg{grid-row:span 2 / span 2}>svg{--tw-translate-y: calc(var(--spacing) * .5);translate:var(--tw-translate-x) var(--tw-translate-y)}>svg{color:currentcolor}>svg:not([class*=size-]){width:calc(var(--spacing) * 3.5);height:calc(var(--spacing) * 3.5)}background-color:var(--color-card);color:var(--color-card-foreground)}.alert[data-variant=destructive]{background-color:var(--color-card);color:var(--color-destructive);>svg{color:currentcolor}}.alert>:is(h2,h3,h4,h5,h6,strong,[data-title]),.alert[data-variant=destructive]>:is(h2,h3,h4,h5,h6,strong,[data-title]){--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium)}.alert>svg~:is(h2,h3,h4,h5,h6,strong,[data-title]){grid-column-start:2}.alert>:is(section,div,p):not([data-title]){font-size:var(--text-xs);line-height:var(--leading-relaxed);text-wrap:balance;color:var(--color-muted-foreground);@media(width>=768px){text-wrap:pretty}& p:not(:last-child){margin-bottom:calc(var(--spacing) * 4)}}.alert[data-variant=destructive]>:is(section,div,p):not([data-title]){font-size:var(--text-xs);line-height:var(--leading-relaxed);text-wrap:balance;color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){color:color-mix(in oklab,var(--color-destructive) 90%,transparent)}@media(width>=768px){text-wrap:pretty}& p:not(:last-child){margin-bottom:calc(var(--spacing) * 4)}}.alert>footer,.alert[data-variant=destructive]>footer{inset-inline-end:calc(var(--spacing) * 2);top:calc(var(--spacing) * 1.5)}.badge{height:calc(var(--spacing) * 5);gap:var(--spacing);border-radius:calc(infinity * 1px);border-style:var(--tw-border-style);border-width:1px;border-color:transparent;padding-inline:calc(var(--spacing) * 2);padding-block:calc(var(--spacing) * .5);font-size:10px;--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium);transition-property:all;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));&:has(*:is([data-icon=inline-end])){padding-inline-end:calc(var(--spacing) * 1.5)}&:has(*:is([data-icon=inline-start])){padding-inline-start:calc(var(--spacing) * 1.5)}>svg{width:calc(var(--spacing) * 2.5)!important;height:calc(var(--spacing) * 2.5)!important}}.badge:not([data-variant]),.badge[data-variant=primary]{background-color:var(--color-primary);color:var(--color-primary-foreground);&:is(a){&:hover{@media(hover:hover){background-color:var(--color-primary);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-primary) 80%,transparent)}}}}}.badge[data-variant=secondary]{background-color:var(--color-secondary);color:var(--color-secondary-foreground);&:is(a){&:hover{@media(hover:hover){background-color:var(--color-secondary);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-secondary) 80%,transparent)}}}}}.badge[data-variant=outline]{border-color:var(--color-border);background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 20%,transparent)}color:var(--color-foreground);&:is(.dark *){background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 30%,transparent)}}&:is(a){&:hover{@media(hover:hover){background-color:var(--color-muted)}}}&:is(a){&:hover{@media(hover:hover){color:var(--color-muted-foreground)}}}}.badge[data-variant=destructive]{background-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-destructive) 10%,transparent)}color:var(--color-destructive);&:focus-visible{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 20%, transparent)}}&:is(.dark *){background-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-destructive) 20%,transparent)}}&:is(.dark *){&:focus-visible{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 40%, transparent)}}}&:is(a){&:hover{@media(hover:hover){background-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-destructive) 20%,transparent)}}}}}@media(hover:hover){.badge[data-variant=ghost]:hover{background-color:var(--color-muted);color:var(--color-muted-foreground)}.badge[data-variant=ghost]:is(.dark *):hover{background-color:var(--color-muted)}@supports (color: color-mix(in lab,red,red)){.badge[data-variant=ghost]:is(.dark *):hover{background-color:color-mix(in oklab,var(--color-muted) 50%,transparent)}}}.badge[data-variant=link]{color:var(--color-primary);text-underline-offset:4px;&:hover{@media(hover:hover){text-decoration-line:underline}}}.command{border-radius:var(--radius-xl)!important;background-color:var(--color-popover);padding:var(--spacing);color:var(--color-popover-foreground)}.command-dialog>.command{border-radius:var(--radius-xl)!important;background-color:var(--color-popover);color:var(--color-popover-foreground);--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);--tw-ring-color: var(--color-foreground);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-foreground) 10%, transparent)}--tw-duration: .1s;transition-duration:.1s}.command>header{margin:var(--spacing);margin-bottom:0;height:calc(var(--spacing) * 8);gap:0px;border-radius:var(--radius-lg);background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 20%,transparent)}padding-inline:calc(var(--spacing) * 2);&:is(.dark *){background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 30%,transparent)}}}.command>header svg{width:calc(var(--spacing) * 3.5);height:calc(var(--spacing) * 3.5);opacity:50%}.command>header input{padding-inline-start:calc(var(--spacing) * 1.5);font-size:var(--text-xs);line-height:var(--leading-relaxed);&::placeholder{color:var(--color-muted-foreground)}}.command :is([role=listbox],[role=menu]){max-height:calc(var(--spacing) * 72);scroll-padding-block:var(--spacing)}.command :is([role=listbox],[role=menu]):before{padding-block:calc(var(--spacing) * 6);text-align:center;font-size:var(--text-xs);line-height:var(--leading-relaxed)}.command [role=group]{padding:var(--spacing);color:var(--color-foreground)}.command :is([data-group-label],[role=heading]){padding-inline:calc(var(--spacing) * 2.5);padding-block:calc(var(--spacing) * 1.5);font-size:var(--text-xs);line-height:var(--tw-leading, var(--text-xs--line-height));--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium);color:var(--color-muted-foreground)}.command [role=separator]{margin-inline:calc(var(--spacing) * -1);margin-block:var(--spacing);height:1px;background-color:var(--color-border);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-border) 50%,transparent)}}.command :is([role=option],[role=menuitem]){min-height:calc(var(--spacing) * 7);gap:calc(var(--spacing) * 2);border-radius:var(--radius-md);padding-inline:calc(var(--spacing) * 2.5);padding-block:calc(var(--spacing) * 1.5);font-size:var(--text-xs);line-height:var(--leading-relaxed);& svg:not([class*=size-]){width:calc(var(--spacing) * 3.5);height:calc(var(--spacing) * 3.5)}}.command :is([role=option],[role=menuitem]).active{background-color:var(--color-muted);color:var(--color-foreground);& svg{color:var(--color-foreground)}}.command [data-shortcut]{font-size:10px;--tw-tracking: var(--tracking-widest);letter-spacing:var(--tracking-widest);color:var(--color-muted-foreground)}.command :is([role=option],[role=menuitem]).active [data-shortcut]{color:var(--color-foreground)}.dialog::backdrop,.command-dialog::backdrop{background-color:color-mix(in srgb,#000 80%,transparent);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-black) 80%,transparent)}--tw-backdrop-blur: blur(var(--blur-xs));-webkit-backdrop-filter:var(--tw-backdrop-blur, ) var(--tw-backdrop-brightness, ) var(--tw-backdrop-contrast, ) var(--tw-backdrop-grayscale, ) var(--tw-backdrop-hue-rotate, ) var(--tw-backdrop-invert, ) var(--tw-backdrop-opacity, ) var(--tw-backdrop-saturate, ) var(--tw-backdrop-sepia, );backdrop-filter:var(--tw-backdrop-blur, ) var(--tw-backdrop-brightness, ) var(--tw-backdrop-contrast, ) var(--tw-backdrop-grayscale, ) var(--tw-backdrop-hue-rotate, ) var(--tw-backdrop-invert, ) var(--tw-backdrop-opacity, ) var(--tw-backdrop-saturate, ) var(--tw-backdrop-sepia, );--tw-duration: .1s;transition-duration:.1s}.dialog>*{max-width:calc(100% - 32px);gap:calc(var(--spacing) * 4);border-radius:var(--radius-xl);background-color:var(--color-popover);padding:calc(var(--spacing) * 4);font-size:var(--text-xs);line-height:var(--leading-relaxed);color:var(--color-popover-foreground);--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);--tw-ring-color: var(--color-foreground);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-foreground) 10%, transparent)}--tw-duration: .1s;transition-duration:.1s;@media(width>=640px){max-width:var(--container-sm)}}.dialog>*>:is(button,form[method=dialog]){inset-inline-end:calc(var(--spacing) * 2);top:calc(var(--spacing) * 2)}.dialog>*>header{gap:var(--spacing)}.dialog>*>footer{gap:calc(var(--spacing) * 2)}.dialog>*>header>h2,.dialog>*>[data-title]{font-size:var(--text-sm);line-height:var(--tw-leading, var(--text-sm--line-height));--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium)}.dialog>*>header>p,.dialog>*>[data-description]{font-size:var(--text-xs);line-height:var(--leading-relaxed);color:var(--color-muted-foreground);& a{text-decoration-line:underline}& a{text-underline-offset:3px}& a:hover{color:var(--color-foreground)}}.dropdown-menu>[data-popover],.menubar>[role=none]>[data-popover]{gap:0px;overflow-x:hidden;overflow-y:auto;border-radius:var(--radius-lg);background-color:var(--color-popover);padding:var(--spacing);color:var(--color-popover-foreground);--tw-shadow: 0 4px 6px -1px var(--tw-shadow-color, rgb(0 0 0 / .1)), 0 2px 4px -2px var(--tw-shadow-color, rgb(0 0 0 / .1));--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);--tw-ring-color: var(--color-foreground);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-foreground) 10%, transparent)}--tw-duration: .1s;transition-duration:.1s}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) :is([role=menuitem],[role=menuitemcheckbox],[role=menuitemradio]){min-height:calc(var(--spacing) * 7);gap:calc(var(--spacing) * 2);border-radius:var(--radius-md);padding-inline:calc(var(--spacing) * 2);padding-block:var(--spacing);font-size:var(--text-xs);line-height:var(--leading-relaxed);&:focus-visible{background-color:var(--color-accent)}&:focus-visible{color:var(--color-accent-foreground)}& svg:not([class*=size-]){width:calc(var(--spacing) * 3.5);height:calc(var(--spacing) * 3.5)}}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) :is([role=menuitem],[role=menuitemcheckbox],[role=menuitemradio]).active{background-color:var(--color-accent);color:var(--color-accent-foreground)}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) [data-variant=destructive]{color:var(--color-destructive)}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) [data-variant=destructive]:is(:focus-visible,.active){background-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-destructive) 10%,transparent)}color:var(--color-destructive);&:is(.dark *){background-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-destructive) 20%,transparent)}}}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) [data-variant=destructive] svg{color:var(--color-destructive)}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) :is([role=menuitem],[role=menuitemcheckbox],[role=menuitemradio])[data-inset],:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) :is([data-group-label],[role=heading])[data-inset]{padding-inline-start:calc(var(--spacing) * 7.5)}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) :is([data-group-label],[role=heading]){padding-inline:calc(var(--spacing) * 2);padding-block:calc(var(--spacing) * 1.5);font-size:var(--text-xs);line-height:var(--tw-leading, var(--text-xs--line-height));color:var(--color-muted-foreground)}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) [role=separator]{margin-inline:calc(var(--spacing) * -1);margin-block:var(--spacing);height:1px;background-color:var(--color-border);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-border) 50%,transparent)}}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) :is([data-shortcut],kbd:last-child,.kbd:last-child){font-family:var(--font-sans);font-size:10px;--tw-tracking: var(--tracking-widest);letter-spacing:var(--tracking-widest);color:var(--color-muted-foreground)}:is(.dropdown-menu,.context-menu>:where([role=menu]),.menubar :where([role=menu])) :is([role=menuitem],[role=menuitemcheckbox],[role=menuitemradio]):is(:focus-visible,.active) :is([data-shortcut],kbd:last-child,.kbd:last-child){color:var(--color-accent-foreground)}:is(.dropdown-menu,.context-menu>:where([role=menu])) :is([role=menuitemcheckbox],[role=menuitemradio]){padding-block:calc(var(--spacing) * 1.5);padding-inline-start:calc(var(--spacing) * 2);padding-inline-end:calc(var(--spacing) * 8);font-size:var(--text-xs);line-height:var(--tw-leading, var(--text-xs--line-height))}:is(.dropdown-menu,.context-menu>:where([role=menu])) [data-indicator]{position:absolute;inset-inline-end:calc(var(--spacing) * 2);display:flex;align-items:center;justify-content:center}[data-popover]{display:flex;flex-direction:column;gap:calc(var(--spacing) * 4);border-radius:var(--radius-lg);background-color:var(--color-popover);padding:calc(var(--spacing) * 2.5);font-size:var(--text-xs);line-height:var(--tw-leading, var(--text-xs--line-height));color:var(--color-popover-foreground);--tw-shadow: 0 4px 6px -1px var(--tw-shadow-color, rgb(0 0 0 / .1)), 0 2px 4px -2px var(--tw-shadow-color, rgb(0 0 0 / .1));--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);--tw-ring-color: var(--color-foreground);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-foreground) 10%, transparent)}--tw-duration: .1s;transition-duration:.1s}.popover>[data-popover]>header,.popover>[data-popover]>[data-header]{display:flex;flex-direction:column;gap:var(--spacing);font-size:var(--text-xs);line-height:var(--tw-leading, var(--text-xs--line-height))}.popover>[data-popover]>header>:is(h1,h2,h3,h4,h5,h6),.popover>[data-popover]>:is(h1,h2,h3,h4,h5,h6,[data-title]){font-size:var(--text-sm);line-height:var(--tw-leading, var(--text-sm--line-height));--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium)}.popover>[data-popover]>header>p,.popover>[data-popover]>[data-description]{color:var(--color-muted-foreground)}.carousel>button.btn{border-radius:calc(infinity * 1px)}.card{overflow:hidden;border-radius:var(--radius-lg);background-color:var(--color-card);font-size:var(--text-xs);line-height:var(--leading-relaxed);color:var(--color-card-foreground);--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);--tw-ring-color: var(--color-foreground);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-foreground) 10%, transparent)}&:has(>img:first-child){padding-top:0}>img:first-child{border-top-left-radius:var(--radius-lg);border-top-right-radius:var(--radius-lg)}>img:last-child{border-bottom-right-radius:var(--radius-lg);border-bottom-left-radius:var(--radius-lg)}gap:calc(var(--spacing) * 4);padding-block:calc(var(--spacing) * 4)}.card[data-size=sm]{gap:calc(var(--spacing) * 3);padding-block:calc(var(--spacing) * 3)}.card>header{gap:var(--spacing);border-top-left-radius:var(--radius-lg);border-top-right-radius:var(--radius-lg);padding-inline:calc(var(--spacing) * 4);&:is(.border-b){padding-bottom:calc(var(--spacing) * 4)}}.card[data-size=sm]>header{padding-inline:calc(var(--spacing) * 3);&:is(.border-b){padding-bottom:calc(var(--spacing) * 3)}}.card>header>:is(h2,h3,[data-title],.card-title){font-size:var(--text-sm);line-height:var(--tw-leading, var(--text-sm--line-height));--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium)}.card>header>:is(p,[data-description],.card-description){font-size:var(--text-xs);line-height:var(--leading-relaxed);color:var(--color-muted-foreground)}.card>:where(section,div){padding-inline:calc(var(--spacing) * 4)}.card:where([data-size=sm])>:where(section,div){padding-inline:calc(var(--spacing) * 3)}.card>footer{border-bottom-right-radius:var(--radius-lg);border-bottom-left-radius:var(--radius-lg);padding-inline:calc(var(--spacing) * 4);&:is(.border-t){padding-top:calc(var(--spacing) * 4)}}.card[data-size=sm]>footer{padding-inline:calc(var(--spacing) * 3);&:is(.border-t){padding-top:calc(var(--spacing) * 3)}}.field>input[type=checkbox]:not([role=switch]),.input[type=checkbox]:not([role=switch]){display:flex;width:calc(var(--spacing) * 4);height:calc(var(--spacing) * 4);align-items:center;justify-content:center;border-radius:4px;border-style:var(--tw-border-style);border-width:1px;border-color:var(--color-input);transition-property:box-shadow;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));&:checked{border-color:var(--color-primary)}&:checked{background-color:var(--color-primary)}&:checked{color:var(--color-primary-foreground)}&:focus-visible{border-color:var(--color-ring)}&:focus-visible{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&:focus-visible{--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 30%, transparent)}}:where(*[data-disabled=true]) &{opacity:50%}&[aria-invalid=true]{border-color:var(--color-destructive)}&[aria-invalid=true]{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 20%, transparent)}}&[aria-invalid=true]{&:checked{border-color:var(--color-primary)}}&:is(.dark *){background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 30%,transparent)}}&:is(.dark *){&:checked{background-color:var(--color-primary)}}&:is(.dark *){&[aria-invalid=true]{border-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){border-color:color-mix(in oklab,var(--color-destructive) 50%,transparent)}}}&:is(.dark *){&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 40%, transparent)}}}}:is(.field>input[type=checkbox]:not([role=switch]),.input[type=checkbox]:not([role=switch])):checked:after{width:calc(var(--spacing) * 3.5);height:calc(var(--spacing) * 3.5)}.field>input[type=radio],.input[type=radio]{display:flex;width:calc(var(--spacing) * 4);height:calc(var(--spacing) * 4);border-radius:calc(infinity * 1px);border-color:var(--color-input);&:checked{border-color:var(--color-primary)}&:checked{background-color:var(--color-primary)}&:checked{color:var(--color-primary-foreground)}&:focus-visible{border-color:var(--color-ring)}&:focus-visible{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(3px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&:focus-visible{--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 50%, transparent)}}&[aria-invalid=true]{border-color:var(--color-destructive)}&[aria-invalid=true]{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(3px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 20%, transparent)}}&[aria-invalid=true]{&:checked{border-color:var(--color-primary)}}&:is(.dark *){background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 30%,transparent)}}&:is(.dark *){&:checked{background-color:var(--color-primary)}}&:is(.dark *){&[aria-invalid=true]{border-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){border-color:color-mix(in oklab,var(--color-destructive) 50%,transparent)}}}&:is(.dark *){&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 40%, transparent)}}}}:is(.field>input[type=radio],.input[type=radio]):checked:before{width:calc(var(--spacing) * 2);height:calc(var(--spacing) * 2);background-color:var(--color-primary-foreground)}.field>input[type=checkbox][role=switch],.input[type=checkbox][role=switch]{border-radius:calc(infinity * 1px);border-style:var(--tw-border-style);border-width:1px;border-color:transparent;&:not(*:checked){background-color:var(--color-input)}&:checked{background-color:var(--color-primary)}&:focus-visible{border-color:var(--color-ring)}&:focus-visible{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&:focus-visible{--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 30%, transparent)}}&[aria-invalid=true]{border-color:var(--color-destructive)}&[aria-invalid=true]{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 20%, transparent)}}&:is(.dark *){&:not(*:checked){background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 80%,transparent)}}}&:is(.dark *){&[aria-invalid=true]{border-color:var(--color-destructive);@supports (color: color-mix(in lab,red,red)){border-color:color-mix(in oklab,var(--color-destructive) 50%,transparent)}}}&:is(.dark *){&[aria-invalid=true]{--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 40%, transparent)}}}}:is(.field>input[type=checkbox][role=switch],.input[type=checkbox][role=switch]):not([data-size=sm]){height:16.6px;width:28px}:is(.field>input[type=checkbox][role=switch],.input[type=checkbox][role=switch])[data-size=sm]{height:14px;width:24px}:is(.field>input[type=checkbox][role=switch],.input[type=checkbox][role=switch]):before{border-radius:calc(infinity * 1px);background-color:var(--color-background)}.dark :is(.field>input[type=checkbox][role=switch],.input[type=checkbox][role=switch]):not(:checked):before{background-color:var(--color-foreground)}.dark :is(.field>input[type=checkbox][role=switch],.input[type=checkbox][role=switch]):checked:before{background-color:var(--color-primary-foreground)}:is(.field>input[type=checkbox][role=switch],.input[type=checkbox][role=switch]):not([data-size=sm]):before{width:calc(var(--spacing) * 3.5);height:calc(var(--spacing) * 3.5)}:is(.field>input[type=checkbox][role=switch],.input[type=checkbox][role=switch])[data-size=sm]:before{width:calc(var(--spacing) * 3);height:calc(var(--spacing) * 3)}:is(.field>input[type=checkbox][role=switch],.input[type=checkbox][role=switch]):checked:not([data-size=sm]):before{--tw-translate-x: calc(100% - 2px) ;translate:var(--tw-translate-x) var(--tw-translate-y)}:is(.field>input[type=checkbox][role=switch],.input[type=checkbox][role=switch]):checked[data-size=sm]:before{--tw-translate-x: calc(100% - 2px) ;translate:var(--tw-translate-x) var(--tw-translate-y)}:is(.field>input[type=checkbox][role=switch],.input[type=checkbox][role=switch]):not(:checked):before{--tw-translate-x: 0px;translate:var(--tw-translate-x) var(--tw-translate-y)}.fieldset{gap:calc(var(--spacing) * 4);&:has(>[role=radiogroup]),&:has(>[role=group]>.field>input[type=checkbox]:not([role=switch])){gap:calc(var(--spacing) * 3)}}.fieldset>legend{margin-bottom:calc(var(--spacing) * 2);--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium);&[data-variant=label]{font-size:var(--text-xs);line-height:var(--leading-relaxed)}&[data-variant=legend]{font-size:var(--text-sm);line-height:var(--tw-leading, var(--text-sm--line-height))}}.fieldset>:is([role=group],[role=radiogroup]):not(.field),.field>:is(fieldset,[role=group],[role=radiogroup]):not(.field){gap:calc(var(--spacing) * 4);&[role=radiogroup],&:has(>.field>input[type=checkbox]:not([role=switch])),&:has(>.field>input[type=radio]){gap:calc(var(--spacing) * 3)}}:is(.fieldset,.field)>:is([role=group],[role=radiogroup]):not(.field)>:is([role=group],[role=radiogroup]):not(.field),.field>fieldset:not(.field)>:is([role=group],[role=radiogroup]):not(.field){gap:calc(var(--spacing) * 4)}.field{gap:calc(var(--spacing) * 2);&[data-invalid]{color:var(--color-destructive)}&[data-invalid=true]{color:var(--color-destructive)}}.field>:is(section,span:has(>strong)){gap:calc(var(--spacing) * .5)}.field>label,.field>section>label,label:has(>.field){gap:calc(var(--spacing) * 2);--tw-leading: var(--leading-snug);line-height:var(--leading-snug);:where(*[data-disabled=true]) &{opacity:50%}&:has(*:is(:checked)){background-color:var(--color-primary);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-primary) 5%,transparent)}}&:is(.dark *){&:has(*:is(:checked)){background-color:var(--color-primary);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-primary) 10%,transparent)}}}}.field>label:has(>.field),label:has(>.field){border-radius:var(--radius-md);border-style:var(--tw-border-style);border-width:1px}:is(.field>label,label:has(>.field))>.field{padding:calc(var(--spacing) * 2)}.field h2,.field h3,label>.field strong{gap:calc(var(--spacing) * 2);font-size:var(--text-xs);line-height:var(--leading-relaxed);--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium);:where(*[data-disabled=true]) &{opacity:50%}}.fieldset legend+p,.field>p,.field section>p,label>.field strong+span{text-align:start;font-size:var(--text-xs);line-height:var(--leading-relaxed);color:var(--color-muted-foreground);[data-variant=legend]+&{margin-top:calc(var(--spacing) * -1.5)}}.fieldset>legend[data-variant=label]{margin-bottom:0}.fieldset>legend:not([data-variant])+p,.fieldset>legend[data-variant=legend]+p{margin-top:calc(var(--spacing) * -1.5)}.field [role=alert]{font-size:var(--text-xs);line-height:var(--leading-relaxed);color:var(--color-destructive)}.input-group{height:calc(var(--spacing) * 8);border-radius:var(--radius-md);border-style:var(--tw-border-style);border-width:1px;border-color:var(--color-input);background-color:var(--color-muted);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-muted) 20%,transparent)}transition-property:color,box-shadow;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));&:focus-within{border-color:var(--color-ring)}&:focus-within{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&:focus-within{--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 30%, transparent)}}&:has(*:is([aria-invalid=true])){border-color:var(--color-destructive)}&:has(*:is([aria-invalid=true])){--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&:has(*:is([aria-invalid=true])){--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 20%, transparent)}}&:has(>textarea){height:auto}&:has(>textarea){border-radius:var(--radius-md)}&:is(.dark *){background-color:var(--color-input);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-input) 30%,transparent)}}&:is(.dark *){&:has(*:is([aria-invalid=true])){--tw-ring-color: var(--color-destructive);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-destructive) 40%, transparent)}}}}.input-group:has(>:is(input,textarea,select,[data-control]):disabled){opacity:50%}.input-group>:is(input,select,[data-control]){padding-inline:calc(var(--spacing) * 2);padding-block:calc(var(--spacing) * .5);font-size:var(--text-xs);line-height:var(--leading-relaxed)}.input-group:not([data-orientation=vertical])>:is([data-align=start],[data-align=inline-start])~:is(input,select,[data-control]),.input-group:not([data-orientation=vertical])>:is(input,select,[data-control]):has(~:is([data-align=start],[data-align=inline-start])){padding-inline-start:calc(var(--spacing) * 1.5)}.input-group:not([data-orientation=vertical])>:is([data-align=end],[data-align=inline-end])~:is(input,select,[data-control]),.input-group:not([data-orientation=vertical])>:is(input,select,[data-control]):has(~:is([data-align=end],[data-align=inline-end])){padding-inline-end:calc(var(--spacing) * 1.5)}.input-group>textarea{padding-inline:calc(var(--spacing) * 2);padding-block:calc(var(--spacing) * 2);font-size:var(--text-xs);line-height:var(--leading-relaxed)}.input-group>:is(span,[role=group],header,footer),.input-group>:is(svg,kbd,.popover,.dropdown-menu){gap:var(--spacing);padding-block:calc(var(--spacing) * 2);font-size:var(--text-xs);line-height:var(--leading-relaxed);--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium);color:var(--color-muted-foreground);-webkit-user-select:none;user-select:none;>svg:not([class*=size-]){width:calc(var(--spacing) * 3.5);height:calc(var(--spacing) * 3.5)}}.input-group>:is([data-align=start],[data-align=inline-start]){padding-inline-start:calc(var(--spacing) * 2)}.input-group>:is([data-align=end],[data-align=inline-end]){padding-inline-end:calc(var(--spacing) * 2)}.input-group>:is([data-align=start],[data-align=inline-start]):has(>button){margin-inline-start:calc(var(--spacing) * -1)}.input-group>:is([data-align=end],[data-align=inline-end]):has(>button){margin-inline-end:calc(var(--spacing) * -1)}.input-group>:is([data-align=start],[data-align=inline-start]):has(>kbd){margin-inline-start:calc(var(--spacing) * -.5)}.input-group>:is([data-align=end],[data-align=inline-end]):has(>kbd){margin-inline-end:calc(var(--spacing) * -.5)}.input-group>[data-align=block-start]{padding-inline:calc(var(--spacing) * 2.5);padding-top:calc(var(--spacing) * 2)}.input-group>[data-align=block-end]{padding-inline:calc(var(--spacing) * 2.5);padding-bottom:calc(var(--spacing) * 2)}.input-group>[data-align=block-start].border-b{padding-bottom:calc(var(--spacing) * 2)}.input-group>[data-align=block-end].border-t{padding-top:calc(var(--spacing) * 2)}.input-group[data-orientation=vertical]>:is(header,footer,[role=group],[data-align]){padding-inline:calc(var(--spacing) * 2)}.input-group[data-orientation=vertical]>:is(header[data-align=start],[data-align=block-start]){padding-inline:calc(var(--spacing) * 2);padding-top:calc(var(--spacing) * 2)}.input-group[data-orientation=vertical]>:is(footer[data-align=end],[data-align=block-end]){padding-inline:calc(var(--spacing) * 2);padding-bottom:calc(var(--spacing) * 2)}.input-group[data-orientation=vertical]>input~:is(header[data-align=start],[data-align=block-start]),.input-group[data-orientation=vertical]>:is(header[data-align=start],[data-align=block-start]):has(~input){padding-top:calc(var(--spacing) * 2)}.input-group[data-orientation=vertical]>input~:is(footer[data-align=end],[data-align=block-end]),.input-group[data-orientation=vertical]>:is(footer[data-align=end],[data-align=block-end]):has(~input){padding-bottom:calc(var(--spacing) * 2)}.input-group[data-orientation=vertical]>:is(header[data-align=start],[data-align=block-start]).border-b{padding-bottom:calc(var(--spacing) * 2)}.input-group[data-orientation=vertical]>:is(footer[data-align=end],[data-align=block-end]).border-t{padding-top:calc(var(--spacing) * 2)}.input-group>:is(kbd,span>kbd,[role=group]>kbd,header>kbd,footer>kbd){border-radius:calc(var(--radius-sm) - 2px);background-color:var(--color-muted-foreground);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-muted-foreground) 10%,transparent)}padding-inline:var(--spacing);font-size:10px}.input-group>:is(button,[role=group]>button,header>button,footer>button){gap:calc(var(--spacing) * 2);border-radius:calc(var(--radius-sm) - 2px);font-size:var(--text-xs);line-height:var(--leading-relaxed);--tw-shadow: 0 0 #0000;box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);>svg:not([class*=size-]){width:calc(var(--spacing) * 3);height:calc(var(--spacing) * 3)}}.input-group>:is(button,[role=group]>button,header>button,footer>button)[data-size=icon-xs]{width:calc(var(--spacing) * 6);height:calc(var(--spacing) * 6);padding:0}.empty{gap:calc(var(--spacing) * 4);border-radius:var(--radius-xl);--tw-border-style: dashed;border-style:dashed;padding:calc(var(--spacing) * 6)}.empty>header{gap:var(--spacing)}.empty figure{margin-bottom:calc(var(--spacing) * 2)}.empty figure:has(>svg:only-child){display:flex;width:calc(var(--spacing) * 8);height:calc(var(--spacing) * 8);flex-shrink:0;align-items:center;justify-content:center;border-radius:var(--radius-md);background-color:var(--color-muted);color:var(--color-foreground);& svg:not([class*=size-]){width:calc(var(--spacing) * 4);height:calc(var(--spacing) * 4)}}.empty :is(h2,h3,h4){font-size:var(--text-sm);line-height:var(--tw-leading, var(--text-sm--line-height));--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium);--tw-tracking: var(--tracking-tight);letter-spacing:var(--tracking-tight)}.empty>header>p{font-size:var(--text-xs);line-height:var(--leading-relaxed);color:var(--color-muted-foreground)}.empty>:is(section,div,footer){gap:calc(var(--spacing) * 2);font-size:var(--text-xs);line-height:var(--leading-relaxed)}.item{border-radius:var(--radius-md);border-style:var(--tw-border-style);border-width:1px;font-size:var(--text-xs);line-height:var(--leading-relaxed)}.item:not([data-variant]),.item[data-variant=default]{border-color:transparent}.item[data-variant=outline]{border-color:var(--color-border)}.item[data-variant=muted]{border-color:transparent;background-color:var(--color-muted);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-muted) 50%,transparent)}}.item:not([data-size]),.item[data-size=default]{gap:calc(var(--spacing) * 2.5);padding-inline:calc(var(--spacing) * 3);padding-block:calc(var(--spacing) * 2.5)}.item[data-size=sm]{gap:calc(var(--spacing) * 2.5);padding-inline:calc(var(--spacing) * 3);padding-block:calc(var(--spacing) * 2.5)}.item[data-size=xs]{gap:calc(var(--spacing) * 2.5);padding-inline:calc(var(--spacing) * 2.5);padding-block:calc(var(--spacing) * 2)}.item>figure{gap:calc(var(--spacing) * 2)}.item>figure:has(~section>p),.item>section:has(>p)~figure{--tw-translate-y: calc(var(--spacing) * .5);translate:var(--tw-translate-x) var(--tw-translate-y);align-self:flex-start}.item>figure>svg:only-child:not([class*=size-]){width:calc(var(--spacing) * 4);height:calc(var(--spacing) * 4)}.item>figure:has(>img){width:calc(var(--spacing) * 8);height:calc(var(--spacing) * 8);overflow:hidden;border-radius:var(--radius-sm)}.item[data-size=sm]>figure:has(>img){width:calc(var(--spacing) * 8);height:calc(var(--spacing) * 8)}.item[data-size=xs]>figure:has(>img){width:calc(var(--spacing) * 6);height:calc(var(--spacing) * 6)}.item>section{gap:var(--spacing)}.item[data-size=xs]>section{gap:calc(var(--spacing) * .5)}.item>section>:is(h2,h3,h4){gap:calc(var(--spacing) * 2);font-size:var(--text-xs);line-height:var(--leading-relaxed);--tw-leading: var(--leading-snug);line-height:var(--leading-snug);--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium);text-underline-offset:4px}.item>section>p{font-size:var(--text-xs);line-height:var(--leading-relaxed)}.item[data-size=xs]>section>p{font-size:var(--text-xs);line-height:var(--leading-relaxed)}.item>:is(aside,div),.item>:is(header,footer){gap:calc(var(--spacing) * 2)}.item-group{gap:calc(var(--spacing) * 4)}.item-group:has(>.item[data-size=sm]){gap:calc(var(--spacing) * 2.5)}.item-group:has(>.item[data-size=xs]){gap:calc(var(--spacing) * 2)}.item-group>hr{margin-block:calc(var(--spacing) * 2)}.kbd{height:calc(var(--spacing) * 5);width:fit-content;min-width:calc(var(--spacing) * 5);gap:var(--spacing);border-radius:var(--radius-xs);background-color:var(--color-muted);padding-inline:var(--spacing);font-family:var(--font-sans);font-size:10px;--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium);color:var(--color-muted-foreground);& svg:not([class*=size-]){width:calc(var(--spacing) * 3);height:calc(var(--spacing) * 3)}}.field>label,.label{gap:calc(var(--spacing) * 2);font-size:var(--text-xs);line-height:var(--leading-relaxed);--tw-leading: 1;line-height:1;--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium);:is(:where(.peer):disabled~&){opacity:50%}:where(*[data-disabled=true]) &{opacity:50%}}.field>section>label{gap:calc(var(--spacing) * 2);font-size:var(--text-xs);line-height:var(--leading-relaxed);--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium);:is(:where(.peer):disabled~&){opacity:50%}:where(*[data-disabled=true]) &{opacity:50%}}.progress{height:var(--spacing);border-radius:var(--radius-md);background-color:var(--color-muted)}.progress>span{background-color:var(--color-primary)}.skeleton{border-radius:var(--radius-md);background-color:var(--color-muted)}.toast{border-radius:var(--radius-md);border-style:var(--tw-border-style);border-width:1px;background-color:var(--color-popover);color:var(--color-popover-foreground);--tw-shadow: 0 10px 15px -3px var(--tw-shadow-color, rgb(0 0 0 / .1)), 0 4px 6px -4px var(--tw-shadow-color, rgb(0 0 0 / .1));box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}.toast>.toast-content{gap:calc(var(--spacing) * 3);padding:calc(var(--spacing) * 4)}.toast>.toast-content>svg{width:calc(var(--spacing) * 4);height:calc(var(--spacing) * 4)}.toast>.toast-content>section{gap:var(--spacing)}.toast>.toast-content>section>h2{font-size:var(--text-sm);line-height:var(--tw-leading, var(--text-sm--line-height));--tw-font-weight: var(--font-weight-medium);font-weight:var(--font-weight-medium)}.toast>.toast-content>section>p{font-size:var(--text-sm);line-height:var(--tw-leading, var(--text-sm--line-height));color:var(--color-muted-foreground)}.toast>.toast-content>footer{gap:calc(var(--spacing) * 3)}.toast>.toast-content>footer>.btn[data-size=icon-sm]{color:var(--color-muted-foreground);&:hover{@media(hover:hover){color:var(--color-foreground)}}}.toast[data-category=error]>.toast-content>svg{color:var(--color-destructive)}.field>input[type=range],.input[type=range]{height:calc(var(--spacing) * 5);--slider-track-height: 4px;--slider-thumb-size: 12px}:is(.field>input[type=range],.input[type=range])::-webkit-slider-runnable-track{height:var(--spacing);border-radius:var(--radius-md);background-color:var(--color-muted)}:is(.field>input[type=range],.input[type=range])::-moz-range-track{height:var(--spacing);border-radius:var(--radius-md);background-color:var(--color-muted)}:is(.field>input[type=range],.input[type=range])::-ms-track{height:var(--spacing);border-radius:var(--radius-md);background-color:var(--color-muted)}:is(.field>input[type=range],.input[type=range])::-ms-fill-lower,:is(.field>input[type=range],.input[type=range])::-ms-fill-upper{border-radius:inherit}:is(.field>input[type=range],.input[type=range])::-webkit-slider-thumb{position:relative;margin-top:calc(calc((var(--slider-thumb-size) - var(--slider-track-height)) / 2) * -1);width:calc(var(--spacing) * 3);height:calc(var(--spacing) * 3);border-radius:var(--radius-md);border-style:var(--tw-border-style);border-width:1px;border-color:var(--color-ring);background-color:var(--color-white);--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 30%, transparent)}transition-property:color,box-shadow;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration))}:is(.field>input[type=range],.input[type=range])::-moz-range-thumb{position:relative;width:calc(var(--spacing) * 3);height:calc(var(--spacing) * 3);border-radius:var(--radius-md);border-style:var(--tw-border-style);border-width:1px;border-color:var(--color-ring);background-color:var(--color-white);--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 30%, transparent)}transition-property:color,box-shadow;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration))}:is(.field>input[type=range],.input[type=range])::-ms-thumb{position:relative;width:calc(var(--spacing) * 3);height:calc(var(--spacing) * 3);border-radius:var(--radius-md);border-style:var(--tw-border-style);border-width:1px;border-color:var(--color-ring);background-color:var(--color-white);--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 30%, transparent)}transition-property:color,box-shadow;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration))}@media(hover:hover){:is(.field>input[type=range],.input[type=range]):hover::-webkit-slider-thumb{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}:is(.field>input[type=range],.input[type=range]):hover::-moz-range-thumb{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}:is(.field>input[type=range],.input[type=range]):hover::-ms-thumb{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}}:is(.field>input[type=range],.input[type=range]):focus-visible::-webkit-slider-thumb{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);--tw-outline-style: none;outline-style:none;@media(forced-colors:active){outline:2px solid transparent;outline-offset:2px}}:is(.field>input[type=range],.input[type=range]):focus-visible::-moz-range-thumb{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);--tw-outline-style: none;outline-style:none;@media(forced-colors:active){outline:2px solid transparent;outline-offset:2px}}:is(.field>input[type=range],.input[type=range]):focus-visible::-ms-thumb{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);--tw-outline-style: none;outline-style:none;@media(forced-colors:active){outline:2px solid transparent;outline-offset:2px}}:is(.field>input[type=range],.input[type=range]):active::-webkit-slider-thumb{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}:is(.field>input[type=range],.input[type=range]):active::-moz-range-thumb{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}:is(.field>input[type=range],.input[type=range]):active::-ms-thumb{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}.hover-card>[data-popover]{width:calc(var(--spacing) * 72);border-radius:var(--radius-lg);background-color:var(--color-popover);padding:calc(var(--spacing) * 2.5);font-size:var(--text-xs);line-height:var(--leading-relaxed);color:var(--color-popover-foreground);--tw-shadow: 0 4px 6px -1px var(--tw-shadow-color, rgb(0 0 0 / .1)), 0 2px 4px -2px var(--tw-shadow-color, rgb(0 0 0 / .1));--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);--tw-ring-color: var(--color-foreground);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-foreground) 10%, transparent)}--tw-duration: .1s;transition-duration:.1s}.navigation-menu>ul>li>[data-popover]{border-radius:var(--radius-xl);background-color:var(--color-popover);padding:calc(var(--spacing) * 1.5);color:var(--color-popover-foreground);--tw-shadow: 0 4px 6px -1px var(--tw-shadow-color, rgb(0 0 0 / .1)), 0 2px 4px -2px var(--tw-shadow-color, rgb(0 0 0 / .1));--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow);--tw-ring-color: var(--color-foreground);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-foreground) 10%, transparent)}}.navigation-menu>ul>li>[data-popover] a[aria-current=page]:is(:hover,:focus){background-color:var(--color-muted)}.navigation-menu>ul>li>[data-popover] a[aria-current=page]{background-color:var(--color-muted);@supports (color: color-mix(in lab,red,red)){background-color:color-mix(in oklab,var(--color-muted) 50%,transparent)}}.navigation-menu>ul>li>[data-popover] a{display:flex;align-items:center;gap:calc(var(--spacing) * 1.5);border-radius:var(--radius-md);padding:calc(var(--spacing) * 2);font-size:var(--text-xs);line-height:var(--leading-relaxed);transition-property:color,background-color,box-shadow;transition-timing-function:var(--tw-ease, var(--default-transition-timing-function));transition-duration:var(--tw-duration, var(--default-transition-duration));--tw-outline-style: none;outline-style:none;&:hover{@media(hover:hover){background-color:var(--color-muted)}}&:focus{background-color:var(--color-muted)}&:focus-visible{--tw-ring-shadow: var(--tw-ring-inset, ) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow:var(--tw-inset-shadow),var(--tw-inset-ring-shadow),var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow)}&:focus-visible{--tw-ring-color: var(--color-ring);@supports (color: color-mix(in lab,red,red)){--tw-ring-color: color-mix(in oklab, var(--color-ring) 30%, transparent)}}&:focus-visible{outline-style:var(--tw-outline-style);outline-width:1px}@media(prefers-reduced-motion:reduce){transition-property:none}& svg:not([class*=size-]){width:calc(var(--spacing) * 4);height:calc(var(--spacing) * 4)}}}@keyframes spin{to{transform:rotate(360deg)}}@keyframes pulse{50%{opacity:.5}}@layer properties{*,:before,:after,::backdrop{--tw-border-style: solid;--tw-content: \"\";--tw-shadow: 0 0 #0000;--tw-shadow-color: initial;--tw-shadow-alpha: 100%;--tw-inset-shadow: 0 0 #0000;--tw-inset-shadow-color: initial;--tw-inset-shadow-alpha: 100%;--tw-ring-color: initial;--tw-ring-shadow: 0 0 #0000;--tw-inset-ring-color: initial;--tw-inset-ring-shadow: 0 0 #0000;--tw-ring-inset: initial;--tw-ring-offset-width: 0px;--tw-ring-offset-color: #fff;--tw-ring-offset-shadow: 0 0 #0000;--tw-space-x-reverse: 0;--tw-leading: initial;--tw-translate-x: 0;--tw-translate-y: 0;--tw-translate-z: 0;--tw-duration: initial;--tw-ease: initial;--tw-font-weight: initial;--tw-ordinal: initial;--tw-slashed-zero: initial;--tw-numeric-figure: initial;--tw-numeric-spacing: initial;--tw-numeric-fraction: initial;--tw-scale-x: 1;--tw-scale-y: 1;--tw-scale-z: 1;--tw-outline-style: solid;--resizable-size: 50;--_scroll-fade-start: 0px;--_scroll-fade-end: 0px;--tw-scroll-snap-strictness: proximity;--tw-tracking: initial;--tw-backdrop-blur: initial;--tw-backdrop-brightness: initial;--tw-backdrop-contrast: initial;--tw-backdrop-grayscale: initial;--tw-backdrop-hue-rotate: initial;--tw-backdrop-invert: initial;--tw-backdrop-opacity: initial;--tw-backdrop-saturate: initial;--tw-backdrop-sepia: initial}}";
 function createBasecoat(document) {
@@ -11491,7 +10206,7 @@ return { createBasecoat, BASECOAT_CSS };
 })();
 
 // --- extension/src/ui/themes.js ---
-const __mod_52 = (() => {
+const __mod_48 = (() => {
 // Generated by vendor.mjs from tm-themes 1.12.13, Radix Colors 3.0.0 and Open Props 1.7.23 (all MIT). Do not edit.
 const THEMES = [
   {"id":"tokyo-night","name":"Tokyo Night","type":"dark","vars":{"background":"#16161e","card":"#1a1b26","popover":"#1f212d","well":"#171720","muted":"#242633","accent":"#2b2d3b","border":"#292a38","input":"#333545","foreground":"#cdd2ea","muted-foreground":"#9fa6c6","faint":"#848aa4","primary":"#7aa2f7","primary-foreground":"#0b0d12","primary-text":"#7aa2f7","success":"#73daca","destructive":"#f7768e","warning":"#e0af68","orange":"#ed957d","info":"#7aa2f7","purple":"#bb9af7","cyan":"#7dcfff","caret":"#c0caf5","line-no":"#70748a","tok-kw":"#bb9af7","tok-mod":"#a180dc","tok-prim":"#bb9af7","tok-ty":"#c0caf5","tok-fn":"#7aa2f7","tok-str":"#9ece6a","tok-num":"#ff9e64","tok-atom":"#ff9e64","tok-com":"#848eb5","tok-op":"#89ddff","tok-punc":"#89ddff","tok-var":"#c0caf5","tok-prop":"#7dcfff","tok-prep":"#bb9af7","tok-ns":"#0db9d7","tok-esc":"#89ddff","br-0":"#698cd6","br-1":"#68b3de","br-2":"#9a7ecc"}},
@@ -11520,8 +10235,8 @@ return { THEMES, EASINGS };
 })();
 
 // --- extension/src/ui/theme.js ---
-const __mod_53 = (() => {
-const { THEMES, EASINGS } = __mod_52;
+const __mod_49 = (() => {
+const { THEMES, EASINGS } = __mod_48;
 const DEFAULT_THEME_IDS = { dark: 'github-dark-default', light: 'github-light-default' };
 
 /**
@@ -11583,9 +10298,9 @@ return { lookOf, themesOfType, themeFor, themeById, panelThemeCss, pageThemeCss,
 })();
 
 // --- extension/src/ui/appearance.js ---
-const __mod_54 = (() => {
-const { LOOKS, lookOf, themeFor, themesOfType } = __mod_53;
-const { html, icon, iconButton } = __mod_7;
+const __mod_50 = (() => {
+const { LOOKS, lookOf, themeFor, themesOfType } = __mod_49;
+const { html, icon, iconButton } = __mod_15;
 const PREVIEW_DELAY_MS = 70;
 const ZOOM_STEPS = [0.85, 0.9, 1, 1.1, 1.2, 1.3, 1.45, 1.6];
 /** The untouched site: white, with dark text and blue links. */
@@ -11700,11 +10415,11 @@ return { lookGlyph, themePaint, Appearance, lookButtons };
 })();
 
 // --- extension/src/ui/basecoat.js ---
-const __mod_55 = (() => {
-const { createBasecoat } = __mod_51;
+const __mod_51 = (() => {
+const { createBasecoat } = __mod_47;
 /**
  * Basecoat's scripts look things up on `document`. This stand-in answers from the panel's shadow
- * tree instead, and hears events both inside the panel and on the page around it.
+ * tree instead, and hears events both inside the panel and on the page around it, as long as the panel is there.
  */
 function scopedDocument(root) {
   const outsideListeners = new WeakMap();
@@ -11715,7 +10430,7 @@ function scopedDocument(root) {
     getElementById: (id) => root.getElementById(id),
     dispatchEvent: (event) => root.dispatchEvent(event),
     addEventListener(type, listener, options) {
-      const outside = (event) => { if (event.target !== root.host) listener(event); };
+      const outside = (event) => { if (root.host.isConnected && event.target !== root.host) listener(event); };
       outsideListeners.set(listener, outside);
       root.addEventListener(type, listener, options);
       document.addEventListener(type, outside, options);
@@ -11738,7 +10453,7 @@ return { mountBasecoat };
 })();
 
 // --- extension/src/vendor/extras.js ---
-const __mod_56 = (() => {
+const __mod_52 = (() => {
 // Generated by vendor.mjs from vendor/extras-entry.mjs. Licences: THIRD_PARTY_NOTICES.md. Do not edit.
 const EXTRAS = (()=>{var Re=Object.create;var x=Object.defineProperty;var Ae=Object.getOwnPropertyDescriptor;var Fe=Object.getOwnPropertyNames;var Ie=Object.getPrototypeOf,Ne=Object.prototype.hasOwnProperty;var _e=(u,o)=>()=>{try{return o||u((o={exports:{}}).exports,o),o.exports}catch(v){throw o=0,v}},xe=(u,o)=>{for(var v in o)x(u,v,{get:o[v],enumerable:!0})},J=(u,o,v,P)=>{if(o&&typeof o=="object"||typeof o=="function")for(let p of Fe(o))!Ne.call(u,p)&&p!==v&&x(u,p,{get:()=>o[p],enumerable:!(P=Ae(o,p))||P.enumerable});return u};var Be=(u,o,v)=>(v=u!=null?Re(Ie(u)):{},J(o||!u||!u.__esModule?x(v,"default",{value:u,enumerable:!0}):v,u)),Le=u=>J(x({},"__esModule",{value:!0}),u);var $=_e((Ke,Q)=>{var K=1,ke=.9,Ue=.3,D=.1,De=0,W=.999,We=.9999,je=.99,X=/[\\\/\-_+.# \t"@\[\(\{&]/,ze=/[\\\/\-_+.# \t"@\[\(\{&]/g;function j(u,o,v,P,p,O){if(O===o.length)return p===u.length?K:je;for(var _=P.charAt(O),C=v.indexOf(_,p),A=0,y,F,I;C>=0;)y=j(u,o,v,P,C+1,O+1),y>A&&(C===p?y*=K:X.test(u.charAt(C-1))?(y*=ke,I=u.slice(p,C-1).match(ze),I&&p>0&&(y*=Math.pow(W,I.length))):X.test(u.slice(p,C-1))?(y*=De,p>0&&(y*=Math.pow(W,C-p))):(y*=Ue,p>0&&(y*=Math.pow(W,C-p))),u.charAt(C)!==o.charAt(O)&&(y*=We)),y<D&&v.charAt(C-1)===P.charAt(O+1)&&v.charAt(C-1)!==P.charAt(O)&&(F=j(u,o,v,P,C+1,O+2),F*D>y&&(y=F*D)),y>A&&(A=y),C=v.indexOf(_,C+1);return A}function He(u,o){return j(u,o,u.toLowerCase(),o.toLowerCase(),0,0)}Q.exports=He});var Ge={};xe(Ge,{commandScore:()=>Ze,confetti:()=>Ve});var U={};(function u(o,v,P,p){var O=!!(o.Worker&&o.Blob&&o.Promise&&o.OffscreenCanvas&&o.OffscreenCanvasRenderingContext2D&&o.HTMLCanvasElement&&o.HTMLCanvasElement.prototype.transferControlToOffscreen&&o.URL&&o.URL.createObjectURL),_=typeof Path2D=="function"&&typeof DOMMatrix=="function",C=(function(){if(!o.OffscreenCanvas)return!1;try{var r=new OffscreenCanvas(1,1),e=r.getContext("2d");e.fillRect(0,0,1,1);var a=r.transferToImageBitmap();e.createPattern(a,"no-repeat")}catch{return!1}return!0})();function A(){}function y(r){var e=v.exports.Promise,a=e!==void 0?e:o.Promise;return typeof a=="function"?new a(r):(r(A,A),null)}var F=(function(r,e){return{transform:function(a){if(r)return a;if(e.has(a))return e.get(a);var t=new OffscreenCanvas(a.width,a.height),l=t.getContext("2d");return l.drawImage(a,0,0),e.set(a,t),t},clear:function(){e.clear()}}})(C,new Map),I=(function(){var r=Math.floor(16.666666666666668),e,a,t={},l=0;return typeof requestAnimationFrame=="function"&&typeof cancelAnimationFrame=="function"?(e=function(i){var s=Math.random();return t[s]=requestAnimationFrame(function n(c){l===c||l+r-1<c?(l=c,delete t[s],i()):t[s]=requestAnimationFrame(n)}),s},a=function(i){t[i]&&cancelAnimationFrame(t[i])}):(e=function(i){return setTimeout(i,r)},a=function(i){return clearTimeout(i)}),{frame:e,cancel:a}})(),re=(function(){var r,e,a={};function t(l){function i(s,n){l.postMessage({options:s||{},callback:n})}l.init=function(n){var c=n.transferControlToOffscreen();l.postMessage({canvas:c},[c])},l.fire=function(n,c,d){if(e)return i(n,null),e;var m=Math.random().toString(36).slice(2);return e=y(function(f){function M(w){w.data.callback===m&&(delete a[m],l.removeEventListener("message",M),e=null,F.clear(),d(),f())}l.addEventListener("message",M),i(n,m),a[m]=M.bind(null,{data:{callback:m}})}),e},l.reset=function(){l.postMessage({reset:!0});for(var n in a)a[n](),delete a[n]}}return function(){if(r)return r;if(!P&&O){var l=["var CONFETTI, SIZE = {}, module = {};","("+u.toString()+")(this, module, true, SIZE);","onmessage = function(msg) {","  if (msg.data.options) {","    CONFETTI(msg.data.options).then(function () {","      if (msg.data.callback) {","        postMessage({ callback: msg.data.callback });","      }","    });","  } else if (msg.data.reset) {","    CONFETTI && CONFETTI.reset();","  } else if (msg.data.resize) {","    SIZE.width = msg.data.resize.width;","    SIZE.height = msg.data.resize.height;","  } else if (msg.data.canvas) {","    SIZE.width = msg.data.canvas.width;","    SIZE.height = msg.data.canvas.height;","    CONFETTI = module.exports.create(msg.data.canvas);","  }","}"].join(`
 `);try{r=new Worker(URL.createObjectURL(new Blob([l])))}catch(i){return typeof console<"u"&&typeof console.warn=="function"&&console.warn("\u{1F38A} Could not load worker",i),null}t(r)}return r}})(),ae={particleCount:50,angle:90,spread:45,startVelocity:45,decay:.9,gravity:1,drift:0,ticks:200,x:.5,y:.5,shapes:["square","circle"],zIndex:100,colors:["#26ccff","#a25afd","#ff5e7e","#88ff5a","#fcff42","#ffa62d","#ff36ff"],disableForReducedMotion:!1,scalar:1};function ne(r,e){return e?e(r):r}function te(r){return r!=null}function g(r,e,a){return ne(r&&te(r[e])?r[e]:ae[e],a)}function oe(r){return r<0?0:Math.floor(r)}function le(r,e){return Math.floor(Math.random()*(e-r))+r}function B(r){return parseInt(r,16)}function ie(r){return r.map(se)}function se(r){var e=String(r).replace(/[^0-9a-f]/gi,"");return e.length<6&&(e=e[0]+e[0]+e[1]+e[1]+e[2]+e[2]),{r:B(e.substring(0,2)),g:B(e.substring(2,4)),b:B(e.substring(4,6))}}function ce(r){var e=g(r,"origin",Object);return e.x=g(e,"x",Number),e.y=g(e,"y",Number),e}function he(r){r.width=document.documentElement.clientWidth,r.height=document.documentElement.clientHeight}function ue(r){var e=r.getBoundingClientRect();r.width=e.width,r.height=e.height}function de(r){var e=document.createElement("canvas");return e.style.position="fixed",e.style.top="0px",e.style.left="0px",e.style.pointerEvents="none",e.style.zIndex=r,e}function fe(r,e,a,t,l,i,s,n,c){r.save(),r.translate(e,a),r.rotate(i),r.scale(t,l),r.arc(0,0,1,s,n,c),r.restore()}function ve(r){var e=r.angle*(Math.PI/180),a=r.spread*(Math.PI/180);return{x:r.x,y:r.y,wobble:Math.random()*10,wobbleSpeed:Math.min(.11,Math.random()*.1+.05),velocity:r.startVelocity*.5+Math.random()*r.startVelocity,angle2D:-e+(.5*a-Math.random()*a),tiltAngle:(Math.random()*(.75-.25)+.25)*Math.PI,color:r.color,shape:r.shape,tick:0,totalTicks:r.ticks,decay:r.decay,drift:r.drift,random:Math.random()+2,tiltSin:0,tiltCos:0,wobbleX:0,wobbleY:0,gravity:r.gravity*3,ovalScalar:.6,scalar:r.scalar,flat:r.flat}}function me(r,e){e.x+=Math.cos(e.angle2D)*e.velocity+e.drift,e.y+=Math.sin(e.angle2D)*e.velocity+e.gravity,e.velocity*=e.decay,e.flat?(e.wobble=0,e.wobbleX=e.x+10*e.scalar,e.wobbleY=e.y+10*e.scalar,e.tiltSin=0,e.tiltCos=0,e.random=1):(e.wobble+=e.wobbleSpeed,e.wobbleX=e.x+10*e.scalar*Math.cos(e.wobble),e.wobbleY=e.y+10*e.scalar*Math.sin(e.wobble),e.tiltAngle+=.1,e.tiltSin=Math.sin(e.tiltAngle),e.tiltCos=Math.cos(e.tiltAngle),e.random=Math.random()+2);var a=e.tick++/e.totalTicks,t=e.x+e.random*e.tiltCos,l=e.y+e.random*e.tiltSin,i=e.wobbleX+e.random*e.tiltCos,s=e.wobbleY+e.random*e.tiltSin;if(r.fillStyle="rgba("+e.color.r+", "+e.color.g+", "+e.color.b+", "+(1-a)+")",r.beginPath(),_&&e.shape.type==="path"&&typeof e.shape.path=="string"&&Array.isArray(e.shape.matrix))r.fill(pe(e.shape.path,e.shape.matrix,e.x,e.y,Math.abs(i-t)*.1,Math.abs(s-l)*.1,Math.PI/10*e.wobble));else if(e.shape.type==="bitmap"){var n=Math.PI/10*e.wobble,c=Math.abs(i-t)*.1,d=Math.abs(s-l)*.1,m=e.shape.bitmap.width*e.scalar,f=e.shape.bitmap.height*e.scalar,M=new DOMMatrix([Math.cos(n)*c,Math.sin(n)*c,-Math.sin(n)*d,Math.cos(n)*d,e.x,e.y]);M.multiplySelf(new DOMMatrix(e.shape.matrix));var w=r.createPattern(F.transform(e.shape.bitmap),"no-repeat");w.setTransform(M),r.globalAlpha=1-a,r.fillStyle=w,r.fillRect(e.x-m/2,e.y-f/2,m,f),r.globalAlpha=1}else if(e.shape==="circle")r.ellipse?r.ellipse(e.x,e.y,Math.abs(i-t)*e.ovalScalar,Math.abs(s-l)*e.ovalScalar,Math.PI/10*e.wobble,0,2*Math.PI):fe(r,e.x,e.y,Math.abs(i-t)*e.ovalScalar,Math.abs(s-l)*e.ovalScalar,Math.PI/10*e.wobble,0,2*Math.PI);else if(e.shape==="star")for(var h=Math.PI/2*3,b=4*e.scalar,T=8*e.scalar,E=e.x,R=e.y,N=5,S=Math.PI/N;N--;)E=e.x+Math.cos(h)*T,R=e.y+Math.sin(h)*T,r.lineTo(E,R),h+=S,E=e.x+Math.cos(h)*b,R=e.y+Math.sin(h)*b,r.lineTo(E,R),h+=S;else r.moveTo(Math.floor(e.x),Math.floor(e.y)),r.lineTo(Math.floor(e.wobbleX),Math.floor(l)),r.lineTo(Math.floor(i),Math.floor(s)),r.lineTo(Math.floor(t),Math.floor(e.wobbleY));return r.closePath(),r.fill(),e.tick<e.totalTicks}function Me(r,e,a,t,l){var i=e.slice(),s=r.getContext("2d"),n,c,d=y(function(m){function f(){n=c=null,s.clearRect(0,0,t.width,t.height),F.clear(),l(),m()}function M(){P&&!(t.width===p.width&&t.height===p.height)&&(t.width=r.width=p.width,t.height=r.height=p.height),!t.width&&!t.height&&(a(r),t.width=r.width,t.height=r.height),s.clearRect(0,0,t.width,t.height),i=i.filter(function(w){return me(s,w)}),i.length?n=I.frame(M):f()}n=I.frame(M),c=f});return{addFettis:function(m){return i=i.concat(m),d},canvas:r,promise:d,reset:function(){n&&I.cancel(n),c&&c()}}}function z(r,e){var a=!r,t=!!g(e||{},"resize"),l=!1,i=g(e,"disableForReducedMotion",Boolean),s=O&&!!g(e||{},"useWorker"),n=s?re():null,c=a?he:ue,d=r&&n?!!r.__confetti_initialized:!1,m=typeof matchMedia=="function"&&matchMedia("(prefers-reduced-motion)").matches,f;function M(h,b,T){for(var E=g(h,"particleCount",oe),R=g(h,"angle",Number),N=g(h,"spread",Number),S=g(h,"startVelocity",Number),we=g(h,"decay",Number),Ce=g(h,"gravity",Number),be=g(h,"drift",Number),V=g(h,"colors",ie),Pe=g(h,"ticks",Number),Z=g(h,"shapes"),Te=g(h,"scalar"),Ee=!!g(h,"flat"),G=ce(h),q=E,k=[],Oe=r.width*G.x,Se=r.height*G.y;q--;)k.push(ve({x:Oe,y:Se,angle:R,spread:N,startVelocity:S,color:V[q%V.length],shape:Z[le(0,Z.length)],ticks:Pe,decay:we,gravity:Ce,drift:be,scalar:Te,flat:Ee}));return f?f.addFettis(k):(f=Me(r,k,c,b,T),f.promise)}function w(h){var b=i||g(h,"disableForReducedMotion",Boolean),T=g(h,"zIndex",Number);if(b&&m)return y(function(S){S()});a&&f?r=f.canvas:a&&!r&&(r=de(T),document.body.appendChild(r)),t&&!d&&c(r);var E={width:r.width,height:r.height};n&&!d&&n.init(r),d=!0,n&&(r.__confetti_initialized=!0);function R(){if(n){var S={getBoundingClientRect:function(){if(!a)return r.getBoundingClientRect()}};c(S),n.postMessage({resize:{width:S.width,height:S.height}});return}E.width=E.height=null}function N(){f=null,t&&(l=!1,o.removeEventListener("resize",R)),a&&r&&(document.body.contains(r)&&document.body.removeChild(r),r=null,d=!1)}return t&&!l&&(l=!0,o.addEventListener("resize",R,!1)),n?n.fire(h,E,N):M(h,E,N)}return w.reset=function(){n&&n.reset(),f&&f.reset()},w}var L;function H(){return L||(L=z(null,{useWorker:!0,resize:!0})),L}function pe(r,e,a,t,l,i,s){var n=new Path2D(r),c=new Path2D;c.addPath(n,new DOMMatrix(e));var d=new Path2D;return d.addPath(c,new DOMMatrix([Math.cos(s)*l,Math.sin(s)*l,-Math.sin(s)*i,Math.cos(s)*i,a,t])),d}function ge(r){if(!_)throw new Error("path confetti are not supported in this browser");var e,a;typeof r=="string"?e=r:(e=r.path,a=r.matrix);var t=new Path2D(e),l=document.createElement("canvas"),i=l.getContext("2d");if(!a){for(var s=1e3,n=s,c=s,d=0,m=0,f,M,w=0;w<s;w+=2)for(var h=0;h<s;h+=2)i.isPointInPath(t,w,h,"nonzero")&&(n=Math.min(n,w),c=Math.min(c,h),d=Math.max(d,w),m=Math.max(m,h));f=d-n,M=m-c;var b=10,T=Math.min(b/f,b/M);a=[T,0,0,T,-Math.round(f/2+n)*T,-Math.round(M/2+c)*T]}return{type:"path",path:e,matrix:a}}function ye(r){var e,a=1,t="#000000",l='"Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji", "EmojiOne Color", "Android Emoji", "Twemoji Mozilla", "system emoji", sans-serif';typeof r=="string"?e=r:(e=r.text,a="scalar"in r?r.scalar:a,l="fontFamily"in r?r.fontFamily:l,t="color"in r?r.color:t);var i=10*a,s=""+i+"px "+l,n=new OffscreenCanvas(i,i),c=n.getContext("2d");c.font=s;var d=c.measureText(e),m=Math.ceil(d.actualBoundingBoxRight+d.actualBoundingBoxLeft),f=Math.ceil(d.actualBoundingBoxAscent+d.actualBoundingBoxDescent),M=2,w=d.actualBoundingBoxLeft+M,h=d.actualBoundingBoxAscent+M;m+=M+M,f+=M+M,n=new OffscreenCanvas(m,f),c=n.getContext("2d"),c.font=s,c.fillStyle=t,c.fillText(e,w,h);var b=1/a;return{type:"bitmap",bitmap:n.transferToImageBitmap(),matrix:[b,0,0,b,-m*b/2,-f*b/2]}}v.exports=function(){return H().apply(this,arguments)},v.exports.reset=function(){H().reset()},v.exports.create=z,v.exports.shapeFromPath=ge,v.exports.shapeFromText=ye})((function(){return typeof window<"u"?window:typeof self<"u"?self:this||{}})(),U,!1);var Y=U.exports,Je=U.exports.create;var ee=Be($(),1),Ve=Y,Ze=ee.default;return Le(Ge);})();
@@ -11746,8 +10461,8 @@ return { EXTRAS };
 })();
 
 // --- extension/src/ui/celebrate.js ---
-const __mod_57 = (() => {
-const { EXTRAS } = __mod_56;
+const __mod_53 = (() => {
+const { EXTRAS } = __mod_52;
 /** Confetti from both lower corners. canvas-confetti skips it when reduced motion is asked for. */
 async function celebrate(container, colors) {
   const canvas = document.createElement('canvas');
@@ -11765,13 +10480,13 @@ return { celebrate };
 })();
 
 // --- extension/src/ui/library.js ---
-const __mod_58 = (() => {
-const { CodeEditor } = __mod_22;
-const { renderCode } = __mod_18;
-const { parseVscodeSnippets } = __mod_17;
-const { HEADERS_DIR, installCmd, LANGUAGES, LANGUAGE_ORDER, expandTemplatePlaceholders } = __mod_12;
-const { COMPUTER, HAS_RUNNER, NO_RUNNER, SYSTEM, TERMINAL, snippetsPlace } = __mod_11;
-const { copyFrom, formatBytes, html, icon, iconButton, raw } = __mod_7;
+const __mod_54 = (() => {
+const { CodeEditor } = __mod_13;
+const { renderCode } = __mod_9;
+const { parseVscodeSnippets } = __mod_8;
+const { HEADERS_DIR, installCmd, LANGUAGES, LANGUAGE_ORDER, expandTemplatePlaceholders } = __mod_2;
+const { COMPUTER, HAS_RUNNER, NO_RUNNER, SYSTEM, TERMINAL, snippetsPlace } = __mod_1;
+const { copyFrom, formatBytes, html, icon, iconButton, raw } = __mod_15;
 const AUTOSAVE_MS = 500;
 const SNIPPETS = snippetsPlace(SYSTEM);
 const TOKENS = ['CURSOR', 'PROBLEM_NAME', 'CONTEST_ID', 'INDEX', 'URL', 'DATE', 'TIME_LIMIT', 'MEMORY_LIMIT'].map((t) => `{{${t}}}`);
@@ -12289,8 +11004,583 @@ class Library {
 return { Library };
 })();
 
+// --- extension/src/ui/hostStyles.js ---
+const __mod_55 = (() => {
+const { svgUrl } = __mod_15;
+// Lucide "clock" and "memory-stick" (ISC License).
+const CLOCK = svgUrl('<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>');
+const MEMORY = svgUrl('<path d="M12 12v-2"/><path d="M12 18v-2"/><path d="M16 12v-2"/><path d="M16 18v-2"/><path d="M2 11h1.5"/><path d="M20 18v-2"/><path d="M20.5 11H22"/><path d="M4 18v-2"/><path d="M8 12v-2"/><path d="M8 18v-2"/><rect x="2" y="6" width="20" height="10" rx="2"/>');
+
+/** Every element MathJax can produce, across its output modes. */
+const MATH = ':is(.MathJax, .MathJax_Display, .MathJax_SVG, .MathJax_SVG_Display, .MathJax_CHTML, .MathJax_Preview, mjx-container)';
+
+/**
+ * Turns black ink white but leaves strong colours alone (each pixel gains 1 - max(r, g, b)), so the
+ * logo keeps its yellow, blue and red. Inverting, the usual trick, would turn them brown and pink.
+ */
+const PAGE_FILTERS = `<svg id="cfse-filters" aria-hidden="true" width="0" height="0" style="position:absolute;pointer-events:none"><filter id="cfse-lift-dark" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+<feColorMatrix in="SourceGraphic" result="r" values="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 1 0"/>
+<feColorMatrix in="SourceGraphic" result="g" values="0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 1 0"/>
+<feColorMatrix in="SourceGraphic" result="b" values="0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 1 0"/>
+<feBlend in="r" in2="g" mode="lighten" result="rg"/>
+<feBlend in="rg" in2="b" mode="lighten"/>
+<feColorMatrix result="lift" values="-1 0 0 0 1 0 -1 0 0 1 0 0 -1 0 1 0 0 0 1 0"/>
+<feComposite in="SourceGraphic" in2="lift" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="sum"/>
+<feComposite in="sum" in2="SourceAlpha" operator="in"/>
+</filter></svg>`;
+
+/** Makes room for the panel, on every judge and in every appearance. */
+const ROOM_CSS = `
+html.cfse-split-open {
+  overflow-x: hidden !important;
+}
+html.cfse-split-open body {
+  margin-right: var(--cfse-panel-width, 48vw) !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  box-sizing: border-box !important;
+}
+`;
+
+/** What the extension draws over a page, its panel included. Touches nothing of the page itself. */
+const OVERLAY_CSS = `
+/* Hovering a variable lights up every place it is used and shows its limits. The marks are drawn over
+   the page, as MathJax clips what is inside a formula. */
+#cfse-var-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2147482000;
+  width: 0;
+  height: 0;
+}
+#cfse-var-layer .cfse-var {
+  position: absolute;
+  box-sizing: content-box;
+  margin: -1px -2px;
+  padding: 1px 2px;
+  border-radius: 3px;
+  background: rgba(245, 190, 60, 0.34);
+  pointer-events: none;
+}
+@keyframes cfse-var-in { from { opacity: 0; } }
+#cfse-var-card {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: max-content;
+  max-width: 420px;
+  padding: 7px 11px;
+  border-radius: 8px;
+  background: #1c1f2b;
+  color: #f3f4f8;
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 8px 24px rgba(0, 0, 0, 0.35);
+  user-select: text;
+  animation: cfse-var-in 0.12s;
+}
+#cfse-var-card :is(.MathJax, .MathJax *, .tex-span, .tex-span *):not([style*="color"]) {
+  color: inherit !important;
+}
+
+/* Circular reveal when the appearance changes */
+html.cfse-reveal::view-transition-old(root),
+html.cfse-reveal::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+#cfse-shadow-host {
+  all: initial;
+  position: fixed !important;
+  top: 0 !important;
+  right: 0 !important;
+  height: 100vh !important;
+  z-index: 2147483000 !important;
+  pointer-events: none !important;
+}
+`;
+
+const SHARED_PAGE_CSS = ROOM_CSS + OVERLAY_CSS;
+
+/** Keeps Codeforces usable next to the panel. Applies in every appearance. */
+const REFLOW_CSS = `
+html.cfse-split-open :is(#body, #header, #footer, .second-level-menu, .menu-box, #pageContent) {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+html.cfse-split-open #body {
+  margin: 0 auto !important;
+  padding: 0 16px !important;
+}
+html.cfse-split-open.cfse-hide-sidebar #sidebar {
+  display: none !important;
+}
+html.cfse-split-open.cfse-hide-sidebar #pageContent.content-with-sidebar {
+  margin-right: 0 !important;
+  width: 100% !important;
+}
+html.cfse-split-open .problem-statement {
+  max-width: 100% !important;
+  overflow-wrap: break-word !important;
+  zoom: var(--cfse-statement-zoom, 1);
+}
+html.cfse-split-open .problem-statement img {
+  box-sizing: border-box !important;
+  max-width: 100% !important;
+  height: auto !important;
+}
+html.cfse-split-open .problem-statement pre {
+  overflow-x: auto !important;
+  max-width: 100% !important;
+}
+html.cfse-split-open .problem-statement :is(.MathJax_Display, .MJXc-display) {
+  max-width: 100%;
+  overflow: auto hidden;
+}
+/* Both menus stay on one line and scroll sideways, fading out where there is more. */
+@property --cfse-fade-start { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --cfse-fade-end { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes cfse-menu-fade {
+  0% { --cfse-fade-start: 0px; --cfse-fade-end: 40px; }
+  10% { --cfse-fade-start: 40px; }
+  90% { --cfse-fade-end: 40px; }
+  100% { --cfse-fade-start: 40px; --cfse-fade-end: 0px; }
+}
+html.cfse-split-open :is(.menu-list-container, .second-level-menu) {
+  height: auto !important;
+  overflow: auto hidden !important;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to right, transparent, #000 var(--cfse-fade-start), #000 calc(100% - var(--cfse-fade-end)), transparent);
+  animation: cfse-menu-fade linear both;
+  animation-timeline: scroll(self inline);
+}
+html.cfse-split-open :is(.menu-list, .second-level-menu-list) {
+  display: flex !important;
+  float: none !important;
+  width: max-content !important;
+}
+html.cfse-split-open :is(.menu-list, .second-level-menu-list) > li {
+  flex: none !important;
+  white-space: nowrap !important;
+}
+html.cfse-split-open .menu-box form,
+html.cfse-split-open .menu-list-container > br {
+  display: none !important;
+}
+
+/* Focus mode: only the statement is left */
+html.cfse-split-open.cfse-focus :is(#header, .menu-box, .second-level-menu, #sidebar, #footer, .button-up, #body > br) {
+  display: none !important;
+}
+html.cfse-split-open.cfse-focus #pageContent {
+  margin-right: 0 !important;
+  width: 100% !important;
+  padding-top: 16px !important;
+}
+`;
+
+/**
+ * The matched look: Codeforces in the editor's theme. Colours come from pageThemeCss().
+ * Active only while the panel is open, so closing it always gives back the untouched site.
+ */
+const RESTYLE_CSS = `
+html.cfse-restyle {
+  background: var(--cfse-background) !important;
+}
+html.cfse-restyle body {
+  background: transparent !important;
+  color: var(--cfse-foreground) !important;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif !important;
+  -webkit-font-smoothing: antialiased;
+}
+html.cfse-restyle ::selection {
+  background: color-mix(in srgb, var(--cfse-primary) 38%, transparent) !important;
+}
+html.cfse-restyle #body {
+  padding: 0 20px !important;
+}
+html.cfse-restyle #body > br {
+  display: none !important;
+}
+html.cfse-restyle #body a:not([class*="user-"], .rated-user) {
+  color: var(--cfse-primary-text) !important;
+  text-decoration: none !important;
+}
+html.cfse-restyle #body a:not([class*="user-"], .rated-user):hover {
+  text-decoration: underline !important;
+  text-underline-offset: 3px;
+}
+
+/*
+ * Maths. The site pins it to black, so it has to be told to follow the text around it.
+ * Parts coloured on purpose (\\color) have an inline colour: they keep it, and so do their children.
+ * #cfse-never matches nothing; it only lifts these rules above anything the site declares by class.
+ */
+html.cfse-restyle :is(${MATH}, .tex-span, #cfse-never),
+html.cfse-restyle :is(${MATH}, .tex-span, #cfse-never) :not([style*="color" i]) {
+  color: inherit !important;
+}
+html.cfse-restyle ${MATH} svg {
+  fill: currentColor !important;
+  stroke: currentColor !important;
+}
+
+/* Header and menus */
+html.cfse-restyle #header {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 0 6px !important;
+}
+html.cfse-restyle #header > br {
+  display: none !important;
+}
+html.cfse-restyle #header img[alt="Codeforces" i] {
+  width: auto !important;
+  height: 34px !important;
+}
+html.cfse-restyle[data-cfse-theme="dark"] :is(#header img[alt="Codeforces" i], .problem-statement img.tex-formula) {
+  filter: url(#cfse-lift-dark);
+}
+html.cfse-restyle .lang-chooser {
+  float: none !important;
+  color: var(--cfse-faint) !important;
+  font-size: 12px !important;
+  line-height: 1.6 !important;
+}
+html.cfse-restyle #body .lang-chooser a:not([class*="user-"], .rated-user) {
+  color: var(--cfse-muted-foreground) !important;
+}
+html.cfse-restyle .menu-box {
+  height: auto !important;
+  padding: 0 !important;
+  background: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+html.cfse-restyle :is(.menu-list, .second-level-menu-list) {
+  gap: 2px;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: none !important;
+  border: 0 !important;
+}
+html.cfse-restyle :is(.menu-list, .second-level-menu-list) > li {
+  float: none !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: none !important;
+  border: 0 !important;
+}
+html.cfse-restyle :is(.menu-list, .second-level-menu-list) > li.backLava {
+  display: none !important;
+}
+html.cfse-restyle #body :is(.menu-list, .second-level-menu-list) > li > a {
+  display: block !important;
+  padding: 5px 9px !important;
+  border: 0 !important;
+  border-radius: 7px;
+  background: none !important;
+  color: var(--cfse-muted-foreground) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  line-height: 18px !important;
+  text-decoration: none !important;
+  text-transform: none !important;
+  transition: background 0.12s, color 0.12s;
+}
+html.cfse-restyle #body :is(.menu-list, .second-level-menu-list) > li > a:hover {
+  background: var(--cfse-muted) !important;
+  color: var(--cfse-foreground) !important;
+}
+html.cfse-restyle #body .menu-list > li:is(.current, .selectedLava) > a {
+  color: var(--cfse-foreground) !important;
+  font-weight: 600 !important;
+}
+html.cfse-restyle #body .second-level-menu-list > li:is(.current, .selectedLava) > a {
+  background: var(--cfse-accent) !important;
+  color: var(--cfse-foreground) !important;
+}
+html.cfse-restyle .menu-list {
+  margin-left: -9px !important;
+}
+html.cfse-restyle .second-level-menu {
+  margin: 8px 0 12px !important;
+}
+
+/* Statement card */
+html.cfse-restyle #pageContent {
+  container: cfse-page / inline-size;
+}
+html.cfse-restyle .problem-statement {
+  margin: 0 0 20px !important;
+  padding: clamp(14px, 4.6cqi, 30px) !important;
+  border: 1px solid var(--cfse-border) !important;
+  border-radius: 14px;
+  background: var(--cfse-card) !important;
+  color: var(--cfse-foreground) !important;
+  font-family: inherit !important;
+  font-size: 15px !important;
+  line-height: 1.7 !important;
+  text-align: left !important;
+}
+html.cfse-restyle .problem-statement .header {
+  margin: 0 0 22px !important;
+  padding: 0 !important;
+  color: var(--cfse-muted-foreground) !important;
+  text-align: left !important;
+}
+html.cfse-restyle .problem-statement .header .title {
+  margin: 0 0 12px !important;
+  color: var(--cfse-foreground) !important;
+  font-family: inherit !important;
+  font-size: clamp(20px, 5cqi, 27px) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em;
+  line-height: 1.2 !important;
+  text-wrap: balance;
+}
+html.cfse-restyle .problem-statement .header > :is(.time-limit, .memory-limit, .input-file, .output-file) {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  margin: 0 6px 6px 0 !important;
+  padding: 3px 10px 3px 8px !important;
+  border-radius: 999px;
+  background: var(--cfse-muted) !important;
+  color: var(--cfse-muted-foreground) !important;
+  font-size: 12.5px !important;
+  font-weight: 500;
+  line-height: 18px !important;
+}
+html.cfse-restyle .problem-statement .header > :is(.time-limit, .memory-limit)::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  background: currentColor;
+  mask: var(--cfse-icon) center / contain no-repeat;
+}
+html.cfse-restyle .problem-statement .header > .time-limit { --cfse-icon: ${CLOCK}; }
+html.cfse-restyle .problem-statement .header > .memory-limit { --cfse-icon: ${MEMORY}; }
+html.cfse-restyle .problem-statement .header > :is(.time-limit, .memory-limit) .property-title {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+html.cfse-restyle .problem-statement .header > :is(.input-standard, .output-standard) {
+  display: none !important;
+}
+html.cfse-restyle .problem-statement .section-title {
+  margin: 28px 0 8px !important;
+  color: var(--cfse-foreground) !important;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif !important;
+  font-size: 17px !important;
+  font-weight: 650 !important;
+  letter-spacing: -0.01em;
+  line-height: 1.35 !important;
+}
+html.cfse-restyle .problem-statement p {
+  margin: 0 0 13px !important;
+  text-wrap: pretty;
+}
+html.cfse-restyle .problem-statement :is(ul, ol) {
+  margin: 0 0 13px !important;
+  padding-left: 22px !important;
+}
+html.cfse-restyle .problem-statement ul {
+  list-style: disc !important;
+}
+html.cfse-restyle .problem-statement li {
+  margin: 0 0 5px !important;
+}
+html.cfse-restyle .problem-statement li::marker {
+  color: var(--cfse-faint);
+}
+html.cfse-restyle .problem-statement :is(.input-specification, .output-specification, .sample-tests, .note) {
+  margin: 0 !important;
+}
+html.cfse-restyle .problem-statement :is(.tex-font-style-tt, code, tt) {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--cfse-muted) !important;
+  color: inherit !important;
+  font-family: "JetBrains Mono", "SF Mono", Menlo, "Cascadia Mono", Consolas, "Ubuntu Mono", "DejaVu Sans Mono", monospace !important;
+  font-size: 0.9em !important;
+}
+html.cfse-restyle .problem-statement pre {
+  border: 0 !important;
+  border-radius: 8px;
+  background: var(--cfse-well) !important;
+  color: var(--cfse-foreground) !important;
+  font-family: "JetBrains Mono", "SF Mono", Menlo, "Cascadia Mono", Consolas, "Ubuntu Mono", "DejaVu Sans Mono", monospace !important;
+  font-size: 13px !important;
+  line-height: 1.65 !important;
+}
+html.cfse-restyle .problem-statement > div > pre {
+  margin: 0 0 13px !important;
+  padding: 10px 14px !important;
+}
+html.cfse-restyle .problem-statement img:not(.tex-formula) {
+  border-radius: 10px;
+}
+/* Diagrams are drawn for white paper, so give them some in dark themes. */
+html.cfse-restyle[data-cfse-theme="dark"] .problem-statement img:not(.tex-formula) {
+  padding: 10px;
+  background: #fff;
+}
+html.cfse-restyle .problem-statement center {
+  margin: 0 0 16px;
+}
+
+/* Samples: side by side when both fit on one row, stacked when they do not */
+html.cfse-restyle .problem-statement .sample-test {
+  display: flex !important;
+  flex-wrap: wrap;
+  gap: 1px;
+  overflow: hidden;
+  margin: 0 0 14px !important;
+  border: 1px solid var(--cfse-border);
+  border-radius: 10px;
+  background: var(--cfse-border) !important;
+}
+html.cfse-restyle .problem-statement .sample-test :is(.input, .output) {
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  min-width: min(100%, 190px);
+  max-width: 100%;
+  margin: 0 !important;
+  border: 0 !important;
+  background: var(--cfse-well) !important;
+}
+html.cfse-restyle .problem-statement .sample-test .title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 8px 3px 14px !important;
+  border: 0 !important;
+  background: none !important;
+  color: var(--cfse-muted-foreground) !important;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 20px !important;
+  text-transform: capitalize !important;
+}
+html.cfse-restyle .problem-statement .sample-test pre {
+  margin: 0 !important;
+  padding: 2px 14px 12px !important;
+  border-radius: 0;
+  background: none !important;
+}
+html.cfse-restyle .test-example-line {
+  margin: 0 -14px;
+  padding: 0 14px;
+  color: inherit !important;
+}
+html.cfse-restyle .test-example-line-odd {
+  background-color: transparent !important;
+}
+html.cfse-restyle .test-example-line-even {
+  background-color: color-mix(in srgb, var(--cfse-foreground) 5%, transparent) !important;
+}
+html.cfse-restyle .input-output-copier {
+  float: none !important;
+  margin: 0 !important;
+  padding: 1px 8px !important;
+  border: 0 !important;
+  border-radius: 6px;
+  color: var(--cfse-muted-foreground) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 20px !important;
+}
+html.cfse-restyle .input-output-copier:hover {
+  background: var(--cfse-accent) !important;
+  color: var(--cfse-foreground) !important;
+}
+
+/* Tables, sidebar boxes, notices and form controls */
+html.cfse-restyle .problem-statement table {
+  border-collapse: collapse !important;
+}
+html.cfse-restyle .problem-statement :is(th, td) {
+  border-color: var(--cfse-border) !important;
+  color: inherit !important;
+}
+html.cfse-restyle #sidebar .roundbox:not(.roundbox .roundbox) {
+  overflow: hidden;
+  margin-bottom: 14px !important;
+  border: 1px solid var(--cfse-border) !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+}
+html.cfse-restyle :is(#sidebar, #pageContent) :is(.roundbox, .rtable, .datatable, .datatable > div),
+html.cfse-restyle #sidebar :is(th, td),
+html.cfse-restyle :is(#facebox .content, .ac_results, .diff-popup) {
+  border-color: var(--cfse-border) !important;
+  background: var(--cfse-card) !important;
+  color: var(--cfse-foreground) !important;
+}
+html.cfse-restyle #sidebar .roundbox .roundbox {
+  border: 0 !important;
+  background: none !important;
+}
+html.cfse-restyle #sidebar .caption {
+  border-color: var(--cfse-border) !important;
+  background: none !important;
+  color: var(--cfse-foreground) !important;
+  font-weight: 600 !important;
+}
+html.cfse-restyle .tag-box {
+  border: 0 !important;
+  border-radius: 6px !important;
+  background: var(--cfse-muted) !important;
+  color: var(--cfse-muted-foreground) !important;
+}
+html.cfse-restyle #pageContent .alert {
+  border: 1px solid var(--cfse-border) !important;
+  border-radius: 10px;
+  background: var(--cfse-muted) !important;
+  color: var(--cfse-foreground) !important;
+  text-shadow: none !important;
+}
+html.cfse-restyle #body :is(input:not([type="submit"], [type="button"], [type="image"]), textarea, select) {
+  border: 1px solid var(--cfse-input) !important;
+  border-radius: 6px;
+  background-color: var(--cfse-well) !important;
+  color: var(--cfse-foreground) !important;
+}
+html.cfse-restyle #body :is(input[type="submit"], input[type="button"], button) {
+  padding: 4px 12px;
+  border: 0 !important;
+  border-radius: 6px;
+  background: var(--cfse-primary) !important;
+  color: var(--cfse-primary-foreground) !important;
+}
+html.cfse-restyle #footer {
+  clear: both;
+  padding: 8px 0 24px !important;
+  color: var(--cfse-faint) !important;
+  font-size: 12px !important;
+}
+`;
+
+const CODEFORCES_PAGE_CSS = SHARED_PAGE_CSS + REFLOW_CSS + RESTYLE_CSS;
+return { PAGE_FILTERS, OVERLAY_CSS, SHARED_PAGE_CSS, CODEFORCES_PAGE_CSS };
+})();
+
 // --- extension/src/ui/readability.js ---
-const __mod_59 = (() => {
+const __mod_56 = (() => {
 /**
  * Readability guard for the restyled problem page.
  *
@@ -12474,7 +11764,7 @@ return { parseColor, hexToRgb, contrast, readableColor, ReadabilityGuard };
 })();
 
 // --- extension/src/ui/variableHints.js ---
-const __mod_60 = (() => {
+const __mod_57 = (() => {
 /**
  * Point at a variable anywhere in the statement, also inside a longer formula: every place it is used
  * lights up, and a card repeats its limits and meaning. Both behave like a hover in VS Code: they come
@@ -12798,12 +12088,12 @@ return { isLimited, VariableHints };
 })();
 
 // --- extension/src/ui/page.js ---
-const __mod_61 = (() => {
-const { PAGE_FILTERS } = __mod_8;
-const { ReadabilityGuard } = __mod_59;
-const { VariableHints } = __mod_60;
-const { pageThemeCss } = __mod_53;
-const { prefersReducedMotion } = __mod_7;
+const __mod_58 = (() => {
+const { PAGE_FILTERS } = __mod_55;
+const { ReadabilityGuard } = __mod_56;
+const { VariableHints } = __mod_57;
+const { pageThemeCss } = __mod_49;
+const { prefersReducedMotion } = __mod_15;
 const PAGE_CLASSES = ['cfse-split-open', 'cfse-hide-sidebar', 'cfse-focus', 'cfse-restyle'];
 
 function addStyle(id, css = '') {
@@ -12895,13 +12185,13 @@ return { reveal, ProblemPage };
 })();
 
 // --- extension/src/ui/palette.js ---
-const __mod_62 = (() => {
-const { EXTRAS } = __mod_56;
-const { LANGUAGES } = __mod_12;
-const { keyLabel } = __mod_11;
-const { LOOKS, themesOfType, lookOf } = __mod_53;
-const { lookGlyph, themePaint } = __mod_54;
-const { html, icon } = __mod_7;
+const __mod_59 = (() => {
+const { EXTRAS } = __mod_52;
+const { LANGUAGES } = __mod_2;
+const { keyLabel } = __mod_1;
+const { LOOKS, themesOfType, lookOf } = __mod_49;
+const { lookGlyph, themePaint } = __mod_50;
+const { html, icon } = __mod_15;
 const MAX_RESULTS = 40;
 const MAX_SNIPPETS = 12;
 
@@ -13007,8 +12297,8 @@ return { CommandPalette };
 })();
 
 // --- extension/src/ui/panelStyles.js ---
-const __mod_63 = (() => {
-const { svgUrl } = __mod_7;
+const __mod_60 = (() => {
+const { svgUrl } = __mod_15;
 const tint = (color, percent) => `color-mix(in srgb, var(--${color}) ${percent}%, transparent)`;
 /** A verdict colour used for text on a tint of itself, moved towards the text colour to stay readable. */
 const onTint = (color) => `color-mix(in srgb, var(--${color}) 78%, var(--foreground))`;
@@ -13630,7 +12920,7 @@ return { PANEL_CSS };
 })();
 
 // --- extension/src/ui/resizer.js ---
-const __mod_64 = (() => {
+const __mod_61 = (() => {
 const KEY_STEP = 16;
 
 /**
@@ -13670,8 +12960,8 @@ return { makeResizer };
 })();
 
 // --- extension/src/ui/stopwatch.js ---
-const __mod_65 = (() => {
-const { loadProblemMeta, saveProblemMeta } = __mod_13;
+const __mod_62 = (() => {
+const { loadProblemMeta, saveProblemMeta } = __mod_3;
 const SAVE_EVERY_TICKS = 15;
 
 /** Time spent on a problem. Kept per problem, so it survives reloads. */
@@ -13681,6 +12971,8 @@ class Stopwatch {
     this.onChange = onChange;
     this.elapsed = 0;
     this.startedAt = null;
+    this.away = false; // another problem is on the page
+    this.waits = false; // it runs again once this one is back
     window.addEventListener('pagehide', () => { if (this.running) this.save(); });
   }
 
@@ -13704,8 +12996,21 @@ class Stopwatch {
     else this.start();
   }
 
+  leave() {
+    this.away = true;
+    this.waits = this.running;
+    if (this.running) this.stop();
+  }
+
+  back() {
+    this.away = false;
+    if (this.waits) this.start();
+    this.waits = false;
+  }
+
   start() {
-    if (this.running) return;
+    if (this.away) this.waits = true;
+    if (this.running || this.away) return;
     this.startedAt = Date.now();
     let ticks = 0;
     this.interval = setInterval(() => {
@@ -13734,6 +13039,7 @@ class Stopwatch {
   /** The problem is solved: stops the clock and returns the time it took (0 when it never ran). */
   solve() {
     this.stop();
+    this.waits = false;
     this.save({ solved: true });
     return this.ms;
   }
@@ -13745,15 +13051,320 @@ class Stopwatch {
 return { Stopwatch };
 })();
 
+// --- extension/src/cf/submitter.js ---
+const __mod_63 = (() => {
+const { judgeFetch } = __mod_0;
+/**
+ * Fetches live compiler options from the Codeforces submit page (read-only GET).
+ */
+async function fetchCfCompilers(submitUrl) {
+  try {
+    const res = await judgeFetch(submitUrl, { cache: 'default' });
+    if (!res.ok) return [];
+    const html = await res.text();
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const select = doc.querySelector('select[name="programTypeId"]');
+    if (!select) return [];
+    return Array.from(select.options)
+      .map((opt) => ({
+        value: String(opt.value),
+        label: (opt.textContent || '').trim(),
+      }))
+      .filter((o) => o.value && o.label);
+  } catch {
+    return [];
+  }
+}
+
+function formatVerdictLabel(verdict, passedTestCount) {
+  const testNum = Number.isFinite(passedTestCount) ? passedTestCount + 1 : null;
+  switch (verdict) {
+    case 'OK':
+      return { short: 'AC', label: 'Accepted', cls: 'ac', terminal: true };
+    case 'WRONG_ANSWER':
+      return { short: 'WA', label: testNum ? `Wrong answer on test ${testNum}` : 'Wrong answer', cls: 'wa', terminal: true };
+    case 'TIME_LIMIT_EXCEEDED':
+      return { short: 'TLE', label: testNum ? `Time limit exceeded on test ${testNum}` : 'Time limit exceeded', cls: 'tle', terminal: true };
+    case 'MEMORY_LIMIT_EXCEEDED':
+      return { short: 'MLE', label: testNum ? `Memory limit exceeded on test ${testNum}` : 'Memory limit exceeded', cls: 'mle', terminal: true };
+    case 'RUNTIME_ERROR':
+      return { short: 'RE', label: testNum ? `Runtime error on test ${testNum}` : 'Runtime error', cls: 're', terminal: true };
+    case 'COMPILATION_ERROR':
+      return { short: 'CE', label: 'Compilation error', cls: 'ce', terminal: true };
+    case 'IDLENESS_LIMIT_EXCEEDED':
+      return { short: 'ILE', label: testNum ? `Idleness limit exceeded on test ${testNum}` : 'Idleness limit exceeded', cls: 'tle', terminal: true };
+    case 'PRESENTATION_ERROR':
+      return { short: 'PE', label: testNum ? `Presentation error on test ${testNum}` : 'Presentation error', cls: 'wa', terminal: true };
+    case 'CHALLENGED':
+      return { short: 'HACK', label: 'Hacked', cls: 'wa', terminal: true };
+    case 'PARTIAL':
+      return { short: 'PT', label: 'Partial', cls: 'mle', terminal: true };
+    case 'TESTING':
+      return { short: '...', label: testNum ? `Running on test ${testNum}` : 'Running…', cls: 'running', terminal: false };
+    case 'FAILED':
+      return { short: 'FAIL', label: 'Judgement failed', cls: 're', terminal: true };
+    case 'SKIPPED':
+      return { short: 'SKIP', label: 'Skipped', cls: 'idle', terminal: true };
+    default:
+      return { short: '…', label: verdict || 'In queue…', cls: 'running', terminal: false };
+  }
+}
+
+/** The clock of this computer can be ahead of the one of Codeforces. */
+const CLOCK_SLACK_MS = 2 * 60 * 1000;
+
+/** Null when it cannot tell. `false`: without an id, nothing was sent since `sentAt` as far as Codeforces says. */
+async function pollViaApi(problem, submissionId, sentAt) {
+  if (!problem.handle || problem.kind === 'gym' || problem.kind === 'group' || problem.kind === 'edu') {
+    return null;
+  }
+  try {
+    const url = `https://codeforces.com/api/user.status?handle=${encodeURIComponent(problem.handle)}&from=1&count=15`;
+    const res = await judgeFetch(url);
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (data?.status !== 'OK' || !Array.isArray(data.result)) return null;
+
+    // A new submission is missing for a moment. An older one to the same problem must never take its place
+    const sub = data.result.find((s) => (submissionId
+      ? String(s.id) === String(submissionId)
+      : String(s.contestId) === String(problem.contestId)
+        && String(s.problem?.index || '').toUpperCase() === String(problem.index).toUpperCase()
+        && s.creationTimeSeconds * 1000 >= sentAt - CLOCK_SLACK_MS));
+    if (!sub) return submissionId ? null : false;
+
+    const info = formatVerdictLabel(sub.verdict, sub.passedTestCount);
+    return {
+      submissionId: String(sub.id),
+      verdict: sub.verdict || 'TESTING',
+      label: info.label,
+      short: info.short,
+      cls: info.cls,
+      terminal: info.terminal,
+      timeMs: sub.timeConsumedMillis ?? null,
+      memoryBytes: sub.memoryConsumedBytes ?? null,
+      url: `${problem.submissionBaseUrl}/${sub.id}`,
+      language: sub.programmingLanguage || '',
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Around New Year, Codeforces writes "Happy New Year!" in place of "Accepted". */
+const saysAccepted = (text) => /accepted|pretests passed|happy new year|полное решение|претесты пройдены|с новым годом/i.test(text || '');
+
+const CODES = ['OK', 'WRONG_ANSWER', 'TIME_LIMIT_EXCEEDED', 'MEMORY_LIMIT_EXCEEDED', 'RUNTIME_ERROR', 'COMPILATION_ERROR', 'IDLENESS_LIMIT_EXCEEDED', 'PRESENTATION_ERROR', 'CHALLENGED', 'SKIPPED'];
+
+/**
+ * What a cell of the status table says. `code` and `className` are what the page marks the verdict with. They count for
+ * more than its words, which depend on the language and the season.
+ */
+function classifyHtmlVerdict({ text = '', code = '', className = '' }) {
+  if (CODES.includes(code)) {
+    const { cls, short, terminal } = formatVerdictLabel(code);
+    return { cls, short, terminal };
+  }
+  const lower = text.toLowerCase();
+  if (/\bverdict-accepted\b/.test(className) && !/partial|частичн/.test(lower)) return { cls: 'ac', short: 'AC', terminal: true };
+  if (/\bverdict-waiting\b/.test(className)) return { cls: 'running', short: '…', terminal: false };
+  if (!lower || lower.includes('in queue') || lower.includes('running') || lower.includes('judging') || lower.includes('pending')) {
+    return { cls: 'running', short: '…', terminal: false };
+  }
+  if (saysAccepted(text)) {
+    return { cls: 'ac', short: 'AC', terminal: true };
+  }
+  if (lower.includes('wrong answer')) return { cls: 'wa', short: 'WA', terminal: true };
+  if (lower.includes('time limit')) return { cls: 'tle', short: 'TLE', terminal: true };
+  if (lower.includes('memory limit')) return { cls: 'mle', short: 'MLE', terminal: true };
+  if (lower.includes('runtime error')) return { cls: 're', short: 'RE', terminal: true };
+  if (lower.includes('compilation error')) return { cls: 'ce', short: 'CE', terminal: true };
+  if (lower.includes('idleness limit')) return { cls: 'tle', short: 'ILE', terminal: true };
+  if (lower.includes('hacked')) return { cls: 'wa', short: 'HACK', terminal: true };
+  if (lower.includes('skipped')) return { cls: 'idle', short: 'SKIP', terminal: true };
+  return { cls: 'idle', short: 'CF', terminal: true };
+}
+
+async function pollViaHtml(problem, submissionId) {
+  try {
+    const res = await judgeFetch(problem.mySubmissionsUrl);
+    if (!res.ok) return null;
+    const html = await res.text();
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const row = submissionId
+      ? doc.querySelector(`tr[data-submission-id="${CSS.escape(String(submissionId))}"]`)
+      : doc.querySelector('table.status-frame-datatable tr[data-submission-id]');
+    if (!row) return null;
+
+    const id = row.getAttribute('data-submission-id') || submissionId;
+    const verdictEl = row.querySelector('td.status-verdict-cell');
+    const timeEl = row.querySelector('td.time-consumed-cell');
+    const memEl = row.querySelector('td.memory-consumed-cell');
+    const langEl = row.querySelector('td:nth-child(5)');
+    const verdictText = (verdictEl?.textContent || '').replace(/\s+/g, ' ').trim();
+    const timeMatch = (timeEl?.textContent || '').match(/(\d+)\s*ms/i);
+    const memMatch = (memEl?.textContent || '').match(/(\d+)\s*kb/i);
+    const info = classifyHtmlVerdict({
+      text: verdictText,
+      code: verdictEl?.querySelector('[submissionverdict]')?.getAttribute('submissionverdict') || '',
+      className: verdictEl?.querySelector('[class*="verdict-"]')?.getAttribute('class') || '',
+    });
+
+    return {
+      submissionId: id ? String(id) : null,
+      verdict: verdictText,
+      label: verdictText || 'In queue…',
+      short: info.short,
+      cls: info.cls,
+      terminal: info.terminal,
+      timeMs: timeMatch ? Number(timeMatch[1]) : null,
+      memoryBytes: memMatch ? Number(memMatch[1]) * 1024 : null,
+      url: id ? `${problem.submissionBaseUrl}/${id}` : problem.mySubmissionsUrl,
+      language: (langEl?.textContent || '').trim(),
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function pollCodeforces(problem, submissionId, attempt = 1, sentAt = 0) {
+  return (await pollViaApi(problem, submissionId, sentAt)) ?? pollViaHtml(problem, submissionId);
+}
+
+/** Asks `poll` for the state of a submission until it is judged, waiting `minDelay` ms or more in between. */
+function startVerdictPolling({ poll, minDelay = 0, problem, submissionId, sentAt = 0, onUpdate, signal }) {
+  let attempt = 0;
+  let stopped = false;
+
+  const stop = () => {
+    stopped = true;
+  };
+  if (signal) {
+    signal.addEventListener('abort', stop, { once: true });
+  }
+
+  const tick = async () => {
+    if (stopped) return;
+    attempt++;
+    const status = await poll(problem, submissionId, attempt, sentAt);
+    if (stopped) return;
+
+    if (status) {
+      onUpdate(status);
+      if (status.terminal) return;
+    }
+
+    if (attempt >= 70) {
+      onUpdate({
+        submissionId,
+        cls: 'idle',
+        short: '…',
+        label: 'Still judging — check status page',
+        terminal: true,
+        url: submissionId ? `${problem.submissionBaseUrl}/${submissionId}` : problem.mySubmissionsUrl,
+      });
+      return;
+    }
+
+    const delay = attempt <= 12 ? 1800 : attempt <= 30 ? 2800 : 4200;
+    setTimeout(tick, Math.max(delay, minDelay));
+  };
+
+  // Start quickly so "Running on test X" appears almost immediately
+  setTimeout(tick, 900);
+  return stop;
+}
+
+function readBlockText(el) {
+  if (!el) return '';
+  return (el.textContent || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+}
+
+/**
+ * Fetches and parses a Codeforces submission page (with the user's login).
+ * Returns submitted source code, summary verdict, and any exposed judge test cases.
+ */
+async function fetchSubmissionDetails(submissionUrl) {
+  const res = await judgeFetch(submissionUrl, { timeoutMs: 20000, tab: true });
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status} loading submission`);
+  }
+  const html = await res.text();
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+
+  // Extract metadata table row if present
+  const tableRow = doc.querySelector('table.status-frame-datatable tr[data-submission-id], table.table-form tr');
+  let verdict = '';
+  let time = '';
+  let memory = '';
+  let language = '';
+  if (tableRow) {
+    const vEl = doc.querySelector('.verdict-accepted, .verdict-rejected, .verdict-waiting, td.status-verdict-cell');
+    if (vEl) verdict = vEl.textContent.replace(/\s+/g, ' ').trim();
+    const cells = doc.querySelectorAll('table tr td');
+    for (const c of cells) {
+      const txt = c.textContent.replace(/\s+/g, ' ').trim();
+      if (!time && /^\d+\s*ms$/i.test(txt)) time = txt;
+      if (!memory && /^\d+\s*KB$/i.test(txt)) memory = txt;
+    }
+  }
+  const sourceEl = doc.querySelector('#program-source-text, pre.program-source');
+  const source = sourceEl ? readBlockText(sourceEl) : '';
+
+  // Extract compiler message (if Compilation Error)
+  // The boxes of the tests look the same, apart from the class that names what they show.
+  const ceEl = doc.querySelector('.roundbox .file:not(.input-view, .output-view, .answer-view, .checker-comment-view) .text pre, div.compile-error pre, .compiler-output');
+  const compilerMessage = ceEl ? readBlockText(ceEl).trim() : '';
+
+  // Extract exposed judge test cases (available for practice/past contests)
+  const tests = [];
+  const boxes = doc.querySelectorAll('.roundbox');
+  for (const box of boxes) {
+    const captionEl = box.querySelector(':scope > .caption');
+    const caption = captionEl ? captionEl.textContent.replace(/\s+/g, ' ').trim() : '';
+    const inPre = box.querySelector('.file.input-view .text pre');
+    const outPre = box.querySelector('.file.output-view .text pre');
+    const ansPre = box.querySelector('.file.answer-view .text pre');
+    const chkPre = box.querySelector('.file.checker-comment-view .text pre');
+    if (!inPre && !outPre && !ansPre && !chkPre) continue;
+
+    const testNumMatch = caption.match(/Test:\s*#?(\d+)/i);
+    const verdictMatch = caption.match(/verdict:\s*([A-Z_]+)/i);
+    tests.push({
+      index: testNumMatch ? Number(testNumMatch[1]) : tests.length + 1,
+      caption,
+      verdict: verdictMatch ? verdictMatch[1] : '',
+      input: readBlockText(inPre),
+      output: readBlockText(outPre),
+      answer: readBlockText(ansPre),
+      checker: readBlockText(chkPre),
+    });
+  }
+
+  return {
+    url: submissionUrl,
+    verdict,
+    time,
+    memory,
+    language,
+    source,
+    compilerMessage,
+    tests,
+    hasTestDetails: tests.length > 0,
+  };
+}
+return { fetchCfCompilers, formatVerdictLabel, classifyHtmlVerdict, pollCodeforces, startVerdictPolling, fetchSubmissionDetails, saysAccepted };
+})();
+
 // --- extension/src/ui/submission.js ---
-const __mod_66 = (() => {
-const { CodeEditor } = __mod_22;
-const { LANGUAGES, pickBestCfProgramType } = __mod_12;
-const { saveCachedCompilers } = __mod_13;
-const { saysAccepted, startVerdictPolling } = __mod_3;
-const { renderDiffHtml } = __mod_6;
-const { capital, copyFrom, formatBytes, formatDuration, html, icon, iconButton, prefersReducedMotion, raw } = __mod_7;
-const { mark } = __mod_24;
+const __mod_64 = (() => {
+const { CodeEditor } = __mod_13;
+const { LANGUAGES, pickBestCfProgramType } = __mod_2;
+const { saveCachedCompilers } = __mod_3;
+const { saysAccepted, startVerdictPolling } = __mod_63;
+const { renderDiffHtml } = __mod_14;
+const { capital, copyFrom, formatBytes, formatDuration, html, icon, iconButton, prefersReducedMotion, raw } = __mod_15;
+const { mark } = __mod_17;
 /** What the extension could not finish by itself, and what the user should do about it. */
 const needsUser = (site) => ({
   prefilled: { title: 'Ready in the submit tab', detail: 'Your code is filled in. Press Submit there.' },
@@ -13767,6 +13378,11 @@ function verdictOf(text) {
   const found = [['wrong', 'WA'], ['time', 'TLE'], ['memory', 'MLE'], ['compilation', 'CE'], ['runtime', 'RE']].find(([word]) => t.includes(word));
   return found ? found[1] : '';
 }
+
+/** Who submitted last. For events that do not say which problem they are about. */
+let lastToSubmit = null;
+/** The same for each problem: one can have two panels on the OCD site, in a contest and after it. */
+const lastToSubmitTo = new Map();
 
 const section = (title, content) => html`<div class="cfse-io"><header><span>${title}</span></header>${content}</div>`;
 /** Some judges only tell how a test went. */
@@ -13850,6 +13466,9 @@ class Submission {
     }
     const sentCode = await panel.features.pipe('transformSubmit', code, { language });
     this.job = { id: null, code, sentCode, language, url: '' };
+    this.sentAt = Date.now();
+    lastToSubmit = this;
+    lastToSubmitTo.set(problem.key, this);
     this.stopFollowing();
     panel.setMinimized(false);
     this.set({ running: true, title: 'Submitting…', detail: `Using your login on ${panel.site.name}` });
@@ -13858,6 +13477,7 @@ class Submission {
     const res = await panel.send({
       type: 'cfse:submit',
       job: {
+        key: problem.key,
         site: site.id,
         siteName: site.name,
         taskId: problem.taskId,
@@ -13878,6 +13498,11 @@ class Submission {
   fail(message) {
     this.setSending(false);
     this.set({ verdict: 'WA', title: 'Could not submit', detail: message || 'Please try again.', url: this.panel.problem.submitUrl });
+  }
+
+  /** Whether an event is about what was submitted here, as several problems can be open on the OCD site. `key` is the one of the job. */
+  isMine(key) {
+    return Boolean(this.job) && (key ? key === this.panel.problem.key && lastToSubmitTo.get(key) === this : lastToSubmit === this);
   }
 
   /** Progress reported by the background worker while it fills in and sends the form. */
@@ -13903,24 +13528,27 @@ class Submission {
   }
 
   /** Tells the features which submission the code became, once. */
-  reportSubmitted(id) {
-    if (this.job.id) return;
-    this.job = { ...this.job, id: String(id), url: `${this.panel.problem.submissionBaseUrl}/${id}` };
-    this.panel.features.emit('onSubmitted', this.job);
+  reportSubmitted(job, id) {
+    if (job.id) return;
+    Object.assign(job, { id: String(id), url: `${this.panel.problem.submissionBaseUrl}/${id}` });
+    this.panel.features.emit('onSubmitted', { ...job });
   }
 
+  /** An earlier submission is followed on until its verdict, only the card is for the new one. Without an id it cannot be told from that. */
   stopFollowing() {
-    this.polling?.abort();
+    if (this.followed === this.job || !this.followed?.id) this.polling?.abort();
     clearTimeout(this.slowTimer);
   }
 
   follow(id) {
     const { panel } = this;
     const { problem, site } = panel;
+    const { job } = this;
     this.stopFollowing();
+    this.followed = job;
     const url = id ? `${problem.submissionBaseUrl}/${id}` : problem.mySubmissionsUrl;
-    this.job.url = url;
-    if (id) this.reportSubmitted(id);
+    job.url = url;
+    if (id) this.reportSubmitted(job, id);
     this.set({ running: true, title: 'In queue', detail: id ? `Submission ${id}` : 'Waiting for the judge', url });
     this.polling = new AbortController();
     if (site.openIfUnjudgedAfterMs && !panel.covered && panel.settings.submitMode !== 'background_open') {
@@ -13933,15 +13561,17 @@ class Submission {
       minDelay: site.pollDelayMs,
       problem,
       submissionId: id,
+      sentAt: this.sentAt,
       signal: this.polling.signal,
       onUpdate: (status) => {
-        if (status.terminal) clearTimeout(this.slowTimer);
+        const isLatest = this.job === job;
+        if (status.terminal && isLatest) clearTimeout(this.slowTimer);
         const verdict = status.terminal && !['idle', 'running'].includes(status.cls) ? status.cls.toUpperCase() : '';
         const cost = [status.timeMs !== null && status.timeMs !== undefined && `${status.timeMs} ms`, formatBytes(status.memoryBytes)];
-        if (status.submissionId) this.reportSubmitted(status.submissionId);
+        if (status.submissionId) this.reportSubmitted(job, status.submissionId);
         const accepted = verdict === 'AC';
         const solvedIn = accepted ? panel.stopwatch.solve() : 0;
-        this.set({
+        if (isLatest) this.set({
           running: !status.terminal,
           verdict,
           title: status.label,
@@ -13949,9 +13579,9 @@ class Submission {
           url: status.url || url,
           id: status.submissionId || id,
         });
-        if (verdict) panel.features.emit('onVerdict', { ...this.job, verdict, label: status.label, timeMs: status.timeMs ?? null, memoryBytes: status.memoryBytes ?? null, accepted, solvedIn });
+        if (verdict) panel.features.emit('onVerdict', { ...job, verdict, label: status.label, timeMs: status.timeMs ?? null, memoryBytes: status.memoryBytes ?? null, accepted, solvedIn });
         if (accepted) panel.celebrate();
-        else if (verdict && panel.settings.openSubmissionOnFail && !panel.covered) panel.send({ type: 'cfse:open-url', url: status.url || url });
+        else if (verdict && isLatest && panel.settings.openSubmissionOnFail && !panel.covered) panel.send({ type: 'cfse:open-url', url: status.url || url });
       },
     });
   }
@@ -14046,9 +13676,9 @@ return { Submission, isShortened };
 })();
 
 // --- extension/src/ui/tooltip.js ---
-const __mod_67 = (() => {
-const { keyLabel } = __mod_11;
-const { html } = __mod_7;
+const __mod_65 = (() => {
+const { keyLabel } = __mod_1;
+const { html } = __mod_15;
 const DELAY_MS = 380;
 const GAP = 7;
 
@@ -14102,30 +13732,30 @@ return { installTooltips };
 })();
 
 // --- extension/src/ui/panel.js ---
-const __mod_68 = (() => {
-const { CodeEditor } = __mod_22;
-const { getActiveSnippetItems } = __mod_17;
-const { FEATURES } = __mod_49;
-const { Features } = __mod_50;
-const { DEFAULT_SETTINGS, installCmd, LANGUAGES, LANGUAGE_ORDER, expandTemplatePlaceholders } = __mod_12;
-const { COMPUTER, HAS_RUNNER, NO_RUNNER, ON_MAC, TERMINAL, freeAltGr, hasMainKey, keyLabel } = __mod_11;
-const { getDefaultTemplateForLang, loadCachedCompilers, loadDraft, loadProblemMeta, loadValue, onSettingsChanged, saveCachedCompilers, saveDraft, saveSettings, saveSnippetPacks, saveTemplates, saveValue, slugifyFilename } = __mod_13;
-const { BASECOAT_CSS } = __mod_51;
-const { Appearance } = __mod_54;
-const { mountBasecoat } = __mod_55;
-const { celebrate } = __mod_57;
-const { copyFrom, formatDuration, formatLimit, html, icon, iconButton, raw, replay } = __mod_7;
-const { Library } = __mod_58;
-const { ProblemPage, reveal } = __mod_61;
-const { CommandPalette } = __mod_62;
-const { PANEL_CSS } = __mod_63;
-const { makeResizer } = __mod_64;
-const { SettingsDialog } = __mod_26;
-const { Stopwatch } = __mod_65;
-const { Submission } = __mod_66;
-const { TestsPane } = __mod_24;
-const { panelThemeCss, themeById, themeFor } = __mod_53;
-const { installTooltips } = __mod_67;
+const __mod_66 = (() => {
+const { CodeEditor } = __mod_13;
+const { getActiveSnippetItems } = __mod_8;
+const { FEATURES } = __mod_45;
+const { Features } = __mod_46;
+const { DEFAULT_SETTINGS, installCmd, LANGUAGES, LANGUAGE_ORDER, expandTemplatePlaceholders } = __mod_2;
+const { COMPUTER, HAS_RUNNER, NO_RUNNER, ON_MAC, TERMINAL, freeAltGr, hasMainKey, keyLabel } = __mod_1;
+const { getDefaultTemplateForLang, loadCachedCompilers, loadDraft, loadProblemMeta, loadSettings, loadSnippetPacks, loadTemplates, loadValue, onSettingsChanged, saveCachedCompilers, saveDraft, saveSettings, saveSnippetPacks, saveTemplates, saveValue, slugifyFilename } = __mod_3;
+const { BASECOAT_CSS } = __mod_47;
+const { Appearance } = __mod_50;
+const { mountBasecoat } = __mod_51;
+const { celebrate } = __mod_53;
+const { copyFrom, formatDuration, formatLimit, html, icon, iconButton, raw, replay } = __mod_15;
+const { Library } = __mod_54;
+const { ProblemPage, reveal } = __mod_58;
+const { CommandPalette } = __mod_59;
+const { PANEL_CSS } = __mod_60;
+const { makeResizer } = __mod_61;
+const { SettingsDialog } = __mod_19;
+const { Stopwatch } = __mod_62;
+const { Submission } = __mod_64;
+const { TestsPane } = __mod_17;
+const { panelThemeCss, themeById, themeFor } = __mod_49;
+const { installTooltips } = __mod_65;
 const BARS = html`<span class="cfse-bars" aria-hidden="true"><i></i><i></i><i></i></span>`;
 const DRAFT_DELAY_MS = 320;
 const LINT_DELAY_MS = 200;
@@ -14148,6 +13778,8 @@ const FONTS = {
 const SHARED_SETTINGS = ['theme', 'restylePage', 'darkTheme', 'lightTheme', 'statementZoom', 'variableHints', 'hideSidebar'];
 /** Those that are about the judge's own page, and light or dark, which follows the site around the panel elsewhere. */
 const PAGE_SETTINGS = ['theme', 'restylePage', 'statementZoom', 'hideSidebar'];
+/** What scrolls in the panel. Taking it off the page puts these back to the top. */
+const SCROLLING = '.cm-scroller, .cfse-tests-body, .cfse-list, .cfse-well';
 /** Tests and code need this many pixels to sit side by side. A narrower panel stacks them, whatever the setting says. */
 const SIDE_BY_SIDE_MIN_PX = 560;
 
@@ -14377,6 +14009,58 @@ class SideEditorPanel {
     saveCachedCompilers(this.site.id, this.compilers);
   }
 
+  // ---- Several problems on one page ----
+
+  /** Whether another problem has the page. Then only what this one started itself goes on: its run and its submission. */
+  get away() {
+    return !this.host.isConnected;
+  }
+
+  /** Takes the panel off the page as it is. Only the OCD site does that, see ocd/solve.js. */
+  leave() {
+    if (this.away) return;
+    if (this.draftTimer) this.saveDraftNow();
+    for (const dialog of this.root.querySelectorAll('dialog[open]')) dialog.close();
+    this.closeMenus();
+    if (this.tests.console.on && this.tests.runId) this.tests.cancel(); // nobody is left to type its input
+    this.stopwatch.leave();
+    this.scrolled = [...this.root.querySelectorAll(SCROLLING)].map((el) => [el, el.scrollTop, el.scrollLeft]);
+    this.page.leave();
+    this.host.remove();
+  }
+
+  /** Takes over what was changed beside another problem, or in another tab. Before `back()`. */
+  async catchUp() {
+    const [settings, templates, snippetPacks] = await Promise.all([loadSettings(), loadTemplates(), loadSnippetPacks()]);
+    const differ = (a, b) => JSON.stringify(a) !== JSON.stringify(b);
+    const { language = this.settings.language, ...patch } = Object.fromEntries(Object.entries(settings).filter(([key, value]) => !PAGE_SETTINGS.includes(key) && differ(value, this.settings[key])));
+    const otherTemplates = differ(templates, this.templates);
+    Object.assign(this, { templates, snippetPacks });
+    this.syncSnippets();
+    this.renderTemplatesMenu();
+    if (Object.keys(patch).length) this.takeOver(patch);
+    // Code that was written here in another language than the last one used elsewhere stays in front
+    if (language !== this.settings.language && (await loadDraft(this.problem.key, this.settings.language)) === null) await this.switchLanguage(language);
+    else if (otherTemplates && (await loadDraft(this.problem.key, language)) === null) await this.loadCode();
+  }
+
+  back() {
+    document.documentElement.append(this.host);
+    this.page.back();
+    this.previewed = null;
+    this.applyDimensions();
+    this.paint();
+    for (const [el, top, left] of this.scrolled) Object.assign(el, { scrollTop: top, scrollLeft: left });
+    this.stopwatch.back();
+    if (this.isOpen) this.editor.focus();
+    if (!chrome.runtime?.id) {
+      this.onDisconnected();
+      return;
+    }
+    this.pingHost();
+    this.lintSoon();
+  }
+
   // ---- Events ----
 
   bindEvents() {
@@ -14401,19 +14085,20 @@ class SideEditorPanel {
     for (const type of ['keydown', 'keypress', 'keyup']) this.host.addEventListener(type, (e) => e.stopPropagation());
     document.addEventListener('keydown', (e) => {
       if (!e.isTrusted) return; // made up by a script of the page
-      if (this.isOpen && !e.target.closest?.('input, textarea, select, [contenteditable]')) this.onKey(e, false);
+      if (this.isOpen && !this.away && !e.target.closest?.('input, textarea, select, [contenteditable]')) this.onKey(e, false);
     });
 
     for (const dialog of this.root.querySelectorAll('dialog')) dialog.addEventListener('close', () => this.root.querySelector('.cfse-root').append(this.toaster));
     window.addEventListener('pagehide', () => { if (this.draftTimer) this.saveDraftNow(); });
-    window.addEventListener('resize', () => this.applyDimensions());
+    window.addEventListener('resize', () => { if (!this.away) this.applyDimensions(); });
     // Whatever needed Chrome's storage stops here, instead of going on with nothing where the user's things should be.
     window.addEventListener('unhandledrejection', (e) => {
-      if (chrome.runtime?.id || !/context invalidated/i.test(e.reason?.message)) return;
+      if (this.away || chrome.runtime?.id || !/context invalidated/i.test(e.reason?.message)) return;
       e.preventDefault();
       this.onDisconnected();
     });
     onSettingsChanged((next) => {
+      if (this.away) return;
       const changed = SHARED_SETTINGS.filter((key) => next[key] !== this.settings[key] && !(this.hosted && PAGE_SETTINGS.includes(key)));
       if (!changed.length) return;
       Object.assign(this.settings, Object.fromEntries(changed.map((key) => [key, next[key]])));
@@ -14422,13 +14107,13 @@ class SideEditorPanel {
     });
 
     chrome.runtime.onMessage.addListener((msg) => {
-      if (msg?.type === 'cfse:toggle-panel') this.toggleOpen();
+      if (msg?.type === 'cfse:toggle-panel' && !this.away) this.toggleOpen();
       if (msg?.type === 'cfse:native-event') {
         this.tests.onEvent(msg.event);
         this.features.emit('onNativeEvent', msg.event);
       }
       this.features.emit('onMessage', msg);
-      if (msg?.type === 'cfse:submit-event') this.submission.onEvent(msg.event);
+      if (msg?.type === 'cfse:submit-event' && this.submission.isMine(msg.key)) this.submission.onEvent(msg.event);
     });
 
     makeResizer(this.$('resize-panel'), {
@@ -14540,29 +14225,33 @@ class SideEditorPanel {
     // A panel too narrow for two panes grows when the tests move beside the editor.
     if (patch.testsPosition === 'side') patch = { ...patch, panelWidthPct: this.widthForSideBySide() };
     const change = () => {
-      Object.assign(this.settings, patch);
-      const has = (...keys) => keys.some((key) => key in patch);
-      if (has('tabSize')) this.editor.setTabSize(patch.tabSize);
-      if (has('wordWrap')) this.editor.setWordWrap(patch.wordWrap);
-      if (has('minimap')) this.editor.setMinimap(patch.minimap);
-      if (has('autoSuggest')) this.editor.setAutoSuggest(patch.autoSuggest);
-      if (has('liveDiagnostics') && !patch.liveDiagnostics) this.editor.clearDiagnostics();
-      if (has('liveDiagnostics', 'cppStd')) this.lintSoon(50);
-      if (has('testsPosition')) {
-        this.minimized = false;
-        this.applyLayout();
-      }
-      this.applyDimensions();
-      this.paint();
-      this.appearance.render();
-      this.showHost();
-      this.renderStatus(this.editor.status());
       saveSettings(patch);
-      this.features.emit('onSettings', patch);
-      this.features.refresh();
+      this.takeOver(patch);
     };
     if (origin) reveal(origin, change, this.root);
     else change();
+  }
+
+  takeOver(patch) {
+    Object.assign(this.settings, patch);
+    const has = (...keys) => keys.some((key) => key in patch);
+    if (has('tabSize')) this.editor.setTabSize(patch.tabSize);
+    if (has('wordWrap')) this.editor.setWordWrap(patch.wordWrap);
+    if (has('minimap')) this.editor.setMinimap(patch.minimap);
+    if (has('autoSuggest')) this.editor.setAutoSuggest(patch.autoSuggest);
+    if (has('liveDiagnostics') && !patch.liveDiagnostics) this.editor.clearDiagnostics();
+    if (has('liveDiagnostics', 'cppStd')) this.lintSoon(50);
+    if (has('testsPosition')) {
+      this.minimized = false;
+      this.applyLayout();
+    }
+    this.applyDimensions();
+    this.paint();
+    this.appearance.render();
+    this.showHost();
+    this.renderStatus(this.editor.status());
+    this.features.emit('onSettings', patch);
+    this.features.refresh();
   }
 
   /** Colours the panel and the page. `overrides` stand in for settings, for previews. */
@@ -14682,6 +14371,7 @@ class SideEditorPanel {
     clearTimeout(this.draftTimer);
     this.draftTimer = setTimeout(async () => {
       if (await this.saveDraftNow()) this.saved('Saved');
+      this.warmUp();
     }, DRAFT_DELAY_MS);
     this.lintSoon();
     this.features?.emit('onCodeChange');
@@ -14797,14 +14487,23 @@ class SideEditorPanel {
     return this.runsOn() && this.settings.liveDiagnostics !== false && ['cpp', 'c'].includes(this.settings.language);
   }
 
+  /**
+   * Has the built-in compiler get ready, so that nobody waits for that after pressing Run. Only for those who write code:
+   * it takes some 200 MB, too much for everybody who opens a problem. Asking again costs nothing.
+   */
+  warmUp() {
+    if (this.away || this.runsOn() !== 'builtin') return;
+    void this.daemon('/warm-up', { settings: this.settings }, { builtin: true });
+  }
+
   lintSoon(delay = LINT_DELAY_MS) {
     clearTimeout(this.lintTimer);
     this.lintSeq += 1; // an answer about the code before this change comes too late
-    if (!this.checksWhileTyping()) return;
+    if (this.away || !this.checksWhileTyping()) return;
     this.lintTimer = setTimeout(async () => {
       const seq = this.lintSeq;
-      const { language, cppStd } = this.settings;
-      const res = await this.send({ type: 'cfse:lint', builtin: this.runsOn() === 'builtin', code: this.editor.getValue(), language, cppStd: cppStd || 'c++23' });
+      const { language, cppStd, compileFlags, defineLocal } = this.settings;
+      const res = await this.send({ type: 'cfse:lint', builtin: this.runsOn() === 'builtin', code: this.editor.getValue(), language, cppStd: cppStd || 'c++23', settings: { compileFlags, defineLocal } });
       if (seq !== this.lintSeq) return;
       this.checkerMissing = res?.available === false;
       // Another tab was checked in between, or the computer was too busy.
@@ -14839,7 +14538,7 @@ class SideEditorPanel {
 
   celebrate() {
     const { primary, success, warning, purple, info } = themeFor(this.settings).vars;
-    if (this.settings.confetti !== false) celebrate(this.app, [primary, success, warning, purple, info]);
+    if (this.settings.confetti !== false && !this.away) celebrate(this.app, [primary, success, warning, purple, info]);
   }
 
   // ---- Status ----
@@ -15043,10 +14742,10 @@ return { SideEditorPanel };
 })();
 
 // --- extension/src/ocd/page.js ---
-const __mod_69 = (() => {
-const { OVERLAY_CSS } = __mod_8;
-const { VariableHints } = __mod_60;
-const { WIDTH, tellPage } = __mod_35;
+const __mod_67 = (() => {
+const { OVERLAY_CSS } = __mod_55;
+const { VariableHints } = __mod_57;
+const { WIDTH, tellPage } = __mod_31;
 /**
  * Stands in for ProblemPage (ui/page.js) on the OCD site. The site has its own looks and leaves room for the panel by
  * itself, so all this does to it is to say how much, and to explain variables when asked.
@@ -15055,16 +14754,30 @@ class OcdPage {
   constructor() {
     this.root = document.documentElement;
     this.style = Object.assign(document.createElement('style'), { textContent: OVERLAY_CSS });
-    document.head.append(this.style);
     this.hints = new VariableHints();
     this.open = false;
-    this.away = false; // taken off the page
     this.width = 0;
     this.watcher = new MutationObserver(() => {
       this.showWidth();
       this.onMode?.(this.mode());
     });
+    this.back();
+  }
+
+  /** The panel of another problem is on the page now, or none. Two of them would fight over the width. */
+  leave() {
+    this.watcher.disconnect();
+    this.hints.toggle(false);
+    this.style.remove();
+    this.root.style.setProperty(WIDTH, '0px');
+    this.away = true;
+  }
+
+  back() {
+    this.away = false;
+    document.head.append(this.style);
     this.watcher.observe(this.root, { attributeFilter: ['class', 'style'] });
+    this.onMode?.(this.mode());
   }
 
   mode() {
@@ -15084,7 +14797,8 @@ class OcdPage {
   }
 
   showWidth() {
-    const width = this.open && !this.away ? `${this.width}px` : '0px';
+    if (this.away) return;
+    const width = this.open ? `${this.width}px` : '0px';
     if (this.root.style.getPropertyValue(WIDTH) !== width) this.root.style.setProperty(WIDTH, width);
   }
 
@@ -15095,9 +14809,579 @@ class OcdPage {
 return { OcdPage };
 })();
 
-// --- extension/src/ocd/statement.js ---
+// --- extension/src/ui/atcoderStyles.js ---
+const __mod_68 = (() => {
+const { svgUrl } = __mod_15;
+const { SHARED_PAGE_CSS } = __mod_55;
+// Lucide "chevron-down" (ISC License).
+const CHEVRON = svgUrl('<path d="m6 9 6 6 6-6"/>');
+
+/** Keeps AtCoder usable next to the panel. Bootstrap sizes its columns by the window, which is wider than what is left. */
+const REFLOW_CSS = `
+html.cfse-split-open :is(#main-div, .container, #main-container) {
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+html.cfse-split-open #main-container {
+  padding: 60px 24px 20px !important;
+}
+html.cfse-split-open .navbar-fixed-top {
+  right: var(--cfse-panel-width, 48vw) !important;
+}
+html.cfse-split-open .navbar-fixed-top > .container-fluid {
+  container: cfse-bar / inline-size;
+  display: flex;
+  align-items: center;
+}
+html.cfse-split-open .navbar-fixed-top > .container-fluid::before,
+html.cfse-split-open .navbar-fixed-top > .container-fluid::after {
+  display: none;
+}
+html.cfse-split-open :is(.navbar-header, .navbar-right) {
+  flex: none;
+}
+html.cfse-split-open #navbar-collapse {
+  display: flex !important;
+  flex: 1;
+  min-width: 0;
+}
+html.cfse-split-open #navbar-collapse::before,
+html.cfse-split-open #navbar-collapse::after {
+  display: none;
+}
+html.cfse-split-open #navbar-collapse > .navbar-nav:first-child {
+  flex: 1;
+  min-width: 0;
+}
+html.cfse-split-open #navbar-collapse > .navbar-nav:first-child > li {
+  float: none;
+}
+html.cfse-split-open #navbar-collapse > .navbar-right {
+  display: flex;
+  margin-right: -10px;
+  white-space: nowrap;
+}
+html.cfse-split-open .contest-title {
+  display: block;
+  overflow: hidden;
+  width: auto !important;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html.cfse-split-open #fixed-server-timer {
+  right: calc(var(--cfse-panel-width, 48vw) + 10px) !important;
+}
+/* A narrow page has no room for the contest name, nor for the clock beside a wide "Page Top". */
+@container cfse-bar (width < 420px) {
+  html.cfse-split-open #navbar-collapse > .navbar-nav:first-child { display: none; }
+  html.cfse-split-open #navbar-collapse { justify-content: flex-end; }
+  html.cfse-split-open #navbar-collapse > .navbar-right > li > a { padding-right: 6px; padding-left: 6px; font-size: 13px; }
+}
+html.cfse-split-open #scroll-page-top {
+  box-sizing: border-box;
+  width: 32px;
+  height: 32px;
+  overflow: hidden;
+  color: transparent;
+  line-height: 20px;
+  text-align: center;
+  white-space: nowrap;
+}
+html.cfse-split-open #scroll-page-top .glyphicon {
+  width: 20px;
+  color: #fff;
+}
+html.cfse-split-open #task-statement {
+  max-width: 100% !important;
+  overflow: auto hidden; /* for a formula too long to break */
+  overflow-wrap: break-word;
+  zoom: var(--cfse-statement-zoom, 1);
+}
+html.cfse-split-open #task-statement img {
+  max-width: 100% !important;
+  height: auto !important;
+}
+html.cfse-split-open #task-statement pre {
+  overflow-x: auto;
+  max-width: 100%;
+}
+html.cfse-split-open #task-statement :is(.katex-display, table) {
+  max-width: 100%;
+  overflow: auto hidden;
+}
+html.cfse-split-open .form-code-submit [class*="col-sm-"] {
+  float: none;
+  width: 100%;
+  text-align: left;
+}
+html.cfse-split-open .form-code-submit .select2-container {
+  max-width: 100% !important;
+}
+html.cfse-split-open .form-code-submit .editor-buttons p {
+  display: inline-block;
+  margin: 0 6px 0 0;
+}
+
+/* Focus mode: only the statement is left */
+html.cfse-split-open.cfse-focus :is(.navbar-fixed-top, #contest-nav-tabs, .footer, .a2a_kit, #fixed-server-timer, #scroll-page-top, .form-code-submit, #main-container ~ hr, #main-container > hr) {
+  display: none !important;
+}
+html.cfse-split-open.cfse-focus #main-container {
+  padding-top: 16px !important;
+}
+`;
+
+/** The matched look: AtCoder in the editor's theme. Colours come from pageThemeCss(). */
+const RESTYLE_CSS = `
+html.cfse-restyle {
+  background: var(--cfse-background) !important;
+}
+html.cfse-restyle body {
+  background: transparent !important;
+  color: var(--cfse-foreground) !important;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif !important;
+  -webkit-font-smoothing: antialiased;
+}
+html.cfse-restyle ::selection {
+  background: color-mix(in srgb, var(--cfse-primary) 38%, transparent) !important;
+}
+html.cfse-restyle :is(#main-div, #main-container) {
+  background: none !important;
+  box-shadow: none !important;
+}
+html.cfse-restyle :is(#main-container, .footer) a:not(.btn, [class*="user-"]) {
+  color: var(--cfse-primary-text) !important;
+}
+html.cfse-restyle hr {
+  border-color: var(--cfse-border) !important;
+}
+
+/* Bar and tabs */
+html.cfse-restyle .navbar-fixed-top {
+  border-color: var(--cfse-border) !important;
+  background: var(--cfse-card) !important;
+}
+html.cfse-restyle .navbar-fixed-top .navbar-nav > li > a {
+  background: none !important;
+  color: var(--cfse-muted-foreground) !important;
+}
+html.cfse-restyle .navbar-fixed-top .navbar-nav > li > a:hover {
+  color: var(--cfse-foreground) !important;
+}
+html.cfse-restyle .navbar-fixed-top .contest-title {
+  color: var(--cfse-foreground) !important;
+  font-weight: 600;
+}
+/* The logo is white, for the site's black bar. */
+html.cfse-restyle[data-cfse-theme="light"] .navbar-brand {
+  filter: invert(1) hue-rotate(180deg);
+}
+html.cfse-restyle #contest-nav-tabs {
+  background: var(--cfse-background) !important;
+}
+html.cfse-restyle #contest-nav-tabs small,
+html.cfse-restyle #main-container #contest-nav-tabs small a {
+  color: var(--cfse-muted-foreground) !important;
+}
+html.cfse-restyle #contest-nav-tabs .nav-tabs {
+  border-color: var(--cfse-border) !important;
+}
+html.cfse-restyle #main-container .nav-tabs > li > a {
+  margin: 0 !important;
+  padding: 7px 9px !important;
+  border: 0 !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 6px 6px 0 0;
+  background: none !important;
+  color: var(--cfse-muted-foreground) !important;
+  font-size: 13px;
+}
+html.cfse-restyle #main-container .nav-tabs > li > a:hover {
+  background: var(--cfse-muted) !important;
+  color: var(--cfse-foreground) !important;
+}
+html.cfse-restyle #main-container .nav-tabs > li.active > a {
+  border-bottom-color: var(--cfse-primary) !important;
+  color: var(--cfse-foreground) !important;
+  font-weight: 600;
+}
+html.cfse-restyle .dropdown-menu {
+  border-color: var(--cfse-border) !important;
+  background: var(--cfse-popover) !important;
+}
+html.cfse-restyle .dropdown-menu > li > a {
+  color: var(--cfse-foreground) !important;
+}
+html.cfse-restyle .dropdown-menu > li > a:hover {
+  background: var(--cfse-accent) !important;
+}
+
+/* Title and limits */
+html.cfse-restyle #main-container .h2 {
+  color: var(--cfse-foreground) !important;
+  font-family: inherit !important;
+  font-size: 25px !important;
+  letter-spacing: -0.02em;
+  line-height: 1.3 !important;
+}
+html.cfse-restyle #main-container :is(.gray, .grey, .dark-grey, .black) {
+  color: var(--cfse-muted-foreground) !important;
+}
+html.cfse-restyle #main-container p {
+  color: inherit;
+}
+html.cfse-restyle #scroll-page-top {
+  background: var(--cfse-accent) !important;
+  opacity: 1;
+}
+html.cfse-restyle #scroll-page-top .glyphicon {
+  color: var(--cfse-foreground);
+}
+html.cfse-restyle #main-container .btn {
+  border-radius: 7px;
+}
+html.cfse-restyle .btn-default {
+  border-color: var(--cfse-border) !important;
+  background: var(--cfse-muted) !important;
+  color: var(--cfse-muted-foreground) !important;
+  text-shadow: none !important;
+}
+html.cfse-restyle .btn-default:hover {
+  background: var(--cfse-accent) !important;
+  color: var(--cfse-foreground) !important;
+}
+html.cfse-restyle .btn-primary {
+  border-color: transparent !important;
+  background: var(--cfse-primary) !important;
+  color: var(--cfse-primary-foreground) !important;
+}
+
+/* Statement card */
+html.cfse-restyle #task-statement {
+  margin: 14px 0 20px !important;
+  padding: 24px 26px !important;
+  border: 1px solid var(--cfse-border) !important;
+  border-radius: 14px;
+  background: var(--cfse-card) !important;
+  color: var(--cfse-foreground) !important;
+  font-size: 15px !important;
+  line-height: 1.7 !important;
+}
+html.cfse-restyle #task-statement :is(h2, h3) {
+  margin: 24px 0 8px !important;
+  color: var(--cfse-foreground) !important;
+  font-family: inherit !important;
+  font-size: 17px !important;
+  font-weight: 650 !important;
+  line-height: 1.5 !important;
+}
+html.cfse-restyle #task-statement hr {
+  margin: 18px 0 !important;
+}
+html.cfse-restyle #task-statement pre {
+  padding: 10px 14px !important;
+  border: 0 !important;
+  border-radius: 8px;
+  background: var(--cfse-well) !important;
+  color: var(--cfse-foreground) !important;
+  font-family: "JetBrains Mono", "SF Mono", Menlo, "Cascadia Mono", Consolas, "Ubuntu Mono", "DejaVu Sans Mono", monospace !important;
+  font-size: 13px !important;
+  line-height: 1.65 !important;
+}
+html.cfse-restyle #task-statement pre :is(span, li, ol):not(.katex, .katex *) {
+  background: none !important;
+  color: inherit !important;
+}
+html.cfse-restyle #task-statement :not(pre) > code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--cfse-muted) !important;
+  color: inherit !important;
+  font-family: "JetBrains Mono", "SF Mono", Menlo, "Cascadia Mono", Consolas, "Ubuntu Mono", "DejaVu Sans Mono", monospace !important;
+  font-size: 0.9em !important;
+}
+html.cfse-restyle #main-container .btn-pre {
+  border: 0;
+  border-radius: 6px;
+  background: var(--cfse-muted) !important;
+  color: var(--cfse-muted-foreground) !important;
+}
+html.cfse-restyle #main-container .btn-pre:hover {
+  background: var(--cfse-accent) !important;
+  color: var(--cfse-foreground) !important;
+}
+html.cfse-restyle #task-statement :is(blockquote, details, .panel) {
+  border-color: var(--cfse-border) !important;
+  background: none !important;
+}
+html.cfse-restyle #task-statement summary {
+  list-style: none;
+}
+html.cfse-restyle #task-statement summary::before {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 6px;
+  vertical-align: -2px;
+  background: currentColor;
+  mask: ${CHEVRON} center / contain no-repeat;
+  rotate: -90deg;
+}
+html.cfse-restyle #task-statement details[open] > summary::before {
+  rotate: none;
+}
+html.cfse-restyle #main-container :is(.table, .table-bordered) :is(th, td) {
+  border-color: var(--cfse-border) !important;
+}
+html.cfse-restyle #main-container .table-striped > tbody > tr:nth-of-type(odd) {
+  background: color-mix(in srgb, var(--cfse-foreground) 4%, transparent) !important;
+}
+/* Diagrams are drawn for white paper, so give them some in dark themes. */
+html.cfse-restyle[data-cfse-theme="dark"] #task-statement img {
+  padding: 10px;
+  border-radius: 10px;
+  background: #fff;
+}
+
+/* The site's own form, notices and footer */
+html.cfse-restyle #main-container :is(.form-control, .select2-selection) {
+  border-color: var(--cfse-input) !important;
+  background-color: var(--cfse-well) !important;
+  color: var(--cfse-foreground) !important;
+}
+html.cfse-restyle #main-container .select2-selection__rendered {
+  color: inherit !important;
+}
+/* The site's own editor keeps its theme, so a light one is turned around in dark mode. */
+html.cfse-restyle[data-cfse-theme="dark"] #editor:not(.ace_dark) {
+  filter: invert(0.91) hue-rotate(180deg);
+}
+html.cfse-restyle .select2-dropdown {
+  border-color: var(--cfse-border) !important;
+  background: var(--cfse-popover) !important;
+}
+html.cfse-restyle #main-container .alert {
+  border: 1px solid var(--cfse-border) !important;
+  background: var(--cfse-muted) !important;
+  color: var(--cfse-foreground) !important;
+}
+html.cfse-restyle .modal-content {
+  background: var(--cfse-popover) !important;
+}
+html.cfse-restyle .footer,
+html.cfse-restyle .footer a:not(.btn) {
+  color: var(--cfse-faint) !important;
+  font-weight: 400;
+}
+html.cfse-restyle #fixed-server-timer {
+  height: auto;
+  padding: 7px 0 !important;
+  border: 1px solid var(--cfse-border);
+  border-radius: 10px;
+  bottom: 10px;
+  background: var(--cfse-popover) !important;
+  color: var(--cfse-muted-foreground);
+  font-size: 12.5px;
+}
+`;
+
+const ATCODER_PAGE_CSS = SHARED_PAGE_CSS + REFLOW_CSS + RESTYLE_CSS;
+return { ATCODER_PAGE_CSS };
+})();
+
+// --- extension/src/sites.js ---
+const __mod_69 = (() => {
+const { parseProblemPage } = __mod_23;
+const { fetchCfCompilers, fetchSubmissionDetails, pollCodeforces } = __mod_63;
+const { parseTaskPage } = __mod_24;
+const { fetchTaskLanguages, fetchTaskSubmission, pollAtCoder } = __mod_25;
+const { ATCODER_PAGE_CSS } = __mod_68;
+const { CODEFORCES_PAGE_CSS } = __mod_55;
+/**
+ * Everything that differs between the judges. The panel only talks to these.
+ * `languagePatterns` names the list in LANGUAGES that finds a compiler on the site, and
+ * `languageSetting` the setting that remembers the one the user picked. A submission without a verdict
+ * after `openIfUnjudgedAfterMs` is opened in a tab, where the site itself keeps it up to date.
+ */
+const SITES = [
+  {
+    id: 'codeforces',
+    name: 'Codeforces',
+    parse: parseProblemPage,
+    fetchCompilers: (problem) => fetchCfCompilers(problem.submitUrl),
+    poll: pollCodeforces,
+    fetchSubmission: fetchSubmissionDetails,
+    languagePatterns: 'cfMatchPatterns',
+    languageSetting: 'programTypeByLang',
+    pageCss: CODEFORCES_PAGE_CSS,
+    readableScope: '#body',
+    hiddenTestsNote: 'Codeforces hides the tests of this submission, which it does during contests and in some gyms.',
+  },
+  {
+    id: 'atcoder',
+    name: 'AtCoder',
+    parse: parseTaskPage,
+    fetchCompilers: fetchTaskLanguages,
+    poll: pollAtCoder,
+    pollDelayMs: 2500,
+    openIfUnjudgedAfterMs: 30000,
+    fetchSubmission: fetchTaskSubmission,
+    languagePatterns: 'acMatchPatterns',
+    languageSetting: 'atcoderLanguageByLang',
+    pageCss: ATCODER_PAGE_CSS,
+    readableScope: '#task-statement',
+    hiddenTestsNote: 'AtCoder shows the result of each test case, but not its input or output.',
+  },
+];
+
+/** The site and the problem of a page, or null when it is not a problem page. */
+function readPage(doc, url) {
+  for (const site of SITES) {
+    const problem = site.parse(doc, url);
+    if (problem) return { site, problem };
+  }
+  return null;
+}
+return { readPage, SITES };
+})();
+
+// --- extension/src/ocd/reading.js ---
 const __mod_70 = (() => {
-const { extractPreText } = __mod_1;
+const { matchTaskUrl } = __mod_24;
+const { matchProblemUrl } = __mod_23;
+const { readPage } = __mod_69;
+/**
+ * What a judge answered when it was asked for a problem. Codeforces often answers with HTTP 200 and another page: its front page
+ * with a message such as "Rate limit exceeded", for example. Only its own word or a 404 means that there is no such problem.
+ */
+const LIMITED = /rate limit exceeded|too many requests|you are being rate limited/i;
+const NONE = /\bno such (?:problem|contest)\b|\billegal contest id\b/i;
+
+const keyOf = (url) => (matchTaskUrl(url) || matchProblemUrl(url))?.key;
+
+/**
+ * `{ page }`, or `{ code, message, final, seen }`: why there is none, whether asking again is of no use, and what to note in the
+ * console, without anything about the user.
+ */
+function readAnswer(platform, url, { status, url: from, redirected, text }, parse = (html) => new DOMParser().parseFromString(html, 'text/html')) {
+  const { pathname } = new URL(from);
+  const doc = parse(text);
+  const ok = status >= 200 && status < 300;
+  // After a redirect somewhere else, a statement would be one of another problem.
+  const page = ok && keyOf(from) === keyOf(url) && readPage(doc, url);
+  if (page) return { page: { ...page, doc } };
+
+  const isAtCoder = platform === 'AtCoder';
+  const no = (why, code, message, final = false) => ({ code, message, final, seen: { why, status, redirected, to: `/${pathname.split('/')[1]}`, length: text.length } });
+  if (/^\/(?:login|enter)\b/.test(pathname)) return no('login', 'login_required', `Log in to ${platform} to see this problem.`, true);
+  if (status === 429 || LIMITED.test(text)) return no('rate limit', 'network', `${platform} had too many requests from you. Wait a minute, then try again.`, true);
+  const said = [...doc.scripts].some((script) => NONE.test(script.textContent)); // Codeforces shows its messages with a script
+  // On Codeforces the problem can still have its other address.
+  if (status === 404 || said) return no('no such problem', 'not_found', `${platform} has no such problem, or does not show it yet.`, isAtCoder);
+  if (!ok) return no('error', 'network', `${platform} did not send the problem (HTTP ${status}).`);
+  return no('another page', 'network', `${platform} answered with another page instead of the problem. Try again in a moment.`);
+}
+return { readAnswer, keyOf };
+})();
+
+// --- extension/src/ocd/problems.js ---
+const __mod_71 = (() => {
+const { rememberRound } = __mod_4;
+const { problemUrl } = __mod_31;
+const { keyOf } = __mod_70;
+/**
+ * The problems of one page of the site, of which one at a time has its panel there. All of them stay in memory, so going
+ * back to one asks the judge for nothing, and finds the panel as it was left.
+ *
+ * `load(request, url)` reads one: `{ page, answer }`, with the answer for the site. `prepare(page, round)` loads what a panel
+ * needs and resolves to a function that puts it on the page. `tell(message)` is for the site.
+ */
+function createProblems({ load, prepare, tell }) {
+  const opened = new Map(); // address and contest -> { reading, panel }
+  const accounts = new Map(); // judge -> who is signed in there, by the page that was read last
+  let wanted = null; // the last request, or null when the page wants no problem
+  let shown = null; // the panel on the page
+
+  function takeOff() {
+    shown?.leave();
+    shown = null;
+  }
+
+  function read(key, request, url) {
+    if (!opened.has(key)) {
+      const reading = load(request, url).then((read) => {
+        accounts.set(request.platform, read.answer.handle);
+        return read;
+      });
+      opened.set(key, { reading, panel: null });
+      reading.catch(() => opened.delete(key));
+    }
+    return opened.get(key);
+  }
+
+  /** Of several requests in a row only the last one is answered. What the others read is kept all the same. */
+  async function open(request) {
+    wanted = request;
+    const isOutdated = () => wanted !== request;
+    const { platform, round } = request;
+    const url = problemUrl(request);
+    const key = round ? `${url}#${round.id}${round.label || ''}` : url;
+    if (shown !== opened.get(key)?.panel) takeOff();
+    try {
+      if (!chrome.runtime?.id) {
+        // The extension was updated, so nothing can be stored or read any more. The panel tells them, and has a way to save the code
+        const { panel } = opened.get(key) || {};
+        if (!panel) throw Object.assign(new Error('The extension was updated. Reload this page.'), { code: 'network' });
+        tell({ type: 'problem', problem: { ...(await opened.get(key).reading).answer, handle: accounts.get(platform) } });
+        if (!shown && !isOutdated()) {
+          panel.back();
+          shown = panel;
+        }
+        return;
+      }
+      if (round) await rememberRound(keyOf(url), round);
+      const kept = read(key, request, url);
+      const { page, answer } = await kept.reading;
+      // Asked again for the problem they see, without an account: they come back from signing in, perhaps
+      if (shown && shown === kept.panel && !accounts.get(platform)) {
+        const again = await load(request, url).catch(() => null);
+        if (again) accounts.set(platform, again.answer.handle);
+      }
+      if (isOutdated()) return;
+      tell({ type: 'problem', problem: { ...answer, handle: accounts.get(platform) } });
+      if (shown) return; // it was asked for again
+      if (kept.panel) {
+        await kept.panel.catchUp();
+        if (isOutdated()) return;
+        kept.panel.back();
+      } else {
+        const create = await prepare(page, round);
+        if (isOutdated()) return;
+        kept.panel = create();
+      }
+      shown = kept.panel;
+    } catch (err) {
+      console.warn('[CF Side Editor]', err);
+      if (!isOutdated()) tell({ type: 'problem-error', code: err.code || 'network', message: err.message, url });
+    }
+  }
+
+  function close() {
+    wanted = null;
+    takeOff();
+  }
+
+  return { open, close };
+}
+return { createProblems };
+})();
+
+// --- extension/src/ocd/statement.js ---
+const __mod_72 = (() => {
+const { extractPreText } = __mod_23;
 const NOT_FOR_READING = 'script, style, link, .input-output-copier, .btn-copy, .div-btn-copy, .source-code-for-copy';
 const ADDRESSES = ['href', 'src'];
 
@@ -15132,45 +15416,50 @@ return { statementHtml };
 })();
 
 // --- extension/src/ocd/solve.js ---
-const __mod_71 = (() => {
-const { matchTaskUrl } = __mod_2;
-const { matchProblemUrl } = __mod_1;
+const __mod_73 = (() => {
 const { judgeFetch } = __mod_0;
-const { readPage } = __mod_10;
-const { prepareInstallCommand } = __mod_12;
-const { forRound, rememberRound } = __mod_14;
-const { loadCustomTests, loadSettings, loadSnippetPacks, loadTemplates } = __mod_13;
-const { SideEditorPanel } = __mod_68;
-const { OcdPage } = __mod_69;
-const { onPageMessage, problemUrl, tellPage } = __mod_35;
-const { statementHtml } = __mod_70;
+const { prepareInstallCommand } = __mod_2;
+const { forRound } = __mod_4;
+const { loadCustomTests, loadSettings, loadSnippetPacks, loadTemplates } = __mod_3;
+const { SideEditorPanel } = __mod_66;
+const { OcdPage } = __mod_67;
+const { createProblems } = __mod_71;
+const { onPageMessage, otherAddress, tellPage } = __mod_31;
+const { readAnswer } = __mod_70;
+const { statementHtml } = __mod_72;
 /**
  * What the extension does on pages of the OCD site with a problem: reads the problem from the judge, hands it to the page and puts
- * the panel beside it.
+ * the panel beside it. In a contest the site goes from problem to problem without loading a page, as that would end full screen.
  */
 
+const PAUSE_MS = 1500;
 const failure = (code, message) => Object.assign(new Error(message), { code });
 
-/** The judge's page of a problem, or an error with one of the codes of the protocol. */
-async function loadProblem(platform, url) {
-  let res;
+async function ask(platform, url) {
   try {
-    res = await judgeFetch(url, { timeoutMs: 20000, tab: true });
+    const res = await judgeFetch(url, { timeoutMs: 20000, tab: true });
+    const { status, redirected } = res;
+    return { status, redirected, url: res.url, text: await res.text() };
   } catch (err) {
     if (err.code === 'verification_required') throw err;
     if (/context invalidated/i.test(err.message)) throw failure('network', 'The extension was updated. Reload this page.');
     throw failure('network', err.name === 'TimeoutError' ? `${platform} took too long to answer.` : `${platform} could not be reached.`);
   }
-  if (/^\/(?:login|enter)\b/.test(new URL(res.url).pathname)) throw failure('login_required', `Log in to ${platform} to see this problem.`);
-  if (res.status === 404) throw failure('not_found', `${platform} has no such problem, or does not show it yet.`);
-  if (!res.ok) throw failure('network', `${platform} did not send the problem (HTTP ${res.status}).`);
-  const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
-  const page = readPage(doc, url);
-  if (!page) throw failure('not_found', res.redirected ? `${platform} has no such problem, or does not show it to you.` : `${platform} has no statement for this problem that can be shown here.`);
-  return { ...page, doc };
 }
 
-function describe({ platform, contestId, problem: name }, { problem, doc }, url) {
+/** The judge's page of a problem and where it was, or an error with one of the codes of the protocol. */
+async function loadProblem(platform, address) {
+  for (const last of [false, true]) {
+    const url = last ? otherAddress(address) : address;
+    const { page, code, message, final, seen } = readAnswer(platform, url, await ask(platform, url));
+    if (page) return { ...page, url };
+    console.warn('[CF Side Editor] No statement:', JSON.stringify(seen));
+    if (final || last) throw failure(code, message);
+    await new Promise((resolve) => { setTimeout(resolve, PAUSE_MS); });
+  }
+}
+
+function describe({ platform, contestId, problem: name }, { problem, doc, url }) {
   return {
     platform,
     contestId,
@@ -15197,86 +15486,54 @@ function coverUp({ site, problem, doc }, label) {
   };
 }
 
-async function createPanel(read, round) {
+async function prepare(read, round) {
   const label = round?.label;
   const { site, problem: found, doc } = label ? coverUp(read, label) : read;
   const problem = forRound(found, round);
   const [settings, templates, savedTests, snippetPacks] = await Promise.all([loadSettings(), loadTemplates(), loadCustomTests(problem.key), loadSnippetPacks(), prepareInstallCommand()]);
-  const page = new OcdPage();
-  settings.theme = page.mode(); // for this panel only, it is not saved
-  const created = new SideEditorPanel({ site, problem, settings, templates, snippetPacks, doc, page, tests: savedTests ?? problem.samples.map((s) => ({ ...s })), covered: Boolean(label) });
-  page.onMode = (mode) => {
-    if (settings.theme === mode) return;
-    settings.theme = mode;
-    created.paint();
-    created.appearance.render();
+  return () => {
+    const page = new OcdPage();
+    settings.theme = page.mode(); // for this panel only, it is not saved
+    const created = new SideEditorPanel({ site, problem, settings, templates, snippetPacks, doc, page, tests: savedTests ?? problem.samples.map((s) => ({ ...s })), covered: Boolean(label) });
+    page.onMode = (mode) => {
+      if (settings.theme === mode) return;
+      settings.theme = mode;
+      created.paint();
+      created.appearance.render();
+    };
+    return created;
   };
-  return created;
-}
-
-let wanted = null; // what the page wants to show at this moment, or null
-let loaded = null; // { url, page, shown }: a page has one problem, and one panel
-let panel = null;
-let busy = false;
-
-async function open(request) {
-  wanted = request;
-  if (busy) return; // whoever is loading looks at `wanted` when it is done
-  busy = true;
-  const url = problemUrl(request);
-  try {
-    if (request.round) await rememberRound((matchTaskUrl(url) || matchProblemUrl(url)).key, request.round);
-    if (loaded && loaded.url !== url) throw failure('network', 'Reload this page to open another problem.');
-    if (!loaded) {
-      const page = await loadProblem(request.platform, url);
-      loaded = { url, page, shown: describe(request, page, url) };
-    }
-    if (!wanted) return;
-    tellPage({ type: 'problem', problem: loaded.shown });
-    panel ||= await createPanel(loaded.page, request.round);
-    placePanel();
-  } catch (err) {
-    console.warn('[CF Side Editor]', err);
-    if (wanted) tellPage({ type: 'problem-error', code: err.code || 'network', message: err.message, url });
-  } finally {
-    busy = false;
-  }
-}
-
-/** Puts the panel on the page or takes it off, whichever the page wants by now. A submission is followed either way. */
-function placePanel() {
-  if (!panel) return;
-  const { page, host } = panel;
-  const away = !wanted;
-  if (page.away === away) return;
-  if (away && panel.draftTimer) panel.saveDraftNow();
-  page.away = away;
-  if (away) host.remove();
-  else document.documentElement.append(host);
-  panel.toggleOpen(!away);
 }
 
 function startSolve() {
+  if (window.__cfseSolve) return;
   window.__cfseSolve = true; // for bridge.js
-  onPageMessage((message) => {
-    if (message.type === 'open') open(message);
-    if (message.type === 'close') {
-      wanted = null;
-      placePanel();
-    }
+  const problems = createProblems({
+    load: async (request, url) => {
+      const page = await loadProblem(request.platform, url);
+      return { page, answer: describe(request, page) };
+    },
+    prepare,
+    tell: tellPage,
   });
+  onPageMessage((message) => {
+    if (message.type === 'open') problems.open(message);
+    if (message.type === 'close') problems.close();
+  });
+  // Asked for before this script was here
+  if (window.__cfseWaiting) problems.open(window.__cfseWaiting);
 }
 return { startSolve };
 })();
 
 // --- extension/src/content.js ---
-const __mod_72 = (() => {
+const __mod_74 = (() => {
 const { onJudge } = __mod_0;
-const { startSolve } = __mod_71;
-const { readPage } = __mod_10;
-const { prepareInstallCommand } = __mod_12;
-const { loadSettings, loadTemplates, loadCustomTests, loadSnippetPacks } = __mod_13;
-const { SideEditorPanel } = __mod_68;
+const { startSolve } = __mod_73;
+const { readPage } = __mod_69;
+const { prepareInstallCommand } = __mod_2;
+const { loadSettings, loadTemplates, loadCustomTests, loadSnippetPacks } = __mod_3;
+const { SideEditorPanel } = __mod_66;
 async function init() {
   if (window.__cfseInitialized) return;
 

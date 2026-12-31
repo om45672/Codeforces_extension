@@ -56,7 +56,11 @@ export function formatVerdictLabel(verdict, passedTestCount) {
   }
 }
 
-async function pollViaApi(problem, submissionId) {
+/** The clock of this computer can be ahead of the one of Codeforces. */
+const CLOCK_SLACK_MS = 2 * 60 * 1000;
+
+/** Null when it cannot tell. `false`: without an id, nothing was sent since `sentAt` as far as Codeforces says. */
+async function pollViaApi(problem, submissionId, sentAt) {
   if (!problem.handle || problem.kind === 'gym' || problem.kind === 'group' || problem.kind === 'edu') {
     return null;
   }
@@ -67,17 +71,13 @@ async function pollViaApi(problem, submissionId) {
     const data = await res.json();
     if (data?.status !== 'OK' || !Array.isArray(data.result)) return null;
 
-    let sub = null;
-    if (submissionId) {
-      sub = data.result.find((s) => String(s.id) === String(submissionId));
-    }
-    if (!sub) {
-      sub = data.result.find(
-        (s) => String(s.contestId) === String(problem.contestId) &&
-               String(s.problem?.index || '').toUpperCase() === String(problem.index).toUpperCase()
-      );
-    }
-    if (!sub) return null;
+    // A new submission is missing for a moment. An older one to the same problem must never take its place
+    const sub = data.result.find((s) => (submissionId
+      ? String(s.id) === String(submissionId)
+      : String(s.contestId) === String(problem.contestId)
+        && String(s.problem?.index || '').toUpperCase() === String(problem.index).toUpperCase()
+        && s.creationTimeSeconds * 1000 >= sentAt - CLOCK_SLACK_MS));
+    if (!sub) return submissionId ? null : false;
 
     const info = formatVerdictLabel(sub.verdict, sub.passedTestCount);
     return {
@@ -173,12 +173,12 @@ async function pollViaHtml(problem, submissionId) {
   }
 }
 
-export async function pollCodeforces(problem, submissionId) {
-  return (await pollViaApi(problem, submissionId)) || pollViaHtml(problem, submissionId);
+export async function pollCodeforces(problem, submissionId, attempt = 1, sentAt = 0) {
+  return (await pollViaApi(problem, submissionId, sentAt)) ?? pollViaHtml(problem, submissionId);
 }
 
 /** Asks `poll` for the state of a submission until it is judged, waiting `minDelay` ms or more in between. */
-export function startVerdictPolling({ poll, minDelay = 0, problem, submissionId, onUpdate, signal }) {
+export function startVerdictPolling({ poll, minDelay = 0, problem, submissionId, sentAt = 0, onUpdate, signal }) {
   let attempt = 0;
   let stopped = false;
 
@@ -192,7 +192,7 @@ export function startVerdictPolling({ poll, minDelay = 0, problem, submissionId,
   const tick = async () => {
     if (stopped) return;
     attempt++;
-    const status = await poll(problem, submissionId, attempt);
+    const status = await poll(problem, submissionId, attempt, sentAt);
     if (stopped) return;
 
     if (status) {

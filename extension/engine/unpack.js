@@ -26,6 +26,11 @@ async function openKept(recipe) {
   }
 }
 
+/** Throws away what was unpacked. */
+export async function forgetUnpacked() {
+  for (const name of await caches.keys()) if (name.startsWith(KEPT)) await caches.delete(name);
+}
+
 /** A Response with the unpacked file `name` of llvm/. `load` is fetch, or what stands in for it outside a browser. */
 export async function fetchUnpacked(name, load) {
   const get = (file) => load(new URL(`./llvm/${file}`, import.meta.url));

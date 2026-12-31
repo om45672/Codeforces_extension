@@ -8,7 +8,7 @@ import { COMPUTER, EXE, IS_LINUX, IS_MAC, IS_WINDOWS, OWN_GROUP, UTF8_ENV, crash
 import { DEBUG_TIME_FACTOR, debugEnv, debugFlags } from './sanitize.js';
 import { MAX_OUTPUT_BYTES, compareOutputs, failureOf as failureIn, normalizeNewlines, parseDiagnostics, splitFlags, truncateText } from './shared/judging.js';
 import { runTests } from './shared/testing.js';
-import { brokenHeaderFlags, findToolchains, installHint, stackFlags, standardFor } from './toolchains.js';
+import { brokenHeaderFlags, findToolchains, howToInstall, installHint, stackFlags, standardFor } from './toolchains.js';
 
 /**
  * How much longer than its limit a program may take by the clock. macOS checks a new program when it first starts
@@ -35,8 +35,11 @@ let cachedToolchains = null;
 
 export function detectToolchains(forceRefresh = false) {
   if (!cachedToolchains || forceRefresh) {
+    const found = findToolchains();
     cachedToolchains = {
-      ...findToolchains(),
+      ...found,
+      /** For each language that is missing: `{ command }`, `{ page }` or `{ packages }`. */
+      install: Object.fromEntries(Object.keys(found).filter((language) => !found[language].available).map((language) => [language, howToInstall(language)])),
       hasUsrBinTime: fs.existsSync('/usr/bin/time'),
       dataDir: DATA_DIR,
       headersDir: HEADERS_DIR,
@@ -289,7 +292,7 @@ function resolveCompileCommand({ language, fileName, dir, settings, toolchains }
   if (language === 'cpp' || language === 'c') {
     const [tools, requested, name] = language === 'cpp' ? [toolchains.cpp, settings.cppCompiler, 'C++'] : [toolchains.c, settings.cCompiler, 'C'];
     const compiler = tools.options.find((o) => o.path === requested) || tools.options.find((o) => o.path === tools.default);
-    if (!compiler) throw new Error(`No ${name} compiler found on this ${COMPUTER}.${installHint(`${name} compiler`)}`);
+    if (!compiler) throw new Error(`No ${name} compiler found on this ${COMPUTER}.${installHint(language)}`);
     fs.mkdirSync(HEADERS_DIR, { recursive: true });
     return {
       cmd: compiler.path,
@@ -305,12 +308,12 @@ function resolveCompileCommand({ language, fileName, dir, settings, toolchains }
   if (language === 'python') {
     const valid = toolchains.python.options.find((o) => o.path === settings.pythonBin);
     const pythonBin = valid?.path || toolchains.python.default;
-    if (!pythonBin) throw new Error(`No Python 3 interpreter found on this ${COMPUTER}.${installHint('Python')}`);
+    if (!pythonBin) throw new Error(`No Python 3 interpreter found on this ${COMPUTER}.${installHint(language)}`);
     return { cmd: null, args: [], runCmd: pythonBin, runArgs: ['-u', path.join(dir, fileName)], env: {}, compilerLabel: path.basename(pythonBin, EXE) };
   }
 
   if (language === 'java') {
-    if (!toolchains.java.available) throw new Error(`${IS_MAC ? 'Java runtime' : 'Java'} is not installed on this ${COMPUTER}.${installHint('Java')}`);
+    if (!toolchains.java.available) throw new Error(`${IS_MAC ? 'Java runtime' : 'Java'} is not installed on this ${COMPUTER}.${installHint(language)}`);
     return {
       cmd: toolchains.java.javac,
       args: ['-encoding', 'UTF-8', '-d', '.', fileName],

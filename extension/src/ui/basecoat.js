@@ -2,7 +2,7 @@ import { createBasecoat } from '../vendor/basecoat.js';
 
 /**
  * Basecoat's scripts look things up on `document`. This stand-in answers from the panel's shadow
- * tree instead, and hears events both inside the panel and on the page around it.
+ * tree instead, and hears events both inside the panel and on the page around it, as long as the panel is there.
  */
 function scopedDocument(root) {
   const outsideListeners = new WeakMap();
@@ -13,7 +13,7 @@ function scopedDocument(root) {
     getElementById: (id) => root.getElementById(id),
     dispatchEvent: (event) => root.dispatchEvent(event),
     addEventListener(type, listener, options) {
-      const outside = (event) => { if (event.target !== root.host) listener(event); };
+      const outside = (event) => { if (root.host.isConnected && event.target !== root.host) listener(event); };
       outsideListeners.set(listener, outside);
       root.addEventListener(type, listener, options);
       document.addEventListener(type, outside, options);

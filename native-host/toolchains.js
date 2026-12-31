@@ -109,7 +109,7 @@ function windowsPlaces({ env, home }, kind) {
 /** A service of systemd gets a short PATH. */
 const linuxPlaces = ({ home }, kind) => [
   '/usr/local/bin', '/usr/bin', '/bin', '/home/linuxbrew/.linuxbrew/bin', `${home}/.nix-profile/bin`, '/run/current-system/sw/bin',
-  ...(kind === 'java' ? [`${home}/.sdkman/candidates/java/current/bin`, '/usr/lib/jvm/*/bin', '/opt/*/bin'] : []),
+  ...(kind === 'java' ? [`${home}/.sdkman/candidates/java/current/bin`, '/usr/lib/jvm/*/bin', '/usr/lib64/jvm/*/bin', '/opt/*/bin'] : []),
 ];
 
 function foldersFor(system, kind) {
@@ -257,14 +257,56 @@ export function stackFlags(bytes, compiler, platform = process.platform) {
   return [];
 }
 
-const HINTS = {
-  darwin: {},
-  win32: { 'C++ compiler': 'Install GCC from winlibs.com or with MSYS2.', 'C compiler': 'Install GCC from winlibs.com or with MSYS2.', Python: 'Install Python 3 from python.org.', Java: 'Install a JDK, such as Eclipse Temurin.' },
-  linux: { 'C++ compiler': 'Install the package g++ (gcc-c++ on Fedora, gcc on Arch).', 'C compiler': 'Install the package gcc.', Python: 'Install the package python3.', Java: 'Install a JDK, such as the package default-jdk.' },
-};
+// ---- How to get what is missing ----
 
-/** What to install when something is missing, as a sentence with a space before it. */
-export const installHint = (what, platform = process.platform) => {
-  const hint = (HINTS[platform] || HINTS.linux)[what];
-  return hint ? ` ${hint}` : '';
-};
+const WINLIBS = 'winget install BrechtSanders.WinLibs.POSIX.UCRT';
+const WINDOWS = { cpp: WINLIBS, c: WINLIBS, python: 'winget install Python.Python.3.14', java: 'winget install EclipseAdoptium.Temurin.25.JDK' };
+const TEMURIN = 'https://adoptium.net/temurin/releases';
+
+/** The package managers of Linux, in the order of install.sh: the program, what installs with it, and its names for the packages. */
+const MANAGERS = [
+  ['apt-get', 'sudo apt install', { cpp: 'g++', c: 'gcc', python: 'python3', java: 'default-jdk' }],
+  ['dnf', 'sudo dnf install', { cpp: 'gcc-c++', c: 'gcc', python: 'python3', java: 'java-devel' }],
+  ['pacman', 'sudo pacman -S', { cpp: 'gcc', c: 'gcc', python: 'python', java: 'jdk-openjdk' }],
+  ['zypper', 'sudo zypper install', { cpp: 'gcc-c++', c: 'gcc', python: 'python3', java: 'java-21-openjdk-devel' }],
+];
+const PACKAGES = { cpp: 'g++', c: 'gcc', python: 'python3', java: 'a JDK' };
+
+/**
+ * How to install 'cpp', 'c', 'python' or 'java' here: `{ command }` to paste in a terminal, `{ page }` to download it
+ * from, or `{ packages }` for a Linux with another package manager. findToolchains finds what they install without
+ * another step: it looks in the folders they use, also when the PATH of the runner is older.
+ */
+export function howToInstall(language, system = thisSystem) {
+  if (system.platform === 'win32') return { command: WINDOWS[language] };
+  if (system.platform === 'darwin') {
+    // Only the Homebrew of Apple silicon: the one in /usr/local has no JDK for Intel any more.
+    const hasBrew = system.isFile('/opt/homebrew/bin/brew');
+    if (language === 'java') return hasBrew ? { command: 'brew install openjdk' } : { page: TEMURIN };
+    return { command: language === 'python' && hasBrew ? 'brew install python' : 'xcode-select --install' };
+  }
+  const folders = [...pathFolders(system), '/usr/bin'];
+  const [, install, names] = MANAGERS.find(([program]) => folders.some((dir) => system.isFile(path.posix.join(dir, program)))) || [];
+  return install ? { command: `${install} ${names[language]}` } : { packages: PACKAGES[language] };
+}
+
+/** What to do when a language is missing, as a sentence with a space before it. A command comes last, so that it is easy to copy. */
+export function installHint(language, system = thisSystem) {
+  const { command, page, packages } = howToInstall(language, system);
+  if (command) return ` Paste this in a terminal, then try again: ${command}`;
+  return page ? ` Get it from ${page} and try again.` : ` Install ${packages} with the package manager of your system, then try again.`;
+}
+
+/** What install.sh and install.ps1 say at the end when Python or Java is missing, as lines. None when both are there. */
+export function installNote(toolchains, system = thisSystem) {
+  const missing = [['python', 'Python'], ['java', 'Java']].filter(([language]) => !toolchains[language].available);
+  if (!missing.length) return [];
+  const ways = missing.map(([language, name]) => ({ name, ...howToInstall(language, system) }));
+  const what = ways.map(({ command, page, packages }) => command || page || `${packages}, with the package manager of your system`);
+  return [
+    `Optional: ${missing.map(([, name]) => name).join(' and ')} not found on this ${system.platform === 'darwin' ? 'Mac' : 'computer'}. C++ and C run without ${missing.length > 1 ? 'them' : 'it'}.`,
+    `To run ${missing.map(([, name]) => name).join(' or ')} code, ${!ways.every(({ command }) => command) ? 'install' : ways.length > 1 ? 'paste these commands in a terminal, one after the other' : 'paste this in a terminal'}:`,
+    ...ways.map(({ name }, i) => `  ${`${name}:`.padEnd(9)}${what[i]}`),
+    'Then click Run. Nothing has to be restarted.',
+  ];
+}

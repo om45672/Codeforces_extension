@@ -129,6 +129,13 @@ export class SettingsDialog {
         hostReady ? `Connected. ${toolchains?.python?.options?.[0]?.version || 'Python not found'}, Java ${toolchains?.java?.available ? 'found' : 'not installed'}.` : HAS_RUNNER ? html`${builtin ? 'For Python and Java, and to use the compilers of this computer. It is started once in' : 'Not running. Start it once in'} ${TERMINAL}:<br /><code>${installCmd()}</code>` : NO_RUNNER,
         html`<div class="cfse-pair">${!hostReady && HAS_RUNNER && html`<button type="button" class="btn" data-variant="outline" data-copy-install>${icon('copy')}Copy command</button>`}<button type="button" class="btn" data-variant="outline" data-ping>${icon('reset')}${hostReady ? 'Check again' : 'Retry'}</button></div>`
       )}
+      ${hostReady && ['python', 'java'].map((language) => {
+        const { command, page, packages } = toolchains?.install?.[language] || {}; // older runners do not say it
+        if (!command && !page && !packages) return '';
+        const name = language === 'java' ? 'Java' : 'Python';
+        return row(`${name} is not installed`, command ? html`Paste this in ${TERMINAL}, then press Check again:<br /><code>${command}</code>` : page ? html`Get it from <a href="${page}" target="_blank" rel="noopener">${new URL(page).host}</a>, then press Check again.` : `Install ${packages} with the package manager of your system, then press Check again.`,
+          command ? html`<button type="button" class="btn" data-variant="outline" data-copy-command="${command}">${icon('copy')}Copy command</button>` : '');
+      })}
       ${row('Limits for this problem', 'Milliseconds and megabytes. Taken from the page unless you change them.', html`<div class="cfse-pair">
         <input type="number" class="input" data-limit="timeLimitMs" aria-label="Time limit in milliseconds" min="100" max="30000" step="100" value="${problem.timeLimitMsOverride || problem.timeLimitMs}" />
         <input type="number" class="input" data-limit="memoryLimitMb" aria-label="Memory limit in megabytes" min="16" max="2048" value="${problem.memoryLimitMbOverride || problem.memoryLimitMb}" /></div>`)}
@@ -184,6 +191,8 @@ export class SettingsDialog {
       panel.library.open(button.dataset.library);
     } else if ('copyInstall' in button.dataset) {
       copyFrom(button, installCmd());
+    } else if (button.dataset.copyCommand) {
+      copyFrom(button, button.dataset.copyCommand);
     } else if ('ping' in button.dataset) {
       button.disabled = true;
       await panel.pingHost(true);

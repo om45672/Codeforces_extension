@@ -17,7 +17,13 @@ export function withRound(rounds, key, { id, endsAt }, now = Date.now()) {
 
 export const latestEnd = (rounds, key, now = Date.now()) => Math.max(0, ...Object.entries(rounds).filter(([id, end]) => id.startsWith(`${key}#`) && end > now).map(([, end]) => end));
 
-export const rememberRound = async (key, round) => saveValue(STORE, withRound(await loadValue(STORE, {}), key, round));
+let line = Promise.resolve();
+/** One after the other: two problems opened in a row would undo each other. */
+export function rememberRound(key, round) {
+  const mine = line.then(async () => saveValue(STORE, withRound(await loadValue(STORE, {}), key, round)));
+  line = mine.catch(() => {});
+  return mine;
+}
 
 /** When the contest with this problem ends, or 0 when there is none now. */
 export const roundEnd = async (key) => latestEnd(await loadValue(STORE, {}).catch(() => ({})), key); // it fails when the extension was reloaded

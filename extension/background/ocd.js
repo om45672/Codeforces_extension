@@ -143,6 +143,13 @@ self.cfseHandlers ??= {};
     return { ok: true };
   };
 
+  /** The page went to a problem without being loaded, so the manifest did not bring what opens one. Loading it would end full screen. */
+  self.cfseHandlers['cfse:ocd-solve'] = async (_msg, sender) => {
+    if (!isOcd(pageOf(sender)) || !sender.documentId) return { ok: false };
+    await chrome.scripting.executeScript({ target: { tabId: sender.tab.id, documentIds: [sender.documentId] }, files: ['dist/content.js'], injectImmediately: true });
+    return { ok: true };
+  };
+
   /** An accepted verdict on a judge's own page. Answers once the site was told, or could not be. */
   self.cfseHandlers['cfse:ocd-solved'] = async (msg, sender) => {
     const report = isJudge(pageOf(sender)) && cleanReport(msg.report);

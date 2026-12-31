@@ -7,7 +7,7 @@ import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { dataDir } from './helpers.mjs';
 import { installCommand } from '../../extension/src/state/platform.js';
-import { EXTENSION_ID, ROOT, checkRunning, executable, freePort, ping, stopped, tokenIn } from './install-helpers.mjs';
+import { EXTENSION_ID, ROOT, checkNote, checkRunning, executable, freePort, ping, stopped, tokenIn } from './install-helpers.mjs';
 
 /**
  * Runs install.ps1, uninstall.ps1 and site/install.ps1 for a made-up user, in Windows PowerShell 5.1 and PowerShell 7.
@@ -202,6 +202,7 @@ for (const shell of SHELLS) {
     assert.equal(fs.readFileSync(path.join(folder, 'extension/local-token.json'), 'utf8'), `{\n  "token": "${token}"\n}\n`, 'no byte order mark');
     assert.equal(await ping(me.port, token), 200);
     assert.equal(await ping(me.port, 'wrong'), 401);
+    await checkNote(me.port, token, first.out);
     assert.equal(await ping(me.port, token, 'a'.repeat(32)), 403);
     const command = await me.atLogon();
     assert.match(command, /^"[^"]*conhost\.exe" --headless "[^"]+" "[^"]+keepalive\.js"$/);

@@ -25,6 +25,8 @@ const CONSOLE_IDLE = `${keyLabel("⌘'")} runs your code, and you type its input
 /** Test data ends with a newline. The fields hide it, because it looks like an empty line there. */
 const forField = (text) => text.replace(/\n$/, '');
 const fromField = (text) => (text && !text.endsWith('\n') ? `${text}\n` : text);
+/** The pane that ran something last. Only its long outputs are still there. */
+let lastToRun = null;
 const isFailure = (verdict) => Boolean(verdict) && !['AC', 'RAN', 'RUNNING'].includes(verdict);
 
 export const mark = (verdict) => {
@@ -291,7 +293,9 @@ export class TestsPane {
   async fullOutput(id) {
     const { actual, actualTruncated } = this.results.get(id);
     if (!actualTruncated) return actual;
-    const res = await this.panel.daemon(`/run/output?testId=${encodeURIComponent(id)}`, null, { builtin: this.current?.builtin });
+    const res = lastToRun === this
+      ? await this.panel.daemon(`/run/output?testId=${encodeURIComponent(id)}`, null, { builtin: this.current?.builtin })
+      : { ok: false, error: 'The full output is gone. Run the test again.' };
     if (res?.ok && res.output.length <= MAX_EXPECTED_CHARS) return res.output;
     this.panel.toast({
       title: 'This output is too long to keep',
@@ -374,6 +378,8 @@ export class TestsPane {
     const code = panel.editor.getValue();
     const runId = `run_${Date.now()}`;
     this.runId = runId;
+    this.lastRunId = runId;
+    lastToRun = this;
     this.targets = targets;
     panel.setMinimized(false);
     panel.editor.clearDiagnostics();

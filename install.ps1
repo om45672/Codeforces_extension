@@ -212,10 +212,12 @@ if ($pong) {
     Write-Host "Runner daemon is running on http://127.0.0.1:$port"
     if (-not $pong.toolchains.cpp.available) {
         Write-Host ''
-        Write-Host 'No C++ compiler found. To run C++ tests, install one, then run this again:'
+        Write-Host 'No C++ compiler found. That is fine, as C++ and C run inside the extension. To use your own, install one:'
         Write-Host '  winget install BrechtSanders.WinLibs.POSIX.UCRT      GCC, which also has <bits/stdc++.h>'
         Write-Host 'or get MSYS2 from https://www.msys2.org and run in it: pacman -S mingw-w64-ucrt-x86_64-gcc'
     }
+    # Only a note, when Python or Java is missing
+    try { & $node.File (Join-Path $PSScriptRoot 'native-host\missing.js') $port $tokenFile } catch { $null = $_ }
 } else {
     $log = Join-Path $dataDir 'daemon.err.log'
     [Console]::Error.WriteLine("WARNING: Daemon did not respond yet. Check $log")

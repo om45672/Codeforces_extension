@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
-import { browserFailure, checkArgs, diagnosticsIn, hasMain, programArgs, readable } from '../../extension/engine/compile.js';
+import { browserFailure, checkArgs, diagnosticsIn, hasMain, headerFor, PRECOMPILED, programArgs, readable, refusesHeader, withHeader } from '../../extension/engine/compile.js';
 import { connectStacks, deepenStack, limitMemory } from '../../extension/engine/deepStack.js';
 import { fetchUnpacked, unxz } from '../../extension/engine/unpack.js';
 import { importsFor, Output, systemCalls } from '../../extension/engine/wasi.js';
@@ -180,14 +180,49 @@ test('what was unpacked is kept until the next version, and a full disk does not
   }
 });
 
+// ---- Headers compiled ahead ----
+
+test('code gets a header compiled ahead only when it begins with that one', () => {
+  const nameFor = (code, more = {}) => headerFor({ language: 'cpp', code, settings: {}, ...more })?.key.split(' ')[0];
+  for (const code of [
+    '#include <bits/stdc++.h>\nint main() {}',
+    '\ufeff\n// mine\n/* and\n * more */\n#pragma GCC optimize("O3")\n#  include<bits/stdc++.h>',
+    '#include <iostream>\n#include <ext/pb_ds/assoc_container.hpp> // set\n#include <bits/stdc++.h>\n',
+  ]) assert.equal(nameFor(code), 'std', code);
+  assert.equal(nameFor('#include <vector>\n#include <iostream>\nint main() {}'), 'iostream');
+  assert.equal(nameFor('#include "testlib.h"\n'), 'testlib');
+  for (const code of ['#define int long long\n#include <bits/stdc++.h>', '#include <vector>\n#include <cstdio>\n', '// #include <bits/stdc++.h>\n#include <map>', 'int main() {}', '#ifdef X\n#include <iostream>\n#endif', '']) assert.equal(nameFor(code), undefined, code);
+  assert.equal(nameFor('#include <bits/stdc++.h>\n', { language: 'c' }), undefined);
+  const keyOf = (settings, tool) => headerFor({ language: 'cpp', code: '#include <iostream>\n', settings, tool }).key;
+  const keys = [keyOf({}), keyOf({ cppStd: 'c++17' }), keyOf({ debugMode: true }), keyOf({ defineLocal: false }), keyOf({ compileFlags: '-DX=1' }), keyOf({}, true)];
+  assert.equal(new Set(keys).size, keys.length, 'other flags need another header');
+  assert.equal(keyOf({ cppStd: 'c++23', compileFlags: '-static' }), keys[0]);
+});
+
+test('a header that Clang refuses is not a mistake in the code', () => {
+  assert.ok(refusesHeader("error: OptimizationLevel differs in precompiled file 'header.pch' vs. current file\n1 error generated.\n"));
+  assert.ok(!refusesHeader('solution.cpp:1:9: error: no member named PCH\n    1 | error: PCH\n'));
+});
+
 // ---- The compiler ----
 
-async function compile(code, settings = {}, language = 'cpp') {
+const headers = new Map(); // key -> bytes, made here as the extension makes them
+
+async function headerOf(runClang, request) {
+  const { key, args } = headerFor(request);
+  if (!headers.has(key)) headers.set(key, (await runClang(args, {}, { fetchProgress() {} }))[PRECOMPILED]);
+  return headers.get(key);
+}
+
+/** With `ahead` it uses a header that was compiled before. */
+async function compile(code, settings = {}, language = 'cpp', ahead = false) {
   const { runClang } = await import('../../extension/engine/llvm/bundle.js');
   let said = '';
   const decoder = new TextDecoder();
   const stderr = (bytes) => { if (bytes) said += decoder.decode(bytes, { stream: true }); };
-  const files = await runClang(programArgs({ language, settings }), { [language === 'c' ? 'solution.c' : 'solution.cpp']: code }, { stderr, fetchProgress() {} }).catch((error) => { throw new Error(`${error.message}\n${said}`); });
+  const args = programArgs({ language, settings });
+  const header = ahead && await headerOf(runClang, { language, code, settings });
+  const files = await runClang(header ? withHeader(args) : args, { [language === 'c' ? 'solution.c' : 'solution.cpp']: code, ...(header ? { [PRECOMPILED]: header } : {}) }, { stderr, fetchProgress() {} }).catch((error) => { throw new Error(`${error.message}\n${said}`); });
   return WebAssembly.compile(limitMemory(deepenStack(files['program.wasm']), 1024 ** 3));
 }
 
@@ -272,4 +307,204 @@ test('the debug mode says what is wrong and where', needsCompiler, async () => {
 test('C, and mistakes in the code', needsCompiler, async () => {
   assert.equal((await execute(await compile('#include <stdio.h>\nint main(void) { int a; scanf("%d", &a); printf("%d %.2Lf", a * 2, 1.5L); }', {}, 'c'), '21')).out, '42 1.50');
   await assert.rejects(compile('int main() { return x; }'), /solution\.cpp:1:21: error: use of undeclared identifier 'x'/);
+});
+
+test('a header compiled ahead changes nothing but the time', needsCompiler, async () => {
+  const code = `#include <bits/stdc++.h>
+#include <ext/pb_ds/assoc_container.hpp>
+#include <ext/pb_ds/tree_policy.hpp>
+using namespace std;
+using namespace __gnu_pbds;
+template <> struct std::hash<pair<int, int>> { size_t operator()(const pair<int, int> &p) const { return p.first * 31 + p.second; } };
+int main() {
+  tree<int, null_type, less<int>, rb_tree_tag, tree_order_statistics_node_update> s;
+  for (int i = 0; i < 9; i++) s.insert(i * 3);
+  unordered_map<pair<int, int>, int> m; m[{1, 2}] = 3;
+  int a; while (cin >> a) cout << s.order_of_key(a) + m[{1, 2}] << '\\n';
+#ifdef LOCAL
+  cout << "local\\n";
+#endif
+}`;
+  for (const cppStd of ['c++17', 'c++20', 'c++23']) {
+    const [plain, ahead] = [await compile(code, { cppStd }), await compile(code, { cppStd }, 'cpp', true)];
+    assert.deepEqual(await execute(ahead, '5 100'), { out: '5\n12\nlocal\n', err: '', trap: '' });
+    assert.deepEqual(await execute(plain, '5 100'), await execute(ahead, '5 100'));
+  }
+  const messages = async (wrong, ahead) => compile(wrong, {}, 'cpp', ahead).then(() => '', (error) => error.message);
+  for (const wrong of ['#include <bits/stdc++.h>\nint main() { std::vector<int> v; v.push_bakc(1); return x; }', '#include <iostream>\nstruct A {};\nint main() { A a; std::cin >> a; sqrtt(2); std::sort(1); }']) {
+    const said = await messages(wrong, true);
+    assert.match(said, /solution\.cpp:\d+:\d+: error/);
+    assert.equal(said, await messages(wrong, false));
+  }
+});
+
+test('the worker of the compiler: headers, a refused one, and one it makes', needsCompiler, async () => {
+  const real = { fetch: globalThis.fetch, postMessage: globalThis.postMessage, caches: globalThis.caches };
+  const answers = new Map();
+  const stores = new Map([['cfse-headers-old', new Map()], ['another', new Map()]]);
+  let isFull = true;
+  globalThis.fetch = async (url) => new Response(fs.readFileSync(url));
+  globalThis.postMessage = (data) => answers.get(data.id)(data);
+  globalThis.onmessage = null;
+  globalThis.caches = {
+    keys: async () => [...stores.keys()],
+    delete: async (name) => stores.delete(name),
+    async open(name) {
+      if (!stores.has(name)) stores.set(name, new Map());
+      const store = stores.get(name);
+      return {
+        keys: async () => [...store.keys()],
+        delete: async (key) => store.delete(key),
+        match: async (key) => store.get(key)?.clone(),
+        async put(key, response) { if (isFull) throw new Error('QuotaExceededError'); store.set(key, response); },
+      };
+    },
+  };
+  try {
+    await import('../../extension/engine/compileWorker.js');
+    let id = 0;
+    const ask = (message) => new Promise((resolve) => { answers.set(id += 1, resolve); globalThis.onmessage({ data: { id, ...message } }); });
+    const job = (settings) => {
+      const request = { language: 'cpp', code: '#include <iostream>\nint main() { std::cout << X; }', settings: { compileFlags: '-DX=7', ...settings } };
+      return { args: programArgs(request), files: { 'solution.cpp': request.code }, memoryBytes: 1e9, header: headerFor(request) };
+    };
+    const modules = {};
+    for (const name of ['llvm.core.wasm', 'llvm.core2.wasm', 'llvm.core3.wasm', 'llvm.core4.wasm']) modules[name] = await WebAssembly.compileStreaming(name === 'llvm.core.wasm' ? fetchUnpacked(name, fetch) : new Response(fs.readFileSync(at(`extension/engine/llvm/${name}`)), { headers: { 'content-type': 'application/wasm' } }));
+    globalThis.onmessage({ data: { modules } });
+    const first = await ask(job());
+    assert.deepEqual([first.ok, first.lacksHeader], [true, true]);
+    assert.equal((await execute(first.module)).out, '7');
+    assert.deepEqual([...stores.keys()].map((name) => name.replace(/-\w{64}$/, '')), ['another', 'cfse-headers'], 'those of another compiler are gone');
+    assert.equal((await ask({ make: job().header })).ok, false, 'on a full disk it is not kept');
+    const second = await ask(job());
+    assert.deepEqual([second.ok, second.lacksHeader, (await execute(second.module)).out], [true, false, '7']);
+    isFull = false;
+    for (let i = 0; i < 7; i += 1) [...stores.values()].at(-1).set(`older ${i}`, new Response(''));
+    for (const flags of ['-DX=1', '-DX=2']) assert.ok((await ask({ make: job({ compileFlags: flags }).header })).ok);
+    assert.equal([...stores.values()].at(-1).size, 8, 'only the latest are kept');
+    // The header of the usual flags does not fit these
+    const wrong = await ask({ ...job({ compileFlags: '-DX=7 -O1' }), header: job({ compileFlags: '' }).header });
+    assert.deepEqual([wrong.ok, wrong.said, (await execute(wrong.module)).out], [true, '', '7']);
+  } finally {
+    Object.assign(globalThis, real);
+  }
+});
+
+// ---- What is compiled when ----
+// Last, as headers.js remembers the storage it found first
+
+/** Takes the place of a worker of the browser. `answer` gets each job and returns what the worker says, or a promise of it. */
+function pretendWorkers(answer) {
+  const jobs = [];
+  const real = Object.fromEntries(['Worker', 'fetch', 'caches', 'location'].map((name) => [name, globalThis[name]]));
+  const { compileStreaming } = WebAssembly;
+  globalThis.Worker = class {
+    postMessage(message) {
+      if (message.modules) return;
+      jobs.push({ message, worker: this });
+      Promise.resolve(answer(message)).then((said) => { if (said && !this.isGone) this.onmessage({ data: { id: message.id, ok: true, said: '', broken: false, module: {}, ...said } }); });
+    }
+
+    terminate() { this.isGone = true; }
+  };
+  globalThis.fetch = async () => new Response('{}');
+  globalThis.location = { protocol: 'chrome-extension:' };
+  // The compiler is unpacked, and no header was made yet
+  globalThis.caches = { keys: async () => [], open: async () => ({ match: async (key) => (key.startsWith('https://compiler') ? new Response('') : undefined) }) };
+  WebAssembly.compileStreaming = async () => null;
+  return { jobs, restore() { Object.assign(globalThis, real); WebAssembly.compileStreaming = compileStreaming; } };
+}
+
+async function arrived(jobs, count) {
+  for (let i = 0; jobs.length < count; i += 1) {
+    assert.ok(i < 1000, `only ${jobs.length} of ${count} jobs`);
+    await new Promise(setImmediate);
+  }
+}
+
+test('a run does not wait for a check, and the same code is compiled once', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { jobs, restore } = pretendWorkers(({ args }) => (args.includes('-fsyntax-only') ? null : {}));
+  try {
+    const { check, compileProgram, isIdle } = await import('../../extension/engine/programs.js?policy');
+    const request = { language: 'cpp', code: '#include <iostream>\nint main() {}', settings: {} };
+    const checking = check(request);
+    assert.ok((await compileProgram(request)).ok);
+    assert.deepEqual(await checking, { ok: false, outdated: true });
+    assert.ok(jobs[0].worker.isGone && jobs[1].worker !== jobs[0].worker);
+    assert.ok((await compileProgram(request)).ok);
+    assert.equal(jobs.length, 2, 'nothing was compiled for the same code');
+    await compileProgram({ ...request, settings: { cppStd: 'c++17' } });
+    assert.equal(jobs.length, 3);
+    assert.ok(isIdle());
+  } finally {
+    restore();
+  }
+});
+
+test('a header for unusual flags is made once, after the run', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { jobs, restore } = pretendWorkers(({ make }) => (make ? { ok: false } : { lacksHeader: true }));
+  try {
+    const { compileProgram } = await import('../../extension/engine/programs.js?making');
+    const run = (code) => compileProgram({ language: 'cpp', code: `#include <iostream>\nint main() { ${code} }`, settings: { compileFlags: '-O3' } });
+    await run('');
+    assert.equal(jobs.length, 1);
+    t.mock.timers.tick(5000);
+    await arrived(jobs, 2);
+    assert.match(jobs[1].message.make.key, /^iostream .*-O3/);
+    await new Promise(setImmediate);
+    await run('return 0;');
+    t.mock.timers.tick(5000);
+    assert.equal(jobs.length, 3, 'it failed, so it is not tried again');
+  } finally {
+    restore();
+  }
+});
+
+test('after installing, the usual headers are made, and a run does not wait for that', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let prompt = true;
+  const { jobs, restore } = pretendWorkers(({ make }) => (!make || prompt ? {} : null));
+  try {
+    const { compileProgram, prepare } = await import('../../extension/engine/programs.js?prepare');
+    await prepare({ cppStd: 'c++20' });
+    assert.deepEqual(jobs.map(({ message }) => message.make.key.match(/^(\w+) .*-std=(\S+)/).slice(1)), [['std', 'c++20'], ['iostream', 'c++20']]);
+    prompt = false;
+    const preparing = prepare({});
+    await arrived(jobs, 3);
+    assert.ok((await compileProgram({ language: 'cpp', code: 'int main() {}' })).ok);
+    await preparing;
+    assert.ok(jobs[2].worker.isGone && jobs[3].message.files);
+    prompt = true;
+    t.mock.timers.tick(5000);
+    await arrived(jobs, 6);
+    assert.deepEqual(jobs.slice(4).map(({ message }) => message.make.key.split(' ')[0]), ['std', 'iostream']);
+  } finally {
+    restore();
+  }
+});
+
+test('a header that is gone is made again, but never while a program runs', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { jobs, restore } = pretendWorkers(({ make }) => (make ? {} : { lacksHeader: true }));
+  try {
+    const { compileProgram, runProgram } = await import('../../extension/engine/programs.js?again');
+    const makes = () => jobs.filter(({ message }) => message.make).length;
+    const later = async () => { t.mock.timers.tick(3000); for (let i = 0; i < 50; i += 1) await new Promise(setImmediate); };
+    const build = (n) => compileProgram({ language: 'cpp', code: `#include <iostream>\nint main() { return ${n}; }`, settings: { compileFlags: '-DAGAIN' } });
+    const { plan } = await build(1);
+    const controller = { stops: new Set() };
+    const ran = runProgram({ ...plan, module: {} }, '', { timeoutMs: 60_000, controller });
+    await later();
+    assert.equal(makes(), 0);
+    for (const stop of controller.stops) stop();
+    await ran;
+    await later();
+    assert.equal(makes(), 1);
+    for (let n = 2; n < 12; n += 1) { await build(n); await later(); }
+    assert.equal(makes(), 5, 'not for ever');
+  } finally {
+    restore();
+  }
 });

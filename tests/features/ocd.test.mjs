@@ -321,6 +321,30 @@ test('a check that does not pass is for the user, whose tab stays and is used ag
   assert.deepEqual(tabs.log.slice(2), [`read ${url}`], 'no second tab, and it is not closed');
 });
 
+test('a page that is still a check in the tab is never taken for the page of the problem', async () => {
+  const url = 'https://codeforces.com/problemset/problem/4/A';
+  for (const page of [{ text: '<p>Please wait. Your browser is being checked.</p>' }, { text: '<script>document.cookie="RCPC="+x</script>' }, { text: '', checked: true }]) {
+    const tabs = fakeTabs(0);
+    const run = tabs.run;
+    tabs.run = async (job) => { const found = await run(job); return job.args.length ? { ...found, ...page } : found; };
+    const w = worker({ answers: [{ text: '<p>Your browser is being checked. It may take a few seconds...</p>' }], tabs });
+    assert.equal((await w.ask('cfse:judge-page', { url, tab: true })).code, 'verification_required');
+    assert.deepEqual(tabs.log.slice(1), [`read ${url}`, `update ${JSON.stringify({ active: true, url })}`], 'the user gets the page with the check');
+  }
+});
+
+test('the site can go to a problem without loading the page: the panel is brought to that page only', async () => {
+  const jobs = [];
+  const w = worker({ tabs: { run: async (job) => { jobs.push(plain(job)); } } });
+  const url = `${SITE}/rounds/12`;
+  assert.deepEqual(await w.ask('cfse:ocd-solve', {}, url, { documentId: 'D' }), { ok: true });
+  assert.deepEqual(jobs, [{ target: { tabId: 1, documentIds: ['D'] }, files: ['dist/content.js'], injectImmediately: true }]);
+  for (const [from, more] of [[TASK], ['https://evil.example/'], [url, { frameId: 2 }], [url, { tab: undefined }], [url, { id: 'another extension' }], [url, { documentId: undefined }]]) {
+    assert.equal((await w.ask('cfse:ocd-solve', {}, from, { documentId: 'D', ...more })).ok, false);
+  }
+  assert.equal(jobs.length, 1);
+});
+
 test('what nobody clicked on opens no tab, such as the updates of a verdict', async () => {
   const tabs = fakeTabs(0);
   const w = worker({ answers: [CHECK(), new Error('offline')], tabs });
@@ -488,6 +512,11 @@ test('in a contest other tabs and windows send them back, until it ends or they 
 
   assert.equal(await b.go(1, 'https://example.com/'), `${SITE}/rounds/3`, 'nor does the tab itself go elsewhere');
   assert.equal(await b.go(1, `${SITE}/login`), `${SITE}/login`, 'but the site may show all its pages');
+
+  const before = [b.told.length, plain(b.session)];
+  for (const path of ['solve/B', 'solve/A']) assert.equal(await b.go(1, `${SITE}/rounds/3/${path}`), `${SITE}/rounds/3/${path}`);
+  assert.deepEqual([b.told.length, plain(b.session)], before, 'going from problem to problem is no event at all');
+  assert.equal(await b.show(2), 1);
 
   await b.ask('cfse:ocd-unlock', {}, `${SITE}/rounds/3`);
   assert.equal(await b.show(2), 2);

@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { execFile, execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { dataDir, run } from './helpers.mjs';
 
 const { crashReason, killTree, moveIntoPlace, onPath, pathWith, removeFolder, startProgram, whyRefused } = await import('../../native-host/platform.js');
-const { describeCompiler, findToolchains, installHint, stackFlags, standardFor } = await import('../../native-host/toolchains.js');
+const { describeCompiler, findToolchains, howToInstall, installHint, installNote, stackFlags, standardFor } = await import('../../native-host/toolchains.js');
 const { endedByTimeLimit, measureHelper, withLimits } = await import('../../native-host/measure.js');
 const { compileFlags, compileProgram, createController, detectToolchains, endOf, failureOf, keepAwake, mathLibrary, parseDiagnostics, runProgram, splitFlags } = await import('../../native-host/runner.js');
 const { withoutFolder } = await import('../../native-host/routes/stress.js');
@@ -222,10 +223,87 @@ test('messages of compilers on Windows point to the right line', () => {
   assert.equal(withoutFolder(`${dir}\\brute\\solution.cpp:1:2: error\nC:/Users/Ada (L)/Temp/cf-side-editor-stress-aB1/brute/solution.cpp:2`, dir), 'solution.cpp:1:2: error\nsolution.cpp:2');
 });
 
-test('what to install is said for this system', () => {
-  assert.match(installHint('C++ compiler', 'win32'), /^ Install GCC/);
-  assert.match(installHint('C++ compiler', 'linux'), /g\+\+/);
-  assert.equal(installHint('C++ compiler', 'darwin'), '');
+const BREW = '/opt/homebrew/bin/brew';
+/** A made-up system on which nothing is installed but these programs. */
+const bare = (platform, ...files) => system(platform, { programs: Object.fromEntries(files.map((file) => [file, ''])) });
+
+test('what is missing comes with the command that installs it on this system', () => {
+  const commands = (on) => ['cpp', 'c', 'python', 'java'].map((language) => howToInstall(language, on).command);
+  assert.deepEqual(commands(bare('win32')), ['winget install BrechtSanders.WinLibs.POSIX.UCRT', 'winget install BrechtSanders.WinLibs.POSIX.UCRT', 'winget install Python.Python.3.14', 'winget install EclipseAdoptium.Temurin.25.JDK']);
+  assert.deepEqual(commands(bare('darwin', BREW)), ['xcode-select --install', 'xcode-select --install', 'brew install python', 'brew install openjdk']);
+  assert.deepEqual(commands(bare('linux', '/usr/bin/apt-get')), ['sudo apt install g++', 'sudo apt install gcc', 'sudo apt install python3', 'sudo apt install default-jdk']);
+  assert.deepEqual(commands(bare('linux', '/usr/bin/dnf')).slice(2), ['sudo dnf install python3', 'sudo dnf install java-devel']);
+  assert.deepEqual(commands(bare('linux', '/usr/bin/pacman')).slice(2), ['sudo pacman -S python', 'sudo pacman -S jdk-openjdk']);
+  assert.deepEqual(commands(bare('linux', '/usr/bin/zypper')).slice(2), ['sudo zypper install python3', 'sudo zypper install java-21-openjdk-devel']);
+
+  for (const without of [bare('darwin'), bare('darwin', '/usr/local/bin/brew')]) {
+    assert.equal(howToInstall('python', without).command, 'xcode-select --install');
+    assert.match(howToInstall('java', without).page, /^https:\/\/adoptium\.net\//);
+  }
+  assert.deepEqual(howToInstall('java', bare('linux')), { packages: 'a JDK' });
+});
+
+test('the hint ends with the command, and the note names only what is missing', () => {
+  assert.equal(installHint('java', bare('darwin', BREW)), ' Paste this in a terminal, then try again: brew install openjdk');
+  assert.match(installHint('java', bare('darwin')), /^ Get it from https:\S+ and try again\.$/);
+  assert.match(installHint('python', bare('linux')), /^ Install python3 with the package manager/);
+
+  const note = (on, python, java) => installNote({ python: { available: python }, java: { available: java } }, on);
+  assert.deepEqual(note(bare('darwin', BREW), true, true), []);
+  assert.deepEqual(note(bare('darwin', BREW), true, false), [
+    'Optional: Java not found on this Mac. C++ and C run without it.',
+    'To run Java code, paste this in a terminal:',
+    '  Java:    brew install openjdk',
+    'Then click Run. Nothing has to be restarted.',
+  ]);
+  const both = note(bare('win32'), false, false).join('\n');
+  assert.match(both, /Python and Java not found on this computer/);
+  assert.match(both, /^ {2}Python: {2}winget install Python\.Python\.3\.14$/m);
+  assert.match(both, /^ {2}Java: {4}winget install EclipseAdoptium\.Temurin\.25\.JDK$/m);
+  assert.match(note(bare('darwin'), false, false).join('\n'), /install:\n {2}Python: {2}xcode-select --install\n {2}Java: {4}https:/);
+});
+
+test('missing.js asks the runner, prints the note, and never fails', async () => {
+  const tokenFile = path.join(dataDir, 'token of missing.js');
+  fs.writeFileSync(tokenFile, 'secret\n');
+  let java = false;
+  const runner = http.createServer((req, res) => {
+    assert.equal(req.headers['x-cfse-token'], 'secret');
+    res.end(JSON.stringify({ toolchains: { python: { available: true }, java: { available: java } } }));
+  });
+  await new Promise((resolve) => runner.listen(0, '127.0.0.1', resolve));
+  const { port } = runner.address();
+  const say = () => new Promise((resolve) => {
+    execFile(process.execPath, [fileURLToPath(new URL('../../native-host/missing.js', import.meta.url)), String(port), tokenFile], (error, stdout, stderr) => resolve([error, stdout, stderr]));
+  });
+  const [error, note] = await say();
+  assert.equal(error, null);
+  assert.match(note, /^\nOptional: Java not found on this [^]*\n {2}Java: {4}\S/);
+  java = true;
+  assert.deepEqual(await say(), [null, '', '']);
+  runner.closeAllConnections();
+  await new Promise((resolve) => runner.close(resolve));
+  assert.deepEqual(await say(), [null, '', ''], 'no runner, no note');
+});
+
+test('what these commands install is found by a runner that still has the PATH from before', () => {
+  const home = 'C:\\Users\\Ada L\\AppData\\Local\\Programs\\Python\\Python314\\python.exe';
+  const jdk = 'C:\\Program Files\\Eclipse Adoptium\\jdk-25.0.5.8-hotspot\\bin';
+  const windows = findToolchains(system('win32', { env: { Path: 'C:\\Windows' }, programs: { [home]: python('3.14.9', home), [`${jdk}\\java.exe`]: 'openjdk version "25.0.5"', [`${jdk}\\javac.exe`]: 'javac 25.0.5' } }));
+  assert.equal(windows.python.default, home);
+  assert.equal(windows.java.javac, `${jdk}\\javac.exe`);
+
+  const pair = (dir) => ({ [`${dir}/java`]: 'openjdk version "27"', [`${dir}/javac`]: 'javac 27' });
+  // Homebrew puts openjdk in no folder of PATH. The two in /usr/bin are always there and fail without a JDK.
+  const mac = findToolchains(system('darwin', { env: { PATH: '/usr/bin' }, programs: { '/usr/bin/java': null, '/usr/bin/javac': null, '/opt/homebrew/bin/python3': 'Python 3.15.3', ...pair('/opt/homebrew/opt/openjdk/bin') } }));
+  assert.equal(mac.java.javac, '/opt/homebrew/opt/openjdk/bin/javac');
+  assert.equal(mac.python.default, '/opt/homebrew/bin/python3');
+  // The installer of Temurin for a Mac makes those two work
+  assert.equal(findToolchains(system('darwin', { programs: pair('/usr/bin') })).java.javac, '/usr/bin/javac');
+
+  for (const dir of ['/usr/bin', '/usr/lib/jvm/java-27-openjdk/bin', '/usr/lib64/jvm/java-21-openjdk-21/bin']) {
+    assert.equal(findToolchains(system('linux', { env: { PATH: '/bin' }, programs: pair(dir) })).java.javac, `${dir}/javac`);
+  }
 });
 
 test('running out of time is told from other ends', () => {

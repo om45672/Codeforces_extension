@@ -54,7 +54,7 @@ export function tour(panel, show = showTour) {
   let beginning = false;
 
   const isSubmitting = () => Boolean(panel.submission.sending || panel.submission.state?.running);
-  const isCalm = () => !document.hidden && !panel.root.querySelector('dialog[open]') && !isSubmitting();
+  const isCalm = () => !document.hidden && !panel.away && !panel.root.querySelector('dialog[open]') && !isSubmitting();
   const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
   const state = () => ({

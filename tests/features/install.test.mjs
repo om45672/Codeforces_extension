@@ -6,7 +6,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { installCommand } from '../../extension/src/state/platform.js';
 import { dataDir } from './helpers.mjs';
-import { EXTENSION_ID, ROOT, checkRunning, executable, freePort, ping, stopped, tokenIn } from './install-helpers.mjs';
+import { EXTENSION_ID, ROOT, checkNote, checkRunning, executable, freePort, ping, stopped, tokenIn } from './install-helpers.mjs';
 
 /**
  * Runs install.sh, uninstall.sh and site/install.sh for a made-up user: own HOME, own port, and stand-ins for open and
@@ -88,6 +88,7 @@ for (const way of WAYS) test(`install.sh starts the runner from a folder with an
   assert.match(token, /^[0-9a-f]{64}$/);
   assert.equal(await ping(me.port, token), 200);
   assert.equal(await ping(me.port, 'wrong'), 401);
+  await checkNote(me.port, token, first.out);
   assert.equal(await ping(me.port, token, 'a'.repeat(32)), 403);
   for (const file of [path.join(folder, 'extension/local-token.json'), path.join(me.home, '.cf-side-editor/server-token')]) assert.equal(fs.statSync(file).mode & 0o777, 0o600);
 
@@ -139,7 +140,7 @@ test('install.sh finds Node on its own and only warns about a missing compiler',
   const folder = me.unpack(path.join(me.home, 'code'));
   const res = me.sh([path.join(folder, 'install.sh')], { CFSE_NODE: '/nowhere/node' });
   assert.equal(res.status, 0, res.out);
-  assert.match(res.out, /xcode-select --install/);
+  assert.match(res.out, /That is fine, as C\+\+ and C run inside the extension[^]*xcode-select --install/);
   assert.match(res.out, /Runner daemon is running/);
   assert.ok(fs.readFileSync(me.starter, 'utf8').includes(`<string>${process.execPath}</string>`), 'not the shortcut in PATH');
   me.sh([path.join(folder, 'uninstall.sh')]);

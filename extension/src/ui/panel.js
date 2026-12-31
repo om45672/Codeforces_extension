@@ -9,6 +9,9 @@ import {
   loadCachedCompilers,
   loadDraft,
   loadProblemMeta,
+  loadSettings,
+  loadSnippetPacks,
+  loadTemplates,
   loadValue,
   onSettingsChanged,
   saveCachedCompilers,
@@ -58,6 +61,8 @@ const FONTS = {
 const SHARED_SETTINGS = ['theme', 'restylePage', 'darkTheme', 'lightTheme', 'statementZoom', 'variableHints', 'hideSidebar'];
 /** Those that are about the judge's own page, and light or dark, which follows the site around the panel elsewhere. */
 const PAGE_SETTINGS = ['theme', 'restylePage', 'statementZoom', 'hideSidebar'];
+/** What scrolls in the panel. Taking it off the page puts these back to the top. */
+const SCROLLING = '.cm-scroller, .cfse-tests-body, .cfse-list, .cfse-well';
 /** Tests and code need this many pixels to sit side by side. A narrower panel stacks them, whatever the setting says. */
 const SIDE_BY_SIDE_MIN_PX = 560;
 
@@ -287,6 +292,58 @@ export class SideEditorPanel {
     saveCachedCompilers(this.site.id, this.compilers);
   }
 
+  // ---- Several problems on one page ----
+
+  /** Whether another problem has the page. Then only what this one started itself goes on: its run and its submission. */
+  get away() {
+    return !this.host.isConnected;
+  }
+
+  /** Takes the panel off the page as it is. Only the OCD site does that, see ocd/solve.js. */
+  leave() {
+    if (this.away) return;
+    if (this.draftTimer) this.saveDraftNow();
+    for (const dialog of this.root.querySelectorAll('dialog[open]')) dialog.close();
+    this.closeMenus();
+    if (this.tests.console.on && this.tests.runId) this.tests.cancel(); // nobody is left to type its input
+    this.stopwatch.leave();
+    this.scrolled = [...this.root.querySelectorAll(SCROLLING)].map((el) => [el, el.scrollTop, el.scrollLeft]);
+    this.page.leave();
+    this.host.remove();
+  }
+
+  /** Takes over what was changed beside another problem, or in another tab. Before `back()`. */
+  async catchUp() {
+    const [settings, templates, snippetPacks] = await Promise.all([loadSettings(), loadTemplates(), loadSnippetPacks()]);
+    const differ = (a, b) => JSON.stringify(a) !== JSON.stringify(b);
+    const { language = this.settings.language, ...patch } = Object.fromEntries(Object.entries(settings).filter(([key, value]) => !PAGE_SETTINGS.includes(key) && differ(value, this.settings[key])));
+    const otherTemplates = differ(templates, this.templates);
+    Object.assign(this, { templates, snippetPacks });
+    this.syncSnippets();
+    this.renderTemplatesMenu();
+    if (Object.keys(patch).length) this.takeOver(patch);
+    // Code that was written here in another language than the last one used elsewhere stays in front
+    if (language !== this.settings.language && (await loadDraft(this.problem.key, this.settings.language)) === null) await this.switchLanguage(language);
+    else if (otherTemplates && (await loadDraft(this.problem.key, language)) === null) await this.loadCode();
+  }
+
+  back() {
+    document.documentElement.append(this.host);
+    this.page.back();
+    this.previewed = null;
+    this.applyDimensions();
+    this.paint();
+    for (const [el, top, left] of this.scrolled) Object.assign(el, { scrollTop: top, scrollLeft: left });
+    this.stopwatch.back();
+    if (this.isOpen) this.editor.focus();
+    if (!chrome.runtime?.id) {
+      this.onDisconnected();
+      return;
+    }
+    this.pingHost();
+    this.lintSoon();
+  }
+
   // ---- Events ----
 
   bindEvents() {
@@ -311,19 +368,20 @@ export class SideEditorPanel {
     for (const type of ['keydown', 'keypress', 'keyup']) this.host.addEventListener(type, (e) => e.stopPropagation());
     document.addEventListener('keydown', (e) => {
       if (!e.isTrusted) return; // made up by a script of the page
-      if (this.isOpen && !e.target.closest?.('input, textarea, select, [contenteditable]')) this.onKey(e, false);
+      if (this.isOpen && !this.away && !e.target.closest?.('input, textarea, select, [contenteditable]')) this.onKey(e, false);
     });
 
     for (const dialog of this.root.querySelectorAll('dialog')) dialog.addEventListener('close', () => this.root.querySelector('.cfse-root').append(this.toaster));
     window.addEventListener('pagehide', () => { if (this.draftTimer) this.saveDraftNow(); });
-    window.addEventListener('resize', () => this.applyDimensions());
+    window.addEventListener('resize', () => { if (!this.away) this.applyDimensions(); });
     // Whatever needed Chrome's storage stops here, instead of going on with nothing where the user's things should be.
     window.addEventListener('unhandledrejection', (e) => {
-      if (chrome.runtime?.id || !/context invalidated/i.test(e.reason?.message)) return;
+      if (this.away || chrome.runtime?.id || !/context invalidated/i.test(e.reason?.message)) return;
       e.preventDefault();
       this.onDisconnected();
     });
     onSettingsChanged((next) => {
+      if (this.away) return;
       const changed = SHARED_SETTINGS.filter((key) => next[key] !== this.settings[key] && !(this.hosted && PAGE_SETTINGS.includes(key)));
       if (!changed.length) return;
       Object.assign(this.settings, Object.fromEntries(changed.map((key) => [key, next[key]])));
@@ -332,13 +390,13 @@ export class SideEditorPanel {
     });
 
     chrome.runtime.onMessage.addListener((msg) => {
-      if (msg?.type === 'cfse:toggle-panel') this.toggleOpen();
+      if (msg?.type === 'cfse:toggle-panel' && !this.away) this.toggleOpen();
       if (msg?.type === 'cfse:native-event') {
         this.tests.onEvent(msg.event);
         this.features.emit('onNativeEvent', msg.event);
       }
       this.features.emit('onMessage', msg);
-      if (msg?.type === 'cfse:submit-event') this.submission.onEvent(msg.event);
+      if (msg?.type === 'cfse:submit-event' && this.submission.isMine(msg.key)) this.submission.onEvent(msg.event);
     });
 
     makeResizer(this.$('resize-panel'), {
@@ -450,29 +508,33 @@ export class SideEditorPanel {
     // A panel too narrow for two panes grows when the tests move beside the editor.
     if (patch.testsPosition === 'side') patch = { ...patch, panelWidthPct: this.widthForSideBySide() };
     const change = () => {
-      Object.assign(this.settings, patch);
-      const has = (...keys) => keys.some((key) => key in patch);
-      if (has('tabSize')) this.editor.setTabSize(patch.tabSize);
-      if (has('wordWrap')) this.editor.setWordWrap(patch.wordWrap);
-      if (has('minimap')) this.editor.setMinimap(patch.minimap);
-      if (has('autoSuggest')) this.editor.setAutoSuggest(patch.autoSuggest);
-      if (has('liveDiagnostics') && !patch.liveDiagnostics) this.editor.clearDiagnostics();
-      if (has('liveDiagnostics', 'cppStd')) this.lintSoon(50);
-      if (has('testsPosition')) {
-        this.minimized = false;
-        this.applyLayout();
-      }
-      this.applyDimensions();
-      this.paint();
-      this.appearance.render();
-      this.showHost();
-      this.renderStatus(this.editor.status());
       saveSettings(patch);
-      this.features.emit('onSettings', patch);
-      this.features.refresh();
+      this.takeOver(patch);
     };
     if (origin) reveal(origin, change, this.root);
     else change();
+  }
+
+  takeOver(patch) {
+    Object.assign(this.settings, patch);
+    const has = (...keys) => keys.some((key) => key in patch);
+    if (has('tabSize')) this.editor.setTabSize(patch.tabSize);
+    if (has('wordWrap')) this.editor.setWordWrap(patch.wordWrap);
+    if (has('minimap')) this.editor.setMinimap(patch.minimap);
+    if (has('autoSuggest')) this.editor.setAutoSuggest(patch.autoSuggest);
+    if (has('liveDiagnostics') && !patch.liveDiagnostics) this.editor.clearDiagnostics();
+    if (has('liveDiagnostics', 'cppStd')) this.lintSoon(50);
+    if (has('testsPosition')) {
+      this.minimized = false;
+      this.applyLayout();
+    }
+    this.applyDimensions();
+    this.paint();
+    this.appearance.render();
+    this.showHost();
+    this.renderStatus(this.editor.status());
+    this.features.emit('onSettings', patch);
+    this.features.refresh();
   }
 
   /** Colours the panel and the page. `overrides` stand in for settings, for previews. */
@@ -592,6 +654,7 @@ export class SideEditorPanel {
     clearTimeout(this.draftTimer);
     this.draftTimer = setTimeout(async () => {
       if (await this.saveDraftNow()) this.saved('Saved');
+      this.warmUp();
     }, DRAFT_DELAY_MS);
     this.lintSoon();
     this.features?.emit('onCodeChange');
@@ -707,14 +770,23 @@ export class SideEditorPanel {
     return this.runsOn() && this.settings.liveDiagnostics !== false && ['cpp', 'c'].includes(this.settings.language);
   }
 
+  /**
+   * Has the built-in compiler get ready, so that nobody waits for that after pressing Run. Only for those who write code:
+   * it takes some 200 MB, too much for everybody who opens a problem. Asking again costs nothing.
+   */
+  warmUp() {
+    if (this.away || this.runsOn() !== 'builtin') return;
+    void this.daemon('/warm-up', { settings: this.settings }, { builtin: true });
+  }
+
   lintSoon(delay = LINT_DELAY_MS) {
     clearTimeout(this.lintTimer);
     this.lintSeq += 1; // an answer about the code before this change comes too late
-    if (!this.checksWhileTyping()) return;
+    if (this.away || !this.checksWhileTyping()) return;
     this.lintTimer = setTimeout(async () => {
       const seq = this.lintSeq;
-      const { language, cppStd } = this.settings;
-      const res = await this.send({ type: 'cfse:lint', builtin: this.runsOn() === 'builtin', code: this.editor.getValue(), language, cppStd: cppStd || 'c++23' });
+      const { language, cppStd, compileFlags, defineLocal } = this.settings;
+      const res = await this.send({ type: 'cfse:lint', builtin: this.runsOn() === 'builtin', code: this.editor.getValue(), language, cppStd: cppStd || 'c++23', settings: { compileFlags, defineLocal } });
       if (seq !== this.lintSeq) return;
       this.checkerMissing = res?.available === false;
       // Another tab was checked in between, or the computer was too busy.
@@ -749,7 +821,7 @@ export class SideEditorPanel {
 
   celebrate() {
     const { primary, success, warning, purple, info } = themeFor(this.settings).vars;
-    if (this.settings.confetti !== false) celebrate(this.app, [primary, success, warning, purple, info]);
+    if (this.settings.confetti !== false && !this.away) celebrate(this.app, [primary, success, warning, purple, info]);
   }
 
   // ---- Status ----

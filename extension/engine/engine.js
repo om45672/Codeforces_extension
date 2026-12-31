@@ -4,13 +4,13 @@
  * background/engine.js opens this page out of sight and passes everything on. Nothing leaves the computer.
  */
 import { DEBUG_TIME_FACTOR } from './compile.js';
-import { check, compileProgram, failure, isIdle, runProgram, warmUp } from './programs.js';
+import { check, compileProgram, failure, isIdle, prepare, runProgram, warmUp } from './programs.js';
 import { builtinChecker, readVerdict, truncateText } from './shared/judging.js';
 import { runTests, stressTest } from './shared/testing.js';
 
 const CHECKER_LIMIT_MS = 15_000;
-/** The compiler takes a lot of memory. It is gone after this long without a request, and back in two seconds. */
-const IDLE_MS = 4 * 60 * 1000;
+/** The compiler takes a lot of memory. It is gone after this long without a request, and back in half a second. */
+const IDLE_MS = 2 * 60 * 1000;
 const MAX_KEPT_CHARS = 64 * 1024 * 1024;
 const CONSOLE = { computingMs: 30_000, idleMs: 30 * 60 * 1000, maxOutput: 1024 * 1024, batchMs: 25 };
 const TOOLS = ['cpp', 'c'];
@@ -67,7 +67,6 @@ async function run(request, emit, controller) {
   const { runId, language = 'cpp', code = '', settings = {} } = request;
   const isCancelled = () => controller.cancelled;
   longOutputs.clear();
-  warmUp();
   emit({ type: 'compile_start', runId, compiler: 'the built-in Clang' });
   const build = await compileProgram({ language, code, settings, memoryLimitBytes: memoryLimitOf(request), controller });
   if (isCancelled()) return;
@@ -203,12 +202,13 @@ async function start(handle, body, tabId) {
 
 let lintsWaiting = 0;
 /** While something is being compiled for a run, that comes first. Of several checks in a row only the last one counts. */
-async function lint({ language, code, cppStd }) {
+async function lint({ language, code, settings }) {
   const turn = lintsWaiting += 1;
   if (active) return { ok: true, outdated: true };
   await Promise.resolve();
   if (turn !== lintsWaiting) return { ok: true, outdated: true };
-  const res = await check({ language, code, settings: { cppStd } });
+  const res = await check({ language, code, settings });
+  if (res.outdated) return { ok: true, outdated: true };
   return res.ok ? { ok: true, available: true, diagnostics: res.diagnostics } : { ok: false, available: true, diagnostics: [] };
 }
 
@@ -217,6 +217,8 @@ const ROUTES = {
   '/stress': (body, query, tabId) => { void start(stress, body, tabId); return { ok: true }; },
   '/cancel': () => ({ ok: true, cancelled: cancel() }),
   '/lint': lint,
+  '/warm-up': ({ settings }) => { warmUp(settings); return { ok: true }; },
+  '/prepare': ({ settings }) => { void prepare(settings); return { ok: true }; },
   '/run/input': ({ runId, text = '', end = false }) => {
     if (session?.runId !== runId) return { ok: false, error: 'The program is not running any more.' };
     session.send({ text: String(text), end: Boolean(end) });

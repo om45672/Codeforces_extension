@@ -245,8 +245,8 @@ export async function loadContest(site, problem, { again = false, doc = document
   return (site.id === 'atcoder' ? loadAtCoder : loadCodeforces)(storeId(site, problem), problem, again, doc);
 }
 
-let cached = null;
-let known = null; // { info, at }, once `cached` has settled
+/** Problem key -> { cached, known }. `known` is { info, at }, once `cached` has settled. The OCD site has several problems on one page. */
+const answers = new Map();
 
 /** A problem of a contest on the OCD site counts as one of a running contest, however long ago the judge's own was. */
 export async function contestOf(panel) {
@@ -255,19 +255,21 @@ export async function contestOf(panel) {
 }
 
 function judgeContestOf(panel) {
-  const last = known;
+  const { key } = panel.problem;
+  const { cached = null, known: last = null } = answers.get(key) || {};
   const again = Boolean(last) && isDue(last.info, last.at);
   if (cached && !again) return cached;
-  known = null;
-  cached = loadContest(panel.site, panel.problem, { again, doc: panel.doc })
+  const entry = { known: null };
+  answers.set(key, entry);
+  entry.cached = loadContest(panel.site, panel.problem, { again, doc: panel.doc })
     .catch(() => ({ ...UNKNOWN, problems: [] }))
     .then((info) => {
       // A contest that was on is not suddenly a mystery because the site did not answer.
       const kept = last && info.phase === 'unknown' ? last.info : info;
-      known = { info: kept, at: Date.now() };
+      entry.known = { info: kept, at: Date.now() };
       return kept;
     });
-  return cached;
+  return entry.cached;
 }
 
 /** Marks the current problem after a verdict, here and in the other tabs of the contest. */

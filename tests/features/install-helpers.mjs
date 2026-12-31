@@ -27,6 +27,18 @@ export const ping = (port, token, id = EXTENSION_ID) => new Promise((resolve, re
   http.get({ host: '127.0.0.1', port, path: '/ping', headers, agent: false }, (res) => resolve(res.resume().statusCode)).on('error', reject);
 });
 
+/** The note at the end of an installation: about Python and Java when the runner does not find them, and else nothing. */
+export async function checkNote(port, token, out) {
+  const { toolchains } = await (await fetch(`http://127.0.0.1:${port}/ping`, { headers: { 'X-CFSE-Token': token, Connection: 'close' } })).json();
+  for (const [language, name] of [['python', 'Python'], ['java', 'Java']]) {
+    const way = toolchains.install[language];
+    assert.equal(Boolean(way), !toolchains[language].available);
+    if (way) assert.ok(out.includes(way.command || way.page || way.packages), out);
+    else assert.ok(!out.includes(`  ${name}:`), out);
+  }
+  assert.equal(/Optional: /.test(out), !toolchains.python.available || !toolchains.java.available);
+}
+
 export const stopped = async (port) => {
   for (let i = 0; i < 50; i += 1) {
     if (await ping(port, 'x').then(() => false, () => true)) return true;

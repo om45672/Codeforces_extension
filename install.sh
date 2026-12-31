@@ -97,10 +97,10 @@ if [ ! -f "$KEEPALIVE_JS" ] || [ ! -f "$MANIFEST_JSON" ] || [ ! -f "$SERVER_JS" 
   fail "Some files are missing from $REPO_DIR" "Download CF Side Editor again and run install.sh from the whole folder."
 fi
 
-# Only a warning: Python solutions run without a C++ compiler, and one can be added later.
+# Only a note: C++ and C run inside the extension. Python and Java come at the end, when the runner has looked for them.
 if [ "$SYSTEM" = "Linux" ]; then
   if ! command -v g++ >/dev/null 2>&1 && ! command -v clang++ >/dev/null 2>&1; then
-    echo "No C++ compiler found. To run C++ tests, install one:"
+    echo "No C++ compiler found. That is fine, as C++ and C run inside the extension. To use your own, install one:"
     if [ -n "$PACKAGES" ]; then
       echo "  $PACKAGES $CXX_PACKAGES      GCC, and clangd for suggestions while you type"
     else
@@ -109,7 +109,7 @@ if [ "$SYSTEM" = "Linux" ]; then
     echo ""
   fi
 elif ! xcode-select -p >/dev/null 2>&1 && ! ls /opt/homebrew/bin/g++-* >/dev/null 2>&1 && ! ls /usr/local/bin/g++-* >/dev/null 2>&1; then
-  echo "No C++ compiler found. To run C++ tests, install one:"
+  echo "No C++ compiler found. That is fine, as C++ and C run inside the extension. To use your own, install one:"
   echo "  xcode-select --install      Apple's compiler"
   echo "  brew install gcc            GCC, which also has <bits/stdc++.h>"
   echo ""
@@ -360,6 +360,7 @@ for _ in $(seq 1 10); do
 done
 if [ -n "$RUNNING" ]; then
   echo "Runner daemon is running on http://127.0.0.1:$PORT ($STARTED_BY: $STARTED_NAME)"
+  "$NODE_BIN" "$REPO_DIR/native-host/missing.js" "$PORT" "$TOKEN_FILE" || true
 else
   echo "WARNING: Daemon did not respond yet. $LOGS" >&2
 fi
