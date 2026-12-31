@@ -6,6 +6,8 @@
 .install .top { align-items: flex-end; padding-block: 104px 0; }
 .split.install > .say { margin-top: 72px; padding-top: 32px; border-radius: var(--r-5) 0 0; } .split.install > .way.dark { border-radius: 0; } .split.install > .zip.dark { border-radius: 0 0 0 var(--r-5); }
 #h-install { font-size: clamp(36px, 3.6vw, 52px); }
+.split.install > .say.by-hand { margin-top: 0; padding-top: 104px; border-radius: 0; }
+.by-hand h2 { font-size: clamp(30px, 2.8vw, 40px); }
 .say p { max-width: 30em; font-size: 19px; line-height: 1.45; text-wrap: pretty; }
 .say .on-phone { margin-top: 16px; padding: 12px 16px; border: 1px solid var(--input); border-radius: var(--r-3); font-size: 16px; }
 .way h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding-top: 28px; border-top: 1px solid var(--line); font-size: 26px; letter-spacing: -.03em; line-height: 28px; }
@@ -15,7 +17,7 @@
 .act > :first-child { flex: 999 1 0; } .act .btn { flex: 1 0 auto; }
 .cmd { min-width: min(38.5ch, 100%); font-size: clamp(13px, 1.05vw, 15px); line-height: 1.6; user-select: all; }
 .cmd span { display: inline-block; white-space: pre; }
-.act p { min-width: max-content; } .act p code { display: block; font-size: 15px; } .act p span { color: var(--soft); font-size: 14px; }
+.act p { min-width: max-content; } .act p b { display: block; font-weight: 600; } .act p code { display: block; font-size: 15px; } .act p span { color: var(--soft); font-size: 14px; }
 .way dl { font-size: 15.5px; line-height: 1.5; }
 .way dl div { display: grid; grid-template-columns: minmax(96px, 25%) 1fr; gap: 2px 0; padding: 12px 0; border-top: 1px solid var(--line); }
 .way dl div:first-child { border: 0; }
@@ -90,7 +92,7 @@
 @media (max-width: 800px) {
   .install { grid-template-columns: minmax(0, 1fr); }
   .install .top { padding-block: 100px 0; } .split.install > .say { margin: 0; padding-top: 14px; border-radius: 0; } .split.install > .way.dark { border-radius: var(--r-5); }
-  .install .say { padding-top: 14px; background: #fff; color: #000; } .say p { font-size: 18px; } .say .on-phone { border-color: #8c8c8c; }
+  .install .say { padding-top: 14px; background: #fff; color: #000; } .split.install > .say.by-hand { padding-top: 14px; } .install .top.by-hand:not(.say) { padding-top: 48px; } .say p { font-size: 18px; } .say .on-phone { border-color: #8c8c8c; }
   .install .way { padding-block: 32px 40px; } .way h2 { padding: 0; border: 0; } .way:not(.dark) { padding-top: 28px; }
   .cmd { font-size: 13px; } .act { min-height: 0; padding: 14px; }
   .load, .faq { padding-block: 56px; }

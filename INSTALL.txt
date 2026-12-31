@@ -5,6 +5,10 @@ A code editor beside every Codeforces and AtCoder problem, for Chrome, Edge,
 Brave, Arc and other Chromium browsers on Mac, Windows and Linux.
 https://om45672.github.io/Codeforces_extension/
 
+The easy way is the Chrome Web Store. It needs none of the steps below and
+updates by itself:
+https://chromewebstore.google.com/detail/cf-side-editor/dklmgompoenpfjhajmccdgnljclmgmno
+
 
 1. Put this folder where it can stay
 

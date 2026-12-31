@@ -40,7 +40,7 @@
   <a class="brand" href="./" aria-current="page"><img src="img/logo.svg" width="28" height="28" alt="">CF Side Editor</a>
   <nav class="dark" aria-label="Page">
     <a href="#tools">Features</a><a href="https://github.com/om45672/Codeforces_extension">GitHub</a>
-    <a class="btn" data-size="sm" href="#install">Install</a>
+    <a class="btn" data-size="sm" href="https://chromewebstore.google.com/detail/cf-side-editor/dklmgompoenpfjhajmccdgnljclmgmno">Add to Chrome</a>
   </nav>
 </div></header>
 
@@ -51,8 +51,8 @@
   <h1 id="h-front">A code editor <br>beside every <br>Codeforces <br>problem.</h1>
   <div class="front-side dark">
     <p class="lead">CF Side Editor is a free browser extension. Write, test and submit on the page you are reading, and see the verdict as it comes in.</p>
-    <div class="front-go"><a class="btn" href="#install">Install</a><a class="btn" data-variant="outline" href="#demo" id="open-demo"><svg class="i" aria-hidden="true"><use href="img/icons.svg#play"/></svg>Demo</a></div>
-    <p class="fine">Codeforces and AtCoder, in Chrome, Edge, Brave and Arc. On a Mac, Windows or Linux.</p>
+    <div class="front-go"><a class="btn" href="https://chromewebstore.google.com/detail/cf-side-editor/dklmgompoenpfjhajmccdgnljclmgmno">Add to Chrome</a><a class="btn" data-variant="outline" href="#demo" id="open-demo"><svg class="i" aria-hidden="true"><use href="img/icons.svg#play"/></svg>Demo</a></div>
+    <p class="fine">Codeforces and AtCoder, in Chrome, Edge, Brave and Arc. On a Mac, Windows or Linux. <a href="#install">More about installing</a></p>
   </div>
   <p class="legal">Not affiliated with Codeforces or AtCoder.</p>
   <a class="down" href="#tools" aria-label="Scroll to the features"><svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></a>
@@ -230,31 +230,43 @@ int main() {
 </section>
 
 <section class="split install" id="install" aria-labelledby="h-install">
-  <div class="side top"><div><h2 id="h-install">Install it in a minute or two.</h2></div></div>
-  <div class="side dark top say"><div><p>Paste one command, or download a zip. Then load the folder in your browser.</p>
+  <div class="side top"><div><h2 id="h-install">Add it to Chrome. Open a problem.</h2></div></div>
+  <div class="side dark top say"><div><p>One click in the Chrome Web Store, and the tests of C++ and C run. It is free and there is no account.</p>
     <p class="on-phone" id="on-phone" hidden><b>You are on a phone or tablet.</b> The extension needs a browser on a computer, so open this page there.</p></div></div>
+  <div class="side way" id="store"><div><h2>From the Chrome Web Store</h2><p>For Chrome, Edge, Brave and Arc.</p>
+    <div class="act"><p><b>CF Side Editor</b><span>about 30 MB, with the compiler</span></p><a class="btn" data-size="lg" href="https://chromewebstore.google.com/detail/cf-side-editor/dklmgompoenpfjhajmccdgnljclmgmno">Add to Chrome</a></div>
+    <dl><div><dt>What works</dt><dd>Everything in the browser: the editor, tests of C++ and C, stress tests, submitting, verdicts, templates, themes, history and notes.</dd></div>
+      <div><dt>Updates</dt><dd>Come by themselves.</dd></div>
+      <div><dt>Then</dt><dd>Refresh problem pages that were already open. The editor shows you around the first time.</dd></div></dl></div></div>
+  <div class="side dark way" id="runner"><div><h2>Python, Java, your own compiler</h2><p>These need the test runner, a small program on your computer. It is optional.</p>
+    <div class="act"><p><b>Settings, Running tests</b><span>in the editor, on any problem page</span></p></div>
+    <dl><div><dt>How</dt><dd>Copy the command that is shown there and paste it into Terminal, or PowerShell on Windows. It connects the runner to your browser.</dd></div>
+      <div><dt>It needs</dt><dd><a href="https://nodejs.org">Node.js</a> 18 or newer, and Python, Java or the compiler you want to use.</dd></div>
+      <div><dt>It adds</dt><dd>clangd, your own headers, VS Code and solutions on GitHub.</dd></div></dl></div></div>
+  <div class="side top by-hand" id="by-hand"><div><h2>Without the store.</h2></div></div>
+  <div class="side dark top say by-hand"><div><p>One command, or a zip. Then you load the folder in your browser yourself. This copy does not update by itself.</p></div></div>
   <div class="side way" id="on-mac"><div><h2>On a Mac <span class="badge" hidden>Your computer</span></h2><p>Paste this into Terminal and press Return.</p>
     <div class="act"><code class="cmd" id="cmd-mac"><span>curl -fsSL https://om45672.github.io/</span><wbr><span>Codeforces_extension/install.sh | bash</span></code><button type="button" class="btn" data-size="lg" data-copy="#cmd-mac" data-what="command for a Mac"><svg class="i" aria-hidden="true"><use href="img/icons.svg#copy"/></svg><span>Copy</span></button></div>
-    <dl><div><dt>What it does</dt><dd>Downloads the extension to <code>~/cf-side-editor</code>, sets up the small program that runs your tests, and opens <code>chrome://extensions</code>. You can <a href="install.sh">read the script</a> first.</dd></div>
-      <div><dt>For tests</dt><dd><a href="https://nodejs.org">Node.js</a> 18 or newer and a C++ compiler. <code>xcode-select --install</code> gets you Apple’s.</dd></div></dl></div></div>
+    <dl><div><dt>What it does</dt><dd>Downloads the extension to <code>~/cf-side-editor</code>, sets up the test runner, and opens <code>chrome://extensions</code>. You can <a href="install.sh">read the script</a> first.</dd></div>
+      <div><dt>It needs</dt><dd><a href="https://nodejs.org">Node.js</a> 18 or newer and, for your own C++, a compiler. <code>xcode-select --install</code> gets you Apple’s.</dd></div></dl></div></div>
   <div class="side way dark" id="on-windows"><div><h2>On Windows <span class="badge" hidden>Your computer</span></h2><p>Paste this into PowerShell and press Enter.</p>
     <div class="act"><code class="cmd" id="cmd-windows"><span>irm https://om45672.github.io/</span><wbr><span>Codeforces_extension/install.ps1 | iex</span></code><button type="button" class="btn" data-size="lg" data-copy="#cmd-windows" data-what="command for Windows"><svg class="i" aria-hidden="true"><use href="img/icons.svg#copy"/></svg><span>Copy</span></button></div>
-    <dl><div><dt>What it does</dt><dd>Downloads the extension to <code>cf-side-editor</code> in your user folder, sets up the small program that runs your tests, and opens your browser. You can <a href="install.ps1">read the script</a> first.</dd></div>
-      <div><dt>For tests</dt><dd><a href="https://nodejs.org">Node.js</a> 18 or newer and a C++ compiler. <code>winget install BrechtSanders.WinLibs.POSIX.UCRT</code> gets you GCC.</dd></div></dl></div></div>
+    <dl><div><dt>What it does</dt><dd>Downloads the extension to <code>cf-side-editor</code> in your user folder, sets up the test runner, and opens your browser. You can <a href="install.ps1">read the script</a> first.</dd></div>
+      <div><dt>It needs</dt><dd><a href="https://nodejs.org">Node.js</a> 18 or newer and, for your own C++, a compiler. <code>winget install BrechtSanders.WinLibs.POSIX.UCRT</code> gets you GCC.</dd></div></dl></div></div>
   <div class="side way" id="on-linux"><div><h2>On Linux <span class="badge" hidden>Your computer</span></h2><p>Paste this into a terminal and press Enter.</p>
     <div class="act"><code class="cmd" id="cmd-linux"><span>curl -fsSL https://om45672.github.io/</span><wbr><span>Codeforces_extension/install.sh | bash</span></code><button type="button" class="btn" data-size="lg" data-copy="#cmd-linux" data-what="command for Linux"><svg class="i" aria-hidden="true"><use href="img/icons.svg#copy"/></svg><span>Copy</span></button></div>
-    <dl><div><dt>What it does</dt><dd>Downloads the extension to <code>~/cf-side-editor</code>, sets up the small program that runs your tests, and opens your browser. You can <a href="install.sh">read the script</a> first.</dd></div>
-      <div><dt>For tests</dt><dd><a href="https://nodejs.org">Node.js</a> 18 or newer and a C++ compiler. On Debian and Ubuntu, <code>sudo apt install g++</code> gets you GCC.</dd></div></dl></div></div>
+    <dl><div><dt>What it does</dt><dd>Downloads the extension to <code>~/cf-side-editor</code>, sets up the test runner, and opens your browser. You can <a href="install.sh">read the script</a> first.</dd></div>
+      <div><dt>It needs</dt><dd><a href="https://nodejs.org">Node.js</a> 18 or newer and, for your own C++, a compiler. On Debian and Ubuntu, <code>sudo apt install g++</code> gets you GCC.</dd></div></dl></div></div>
   <div class="side dark way zip" id="zip"><div><h2>Or download the zip</h2><p>Unzip it and put the folder into your home folder, where it can stay.</p>
-    <div class="act"><p><code>cf-side-editor.zip</code><span>about 1 MB</span></p><a class="btn" data-size="lg" href="https://github.com/om45672/Codeforces_extension/releases/latest/download/cf-side-editor.zip"><svg class="i" aria-hidden="true"><use href="img/icons.svg#download"/></svg>Download the zip</a></div>
-    <dl><div><dt>What works</dt><dd>The editor, templates, submitting, verdicts, themes, history, notes and editorials.</dd></div>
-      <div><dt>For tests</dt><dd>Run <code>bash ~/cf-side-editor/install.sh</code>, or on Windows <code>powershell -ExecutionPolicy Bypass -File "$HOME\cf-side-editor\install.ps1"</code>. macOS keeps the test runner out of Desktop, Documents and Downloads.</dd></div>
+    <div class="act"><p><code>cf-side-editor.zip</code><span>about 30 MB</span></p><a class="btn" data-size="lg" href="https://github.com/om45672/Codeforces_extension/releases/latest/download/cf-side-editor.zip"><svg class="i" aria-hidden="true"><use href="img/icons.svg#download"/></svg>Download the zip</a></div>
+    <dl><div><dt>What works</dt><dd>The same as from the store.</dd></div>
+      <div><dt>Test runner</dt><dd>Run <code>bash ~/cf-side-editor/install.sh</code>, or on Windows <code>powershell -ExecutionPolicy Bypass -File "$HOME\cf-side-editor\install.ps1"</code>. macOS keeps it out of Desktop, Documents and Downloads.</dd></div>
       <div><dt>The folder</dt><dd>The browser reads the extension from there every time it starts, so do not move or delete it.</dd></div></dl></div></div>
 </section>
 <script src="js/system.js"></script>
 
 <section class="load" id="load" aria-labelledby="h-load"><div class="wrap">
-  <header class="head"><h2 id="h-load">Then load it in your browser.</h2><p>Chrome lets no installer do this part for you. The extension is not in the Chrome Web Store, so you add it by hand.</p></header>
+  <header class="head"><h2 id="h-load">Loading the folder by hand.</h2><p>Only for the command and the zip. Chrome lets no installer do this part for you. From the <a href="https://chromewebstore.google.com/detail/cf-side-editor/dklmgompoenpfjhajmccdgnljclmgmno">Chrome Web Store</a> there is nothing to load.</p></header>
   <ol id="steps">
     <li><div><b>Open <code id="url">chrome://extensions</code></b><span>A web page cannot link there, so paste it into the address bar.</span></div><button type="button" class="btn" data-variant="outline" data-size="sm" data-copy="#url" data-what="address"><svg class="i" aria-hidden="true"><use href="img/icons.svg#copy"/></svg><span>Copy</span></button></li>
     <li><div><b>Turn on Developer mode</b><span>Top right corner. Leave it on, or the extension is switched off.</span></div></li>
@@ -284,25 +296,25 @@ int main() {
         <details id="q-password"><summary>Does it see my password?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>It does not ask for one. You sign in to the judge as always, and the extension uses the judge’s own form in your browser.</p></div></details>
         <details id="q-permissions"><summary>What may it do in my browser?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>It asks Chrome for as little as it can.</p><dl><div><dt>codeforces.com, atcoder.jp</dt><dd>Show the editor, read the samples, fill in the submit form.</dd></div><div><dt>ocd-repo.vercel.app</dt><dd>For members of the OCD website: the editor on its pages, and telling it which problems you solved. Nothing is sent there before you have used that site in this browser, and a setting turns it off.</dd></div><div><dt>kenkoooo.com</dt><dd>Get the difficulty of an AtCoder problem, when you ask for it.</dd></div><div><dt>127.0.0.1:27125</dt><dd>The program on your own computer that runs the tests. It only listens on that computer and needs a private key made during installation, so websites cannot use it.</dd></div><div><dt>Scripting</dt><dd>Open the submit page in the background, fill it in and close it again. On OCD also read a problem in a tab when Codeforces checks the browser first.</dd></div><div><dt>Notifications, alarms</dt><dd>Verdicts while you are elsewhere, the daily reminder, and trying again when OCD could not be reached.</dd></div><div><dt>Storage without a limit</dt><dd>Your code, tests, templates, notes and history.</dd></div></dl></div></details>
         <details id="q-code"><summary>Where is my code kept?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>In your browser, on your computer. With the test runner, templates and saved solutions are also in <code>.cf-side-editor</code> in your home folder. There is no account and no tracking, on this page either. Your code goes to the judge when you press Submit, and to your own GitHub if you turn that on.</p></div></details>
-        <details id="q-browsers"><summary>Which browsers work?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>Chrome and others built on Chromium, such as Edge, Brave and Arc. Firefox and Safari do not.</p></div></details>
+        <details id="q-browsers"><summary>Which browsers work?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>Chrome from version 137 on, and others built on Chromium, such as Edge, Brave and Arc. They all install it from the Chrome Web Store. Edge asks once whether to allow other stores. Firefox and Safari do not work.</p></div></details>
       </div></section>
       <section class="topic" aria-labelledby="q-after"><h3 id="q-after">Once it is installed</h3><div class="accordion">
-        <details id="q-missing"><summary>The editor does not appear. What now?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>Refresh the problem page. Check that you picked the folder <code>extension</code> and not the one around it, and that the panel is not just hidden: <kbd class="kbd" data-mod>⌘⇧E</kbd> shows it. If it still does not appear, <a href="https://github.com/om45672/Codeforces_extension/issues">tell us on GitHub</a>.</p></div></details>
-        <details id="q-tests"><summary>What do the tests need?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>Your own compiler, <a href="https://nodejs.org">Node.js</a> and the small program that the install command sets up, on macOS, Windows or Linux. Without them everything that needs only the browser works.</p></div></details>
-        <details id="q-update"><summary>How do I update it?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>It does not update by itself. Run the same command again, or download the new zip and replace the folder. Then press the reload button of the extension in <code>chrome://extensions</code>.</p></div></details>
-        <details id="q-store"><summary>Why is it not in the Chrome Web Store?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>For now it is shared straight from GitHub. That is why you load it by hand, and why updates do not come by themselves.</p></div></details>
-        <details id="q-remove"><summary>How do I remove it?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>If you have the test runner, first run <code>bash ~/cf-side-editor/uninstall.sh</code>, or on Windows <code>powershell -ExecutionPolicy Bypass -File "$HOME\cf-side-editor\uninstall.ps1"</code>. Then click Remove in <code>chrome://extensions</code> and delete the folder. Your saved files stay in <code>.cf-side-editor</code> in your home folder until you delete that too.</p></div></details>
+        <details id="q-missing"><summary>The editor does not appear. What now?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>Refresh the problem page: pages that were open before you installed it need that once. Then check that the panel is not just hidden: <kbd class="kbd" data-mod>⌘⇧E</kbd> shows it. If you loaded the folder by hand, check that you picked <code>extension</code> and not the one around it. If it still does not appear, <a href="https://github.com/om45672/Codeforces_extension/issues">tell us on GitHub</a>.</p></div></details>
+        <details id="q-tests"><summary>What do the tests need?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>Nothing more for C++ and C: the compiler is part of the extension. Python, Java, your own compilers and clangd need the test runner, a small program for macOS, Windows or Linux, and <a href="https://nodejs.org">Node.js</a> 18 or newer.</p></div></details>
+        <details id="q-update"><summary>How do I update it?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>From the <a href="https://chromewebstore.google.com/detail/cf-side-editor/dklmgompoenpfjhajmccdgnljclmgmno">Chrome Web Store</a> it updates by itself. If you loaded the folder by hand, run the same command again, or download the new zip and replace the folder. Then press the reload button of the extension in <code>chrome://extensions</code>.</p></div></details>
+        <details id="q-switch"><summary>I loaded it by hand before. How do I switch?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>Add it from the <a href="https://chromewebstore.google.com/detail/cf-side-editor/dklmgompoenpfjhajmccdgnljclmgmno">Chrome Web Store</a>, then remove the old copy in <code>chrome://extensions</code>, or both open an editor. The new copy starts empty, so before you remove the old one, export your templates in its library and copy any code you still need. For the test runner, run the command from the settings of the new copy.</p></div></details>
+        <details id="q-remove"><summary>How do I remove it?<svg class="i" aria-hidden="true"><use href="img/icons.svg#chevron-down"/></svg></summary><div><p>If you have the test runner, first run <code>bash ~/cf-side-editor/uninstall.sh</code>, or on Windows <code>powershell -ExecutionPolicy Bypass -File "$HOME\cf-side-editor\uninstall.ps1"</code>, and delete that folder. Then click Remove in <code>chrome://extensions</code>. Files that the runner saved stay in <code>.cf-side-editor</code> in your home folder until you delete that too.</p></div></details>
       </div></section>
     </div>
 </div></section>
 <section class="split end" id="end" aria-labelledby="h-end">
   <h2 id="h-end"><span class="side"><span>Open a problem.</span></span> <span class="side dark"><span>Start solving.</span></span></h2>
-  <p class="end-go dark"><a class="btn" data-size="lg" href="#install">Install</a></p>
+  <p class="end-go dark"><a class="btn" data-size="lg" href="https://chromewebstore.google.com/detail/cf-side-editor/dklmgompoenpfjhajmccdgnljclmgmno">Add to Chrome</a></p>
 </section>
 </main>
 
 <footer class="dark"><div class="wrap">
-  <p class="foot-links"><a href="https://github.com/om45672/Codeforces_extension">Source code</a><a href="https://github.com/om45672/Codeforces_extension/issues">Report a problem</a><a href="https://github.com/om45672/Codeforces_extension/releases">All versions</a><a href="https://github.com/om45672/Codeforces_extension/blob/master/THIRD_PARTY_NOTICES.md">Third-party licences</a><a href="privacy.html">Privacy</a></p>
+  <p class="foot-links"><a href="https://chromewebstore.google.com/detail/cf-side-editor/dklmgompoenpfjhajmccdgnljclmgmno">Chrome Web Store</a><a href="https://github.com/om45672/Codeforces_extension">Source code</a><a href="https://github.com/om45672/Codeforces_extension/issues">Report a problem</a><a href="https://github.com/om45672/Codeforces_extension/releases">All versions</a><a href="https://github.com/om45672/Codeforces_extension/blob/master/THIRD_PARTY_NOTICES.md">Third-party licences</a><a href="privacy.html">Privacy</a></p>
   <p>The extension is built with CodeMirror, Basecoat, Lucide, Radix Colors, Open Props, testlib, driver.js, Cult UI and the themes of tm-themes. This website also uses GSAP, Magic UI, JSCPP and Geist.</p>
   <p>Not affiliated with Codeforces or AtCoder. Their names belong to them.</p>
 </div></footer>

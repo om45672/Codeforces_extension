@@ -2,7 +2,7 @@
 
 A code editor beside every Codeforces and AtCoder problem, for Chrome and other Chromium browsers. The problem stays readable on the left. On the right are an editor made for contests, your templates, the sample tests and a Submit button that shows the verdict as it comes in.
 
-**[See it and try it](https://om45672.github.io/Codeforces_extension/)** · **[Download the zip](https://github.com/om45672/Codeforces_extension/releases/latest/download/cf-side-editor.zip)** · [All releases](https://github.com/om45672/Codeforces_extension/releases)
+**[Add to Chrome](https://chromewebstore.google.com/detail/cf-side-editor/dklmgompoenpfjhajmccdgnljclmgmno)** · **[See it and try it](https://om45672.github.io/Codeforces_extension/)** · [All releases](https://github.com/om45672/Codeforces_extension/releases)
 
 | Works right away, from Chrome 137 on | With the optional local runner (macOS, Windows, Linux) |
 | --- | --- |
@@ -107,15 +107,27 @@ A page of the site can only ask to show a problem, to keep you in a contest and 
 
 ## Install
 
-### With one command
+### From the Chrome Web Store
 
-C++ and C run without any of this. The local runner is for Python, Java, your own compilers, clangd and saving to disk. It needs [Node.js](https://nodejs.org) 18 or newer and, for C++, a compiler. GCC also has `<bits/stdc++.h>`.
+**[Add it to Chrome](https://chromewebstore.google.com/detail/cf-side-editor/dklmgompoenpfjhajmccdgnljclmgmno)**, and tests of C++ and C run. It works in Edge, Brave and Arc too, and updates by itself.
+
+Open any problem, such as [Codeforces 4A](https://codeforces.com/problemset/problem/4/A) or [ABC 300 A](https://atcoder.jp/contests/abc300/tasks/abc300_a). The editor opens by itself. Refresh pages that were already open.
+
+For Python, Java, your own compilers, clangd and saving to disk, add the local runner: copy its command from Settings → *Running tests* and run it in a terminal. It has a key in it that connects this browser, so there is nothing to load or reload. Each browser has a command of its own.
+
+### What the local runner needs
+
+It needs [Node.js](https://nodejs.org) 18 or newer and, for C++, a compiler. GCC also has `<bits/stdc++.h>`.
 
 | System | A C++ compiler |
 | --- | --- |
 | macOS | `xcode-select --install` for Apple's, or `brew install gcc` for GCC |
 | Windows 10 and 11 | `winget install BrechtSanders.WinLibs.POSIX.UCRT` for GCC |
 | Linux | `sudo apt install g++` on Debian and Ubuntu, `sudo dnf install gcc-c++` on Fedora |
+
+### Without the store: one command
+
+This installs the extension as a folder that you load yourself, together with the local runner.
 
 1. On **macOS** and **Linux**, run this in a terminal:
    ```bash
@@ -128,11 +140,7 @@ C++ and C run without any of this. The local runner is for Python, Java, your ow
    It downloads the latest release to `cf-side-editor` in your home folder, starts the local runner in the background and opens the extensions page. The runner belongs to your own user, so it needs no `sudo` and no administrator. You can read the script first: [install.sh](site/install.sh), [install.ps1](site/install.ps1).
 2. In `chrome://extensions`, turn on **Developer mode** (top right), click **Load unpacked** and pick the folder `extension` inside `cf-side-editor`. Chrome lets no installer do this step for you.
 
-### From the Chrome Web Store
-
-Add it to Chrome, and tests of C++ and C run. If you want the local runner too, copy its command from Settings → *Running*. It is the one above with a key in it that connects this browser, so there is nothing to load or reload. Each browser has a command of its own.
-
-### With the zip, or without the runner
+### Without the store: the zip
 
 1. Download [cf-side-editor.zip](https://github.com/om45672/Codeforces_extension/releases/latest/download/cf-side-editor.zip), unpack it and put the folder into your home folder, where it can stay. The browser reads the extension from there every time it starts.
 2. In `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick the folder `extension` inside `cf-side-editor`.
@@ -142,21 +150,20 @@ You can add the runner to that folder later:
 - macOS and Linux: `bash ~/cf-side-editor/install.sh`. On a Mac, keep the folder out of Desktop, Documents and Downloads: macOS does not let the runner work from there.
 - Windows, in PowerShell: `powershell -ExecutionPolicy Bypass -File "$HOME\cf-side-editor\install.ps1"`
 
-Then open any problem, such as [Codeforces 4A](https://codeforces.com/problemset/problem/4/A) or [ABC 300 A](https://atcoder.jp/contests/abc300/tasks/abc300_a). The editor opens by itself.
-
 ### Update
 
+- **Chrome Web Store:** Chrome does it. For a new version of the runner, run its command again.
 - **One command:** run the same one again. It replaces `cf-side-editor` and restarts the runner.
 - **Zip:** download the new one and replace the folder. With the runner, run the install script in it again.
 - **Git checkout:** `git pull`, then `bash install.sh`, or `powershell -ExecutionPolicy Bypass -File install.ps1` on Windows.
 
-Then press the reload button of the extension in `chrome://extensions` and refresh the problem page.
+Except with the store, press the reload button of the extension in `chrome://extensions` afterwards. Then refresh the problem page.
 
 ### Uninstall
 
-1. Stop and remove the runner: `bash ~/cf-side-editor/uninstall.sh`, or on Windows `powershell -ExecutionPolicy Bypass -File "$HOME\cf-side-editor\uninstall.ps1"`
+1. If you have the runner, stop and remove it: `bash ~/cf-side-editor/uninstall.sh`, or on Windows `powershell -ExecutionPolicy Bypass -File "$HOME\cf-side-editor\uninstall.ps1"`
 2. Click **Remove** on CF Side Editor in `chrome://extensions`.
-3. Delete `cf-side-editor`. Your saved headers and copies of templates and solutions are in `.cf-side-editor` in your home folder. Delete that too if you do not want them.
+3. Delete `cf-side-editor`, if it is there. Your saved headers and copies of templates and solutions are in `.cf-side-editor` in your home folder. Delete that too if you do not want them.
 
 ## Shortcuts
 
