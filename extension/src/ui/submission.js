@@ -25,8 +25,23 @@ let lastToSubmit = null;
 /** The same for each problem: one can have two panels on the OCD site, in a contest and after it. */
 const lastToSubmitTo = new Map();
 
-/** The number of the newest submission from this page. The judge's own list can lack it for a moment. */
-let newestKnown = 0;
+/** Judge -> the number of the newest submission from this page. The judge's own list can lack it for a moment. */
+const newestKnown = new Map();
+
+/** That moment is hardly ever longer than this. */
+const LIST_LAG_MS = 60 * 1000;
+/** Problem -> what was sent to it, from the oldest on that is not in the list yet: [{ job, at, after, skip }], the last two as in `follow`. */
+const lastSent = new Map();
+const problemId = ({ site, problem }) => `${site.id}:${problem.judgeKey || problem.key}`;
+
+/** With submissions on their way that nobody has seen in the list yet, how to find the next one: after those. Null when there are none. */
+function unlistedOf(panel) {
+  const sent = lastSent.get(problemId(panel)) || [];
+  while (sent.length && (sent[0].job.id || Date.now() - sent[0].at > LIST_LAG_MS)) sent.shift();
+  if (!sent.length) return null;
+  const [{ after, skip }] = sent;
+  return { after, skip: after === null ? 0 : skip + sent.length };
+}
 
 const section = (title, content) => html`<div class="cfse-io"><header><span>${title}</span></header>${content}</div>`;
 /** Some judges only tell how a test went. */
@@ -128,7 +143,8 @@ export class Submission {
         submitUrl: problem.submitUrl,
         submissionBaseUrl: problem.submissionBaseUrl,
         mySubmissionsUrl: problem.mySubmissionsUrl,
-        newestKnown,
+        newestKnown: newestKnown.get(site.id) || 0,
+        unlisted: unlistedOf(panel),
         contestId: problem.contestId,
         index: problem.index,
         code: sentCode,
@@ -170,30 +186,34 @@ export class Submission {
     const request = needsUser(this.panel.site.name)[ev.status];
     if (request) this.set({ verdict: ev.status === 'prefilled' ? 'RAN' : 'TLE', ...request });
     if (ev.handle) this.panel.problem.handle = ev.handle;
-    if (ev.status === 'submitted') this.follow(ev.submissionId || null, ev.after ?? null);
+    if (ev.status === 'submitted') this.follow(ev.submissionId || null, ev.after ?? null, ev.skip || 0);
   }
 
   /** Tells the features which submission the code became, once. */
   reportSubmitted(job, id) {
     if (job.id) return;
-    newestKnown = Math.max(newestKnown, Number(id) || 0);
+    const { site } = this.panel;
+    newestKnown.set(site.id, Math.max(newestKnown.get(site.id) || 0, Number(id) || 0));
     Object.assign(job, { id: String(id), url: `${this.panel.problem.submissionBaseUrl}/${id}` });
     this.panel.features.emit('onSubmitted', { ...job });
   }
 
-  /** An earlier submission is followed on until its verdict, only the card is for the new one. Without an id it cannot be told from that. */
+  /** An earlier submission is followed on until its verdict, only the card is for the new one. Unless it cannot be told from that. */
   stopFollowing() {
-    if (this.followed === this.job || !this.followed?.id) this.polling?.abort();
+    if (this.followed === this.job || !(this.followed?.id || this.isTold)) this.polling?.abort();
     clearTimeout(this.slowTimer);
   }
 
-  /** `after`: the newest submission before this one, to find it when its id is not known yet. */
-  follow(id, after = null) {
+  /** To find it when its id is not known yet: `after` is the newest submission before it, `skip` how many others were sent in between. */
+  follow(id, after = null, skip = 0) {
     const { panel } = this;
     const { problem, site } = panel;
     const { job } = this;
     this.stopFollowing();
     this.followed = job;
+    this.isTold = after !== null;
+    const sent = lastSent.get(problemId(panel)) || [];
+    lastSent.set(problemId(panel), [...sent.filter((each) => each.job !== job), { job, at: Date.now(), after, skip }]);
     const url = id ? `${problem.submissionBaseUrl}/${id}` : problem.mySubmissionsUrl;
     job.url = url;
     if (id) this.reportSubmitted(job, id);
@@ -211,6 +231,7 @@ export class Submission {
       submissionId: id,
       sentAt: this.sentAt,
       after,
+      skip,
       signal: this.polling.signal,
       onUpdate: (status) => {
         const isLatest = this.job === job;

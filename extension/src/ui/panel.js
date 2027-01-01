@@ -780,6 +780,7 @@ export class SideEditorPanel {
   }
 
   lintSoon(delay = LINT_DELAY_MS) {
+    this.tests?.onCodeChange(); // this is called after every change, also those that are not typed
     clearTimeout(this.lintTimer);
     this.lintSeq += 1; // an answer about the code before this change comes too late
     if (this.away || !this.checksWhileTyping()) return;

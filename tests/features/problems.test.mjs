@@ -6,7 +6,7 @@ import { contestOf } from '../../extension/src/contest.js';
 import { createProblems } from '../../extension/src/ocd/problems.js';
 import { otherAddress, problemUrl } from '../../extension/src/ocd/protocol.js';
 import { readAnswer } from '../../extension/src/ocd/reading.js';
-import { rememberRound } from '../../extension/src/state/rounds.js';
+import { moveRound, rememberRound } from '../../extension/src/state/rounds.js';
 import { Stopwatch } from '../../extension/src/ui/stopwatch.js';
 
 const HOUR = 60 * 60 * 1000;
@@ -154,6 +154,15 @@ test('what is known about the contest of one problem is not taken for that of th
   assert.equal(await contestOf(a), await inA, 'and the first is still shared');
   await rememberRound('contest:5:A', { id: 1, endsAt: Date.now() + HOUR });
   assert.equal((await contestOf(b)).phase, 'running');
+});
+
+test('a contest that is made longer stays one for all of its problems', async () => {
+  const now = Date.now();
+  await rememberRound('contest:4:A', { id: 1, endsAt: now + HOUR });
+  await rememberRound('contest:4:B', { id: 1, endsAt: now + HOUR });
+  await rememberRound('contest:4:C', { id: 11, endsAt: now + HOUR });
+  await moveRound({ id: 1, endsAt: now + 3 * HOUR });
+  assert.deepEqual(stored['cfse:ocdRounds'], { 'contest:4:A#1': now + 3 * HOUR, 'contest:4:B#1': now + 3 * HOUR, 'contest:4:C#11': now + HOUR });
 });
 
 // ---- What a judge answers ----

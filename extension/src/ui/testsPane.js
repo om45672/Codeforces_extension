@@ -208,6 +208,7 @@ export class TestsPane {
   updateLog(item) {
     const { title, text, diagnostics } = this.log;
     item.querySelector('.cfse-test-name').textContent = title;
+    item.querySelector('.cfse-test-meta').textContent = this.isOutdated() ? 'Earlier code' : '';
     item.querySelector('.cfse-ios').innerHTML = html`
       ${diagnostics.length > 0 && html`<div class="cfse-diags">${diagnostics.map((d) => html`
         <button type="button" class="${['error', 'warning'].includes(d.severity) ? d.severity : 'info'}" data-line="${d.line}" data-column="${d.col || 1}"><b>${d.line}:${d.col || 1}</b><span>${d.message}</span></button>`)}</div>`}
@@ -235,9 +236,26 @@ export class TestsPane {
 
   /** The line under the progress strip, coloured when it announces a verdict. */
   say(text, verdict = '') {
-    this.text.textContent = text;
-    this.text.title = text;
-    this.text.dataset.verdict = verdict;
+    this.said = { text, verdict };
+    this.isOld = this.isOutdated();
+    const shown = this.isOld ? `Earlier code · ${text}` : text;
+    this.text.textContent = shown;
+    this.text.title = shown;
+    this.text.dataset.verdict = this.isOld ? '' : verdict;
+  }
+
+  /** Whether what is shown is about other code than the one in the editor. */
+  isOutdated() {
+    const { text, verdict } = this.said || {};
+    if (this.runId || !this.current || !text || [IDLE, CONSOLE_IDLE].includes(text) || !(verdict || this.log || this.results.size)) return false;
+    return this.current.code !== this.panel.editor.getValue() || this.current.language !== this.panel.settings.language;
+  }
+
+  /** The code changed. Results stay, but an error that is no longer there must not look like one of this code. */
+  onCodeChange() {
+    if (this.isOutdated() === Boolean(this.isOld)) return;
+    this.say(this.said.text, this.said.verdict);
+    if (this.items.has(LOG)) this.updateItem(LOG);
   }
 
   /** Unfolds a test (or the log), selects its tab and brings it into view. */

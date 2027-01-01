@@ -625,6 +625,17 @@ function rememberRound(key, round) {
   return mine;
 }
 
+/** The end of a contest was moved: the same for all of its problems that were opened before. */
+function moveRound({ id, endsAt }) {
+  const mine = line.then(async () => {
+    const rounds = await loadValue(STORE, {});
+    const moved = Object.keys(rounds).filter((own) => own.endsWith(`#${id}`) && rounds[own] !== endsAt);
+    if (moved.length) await saveValue(STORE, { ...rounds, ...Object.fromEntries(moved.map((own) => [own, endsAt])) });
+  });
+  line = mine.catch(() => {});
+  return mine;
+}
+
 /** When the contest with this problem ends, or 0 when there is none now. */
 const roundEnd = async (key) => latestEnd(await loadValue(STORE, {}).catch(() => ({})), key); // it fails when the extension was reloaded
 
@@ -633,7 +644,7 @@ const roundEnd = async (key) => latestEnd(await loadValue(STORE, {}).catch(() =>
  * tests, history, notes, time) is kept for the contest alone, during it and after it, and neither side changes the other.
  */
 const forRound = (problem, round) => (round ? { ...problem, key: `${problem.key}:r${round.id}`, judgeKey: problem.key } : problem);
-return { withRound, rememberRound, latestEnd, roundEnd, forRound };
+return { withRound, rememberRound, moveRound, latestEnd, roundEnd, forRound };
 })();
 
 // --- extension/src/vendor/codemirror.js ---
@@ -2937,6 +2948,7 @@ class TestsPane {
   updateLog(item) {
     const { title, text, diagnostics } = this.log;
     item.querySelector('.cfse-test-name').textContent = title;
+    item.querySelector('.cfse-test-meta').textContent = this.isOutdated() ? 'Earlier code' : '';
     item.querySelector('.cfse-ios').innerHTML = html`
       ${diagnostics.length > 0 && html`<div class="cfse-diags">${diagnostics.map((d) => html`
         <button type="button" class="${['error', 'warning'].includes(d.severity) ? d.severity : 'info'}" data-line="${d.line}" data-column="${d.col || 1}"><b>${d.line}:${d.col || 1}</b><span>${d.message}</span></button>`)}</div>`}
@@ -2964,9 +2976,26 @@ class TestsPane {
 
   /** The line under the progress strip, coloured when it announces a verdict. */
   say(text, verdict = '') {
-    this.text.textContent = text;
-    this.text.title = text;
-    this.text.dataset.verdict = verdict;
+    this.said = { text, verdict };
+    this.isOld = this.isOutdated();
+    const shown = this.isOld ? `Earlier code · ${text}` : text;
+    this.text.textContent = shown;
+    this.text.title = shown;
+    this.text.dataset.verdict = this.isOld ? '' : verdict;
+  }
+
+  /** Whether what is shown is about other code than the one in the editor. */
+  isOutdated() {
+    const { text, verdict } = this.said || {};
+    if (this.runId || !this.current || !text || [IDLE, CONSOLE_IDLE].includes(text) || !(verdict || this.log || this.results.size)) return false;
+    return this.current.code !== this.panel.editor.getValue() || this.current.language !== this.panel.settings.language;
+  }
+
+  /** The code changed. Results stay, but an error that is no longer there must not look like one of this code. */
+  onCodeChange() {
+    if (this.isOutdated() === Boolean(this.isOld)) return;
+    this.say(this.said.text, this.said.verdict);
+    if (this.items.has(LOG)) this.updateItem(LOG);
   }
 
   /** Unfolds a test (or the log), selects its tab and brings it into view. */
@@ -5325,11 +5354,14 @@ function describeSubmission(cells, id, problem) {
 /** The language of a row can link to "/submissions/me?…" as well, so only a link with a number counts. */
 const idIn = (row) => [...row.querySelectorAll('a[href*="/submissions/"]')].map((a) => a.getAttribute('href').match(/\/submissions\/(\d+)/)?.[1]).find(Boolean);
 
-/** Reads the user's own list of submissions. Without an id it takes the latest one. */
-async function pollList(problem, id) {
+const isTo = (row, taskId) => [...row.querySelectorAll('a[href*="/tasks/"]')].some((a) => a.getAttribute('href').split(/[?#]/)[0].endsWith(`/tasks/${taskId}`));
+
+/** Reads the user's own list of submissions. Without an id it takes one to this task that is newer than `after`, see pollCodeforces. */
+async function pollList(problem, id, after, skip) {
   const doc = await fetchPage(problem.mySubmissionsUrl);
-  const row = [...doc.querySelectorAll('table tbody tr')].find((r) => (id ? idIn(r) === String(id) : idIn(r)));
-  const status = row?.querySelector('.label')?.closest('td');
+  const rows = [...doc.querySelectorAll('table tbody tr')];
+  const row = id ? rows.find((r) => idIn(r) === String(id)) : after !== null && rows.filter((r) => Number(idIn(r)) > after && isTo(r, problem.taskId)).at(-1 - skip);
+  const status = row && row.querySelector('.label')?.closest('td');
   if (!status) throw new Error('The submission is not in your list yet');
   return describeSubmission([...row.cells].slice(status.cellIndex), idIn(row), problem);
 }
@@ -5345,11 +5377,11 @@ async function pollPage(problem, id) {
  * Follows the submission in the user's own list. When that fails, and on every third look while it shows
  * no verdict, the page of the submission is read too. `note` says why neither could be read.
  */
-async function pollAtCoder(problem, id, attempt = 1) {
+async function pollAtCoder(problem, id, attempt = 1, sentAt = 0, after = null, skip = 0) {
   let listed = null;
   let problemFound = '';
   try {
-    listed = await pollList(problem, id);
+    listed = await pollList(problem, id, after, skip);
   } catch (err) {
     problemFound = err.message;
   }
@@ -13113,8 +13145,8 @@ function formatVerdictLabel(verdict, passedTestCount) {
 /** The clock of this computer can be ahead of the one of Codeforces. */
 const CLOCK_SLACK_MS = 2 * 60 * 1000;
 
-/** Null when it cannot tell. `false`: without an id, nothing was sent since `sentAt` as far as Codeforces says. */
-async function pollViaApi(problem, submissionId, sentAt) {
+/** Null when it cannot tell. `false`: without an id, nothing was sent since as far as Codeforces says. See pollCodeforces. */
+async function pollViaApi(problem, submissionId, sentAt, after, skip) {
   if (!problem.handle || problem.kind === 'gym' || problem.kind === 'group' || problem.kind === 'edu') {
     return null;
   }
@@ -13125,12 +13157,14 @@ async function pollViaApi(problem, submissionId, sentAt) {
     const data = await res.json();
     if (data?.status !== 'OK' || !Array.isArray(data.result)) return null;
 
-    // A new submission is missing for a moment. An older one to the same problem must never take its place
-    const sub = data.result.find((s) => (submissionId
-      ? String(s.id) === String(submissionId)
-      : String(s.contestId) === String(problem.contestId)
-        && String(s.problem?.index || '').toUpperCase() === String(problem.index).toUpperCase()
-        && s.creationTimeSeconds * 1000 >= sentAt - CLOCK_SLACK_MS));
+    // A new submission is missing for a moment. An older one to the same problem must never take its place. When it is not
+    // known what was there before, the time has to tell, by the clock of Codeforces if its answer says what that is
+    const ahead = Date.parse(res.headers.get('date') || '') - Date.now();
+    const earliest = sentAt + (Number.isFinite(ahead) ? ahead - 1000 : -CLOCK_SLACK_MS);
+    const isNew = (s) => String(s.contestId) === String(problem.contestId)
+      && String(s.problem?.index || '').toUpperCase() === String(problem.index).toUpperCase()
+      && (after === null ? s.creationTimeSeconds * 1000 >= earliest : Number(s.id) > after);
+    const sub = submissionId ? data.result.find((s) => String(s.id) === String(submissionId)) : data.result.filter(isNew).at(-1 - skip);
     if (!sub) return submissionId ? null : false;
 
     const info = formatVerdictLabel(sub.verdict, sub.passedTestCount);
@@ -13151,7 +13185,7 @@ async function pollViaApi(problem, submissionId, sentAt) {
   }
 }
 
-/** Around New Year, Codeforces writes "Happy New Year!" in place of "Accepted". */
+/** Around New Year, Codeforces writes "Happy New Year!" in place of "Accepted", and others for the rest. See classifyHtmlVerdict. */
 const saysAccepted = (text) => /accepted|pretests passed|happy new year|полное решение|претесты пройдены|с новым годом/i.test(text || '');
 
 const CODES = ['OK', 'WRONG_ANSWER', 'TIME_LIMIT_EXCEEDED', 'MEMORY_LIMIT_EXCEEDED', 'RUNTIME_ERROR', 'COMPILATION_ERROR', 'IDLENESS_LIMIT_EXCEEDED', 'PRESENTATION_ERROR', 'CHALLENGED', 'SKIPPED'];
@@ -13174,7 +13208,7 @@ function classifyHtmlVerdict({ text = '', code = '', className = '' }) {
   if (saysAccepted(text)) {
     return { cls: 'ac', short: 'AC', terminal: true };
   }
-  if (lower.includes('wrong answer')) return { cls: 'wa', short: 'WA', terminal: true };
+  if (lower.includes('wrong answer') || lower.includes('wrong address')) return { cls: 'wa', short: 'WA', terminal: true };
   if (lower.includes('time limit')) return { cls: 'tle', short: 'TLE', terminal: true };
   if (lower.includes('memory limit')) return { cls: 'mle', short: 'MLE', terminal: true };
   if (lower.includes('runtime error')) return { cls: 're', short: 'RE', terminal: true };
@@ -13182,10 +13216,28 @@ function classifyHtmlVerdict({ text = '', code = '', className = '' }) {
   if (lower.includes('idleness limit')) return { cls: 'tle', short: 'ILE', terminal: true };
   if (lower.includes('hacked')) return { cls: 'wa', short: 'HACK', terminal: true };
   if (lower.includes('skipped')) return { cls: 'idle', short: 'SKIP', terminal: true };
+  // In words nobody has seen yet, but it did not pass
+  if (/\bverdict-rejected\b/.test(className)) return { cls: 'wa', short: 'WA', terminal: true };
   return { cls: 'idle', short: 'CF', terminal: true };
 }
 
-async function pollViaHtml(problem, submissionId) {
+const USUAL_WORDS = /accepted|pretest|wrong answer|limit exceeded|runtime error|compilation error|hacked|skipped|partial/i;
+
+/** The verdict in the usual words, as around New Year the page has others: "Delivered to wrong address on flight 1". */
+function labelOf(text, code, cls) {
+  if (!text || USUAL_WORDS.test(text)) return text;
+  const known = CODES.includes(code) ? code : { ac: 'OK', wa: /wrong address/i.test(text) && 'WRONG_ANSWER' }[cls];
+  const test = text.match(/\b(\d+)\b/);
+  return known ? formatVerdictLabel(known, test ? Number(test[1]) - 1 : undefined).label : text;
+}
+
+/** Whether a row is to this problem. */
+function isRowOf(row, { contestId, index }) {
+  const href = row.querySelector('a[href*="/problem/"]')?.getAttribute('href') || '';
+  return new RegExp(`/(problemset/problem/${contestId}/|(contest|gym)/${contestId}/problem/)${index}$`, 'i').test(href);
+}
+
+async function pollViaHtml(problem, submissionId, after, skip) {
   try {
     const res = await judgeFetch(problem.mySubmissionsUrl);
     if (!res.ok) return null;
@@ -13193,7 +13245,8 @@ async function pollViaHtml(problem, submissionId) {
     const doc = new DOMParser().parseFromString(html, 'text/html');
     const row = submissionId
       ? doc.querySelector(`tr[data-submission-id="${CSS.escape(String(submissionId))}"]`)
-      : doc.querySelector('table.status-frame-datatable tr[data-submission-id]');
+      : after !== null && [...doc.querySelectorAll('table.status-frame-datatable tr[data-submission-id]')]
+        .filter((r) => Number(r.getAttribute('data-submission-id')) > after && isRowOf(r, problem)).at(-1 - skip);
     if (!row) return null;
 
     const id = row.getAttribute('data-submission-id') || submissionId;
@@ -13204,16 +13257,17 @@ async function pollViaHtml(problem, submissionId) {
     const verdictText = (verdictEl?.textContent || '').replace(/\s+/g, ' ').trim();
     const timeMatch = (timeEl?.textContent || '').match(/(\d+)\s*ms/i);
     const memMatch = (memEl?.textContent || '').match(/(\d+)\s*kb/i);
+    const code = verdictEl?.querySelector('[submissionverdict]')?.getAttribute('submissionverdict') || '';
     const info = classifyHtmlVerdict({
       text: verdictText,
-      code: verdictEl?.querySelector('[submissionverdict]')?.getAttribute('submissionverdict') || '',
+      code,
       className: verdictEl?.querySelector('[class*="verdict-"]')?.getAttribute('class') || '',
     });
 
     return {
       submissionId: id ? String(id) : null,
       verdict: verdictText,
-      label: verdictText || 'In queue…',
+      label: labelOf(verdictText, code, info.cls) || 'In queue…',
       short: info.short,
       cls: info.cls,
       terminal: info.terminal,
@@ -13227,12 +13281,17 @@ async function pollViaHtml(problem, submissionId) {
   }
 }
 
-async function pollCodeforces(problem, submissionId, attempt = 1, sentAt = 0) {
-  return (await pollViaApi(problem, submissionId, sentAt)) ?? pollViaHtml(problem, submissionId);
+/**
+ * Without an id it looks for the submission that was sent at `sentAt`: to the same problem and newer than `after`, the newest
+ * one before it. That is null when nobody knows. Better no verdict than the one of an older submission. When more than one
+ * is newer, they were sent in that order, and `skip` of them before this one.
+ */
+async function pollCodeforces(problem, submissionId, attempt = 1, sentAt = 0, after = null, skip = 0) {
+  return (await pollViaApi(problem, submissionId, sentAt, after, skip)) ?? pollViaHtml(problem, submissionId, after, skip);
 }
 
 /** Asks `poll` for the state of a submission until it is judged, waiting `minDelay` ms or more in between. */
-function startVerdictPolling({ poll, minDelay = 0, problem, submissionId, sentAt = 0, onUpdate, signal }) {
+function startVerdictPolling({ poll, minDelay = 0, problem, submissionId, sentAt = 0, after = null, skip = 0, onUpdate, signal }) {
   let attempt = 0;
   let stopped = false;
 
@@ -13246,8 +13305,9 @@ function startVerdictPolling({ poll, minDelay = 0, problem, submissionId, sentAt
   const tick = async () => {
     if (stopped) return;
     attempt++;
-    const status = await poll(problem, submissionId, attempt, sentAt);
+    const status = await poll(problem, submissionId, attempt, sentAt, after, skip);
     if (stopped) return;
+    submissionId ||= status?.submissionId || null; // once found it stays that one, whatever is sent after it
 
     if (status) {
       onUpdate(status);
@@ -13295,12 +13355,18 @@ async function fetchSubmissionDetails(submissionUrl) {
   // Extract metadata table row if present
   const tableRow = doc.querySelector('table.status-frame-datatable tr[data-submission-id], table.table-form tr');
   let verdict = '';
+  let cls = '';
   let time = '';
   let memory = '';
   let language = '';
   if (tableRow) {
-    const vEl = doc.querySelector('.verdict-accepted, .verdict-rejected, .verdict-waiting, td.status-verdict-cell');
-    if (vEl) verdict = vEl.textContent.replace(/\s+/g, ' ').trim();
+    const vEl = doc.querySelector('.verdict-accepted, .verdict-rejected, .verdict-waiting') || doc.querySelector('td.status-verdict-cell');
+    if (vEl) {
+      const text = vEl.textContent.replace(/\s+/g, ' ').trim();
+      const code = vEl.closest('[submissionverdict]')?.getAttribute('submissionverdict') || '';
+      ({ cls } = classifyHtmlVerdict({ text, code, className: vEl.getAttribute('class') || '' }));
+      verdict = labelOf(text, code, cls);
+    }
     const cells = doc.querySelectorAll('table tr td');
     for (const c of cells) {
       const txt = c.textContent.replace(/\s+/g, ' ').trim();
@@ -13344,6 +13410,7 @@ async function fetchSubmissionDetails(submissionUrl) {
   return {
     url: submissionUrl,
     verdict,
+    cls,
     time,
     memory,
     language,
@@ -13383,6 +13450,24 @@ function verdictOf(text) {
 let lastToSubmit = null;
 /** The same for each problem: one can have two panels on the OCD site, in a contest and after it. */
 const lastToSubmitTo = new Map();
+
+/** Judge -> the number of the newest submission from this page. The judge's own list can lack it for a moment. */
+const newestKnown = new Map();
+
+/** That moment is hardly ever longer than this. */
+const LIST_LAG_MS = 60 * 1000;
+/** Problem -> what was sent to it, from the oldest on that is not in the list yet: [{ job, at, after, skip }], the last two as in `follow`. */
+const lastSent = new Map();
+const problemId = ({ site, problem }) => `${site.id}:${problem.judgeKey || problem.key}`;
+
+/** With submissions on their way that nobody has seen in the list yet, how to find the next one: after those. Null when there are none. */
+function unlistedOf(panel) {
+  const sent = lastSent.get(problemId(panel)) || [];
+  while (sent.length && (sent[0].job.id || Date.now() - sent[0].at > LIST_LAG_MS)) sent.shift();
+  if (!sent.length) return null;
+  const [{ after, skip }] = sent;
+  return { after, skip: after === null ? 0 : skip + sent.length };
+}
 
 const section = (title, content) => html`<div class="cfse-io"><header><span>${title}</span></header>${content}</div>`;
 /** Some judges only tell how a test went. */
@@ -13483,6 +13568,9 @@ class Submission {
         taskId: problem.taskId,
         submitUrl: problem.submitUrl,
         submissionBaseUrl: problem.submissionBaseUrl,
+        mySubmissionsUrl: problem.mySubmissionsUrl,
+        newestKnown: newestKnown.get(site.id) || 0,
+        unlisted: unlistedOf(panel),
         contestId: problem.contestId,
         index: problem.index,
         code: sentCode,
@@ -13524,28 +13612,34 @@ class Submission {
     const request = needsUser(this.panel.site.name)[ev.status];
     if (request) this.set({ verdict: ev.status === 'prefilled' ? 'RAN' : 'TLE', ...request });
     if (ev.handle) this.panel.problem.handle = ev.handle;
-    if (ev.status === 'submitted') this.follow(ev.submissionId || null);
+    if (ev.status === 'submitted') this.follow(ev.submissionId || null, ev.after ?? null, ev.skip || 0);
   }
 
   /** Tells the features which submission the code became, once. */
   reportSubmitted(job, id) {
     if (job.id) return;
+    const { site } = this.panel;
+    newestKnown.set(site.id, Math.max(newestKnown.get(site.id) || 0, Number(id) || 0));
     Object.assign(job, { id: String(id), url: `${this.panel.problem.submissionBaseUrl}/${id}` });
     this.panel.features.emit('onSubmitted', { ...job });
   }
 
-  /** An earlier submission is followed on until its verdict, only the card is for the new one. Without an id it cannot be told from that. */
+  /** An earlier submission is followed on until its verdict, only the card is for the new one. Unless it cannot be told from that. */
   stopFollowing() {
-    if (this.followed === this.job || !this.followed?.id) this.polling?.abort();
+    if (this.followed === this.job || !(this.followed?.id || this.isTold)) this.polling?.abort();
     clearTimeout(this.slowTimer);
   }
 
-  follow(id) {
+  /** To find it when its id is not known yet: `after` is the newest submission before it, `skip` how many others were sent in between. */
+  follow(id, after = null, skip = 0) {
     const { panel } = this;
     const { problem, site } = panel;
     const { job } = this;
     this.stopFollowing();
     this.followed = job;
+    this.isTold = after !== null;
+    const sent = lastSent.get(problemId(panel)) || [];
+    lastSent.set(problemId(panel), [...sent.filter((each) => each.job !== job), { job, at: Date.now(), after, skip }]);
     const url = id ? `${problem.submissionBaseUrl}/${id}` : problem.mySubmissionsUrl;
     job.url = url;
     if (id) this.reportSubmitted(job, id);
@@ -13562,6 +13656,8 @@ class Submission {
       problem,
       submissionId: id,
       sentAt: this.sentAt,
+      after,
+      skip,
       signal: this.polling.signal,
       onUpdate: (status) => {
         const isLatest = this.job === job;
@@ -13606,11 +13702,11 @@ class Submission {
   }
 
   renderDetails(body) {
-    const { tests, compilerMessage, source, verdict, time, memory } = this.details;
+    const { tests, compilerMessage, source, verdict, cls, time, memory } = this.details;
     if (verdict) {
       const badge = this.dialog.querySelector('.cfse-verdict');
       badge.textContent = [verdict, time, memory].filter(Boolean).join(' · ');
-      badge.dataset.verdict = verdictOf(verdict);
+      badge.dataset.verdict = cls && !['idle', 'running'].includes(cls) ? cls.toUpperCase() : verdictOf(verdict);
     }
     const firstBad = tests.findIndex((t) => t.verdict && t.verdict !== 'OK');
     const tabs = [
@@ -14497,6 +14593,7 @@ class SideEditorPanel {
   }
 
   lintSoon(delay = LINT_DELAY_MS) {
+    this.tests?.onCodeChange(); // this is called after every change, also those that are not typed
     clearTimeout(this.lintTimer);
     this.lintSeq += 1; // an answer about the code before this change comes too late
     if (this.away || !this.checksWhileTyping()) return;
@@ -15419,7 +15516,7 @@ return { statementHtml };
 const __mod_73 = (() => {
 const { judgeFetch } = __mod_0;
 const { prepareInstallCommand } = __mod_2;
-const { forRound } = __mod_4;
+const { forRound, moveRound } = __mod_4;
 const { loadCustomTests, loadSettings, loadSnippetPacks, loadTemplates } = __mod_3;
 const { SideEditorPanel } = __mod_66;
 const { OcdPage } = __mod_67;
@@ -15519,6 +15616,8 @@ function startSolve() {
   onPageMessage((message) => {
     if (message.type === 'open') problems.open(message);
     if (message.type === 'close') problems.close();
+    // The page asks for this again when the end of its contest changes (bridge.js does the rest)
+    if (message.type === 'lock') moveRound(message).catch(() => {});
   });
   // Asked for before this script was here
   if (window.__cfseWaiting) problems.open(window.__cfseWaiting);

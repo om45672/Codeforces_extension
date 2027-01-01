@@ -1,6 +1,6 @@
 import { judgeFetch } from '../judgeFetch.js';
 import { prepareInstallCommand } from '../state/defaults.js';
-import { forRound } from '../state/rounds.js';
+import { forRound, moveRound } from '../state/rounds.js';
 import { loadCustomTests, loadSettings, loadSnippetPacks, loadTemplates } from '../state/storage.js';
 import { SideEditorPanel } from '../ui/panel.js';
 import { OcdPage } from './page.js';
@@ -101,6 +101,8 @@ export function startSolve() {
   onPageMessage((message) => {
     if (message.type === 'open') problems.open(message);
     if (message.type === 'close') problems.close();
+    // The page asks for this again when the end of its contest changes (bridge.js does the rest)
+    if (message.type === 'lock') moveRound(message).catch(() => {});
   });
   // Asked for before this script was here
   if (window.__cfseWaiting) problems.open(window.__cfseWaiting);

@@ -74,14 +74,27 @@ self.cfseLock = (() => {
       return;
     }
     const openedWith = lock.allowed[tabId];
-    if (openedWith && isNeeded((await tabOf(tabId))?.url, openedWith)) await tell(lock, 'excused');
-    else await bringBack(lock, windowId);
+    const tab = openedWith && await tabOf(tabId);
+    if (!openedWith) await bringBack(lock, windowId);
+    else if (!isNeeded(tab?.url, openedWith)) {
+      // Done before they saw it, as with the sign-in page of somebody who is signed in. Only once, or it would be a way out
+      await forget(tabId);
+      await bringBack(lock, windowId, { quiet: true });
+    }
+    // Back in the contest by now: the page would take it for the next time they leave
+    else if (tab?.active !== false) await tell(lock, 'excused');
   }
 
   const release = (tabId) => change((lock) => ({ next: lock?.tabId === tabId ? null : undefined }));
 
   /** A tab this extension opened for them. They may be in it while it shows what it was opened for. */
   const allow = (tabId, url) => change((lock) => ({ next: lock ? { ...lock, allowed: { ...lock.allowed, [tabId]: url } } : undefined }));
+
+  const forget = (tabId) => change((lock) => {
+    if (!lock) return {};
+    const { [tabId]: _done, ...allowed } = lock.allowed;
+    return { next: { ...lock, allowed } };
+  });
 
   chrome.tabs.onActivated.addListener(({ tabId, windowId }) => { void onShown(tabId, windowId); });
   chrome.windows.onFocusChanged.addListener(async (windowId) => {

@@ -561,3 +561,26 @@ test('a tab to sign in or pass a check may be used for that, and for nothing els
   await b.go(2, 'https://codeforces.com/contest/4/my');
   assert.equal(b.active[1], 1);
 });
+
+test('who is back in the contest before the page hears of it is not excused for the next time', async () => {
+  const b = browser();
+  await b.lock();
+  await b.self.cfseLock.allow(2, 'https://codeforces.com/enter');
+  Object.assign(b.open.get(2), { url: 'https://codeforces.com/enter', active: false });
+  await b.show(2);
+  assert.equal(b.told.length, 0);
+  b.open.get(2).active = true;
+  await b.show(2);
+  assert.equal(b.told.at(-1)[1].event, 'excused');
+});
+
+test('a sign-in page that sends somebody on at once is not counted as leaving, but only once', async () => {
+  const b = browser();
+  await b.lock();
+  await b.self.cfseLock.allow(2, 'https://codeforces.com/enter');
+  b.open.get(2).url = 'https://codeforces.com/';
+  assert.equal(await b.show(2), 1);
+  assert.equal(b.told.length, 0);
+  assert.equal(await b.show(2), 1);
+  assert.equal(b.told.at(-1)[1].event, 'blocked');
+});

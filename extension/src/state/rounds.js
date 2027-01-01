@@ -25,6 +25,17 @@ export function rememberRound(key, round) {
   return mine;
 }
 
+/** The end of a contest was moved: the same for all of its problems that were opened before. */
+export function moveRound({ id, endsAt }) {
+  const mine = line.then(async () => {
+    const rounds = await loadValue(STORE, {});
+    const moved = Object.keys(rounds).filter((own) => own.endsWith(`#${id}`) && rounds[own] !== endsAt);
+    if (moved.length) await saveValue(STORE, { ...rounds, ...Object.fromEntries(moved.map((own) => [own, endsAt])) });
+  });
+  line = mine.catch(() => {});
+  return mine;
+}
+
 /** When the contest with this problem ends, or 0 when there is none now. */
 export const roundEnd = async (key) => latestEnd(await loadValue(STORE, {}).catch(() => ({})), key); // it fails when the extension was reloaded
 

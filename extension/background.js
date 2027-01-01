@@ -364,7 +364,7 @@ chrome.tabs.onUpdated.addListener(async (tabId, change, tab) => {
   sendToTab(from.originTabId, {
     type: 'cfse:submit-event',
     key: from.key,
-    event: { status: 'submitted', submissionId: step.submissionId || null, after: from.sent?.after ?? null, message: 'Submitted! Waiting for verdict…' },
+    event: { status: 'submitted', submissionId: step.submissionId || null, after: from.sent?.after ?? null, skip: from.sent?.skip, message: 'Submitted! Waiting for verdict…' },
   });
 });
 
@@ -424,8 +424,9 @@ async function handleAutoSubmit(originTabId, job) {
 
     // What tells the new submission from older ones. The judge's list may lack the last one that was sent from here
     const before = step1.newestBefore ?? null;
-    const after = before === null ? null : Math.max(before, job.newestKnown || 0);
-    const sent = { contestId: job.contestId, index: job.index, taskId: job.taskId, after };
+    // With others on their way to the same problem, it is the one after those
+    const { after, skip } = job.unlisted || { after: before === null ? null : Math.max(before, job.newestKnown || 0), skip: 0 };
+    const sent = { contestId: job.contestId, index: job.index, taskId: job.taskId, after, skip };
 
     if (step1.status === 'login_required') {
       await chrome.tabs.update(tabId, { active: true });
@@ -541,6 +542,7 @@ async function handleAutoSubmit(originTabId, job) {
             status: 'submitted',
             submissionId: check.submissionId || null,
             after,
+            skip,
             handle: check.handle,
             chosenCompiler: step1.chosenCompiler,
             compilers: step1.compilers || [],
@@ -572,8 +574,8 @@ async function handleAutoSubmit(originTabId, job) {
         });
         return;
       }
-      // Retry once using native form.requestSubmit(btn)
-      await syncAceAndOptionallyClick(tabId, job.code, true, true, languageId);
+      // Retry once using native form.requestSubmit(btn), but not while the judge takes its time to answer: that would send it twice
+      if ((await chrome.tabs.get(tabId)).status !== 'loading') await syncAceAndOptionallyClick(tabId, job.code, true, true, languageId);
       await navPromise;
     }
 
@@ -602,6 +604,7 @@ async function handleAutoSubmit(originTabId, job) {
           status: 'submitted',
           submissionId: subId,
           after,
+          skip,
           handle: step2.handle,
           chosenCompiler: step1.chosenCompiler,
           compilers: step1.compilers || [],

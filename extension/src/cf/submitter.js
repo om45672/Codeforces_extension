@@ -60,7 +60,7 @@ export function formatVerdictLabel(verdict, passedTestCount) {
 const CLOCK_SLACK_MS = 2 * 60 * 1000;
 
 /** Null when it cannot tell. `false`: without an id, nothing was sent since as far as Codeforces says. See pollCodeforces. */
-async function pollViaApi(problem, submissionId, sentAt, after) {
+async function pollViaApi(problem, submissionId, sentAt, after, skip) {
   if (!problem.handle || problem.kind === 'gym' || problem.kind === 'group' || problem.kind === 'edu') {
     return null;
   }
@@ -71,13 +71,14 @@ async function pollViaApi(problem, submissionId, sentAt, after) {
     const data = await res.json();
     if (data?.status !== 'OK' || !Array.isArray(data.result)) return null;
 
-    // A new submission is missing for a moment. An older one to the same problem must never take its place
-    const sub = data.result.find((s) => (submissionId
-      ? String(s.id) === String(submissionId)
-      : String(s.contestId) === String(problem.contestId)
-        && String(s.problem?.index || '').toUpperCase() === String(problem.index).toUpperCase()
-        && s.creationTimeSeconds * 1000 >= sentAt - CLOCK_SLACK_MS
-        && (after === null || Number(s.id) > after)));
+    // A new submission is missing for a moment. An older one to the same problem must never take its place. When it is not
+    // known what was there before, the time has to tell, by the clock of Codeforces if its answer says what that is
+    const ahead = Date.parse(res.headers.get('date') || '') - Date.now();
+    const earliest = sentAt + (Number.isFinite(ahead) ? ahead - 1000 : -CLOCK_SLACK_MS);
+    const isNew = (s) => String(s.contestId) === String(problem.contestId)
+      && String(s.problem?.index || '').toUpperCase() === String(problem.index).toUpperCase()
+      && (after === null ? s.creationTimeSeconds * 1000 >= earliest : Number(s.id) > after);
+    const sub = submissionId ? data.result.find((s) => String(s.id) === String(submissionId)) : data.result.filter(isNew).at(-1 - skip);
     if (!sub) return submissionId ? null : false;
 
     const info = formatVerdictLabel(sub.verdict, sub.passedTestCount);
@@ -150,7 +151,7 @@ function isRowOf(row, { contestId, index }) {
   return new RegExp(`/(problemset/problem/${contestId}/|(contest|gym)/${contestId}/problem/)${index}$`, 'i').test(href);
 }
 
-async function pollViaHtml(problem, submissionId, after) {
+async function pollViaHtml(problem, submissionId, after, skip) {
   try {
     const res = await judgeFetch(problem.mySubmissionsUrl);
     if (!res.ok) return null;
@@ -159,7 +160,7 @@ async function pollViaHtml(problem, submissionId, after) {
     const row = submissionId
       ? doc.querySelector(`tr[data-submission-id="${CSS.escape(String(submissionId))}"]`)
       : after !== null && [...doc.querySelectorAll('table.status-frame-datatable tr[data-submission-id]')]
-        .find((r) => Number(r.getAttribute('data-submission-id')) > after && isRowOf(r, problem));
+        .filter((r) => Number(r.getAttribute('data-submission-id')) > after && isRowOf(r, problem)).at(-1 - skip);
     if (!row) return null;
 
     const id = row.getAttribute('data-submission-id') || submissionId;
@@ -196,14 +197,15 @@ async function pollViaHtml(problem, submissionId, after) {
 
 /**
  * Without an id it looks for the submission that was sent at `sentAt`: to the same problem and newer than `after`, the newest
- * one before it. That is null when nobody knows. Better no verdict than the one of an older submission.
+ * one before it. That is null when nobody knows. Better no verdict than the one of an older submission. When more than one
+ * is newer, they were sent in that order, and `skip` of them before this one.
  */
-export async function pollCodeforces(problem, submissionId, attempt = 1, sentAt = 0, after = null) {
-  return (await pollViaApi(problem, submissionId, sentAt, after)) ?? pollViaHtml(problem, submissionId, after);
+export async function pollCodeforces(problem, submissionId, attempt = 1, sentAt = 0, after = null, skip = 0) {
+  return (await pollViaApi(problem, submissionId, sentAt, after, skip)) ?? pollViaHtml(problem, submissionId, after, skip);
 }
 
 /** Asks `poll` for the state of a submission until it is judged, waiting `minDelay` ms or more in between. */
-export function startVerdictPolling({ poll, minDelay = 0, problem, submissionId, sentAt = 0, after = null, onUpdate, signal }) {
+export function startVerdictPolling({ poll, minDelay = 0, problem, submissionId, sentAt = 0, after = null, skip = 0, onUpdate, signal }) {
   let attempt = 0;
   let stopped = false;
 
@@ -217,8 +219,9 @@ export function startVerdictPolling({ poll, minDelay = 0, problem, submissionId,
   const tick = async () => {
     if (stopped) return;
     attempt++;
-    const status = await poll(problem, submissionId, attempt, sentAt, after);
+    const status = await poll(problem, submissionId, attempt, sentAt, after, skip);
     if (stopped) return;
+    submissionId ||= status?.submissionId || null; // once found it stays that one, whatever is sent after it
 
     if (status) {
       onUpdate(status);
@@ -271,7 +274,7 @@ export async function fetchSubmissionDetails(submissionUrl) {
   let memory = '';
   let language = '';
   if (tableRow) {
-    const vEl = doc.querySelector('.verdict-accepted, .verdict-rejected, .verdict-waiting, td.status-verdict-cell');
+    const vEl = doc.querySelector('.verdict-accepted, .verdict-rejected, .verdict-waiting') || doc.querySelector('td.status-verdict-cell');
     if (vEl) {
       const text = vEl.textContent.replace(/\s+/g, ' ').trim();
       const code = vEl.closest('[submissionverdict]')?.getAttribute('submissionverdict') || '';

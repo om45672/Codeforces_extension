@@ -109,14 +109,16 @@
 
   /**
    * The submission that was just sent. The list can be a moment behind, and then an older one is at its top. So it must be to
-   * the right problem and newer than `after`, the newest one before sending. Null when it is not there, or cannot be told.
+   * the right problem and newer than `after`, the newest one before sending. `skip` is how many others were sent since then.
+   * Null when it is not there, or cannot be told.
    */
-  function findSubmissionId({ contestId, index, taskId, after }) {
+  function findSubmissionId({ contestId, index, taskId, after, skip = 0 }) {
     if (after === null || after === undefined) return null;
     const wanted = String(onAtCoder ? taskId : `${contestId}${index}`).toLowerCase();
     const me = signedInAs()?.toLowerCase();
     const isMine = ({ people }) => !me || !people.length || people.some((name) => name.toLowerCase() === me);
-    return readList(document).find((row) => Number(row.id) > after && row.problem?.toLowerCase() === wanted && isMine(row))?.id || null;
+    const found = readList(document).filter((row) => Number(row.id) > after && row.problem?.toLowerCase() === wanted && isMine(row));
+    return found.length > skip ? found[0].id : null;
   }
 
   /** The number of the newest submission so far, 0 when there is none yet and null when that cannot be read. */
@@ -215,7 +217,8 @@
       }
 
       const compilers = extractCompilerOptions();
-      const newestBefore = await readNewest(msg.mySubmissionsUrl);
+      // Once more when it fails, as without it nobody can tell later which submission is the new one
+      const newestBefore = (await readNewest(msg.mySubmissionsUrl)) ?? (await readNewest(msg.mySubmissionsUrl));
 
       // Fill problem selector / input
       const problemCodeInput = form.querySelector('input[name="submittedProblemCode"]');
