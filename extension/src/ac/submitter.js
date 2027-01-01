@@ -62,10 +62,12 @@ export function describeSubmission(cells, id, problem) {
 /** The language of a row can link to "/submissions/me?…" as well, so only a link with a number counts. */
 const idIn = (row) => [...row.querySelectorAll('a[href*="/submissions/"]')].map((a) => a.getAttribute('href').match(/\/submissions\/(\d+)/)?.[1]).find(Boolean);
 
-/** Reads the user's own list of submissions. Without an id it takes the latest one. */
-async function pollList(problem, id) {
+const isTo = (row, taskId) => [...row.querySelectorAll('a[href*="/tasks/"]')].some((a) => a.getAttribute('href').split(/[?#]/)[0].endsWith(`/tasks/${taskId}`));
+
+/** Reads the user's own list of submissions. Without an id it takes the one to this task that is newer than `after`. */
+async function pollList(problem, id, after) {
   const doc = await fetchPage(problem.mySubmissionsUrl);
-  const row = [...doc.querySelectorAll('table tbody tr')].find((r) => (id ? idIn(r) === String(id) : idIn(r)));
+  const row = [...doc.querySelectorAll('table tbody tr')].find((r) => (id ? idIn(r) === String(id) : after !== null && Number(idIn(r)) > after && isTo(r, problem.taskId)));
   const status = row?.querySelector('.label')?.closest('td');
   if (!status) throw new Error('The submission is not in your list yet');
   return describeSubmission([...row.cells].slice(status.cellIndex), idIn(row), problem);
@@ -82,11 +84,11 @@ async function pollPage(problem, id) {
  * Follows the submission in the user's own list. When that fails, and on every third look while it shows
  * no verdict, the page of the submission is read too. `note` says why neither could be read.
  */
-export async function pollAtCoder(problem, id, attempt = 1) {
+export async function pollAtCoder(problem, id, attempt = 1, sentAt = 0, after = null) {
   let listed = null;
   let problemFound = '';
   try {
-    listed = await pollList(problem, id);
+    listed = await pollList(problem, id, after);
   } catch (err) {
     problemFound = err.message;
   }

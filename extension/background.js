@@ -347,9 +347,9 @@ async function waitForTurnstile(tabId, timeoutMs = 12000) {
 }
 
 /** Leaves the tab to the user, and still picks up the submission once they send it. */
-async function handOver(tabId, originTabId, job) {
+async function handOver(tabId, originTabId, job, sent) {
   await chrome.tabs.update(tabId, { active: true });
-  if (job.site === 'atcoder') await chrome.storage.session.set({ [handedOverKey(tabId)]: { originTabId, key: job.key } });
+  if (job.site === 'atcoder') await chrome.storage.session.set({ [handedOverKey(tabId)]: { originTabId, key: job.key, sent } });
 }
 
 chrome.tabs.onRemoved.addListener((tabId) => { void chrome.storage.session.remove(handedOverKey(tabId)); });
@@ -359,12 +359,12 @@ chrome.tabs.onUpdated.addListener(async (tabId, change, tab) => {
   const from = (await chrome.storage.session.get(key))[key];
   if (!from) return;
   await chrome.storage.session.remove(key);
-  const step = await sendSubmitStep(tabId, { phase: 'after_submit' }).catch(() => null);
+  const step = await sendSubmitStep(tabId, { phase: 'after_submit', ...from.sent }).catch(() => null);
   if (step?.status !== 'submitted') return;
   sendToTab(from.originTabId, {
     type: 'cfse:submit-event',
     key: from.key,
-    event: { status: 'submitted', submissionId: step.submissionId || null, message: 'Submitted! Waiting for verdict…' },
+    event: { status: 'submitted', submissionId: step.submissionId || null, after: from.sent?.after ?? null, message: 'Submitted! Waiting for verdict…' },
   });
 });
 
@@ -416,10 +416,16 @@ async function handleAutoSubmit(originTabId, job) {
       code: job.code,
       programTypeId: job.programTypeId,
       matchPatterns: job.matchPatterns,
+      mySubmissionsUrl: job.mySubmissionsUrl,
       autoClick: !openOnly,
     });
 
     if (!step1) throw new Error('No response from the submit page.');
+
+    // What tells the new submission from older ones. The judge's list may lack the last one that was sent from here
+    const before = step1.newestBefore ?? null;
+    const after = before === null ? null : Math.max(before, job.newestKnown || 0);
+    const sent = { contestId: job.contestId, index: job.index, taskId: job.taskId, after };
 
     if (step1.status === 'login_required') {
       await chrome.tabs.update(tabId, { active: true });
@@ -438,7 +444,7 @@ async function handleAutoSubmit(originTabId, job) {
 
     if (step1.status === 'verification_required') {
       await syncAceAndOptionallyClick(tabId, job.code, false);
-      await handOver(tabId, originTabId, job);
+      await handOver(tabId, originTabId, job, sent);
       pendingSubmits.delete(tabId);
       sendToTab(originTabId, {
         type: 'cfse:submit-event',
@@ -454,7 +460,7 @@ async function handleAutoSubmit(originTabId, job) {
 
     if (step1.status === 'prefilled') {
       await syncAceAndOptionallyClick(tabId, job.code, false);
-      await handOver(tabId, originTabId, job);
+      await handOver(tabId, originTabId, job, sent);
       pendingSubmits.delete(tabId);
       sendToTab(originTabId, {
         type: 'cfse:submit-event',
@@ -501,7 +507,7 @@ async function handleAutoSubmit(originTabId, job) {
     const clickRes = await syncAceAndOptionallyClick(tabId, job.code, true, false, languageId);
     if (!clickRes?.ok) {
       pendingSubmits.delete(tabId);
-      await handOver(tabId, originTabId, job);
+      await handOver(tabId, originTabId, job, sent);
       const reasonMsg = clickRes?.reason === 'verification_required'
         ? `${SiteName} verification required — code is filled in the opened tab.`
         : clickRes?.reason === 'button_disabled'
@@ -524,7 +530,7 @@ async function handleAutoSubmit(originTabId, job) {
     ]);
 
     if (quickCheck.kind === 'still_waiting' && !navigated) {
-      const check = await sendSubmitStep(tabId, { phase: 'check_errors' }).catch(() => null);
+      const check = await sendSubmitStep(tabId, { phase: 'check_errors', ...sent }).catch(() => null);
       if (check?.status === 'submitted') {
         pendingSubmits.delete(tabId);
         await chrome.tabs.remove(tabId).catch(() => {});
@@ -534,6 +540,7 @@ async function handleAutoSubmit(originTabId, job) {
           event: {
             status: 'submitted',
             submissionId: check.submissionId || null,
+            after,
             handle: check.handle,
             chosenCompiler: step1.chosenCompiler,
             compilers: step1.compilers || [],
@@ -571,7 +578,7 @@ async function handleAutoSubmit(originTabId, job) {
     }
 
     await new Promise((r) => setTimeout(r, 250));
-    const step2 = await sendSubmitStep(tabId, { phase: 'after_submit' });
+    const step2 = await sendSubmitStep(tabId, { phase: 'after_submit', ...sent });
     pendingSubmits.delete(tabId);
 
     if (step2?.status === 'submitted') {
@@ -594,6 +601,7 @@ async function handleAutoSubmit(originTabId, job) {
         event: {
           status: 'submitted',
           submissionId: subId,
+          after,
           handle: step2.handle,
           chosenCompiler: step1.chosenCompiler,
           compilers: step1.compilers || [],

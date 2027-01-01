@@ -25,6 +25,9 @@ let lastToSubmit = null;
 /** The same for each problem: one can have two panels on the OCD site, in a contest and after it. */
 const lastToSubmitTo = new Map();
 
+/** The number of the newest submission from this page. The judge's own list can lack it for a moment. */
+let newestKnown = 0;
+
 const section = (title, content) => html`<div class="cfse-io"><header><span>${title}</span></header>${content}</div>`;
 /** Some judges only tell how a test went. */
 /** Codeforces cuts long tests off and ends them with "...". */
@@ -124,6 +127,8 @@ export class Submission {
         taskId: problem.taskId,
         submitUrl: problem.submitUrl,
         submissionBaseUrl: problem.submissionBaseUrl,
+        mySubmissionsUrl: problem.mySubmissionsUrl,
+        newestKnown,
         contestId: problem.contestId,
         index: problem.index,
         code: sentCode,
@@ -165,12 +170,13 @@ export class Submission {
     const request = needsUser(this.panel.site.name)[ev.status];
     if (request) this.set({ verdict: ev.status === 'prefilled' ? 'RAN' : 'TLE', ...request });
     if (ev.handle) this.panel.problem.handle = ev.handle;
-    if (ev.status === 'submitted') this.follow(ev.submissionId || null);
+    if (ev.status === 'submitted') this.follow(ev.submissionId || null, ev.after ?? null);
   }
 
   /** Tells the features which submission the code became, once. */
   reportSubmitted(job, id) {
     if (job.id) return;
+    newestKnown = Math.max(newestKnown, Number(id) || 0);
     Object.assign(job, { id: String(id), url: `${this.panel.problem.submissionBaseUrl}/${id}` });
     this.panel.features.emit('onSubmitted', { ...job });
   }
@@ -181,7 +187,8 @@ export class Submission {
     clearTimeout(this.slowTimer);
   }
 
-  follow(id) {
+  /** `after`: the newest submission before this one, to find it when its id is not known yet. */
+  follow(id, after = null) {
     const { panel } = this;
     const { problem, site } = panel;
     const { job } = this;
@@ -203,6 +210,7 @@ export class Submission {
       problem,
       submissionId: id,
       sentAt: this.sentAt,
+      after,
       signal: this.polling.signal,
       onUpdate: (status) => {
         const isLatest = this.job === job;
@@ -247,11 +255,11 @@ export class Submission {
   }
 
   renderDetails(body) {
-    const { tests, compilerMessage, source, verdict, time, memory } = this.details;
+    const { tests, compilerMessage, source, verdict, cls, time, memory } = this.details;
     if (verdict) {
       const badge = this.dialog.querySelector('.cfse-verdict');
       badge.textContent = [verdict, time, memory].filter(Boolean).join(' · ');
-      badge.dataset.verdict = verdictOf(verdict);
+      badge.dataset.verdict = cls && !['idle', 'running'].includes(cls) ? cls.toUpperCase() : verdictOf(verdict);
     }
     const firstBad = tests.findIndex((t) => t.verdict && t.verdict !== 'OK');
     const tabs = [

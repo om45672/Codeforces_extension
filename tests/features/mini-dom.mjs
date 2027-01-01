@@ -56,8 +56,11 @@ class Element {
   get classList() { return { contains: (name) => (this.getAttribute('class') || '').split(/\s+/).includes(name) }; }
   get children() { return this.childNodes.filter((n) => n.nodeType === 1); }
   get cells() { return this.children; }
+  get cellIndex() { return this.parentElement.children.indexOf(this); }
+  dispatchEvent() { return true; }
   get options() { return this.querySelectorAll('option'); }
   get value() { return this.getAttribute('value') ?? this.textContent; }
+  set value(text) { this.setAttribute('value', text); }
   get scripts() { return this.querySelectorAll('script'); }
   get title() { return this.querySelector('title')?.textContent || ''; }
   get previousElementSibling() { const all = this.parentElement?.children || []; return all[all.indexOf(this) - 1] || null; }

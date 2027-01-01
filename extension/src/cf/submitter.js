@@ -59,8 +59,8 @@ export function formatVerdictLabel(verdict, passedTestCount) {
 /** The clock of this computer can be ahead of the one of Codeforces. */
 const CLOCK_SLACK_MS = 2 * 60 * 1000;
 
-/** Null when it cannot tell. `false`: without an id, nothing was sent since `sentAt` as far as Codeforces says. */
-async function pollViaApi(problem, submissionId, sentAt) {
+/** Null when it cannot tell. `false`: without an id, nothing was sent since as far as Codeforces says. See pollCodeforces. */
+async function pollViaApi(problem, submissionId, sentAt, after) {
   if (!problem.handle || problem.kind === 'gym' || problem.kind === 'group' || problem.kind === 'edu') {
     return null;
   }
@@ -76,7 +76,8 @@ async function pollViaApi(problem, submissionId, sentAt) {
       ? String(s.id) === String(submissionId)
       : String(s.contestId) === String(problem.contestId)
         && String(s.problem?.index || '').toUpperCase() === String(problem.index).toUpperCase()
-        && s.creationTimeSeconds * 1000 >= sentAt - CLOCK_SLACK_MS));
+        && s.creationTimeSeconds * 1000 >= sentAt - CLOCK_SLACK_MS
+        && (after === null || Number(s.id) > after)));
     if (!sub) return submissionId ? null : false;
 
     const info = formatVerdictLabel(sub.verdict, sub.passedTestCount);
@@ -97,7 +98,7 @@ async function pollViaApi(problem, submissionId, sentAt) {
   }
 }
 
-/** Around New Year, Codeforces writes "Happy New Year!" in place of "Accepted". */
+/** Around New Year, Codeforces writes "Happy New Year!" in place of "Accepted", and others for the rest. See classifyHtmlVerdict. */
 export const saysAccepted = (text) => /accepted|pretests passed|happy new year|полное решение|претесты пройдены|с новым годом/i.test(text || '');
 
 const CODES = ['OK', 'WRONG_ANSWER', 'TIME_LIMIT_EXCEEDED', 'MEMORY_LIMIT_EXCEEDED', 'RUNTIME_ERROR', 'COMPILATION_ERROR', 'IDLENESS_LIMIT_EXCEEDED', 'PRESENTATION_ERROR', 'CHALLENGED', 'SKIPPED'];
@@ -120,7 +121,7 @@ export function classifyHtmlVerdict({ text = '', code = '', className = '' }) {
   if (saysAccepted(text)) {
     return { cls: 'ac', short: 'AC', terminal: true };
   }
-  if (lower.includes('wrong answer')) return { cls: 'wa', short: 'WA', terminal: true };
+  if (lower.includes('wrong answer') || lower.includes('wrong address')) return { cls: 'wa', short: 'WA', terminal: true };
   if (lower.includes('time limit')) return { cls: 'tle', short: 'TLE', terminal: true };
   if (lower.includes('memory limit')) return { cls: 'mle', short: 'MLE', terminal: true };
   if (lower.includes('runtime error')) return { cls: 're', short: 'RE', terminal: true };
@@ -128,10 +129,28 @@ export function classifyHtmlVerdict({ text = '', code = '', className = '' }) {
   if (lower.includes('idleness limit')) return { cls: 'tle', short: 'ILE', terminal: true };
   if (lower.includes('hacked')) return { cls: 'wa', short: 'HACK', terminal: true };
   if (lower.includes('skipped')) return { cls: 'idle', short: 'SKIP', terminal: true };
+  // In words nobody has seen yet, but it did not pass
+  if (/\bverdict-rejected\b/.test(className)) return { cls: 'wa', short: 'WA', terminal: true };
   return { cls: 'idle', short: 'CF', terminal: true };
 }
 
-async function pollViaHtml(problem, submissionId) {
+const USUAL_WORDS = /accepted|pretest|wrong answer|limit exceeded|runtime error|compilation error|hacked|skipped|partial/i;
+
+/** The verdict in the usual words, as around New Year the page has others: "Delivered to wrong address on flight 1". */
+function labelOf(text, code, cls) {
+  if (!text || USUAL_WORDS.test(text)) return text;
+  const known = CODES.includes(code) ? code : { ac: 'OK', wa: /wrong address/i.test(text) && 'WRONG_ANSWER' }[cls];
+  const test = text.match(/\b(\d+)\b/);
+  return known ? formatVerdictLabel(known, test ? Number(test[1]) - 1 : undefined).label : text;
+}
+
+/** Whether a row is to this problem. */
+function isRowOf(row, { contestId, index }) {
+  const href = row.querySelector('a[href*="/problem/"]')?.getAttribute('href') || '';
+  return new RegExp(`/(problemset/problem/${contestId}/|(contest|gym)/${contestId}/problem/)${index}$`, 'i').test(href);
+}
+
+async function pollViaHtml(problem, submissionId, after) {
   try {
     const res = await judgeFetch(problem.mySubmissionsUrl);
     if (!res.ok) return null;
@@ -139,7 +158,8 @@ async function pollViaHtml(problem, submissionId) {
     const doc = new DOMParser().parseFromString(html, 'text/html');
     const row = submissionId
       ? doc.querySelector(`tr[data-submission-id="${CSS.escape(String(submissionId))}"]`)
-      : doc.querySelector('table.status-frame-datatable tr[data-submission-id]');
+      : after !== null && [...doc.querySelectorAll('table.status-frame-datatable tr[data-submission-id]')]
+        .find((r) => Number(r.getAttribute('data-submission-id')) > after && isRowOf(r, problem));
     if (!row) return null;
 
     const id = row.getAttribute('data-submission-id') || submissionId;
@@ -150,16 +170,17 @@ async function pollViaHtml(problem, submissionId) {
     const verdictText = (verdictEl?.textContent || '').replace(/\s+/g, ' ').trim();
     const timeMatch = (timeEl?.textContent || '').match(/(\d+)\s*ms/i);
     const memMatch = (memEl?.textContent || '').match(/(\d+)\s*kb/i);
+    const code = verdictEl?.querySelector('[submissionverdict]')?.getAttribute('submissionverdict') || '';
     const info = classifyHtmlVerdict({
       text: verdictText,
-      code: verdictEl?.querySelector('[submissionverdict]')?.getAttribute('submissionverdict') || '',
+      code,
       className: verdictEl?.querySelector('[class*="verdict-"]')?.getAttribute('class') || '',
     });
 
     return {
       submissionId: id ? String(id) : null,
       verdict: verdictText,
-      label: verdictText || 'In queue…',
+      label: labelOf(verdictText, code, info.cls) || 'In queue…',
       short: info.short,
       cls: info.cls,
       terminal: info.terminal,
@@ -173,12 +194,16 @@ async function pollViaHtml(problem, submissionId) {
   }
 }
 
-export async function pollCodeforces(problem, submissionId, attempt = 1, sentAt = 0) {
-  return (await pollViaApi(problem, submissionId, sentAt)) ?? pollViaHtml(problem, submissionId);
+/**
+ * Without an id it looks for the submission that was sent at `sentAt`: to the same problem and newer than `after`, the newest
+ * one before it. That is null when nobody knows. Better no verdict than the one of an older submission.
+ */
+export async function pollCodeforces(problem, submissionId, attempt = 1, sentAt = 0, after = null) {
+  return (await pollViaApi(problem, submissionId, sentAt, after)) ?? pollViaHtml(problem, submissionId, after);
 }
 
 /** Asks `poll` for the state of a submission until it is judged, waiting `minDelay` ms or more in between. */
-export function startVerdictPolling({ poll, minDelay = 0, problem, submissionId, sentAt = 0, onUpdate, signal }) {
+export function startVerdictPolling({ poll, minDelay = 0, problem, submissionId, sentAt = 0, after = null, onUpdate, signal }) {
   let attempt = 0;
   let stopped = false;
 
@@ -192,7 +217,7 @@ export function startVerdictPolling({ poll, minDelay = 0, problem, submissionId,
   const tick = async () => {
     if (stopped) return;
     attempt++;
-    const status = await poll(problem, submissionId, attempt, sentAt);
+    const status = await poll(problem, submissionId, attempt, sentAt, after);
     if (stopped) return;
 
     if (status) {
@@ -241,12 +266,18 @@ export async function fetchSubmissionDetails(submissionUrl) {
   // Extract metadata table row if present
   const tableRow = doc.querySelector('table.status-frame-datatable tr[data-submission-id], table.table-form tr');
   let verdict = '';
+  let cls = '';
   let time = '';
   let memory = '';
   let language = '';
   if (tableRow) {
     const vEl = doc.querySelector('.verdict-accepted, .verdict-rejected, .verdict-waiting, td.status-verdict-cell');
-    if (vEl) verdict = vEl.textContent.replace(/\s+/g, ' ').trim();
+    if (vEl) {
+      const text = vEl.textContent.replace(/\s+/g, ' ').trim();
+      const code = vEl.closest('[submissionverdict]')?.getAttribute('submissionverdict') || '';
+      ({ cls } = classifyHtmlVerdict({ text, code, className: vEl.getAttribute('class') || '' }));
+      verdict = labelOf(text, code, cls);
+    }
     const cells = doc.querySelectorAll('table tr td');
     for (const c of cells) {
       const txt = c.textContent.replace(/\s+/g, ' ').trim();
@@ -290,6 +321,7 @@ export async function fetchSubmissionDetails(submissionUrl) {
   return {
     url: submissionUrl,
     verdict,
+    cls,
     time,
     memory,
     language,
