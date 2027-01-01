@@ -24,7 +24,7 @@ import { sendInput } from './console.js';
 import { clangdService } from './lsp.js';
 import { ROUTES } from './routes/index.js';
 
-const HOST_VERSION = '1.5.0';
+const HOST_VERSION = '1.5.1';
 const DEFAULT_PORT = 27125;
 const DEFAULT_HOST = '127.0.0.1';
 const DEFAULT_TOKEN_FILE = path.join(DATA_DIR, 'server-token');
